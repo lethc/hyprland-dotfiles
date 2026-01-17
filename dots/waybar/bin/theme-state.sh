@@ -17,7 +17,7 @@ fi
 
 # Default behavior: just show status
 if [ -f "$STATE_FILE" ] && [ $(cat "$STATE_FILE") = "on" ]; then
-    echo '{"text": "", "tooltip": "Light Mode On", "class": "on"}'
+    echo '{"text": "", "tooltip": "Disable light theme", "class": "on"}'
 else
-    echo '{"text": "", "tooltip": "Light Mode Off", "class": "off"}'
+    echo '{"text": "", "tooltip": "Enable light theme", "class": "off"}'
 fi
