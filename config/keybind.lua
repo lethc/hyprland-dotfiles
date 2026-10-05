@@ -6,7 +6,7 @@ hl.bind(config.main_mod .. " + RETURN", hl.dsp.exec_cmd(config.terminal))
 hl.bind(config.alt_mod .. " + RETURN", hl.dsp.exec_cmd(config.terminal .. " --title=Float"))
 hl.bind(config.main_shift_mod .. " + RETURN", hl.dsp.exec_cmd(config.terminal .. " --title=Float -e gtt"))
 -- hl.bind(config.main_mod .. " + N", hl.dsp.exec_cmd("hyprlauncher"))
-hl.bind(config.main_mod .. " + N", hl.dsp.exec_cmd("rofi -show drun -theme " .. config.launcher_theme))
+hl.bind(config.main_mod .. " + N", hl.dsp.exec_cmd("quickshell ipc -p ~/.config/quickshell call launcher toggle"))
 -- hl.bind( config.main_mod .. " + N", hl.dsp.exec_cmd("vicinae toggle"))
 hl.bind(config.main_mod .. " + code:60", hl.dsp.exec_cmd(config.emoji_picker))
 -- hl.bind(config.alt_mod .. " + RETURN", hl.dsp.exec_cmd(config.terminal .. " --title=Float -e --hold gtt"))
@@ -19,7 +19,7 @@ hl.bind(config.main_mod .. " + Comma", hl.dsp.exec_cmd("hyprlock"))
 -- scripts
 hl.bind(
 	config.main_shift_mod .. " + N",
-	hl.dsp.exec_cmd('rofi -theme-str "window { width: 50%; }" -theme ' .. config.launcher_theme .. " -show window")
+	hl.dsp.exec_cmd("quickshell ipc -p ~/.config/quickshell call launcher windows")
 )
 hl.bind(
 	config.main_mod .. " + B",
