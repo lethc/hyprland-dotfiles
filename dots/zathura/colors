@@ -1,45 +1,45 @@
 # Base
-set default-fg 			        "#EEEEEE"
+set default-fg 			        "#e3e0f0"
 # set default-bg 			        "#0"
-set default-bg 			        "#171717"
+set default-bg 			        "#100f1c"
 
 # Completion
-set completion-bg		        "#242424"
-set completion-fg		        "#EEEEEE"
-set completion-highlight-bg	    "#F4BF75"
-set completion-highlight-fg	    "#EEEEEE"
-set completion-group-bg	        "#242424"
-set completion-group-fg		    "#b46958"
+set completion-bg		        "#211e32"
+set completion-fg		        "#e3e0f0"
+set completion-highlight-bg	    "#f26f89"
+set completion-highlight-fg "#100f1c"
+set completion-group-bg	        "#211e32"
+set completion-group-fg		    "#f26f89"
 
 # Statusbar
-set statusbar-fg		        "#EEEEEE"
-set statusbar-bg		        "#242424"
+set statusbar-fg		        "#e3e0f0"
+set statusbar-bg		        "#211e32"
 
 # Notification
-set notification-bg		        "#242424"
-set notification-fg		        "#EEEEEE"
-set notification-error-bg	    "#242424"
-set notification-error-fg	    "#b46958"
-set notification-warning-bg	    "#242424"
+set notification-bg		        "#211e32"
+set notification-fg		        "#e3e0f0"
+set notification-error-bg	    "#211e32"
+set notification-error-fg	    "#f26f89"
+set notification-warning-bg	    "#211e32"
 # Inputbar
-set inputbar-fg			        "#EEEEEE"
-set inputbar-bg 		        "#242424"
+set inputbar-fg			        "#e3e0f0"
+set inputbar-bg 		        "#211e32"
 
 # Recolor
-set recolor-lightcolor		    "#212121"
-set recolor-darkcolor		    "#EEEEEE"
+set recolor-lightcolor		    "#191727"
+set recolor-darkcolor		    "#e3e0f0"
 
 # Index
-set index-fg			        "#EEEEEE"
-set index-bg			        "#212121"
-set index-active-fg		        "#EEEEEE"
-set index-active-bg		        "#242424"
+set index-fg			        "#e3e0f0"
+set index-bg			        "#191727"
+set index-active-fg		        "#e3e0f0"
+set index-active-bg		        "#211e32"
 
 # Loading
-set render-loading-bg		    "#212121"
-set render-loading-fg		    "#EEEEEE"
+set render-loading-bg		    "#191727"
+set render-loading-fg		    "#e3e0f0"
 
 # Highlight
-set highlight-color		        "#313B41"
-set highlight-fg                "#AA759F"
-set highlight-active-color	    "#AA759F"
+set highlight-color		        "#393047"
+set highlight-fg                "#f26f89"
+set highlight-active-color	    "#f26f89"

@@ -1,17 +1,17 @@
 local config = {}
 
-config.color1 = "5F5F5F"
-config.color2 = "151515"
-config.color3 = "ff0E15"
-config.shadow_color = "000000"
+config.color1 = "62566f"
+config.color2 = "393047"
+config.color3 = "bf9bde"
+config.shadow_color = "100f1c"
 
 -- Hyprbar Colors
-config.hyprbar_color = "181616"
-config.focused_hyprbar_color = "141411"
-config.hyprbar_color0 = "ffffff"
-config.hyprbar_color1 = "b54752"
-config.hyprbar_color2 = "c4a368"
-config.hyprbar_color3 = "6bc76b"
+config.hyprbar_color = "211e32"
+config.focused_hyprbar_color = "100f1c"
+config.hyprbar_color0 = "e3e0f0"
+config.hyprbar_color1 = "f26f89"
+config.hyprbar_color2 = "e4bf8b"
+config.hyprbar_color3 = "adc991"
 
 -- Hyprland border colors
 config.external_monitor = "HDMI-A-1"

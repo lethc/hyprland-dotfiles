@@ -1,27 +1,27 @@
 # general
-# background = '#1C1C1E'
-border_fg = '#3A3A3C'
-text_fg = '#F2F2F7'
-dimmed_text_fg = '#8E8E93'
+background = '#100f1c'
+border_fg = '#393047'
+text_fg = '#e3e0f0'
+dimmed_text_fg = '#aaa3c6'
 
 # input
-input_text_fg = '#0A84FF'
-result_count_fg = '#0A84FF'
+input_text_fg = '#f26f89'
+result_count_fg = '#f26f89'
 
 # results
-result_name_fg = '#C7C7CC'
-result_line_number_fg = '#FF9F0A'
-result_value_fg = '#8E8E93'
-selection_fg = '#FFFFFF'
-selection_bg = '#3A3A3C'
-match_fg = '#FF453A'
+result_name_fg = '#e3e0f0'
+result_line_number_fg = '#e4bf8b'
+result_value_fg = '#aaa3c6'
+selection_fg = '#e3e0f0'
+selection_bg = '#393047'
+match_fg = '#f26f89'
 
 # preview
-preview_title_fg = '#FF9F0A'
+preview_title_fg = '#e4bf8b'
 
 # modes
-channel_mode_fg = '#1C1C1E'
-channel_mode_bg = '#0A84FF'
+channel_mode_fg = '#100f1c'
+channel_mode_bg = '#f26f89'
 
-remote_control_mode_fg = '#1C1C1E'
-remote_control_mode_bg = '#BF5AF2'
+remote_control_mode_fg = '#100f1c'
+remote_control_mode_bg = '#bf9bde'

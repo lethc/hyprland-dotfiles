@@ -68,14 +68,14 @@ include colors
 # set default-bg "#162b30"
 
 # text colour
-set default-fg "#f8f8f2"
+set default-fg "#e3e0f0"
 
 # text highlight colour
-set highlight-color "#44475a"
-set highlight-active-color "#6272a4"
+set highlight-color "#393047"
+set highlight-active-color "#f26f89"
 
 # page background colour
 # set recolor-lightcolor "#162b30"
 
 # text colour
-set recolor-darkcolor "#f8f8f2"
+set recolor-darkcolor "#e3e0f0"

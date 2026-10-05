@@ -27,7 +27,7 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd([[gsettings set org.gnome.desktop.interface cursor-size "24"]])
 	hl.exec_cmd([[gsettings set org.gnome.desktop.interface font-name 'Google Sans Flex Medium 10']])
 
-	hl.exec_cmd([[gsettings set org.gnome.desktop.interface gtk-theme "Kanagawa-Yellow-Dark-Dragon"]])
+	hl.exec_cmd([[gsettings set org.gnome.desktop.interface gtk-theme "RoseMidnight"]])
 	hl.exec_cmd([[gsettings set org.gnome.desktop.interface icon-theme "SeviDDE-dark"]])
 	-- hl.exec_cmd([[gsettings set org.gnome.desktop.interface icon-theme "Zephyr"]])
 	-- hl.exec_cmd([[(waybar &) && sleep 1 && pkill waybar && waybar &]])
