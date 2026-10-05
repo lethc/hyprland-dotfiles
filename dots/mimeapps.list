@@ -170,3 +170,4 @@ x-scheme-handler/unknown=vivaldi-stable.desktop
 x-scheme-handler/freetube=freetube.desktop
 x-scheme-handler/tg=org.telegram.desktop.desktop
 x-scheme-handler/codex=chatgpt.desktop
+x-scheme-handler/flywheel-local=local.desktop
