@@ -401,6 +401,11 @@ git clone https://github.com/vinceliuice/MacTahoe-kde.git ~/Downloads/Git/MacTah
 # cd ~/Downloads/Git/plasma_kanagawa/
 # sudo mv *.colors /usr/share/color-schemes
 sudo ln -s "~/.config/hypr/dots/Kvantum-themes/darkly-themes/KanagawaDragon.colors" "/usr/share/color-schemes/KanagawaDragon.colors"
+sudo ln -s "~/.config/hypr/dots/Kvantum-themes/darkly-themes/RoseMidnight.colors" "/usr/share/color-schemes/RoseMidnight.colors"
+
+ln -s "$HOME/.config/hypr/dots/gtk/RoseMidnight" "$HOME/.themes/"
+rm -r "$HOME/.config/gtk-4.0/"
+ln -s "$HOME/.config/hypr/dots/gtk/RoseMidnight/gtk-4.0" "$HOME/.config/"
 
 # DISABLING RIGHT TOP BUTTONS IN GTK-4 APPS
 
