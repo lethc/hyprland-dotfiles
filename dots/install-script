@@ -205,6 +205,18 @@ hyprpm reload -n
 # hyprpm add ...
 # hyprpm enable ...
 
+# Installing Tool to make screenshots
+# https://github.com/gfhdhytghd/HyprCapture
+sudo pacman -Syu --needed base-devel cmake git cpio \
+    hyprland nlohmann-json lua glib2 \
+    qt6-base qt6-svg qt6-wayland layer-shell-qt opencv \
+    pipewire libpipewire fftw libpulse ffmpeg wl-clipboard
+
+hyprpm update
+hyprpm add https://github.com/gfhdhytghd/HyprCapture
+hyprpm enable hyprcapture
+hyprpm reload
+
 # ASKN
 # INSTALLED IN ARCHLINUX-INSTALLER
 # yay -S --noconfirm --answerclean All --answerdiff None hyprland cpio meson cmake hyprland-qtutils xdg-desktop-portal-hyprland xdg-desktop-portal-gtk hyprlock hypridle hyprpicker
