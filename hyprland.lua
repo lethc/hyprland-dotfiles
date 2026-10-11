@@ -206,3 +206,4 @@ require("config.keybind")
 require("config.workspace")
 -- PLUGINS
 require("config.plugin.bar")
+require("config.plugin.hyprcapture")
