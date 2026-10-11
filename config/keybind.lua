@@ -76,7 +76,7 @@ hl.bind(config.ctrl_alt_mod .. " + S", hl.dsp.exec_cmd(config.scripts .. "utils/
 hl.bind(config.ctrl_alt_mod .. " + D", hl.dsp.exec_cmd(config.scripts .. "utils/screenshot esOcrScreenshot"))
 hl.bind(config.ctrl_alt_mod .. " + I", hl.dsp.exec_cmd(config.scripts .. "utils/screenshot korOcrScreenshot"))
 -- screenshot Tools
-hl.bind(config.main_ctrl_mod .. " + A", hl.dsp.exec_cmd(config.scripts .. "utils/screenshot saveScreenshot"))
+-- hl.bind(config.main_ctrl_mod .. " + A", hl.dsp.exec_cmd(config.scripts .. "utils/screenshot saveScreenshot"))
 hl.bind(config.ctrl_alt_mod .. " + A", hl.dsp.exec_cmd(config.scripts .. "utils/screenshot screenshot"))
 
 -- Media
