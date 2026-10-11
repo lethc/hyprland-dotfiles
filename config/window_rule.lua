@@ -1,12 +1,12 @@
 local config = require("config.variable")
 
 -- GENERAL
--- hl.window_rule({
--- 	match = {
--- 		class = "^(.*)$",
--- 	},
--- 	float = true,
--- })
+hl.window_rule({
+	match = {
+		class = "^(.*)$",
+	},
+	float = true,
+})
 
 hl.window_rule({
 	match = {
