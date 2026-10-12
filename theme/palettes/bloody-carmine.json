@@ -1,0 +1,26 @@
+{
+  "id": "bloody-carmine",
+  "name": "Bloody Carmine",
+  "mode": "dark",
+  "colors": {
+    "background": "#101115",
+    "surface": "#19191f",
+    "surfaceAlt": "#1a1b21",
+    "selection": "#85364b",
+    "border": "#35353f",
+    "activeBorder": "#be354b",
+    "inactiveBorder": "#35353f",
+    "text": "#e8e4de",
+    "muted": "#aaa5ad",
+    "accent": "#ca4e61",
+    "accentHover": "#ef8190",
+    "onAccent": "#101115",
+    "red": "#d75b6e",
+    "orange": "#ff9262",
+    "yellow": "#f9e2af",
+    "green": "#a6e3a1",
+    "cyan": "#94e2d5",
+    "blue": "#89b4fa",
+    "purple": "#f5c2e7"
+  }
+}

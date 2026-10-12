@@ -20,6 +20,28 @@ def blend(first: str, second: str, amount: float) -> str:
                          for a, b in zip(rgb(first), rgb(second)))
 
 
+def contrast(first: str, second: str) -> float:
+    def luminance(color: str) -> float:
+        channels = [channel / 255 for channel in rgb(color)]
+        linear = [value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+                  for value in channels]
+        return sum(value * weight for value, weight in zip(linear, (0.2126, 0.7152, 0.0722)))
+    light, dark = sorted((luminance(first), luminance(second)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+def selection_ink(c: dict[str, str]) -> str:
+    # Strong selections need readable ink; preserve the accent when it works.
+    return c["accent"] if contrast(c["accent"], c["selection"]) >= 4.5 else c["text"]
+
+
+def link_ink(c: dict[str, str]) -> str:
+    for token in ("accentHover", "accent", "text"):
+        if min(contrast(c[token], c[base]) for base in ("background", "surface", "surfaceAlt")) >= 4.5:
+            return c[token]
+    return c["text"]
+
+
 def _template(path: Path, values: dict[str, str]) -> str:
     text = path.read_text(encoding="utf-8")
     return re.sub(r"\{\{([A-Za-z][A-Za-z0-9_]*)\}\}",
@@ -31,6 +53,7 @@ def _named_gtk(c: dict[str, str]) -> dict[str, str]:
     names = {"rm_" + re.sub(r"(?<!^)([A-Z])", r"_\1", role).lower(): value
              for role, value in c.items()}
     names["rm_shadow"] = "#000000"
+    names["rm_link_ink"] = link_ink(c)
     surfaces = {
         "window": "background", "headerbar": "background", "card": "surface",
         "sidebar": "background", "secondary_sidebar": "surfaceAlt",
@@ -57,14 +80,14 @@ def _named_gtk(c: dict[str, str]) -> dict[str, str]:
         "sidebar_border_color": c["border"],
         "secondary_sidebar_backdrop_color": c["surfaceAlt"],
         "sidebar_row_active_bg_color": c["selection"],
-        "sidebar_row_active_fg_color": c["accent"],
+        "sidebar_row_active_fg_color": selection_ink(c),
         "popover_fg_hover_color": c["selection"],
         "popover_fg_active_color": c["border"],
         "surface_container_high": c["surface"],
         "surface_container_highest": c["selection"],
         "surface_variant": c["border"], "on_surface_variant": c["muted"],
         "outline": c["border"], "inverse_surface": c["selection"],
-        "inverse_on_surface": c["text"], "inverse_primary": c["accent"],
+        "inverse_on_surface": c["text"], "inverse_primary": selection_ink(c),
         "inverse_primary_hover": hover, "inverse_primary_active": active,
         "inverse_on_surface_hover": hover, "inverse_on_surface_active": active,
         # GTK3/Adwaita names, also used by the inherited RoseMidnight theme.
@@ -104,6 +127,13 @@ def _gtk_palette(c: dict[str, str], modern: bool) -> str:
         text += "\n".join(f"  --{name.replace('_', '-')}: @{name};"
                            for name in names if not name.endswith("_breeze"))
         text += "\n}\n"
+    if not modern:
+        # Clipse paints .url-link with theme_selected_bg_color at app priority.
+        # The shared user palette has higher priority and reloads in its tray
+        # process, so correct the foreground here without editing the package.
+        text += "\n/* Clipse URL labels use link ink, never a selection background. */\n"
+        text += ".main-window .url-link { color: @rm_link_ink; }\n"
+        text += ".main-window row:selected .url-link, .main-window row.selected-row .url-link { color: @rm_text; }\n"
     return text
 
 
@@ -148,6 +178,7 @@ def _qt6ct(c: dict[str, str]) -> str:
 def render(profile: dict, template_dir: str | Path | None = None) -> dict[str, str]:
     """Return generated filenames and contents for a validated desktop profile."""
     c = profile["colors"]
+    selected_ink = selection_ink(c)
     template_dir = Path(template_dir) if template_dir else Path(__file__).parent / "templates"
     normal = [c[key] for key in ("surface", "red", "green", "yellow", "blue", "purple", "cyan", "text")]
     bright = [c["muted"]] + [blend(color, c["text"], 0.22) for color in normal[1:7]] + [c["text"]]
@@ -193,7 +224,7 @@ def render(profile: dict, template_dir: str | Path | None = None) -> dict[str, s
     tv = {"background": "background", "border_fg": "border", "text_fg": "text",
           "dimmed_text_fg": "muted", "input_text_fg": "accent", "result_count_fg": "accent",
           "result_name_fg": "text", "result_line_number_fg": "yellow", "result_value_fg": "muted",
-          "selection_fg": "text", "selection_bg": "selection", "match_fg": "accent",
+          "selection_fg": "text", "selection_bg": "selection", "match_fg": "text" if selected_ink == c["text"] else "accent",
           "preview_title_fg": "yellow", "channel_mode_fg": "onAccent", "channel_mode_bg": "accent",
           "remote_control_mode_fg": "background", "remote_control_mode_bg": "purple"}
     files["television.toml"] = "\n".join(f"{key} = {json.dumps(c[token])}" for key, token in tv.items()) + "\n"
@@ -207,7 +238,7 @@ def render(profile: dict, template_dir: str | Path | None = None) -> dict[str, s
         f"set -g pane-active-border-style 'fg={c['activeBorder']}'",
         f"set -g status-left '#[bg={c['accent']},fg={c['onAccent']}] #S '",
         f"set -g status-right '#[bg={c['background']},fg={c['muted']}] %A %d %B - %H:%M '",
-        f"set -wg window-status-current-format '#[bg={c['selection']},fg={c['accent']},bold] #I:#W#{{?window_zoomed_flag,*Z,}} '",
+        f"set -wg window-status-current-format '#[bg={c['selection']},fg={selected_ink},bold] #I:#W#{{?window_zoomed_flag,*Z,}} '",
         f"set -wg window-status-format '#[bg={c['background']},fg={c['muted']}] #I:#W '",
     ]) + "\n"
 
@@ -261,7 +292,7 @@ def render(profile: dict, template_dir: str | Path | None = None) -> dict[str, s
         qute[f"statusbar.{role}.fg"] = c["text"]
     for role in ("even", "odd", "selected.even", "selected.odd"):
         qute[f"tabs.{role}.bg"] = c["selection"] if role.startswith("selected") else c["surface"]
-        qute[f"tabs.{role}.fg"] = c["accent"] if role.startswith("selected") else c["muted"]
+        qute[f"tabs.{role}.fg"] = selected_ink if role.startswith("selected") else c["muted"]
     for role in ("completion.category", "completion.even", "completion.odd", "completion.item.selected"):
         qute[f"{role}.bg"] = c["selection"] if role.endswith("selected") else c["surface"]
         if role not in ("completion.even", "completion.odd"):
