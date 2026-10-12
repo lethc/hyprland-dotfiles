@@ -26,7 +26,7 @@ hl.env("HYPRSHOT_DIR", "~/Pictures/Screenshots/")
 hl.env("_JAVA_OPTIONS", "'-Dawt.useSystemAAFontSettings=gasp'")
 
 -- Force all Apps to use Wayland
-hl.env("GDK_BACKEND", "wayland,x11,*")
+hl.env("GDK_BACKEND", "wayland,x11")
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 -- hl.env("QT_STYLE_OVERRIDE", "kvantum")
 hl.env("MOZ_ENABLE_WAYLAND", "1")

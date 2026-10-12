@@ -79,3 +79,6 @@ set highlight-active-color "#f26f89"
 
 # text colour
 set recolor-darkcolor "#e3e0f0"
+
+# Shared desktop palette
+include /home/LostOnTheSeas/.local/state/hypr-theme/generated/zathura.conf

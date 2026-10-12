@@ -12,7 +12,7 @@ hl.bind(config.main_mod .. " + code:60", hl.dsp.exec_cmd(config.emoji_picker))
 -- hl.bind(config.alt_mod .. " + RETURN", hl.dsp.exec_cmd(config.terminal .. " --title=Float -e --hold gtt"))
 hl.bind(config.main_shift_mod .. " + I", hl.dsp.exec_cmd(config.terminal .. " --title=Float -e btop"))
 hl.bind(config.main_shift_mod .. " + Y", hl.dsp.exec_cmd(config.terminal .. " -e yazi"))
-hl.bind(config.main_mod .. " + V", hl.dsp.exec_cmd("clipse-gui"))
+hl.bind(config.main_mod .. " + V", hl.dsp.exec_cmd(config.hypr_scripts .. "clipse-gui.sh"))
 hl.bind("XF86Calculator", hl.dsp.exec_cmd("qalculate-gtk"))
 hl.bind(config.main_mod .. " + Comma", hl.dsp.exec_cmd("hyprlock"))
 

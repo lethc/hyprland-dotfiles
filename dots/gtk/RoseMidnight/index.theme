@@ -1,12 +1,12 @@
-Type=X-GNOME-Metatheme
 [Desktop Entry]
-Name=Kanagawa-Yellow-Dark-Dragon
-Comment=An Flat Gtk+ theme based on Elegant Design
+Type=X-GNOME-Metatheme
+Name=RoseMidnight
+Comment=Reusable GTK base following the shared desktop palette
 Encoding=UTF-8
 
 [X-GNOME-Metatheme]
-GtkTheme=Kanagawa-Yellow-Dark-Dragon
-MetacityTheme=Kanagawa-Yellow-Dark-Dragon
-IconTheme=Tela-circle-Dark
-CursorTheme=Kanagawa-cursors
+GtkTheme=RoseMidnight
+MetacityTheme=RoseMidnight
+IconTheme=SeviDDE-dark
+CursorTheme=breeze_cursors
 ButtonLayout=close,minimize,maximize:menu

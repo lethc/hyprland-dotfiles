@@ -1,17 +1,18 @@
 local config = {}
 
-config.color1 = "62566f"
-config.color2 = "393047"
-config.color3 = "bf9bde"
-config.shadow_color = "100f1c"
+local palette = require("config.theme")
+config.color1 = palette.hex("activeBorder")
+config.color2 = palette.hex("inactiveBorder")
+config.color3 = palette.hex("purple")
+config.shadow_color = palette.hex("background")
 
 -- Hyprbar Colors
-config.hyprbar_color = "211e32"
-config.focused_hyprbar_color = "100f1c"
-config.hyprbar_color0 = "e3e0f0"
-config.hyprbar_color1 = "f26f89"
-config.hyprbar_color2 = "e4bf8b"
-config.hyprbar_color3 = "adc991"
+config.hyprbar_color = palette.hex("surface")
+config.focused_hyprbar_color = palette.hex("background")
+config.hyprbar_color0 = palette.hex("text")
+config.hyprbar_color1 = palette.hex("red")
+config.hyprbar_color2 = palette.hex("yellow")
+config.hyprbar_color3 = palette.hex("green")
 
 -- Hyprland border colors
 config.external_monitor = "HDMI-A-1"
@@ -47,7 +48,7 @@ config.ctrl_shift_mod = "CTRL + SHIFT"
 -- Default Applications
 config.launcher_theme = "spotlight-dark"
 config.terminal = "kitty"
-config.browser = "zen-browser"
+config.browser = config.hypr_scripts .. "gtk-browser.sh zen"
 config.emoji_picker = "smile"
 
 return config

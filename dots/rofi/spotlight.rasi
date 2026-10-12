@@ -113,3 +113,5 @@ element-icon {
 element-text {
     text-color: inherit;
 }
+
+@import "/home/LostOnTheSeas/.local/state/hypr-theme/generated/rofi.rasi"

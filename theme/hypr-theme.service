@@ -1,0 +1,13 @@
+[Unit]
+Description=Shared Hyprland and Quickshell palette scheduler
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.config/hypr/dots/.scripts/Hyprland/theme-time-daemon.sh
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=graphical-session.target

@@ -31,3 +31,17 @@ dots/herdr/plugins/
 dots/herdr/session-snapshots/
 monitors.conf
 workspaces.conf
+
+# Shared theme sources are versioned; runtime output and Python caches are not.
+__pycache__/
+*.py[cod]
+/dots/gtk/RoseMidnight/config/gtk-3.0/colors.css
+
+# Keep generated-palette links for the shared Kvantum theme.
+!/dots/Kvantum/
+/dots/Kvantum/*
+!/dots/Kvantum/kvantum.kvconfig
+!/dots/Kvantum/HyprDynamic/
+/dots/Kvantum/HyprDynamic/*
+!/dots/Kvantum/HyprDynamic/HyprDynamic.kvconfig
+!/dots/Kvantum/HyprDynamic/HyprDynamic.svg

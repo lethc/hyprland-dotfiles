@@ -57,33 +57,11 @@ mouse-hide-while-typing = true
 scrollback-limit = 10000
 
 # Selection colors
-selection-background = 393047
-selection-foreground = e3e0f0
 
 # URL color
 link-url = true
 
 # Rose Midnight
-palette = 0=#211e32
-palette = 1=#f26f89
-palette = 2=#adc991
-palette = 3=#e4bf8b
-palette = 4=#9baee5
-palette = 5=#bf9bde
-palette = 6=#93c9ce
-palette = 7=#e3e0f0
-
-palette = 8=#8277ad
-palette = 9=#ff91a7
-palette = 10=#c4dfab
-palette = 11=#f4d5a5
-palette = 12=#b6c7fa
-palette = 13=#d4b9ed
-palette = 14=#ade0e3
-palette = 15=#f5f1ff
-
-foreground = e3e0f0
-background = 100f1c
 
 # Keybinds
 keybind = ctrl+shift+c=copy_to_clipboard
@@ -104,5 +82,5 @@ keybind = ctrl+shift+j=scroll_page_lines:1
 keybind = ctrl+shift+l=scroll_page_up
 keybind = ctrl+shift+h=scroll_page_down
 
-cursor-color = f26f89
-cursor-text = 100f1c
+# Shared desktop palette
+config-file = /home/LostOnTheSeas/.local/state/hypr-theme/generated/ghostty.conf

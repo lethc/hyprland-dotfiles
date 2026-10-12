@@ -1,0 +1,8 @@
+{
+  "automatic": true,
+  "dayTheme": "rose-dawn",
+  "nightTheme": "rose-midnight",
+  "dayStart": "07:00",
+  "nightStart": "17:00",
+  "intervalSeconds": 60
+}

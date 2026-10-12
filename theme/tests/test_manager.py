@@ -1,0 +1,147 @@
+import importlib.util
+import json
+from datetime import datetime
+from pathlib import Path
+import tempfile
+import unittest
+import sys
+import shutil
+
+CORE = Path(__file__).resolve().parents[1]
+# Use the persistent source renderer but keep every test output private.
+sys.path.insert(0, str(CORE))
+import adapters
+spec = importlib.util.spec_from_file_location('theme_manager', CORE / 'theme-manager.py')
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+
+
+class ThemeTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.state = Path(self.temp.name)
+        config = self.state / "source"
+        shutil.copytree(CORE, config, ignore=shutil.ignore_patterns("__pycache__", "tests"))
+        self.manager = module.Manager(config, self.state, no_runtime=True)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_time_boundaries(self):
+        expected = {'06:59': 'rose-midnight', '07:00': 'rose-dawn',
+                    '16:59': 'rose-dawn', '17:00': 'rose-midnight', '00:00': 'rose-midnight'}
+        for clock, theme in expected.items():
+            hour, minute = map(int, clock.split(':'))
+            self.assertEqual(module.scheduled_theme(module.DEFAULTS, datetime(2026, 10, 11, hour, minute)), theme)
+        swapped = module.DEFAULTS | {'dayStart': '20:00', 'nightStart': '06:00'}
+        self.assertEqual(module.scheduled_theme(swapped, datetime(2026, 10, 11, 23)), 'rose-dawn')
+        self.assertEqual(module.scheduled_theme(swapped, datetime(2026, 10, 11, 12)), 'rose-midnight')
+
+    def test_manual_choice_survives_daemon_and_restart(self):
+        result = self.manager.change('set', 'ocean')
+        self.assertFalse(result['automatic'])
+        self.manager.change('tick')
+        restarted = module.Manager(self.manager.config, self.state, no_runtime=True)
+        self.assertEqual(restarted.change('tick')['id'], 'ocean')
+        result = restarted.change('auto', 'on')
+        self.assertTrue(result['automatic'])
+        self.assertEqual(result['id'], module.scheduled_theme(module.DEFAULTS))
+
+    def test_invalid_selection_does_not_modify_active_theme(self):
+        self.manager.change('set', 'dark')
+        before = (self.state / 'current.json').read_bytes()
+        with self.assertRaises(ValueError):
+            self.manager.change('set', '../../invalid')
+        self.assertEqual((self.state / 'current.json').read_bytes(), before)
+
+    def test_noop_tick_does_not_trigger_consumers(self):
+        self.manager.change('set', 'rose-midnight')
+        path = self.state / 'current.json'
+        before = path.stat().st_mtime_ns
+        self.manager.change('tick')
+        self.assertEqual(path.stat().st_mtime_ns, before)
+
+    def test_deleted_output_is_repaired_on_next_tick(self):
+        self.manager.change('set', 'rose-midnight')
+        path = self.state / 'generated/kitty.conf'
+        path.unlink()
+        self.manager.change('tick')
+        self.assertTrue(path.is_file())
+
+    def test_failed_runtime_reload_is_retried(self):
+        self.manager.no_runtime = False
+        from unittest.mock import Mock
+        self.manager.reload_apps = Mock(side_effect=[(['Temporary failure'], 'A', 'RoseMidnight-A'), ([], 'B', 'RoseMidnight-B')])
+        self.manager.change('set', 'rose-midnight')
+        self.manager.change('tick')
+        self.manager.change('tick')
+        self.assertEqual(self.manager.reload_apps.call_count, 2)
+
+    def test_daemon_retains_interval_on_invalid_settings(self):
+        from unittest.mock import patch
+        (self.state / 'settings.json').write_text('{"dayStart":"invalid"}')
+        with patch.object(module.time, 'sleep', side_effect=StopIteration) as sleep:
+            with self.assertRaises(StopIteration):
+                self.manager.daemon()
+        sleep.assert_called_once_with(module.DEFAULTS['intervalSeconds'])
+
+    def test_new_profiles_are_discovered_by_running_manager(self):
+        from shutil import copytree
+        config = self.state / 'config'
+        copytree(CORE, config, ignore=lambda p, names: ['__pycache__'])
+        running = module.Manager(config, self.state / 'active', no_runtime=True)
+        profile = dict(running.profiles['ocean'])
+        profile.update(id='new-preset', name='New preset')
+        (config / 'palettes/new-preset.json').write_text(json.dumps(profile))
+        result = running.change('set', 'new-preset')
+        self.assertEqual(result['id'], 'new-preset')
+        self.assertEqual(running.change('tick')['id'], 'new-preset')
+
+    def test_all_palettes_render_matching_colors(self):
+        for profile in self.manager.profiles.values():
+            self.manager.change('set', profile['id'])
+            result = json.loads((self.state / 'current.json').read_text())
+            self.assertEqual(result['colors'], profile['colors'])
+            generated = self.state / 'generated'
+            for filename in ['kitty.conf', 'colors.lua', 'colors.env']:
+                self.assertIn(profile['colors']['background'], (generated / filename).read_text())
+
+    def test_color_validation_and_new_profile_discovery(self):
+        config = self.state / 'config'
+        (config / 'palettes').mkdir(parents=True)
+        from shutil import copytree
+        copytree(CORE / 'palettes', config / 'palettes', dirs_exist_ok=True)
+        profile = dict(self.manager.profiles['ocean'])
+        profile.update(id='custom', name='Custom palette')
+        (config / 'palettes/custom.json').write_text(json.dumps(profile))
+        self.assertIn('custom', module.Manager(config, self.state).profiles)
+        profile['colors'] = profile['colors'] | {'accent': 'malformed'}
+        (config / 'palettes/custom.json').write_text(json.dumps(profile))
+        with self.assertRaises(ValueError):
+            module.Manager(config, self.state)
+
+    def test_live_gtk3_palette_stays_regular_and_is_repaired(self):
+        from shutil import copytree
+        config = self.state / 'hypr/theme'
+        copytree(CORE, config, ignore=lambda p, names: ['__pycache__'])
+        base = config.parent / 'dots/gtk/RoseMidnight/gtk-3.0'
+        base.mkdir(parents=True)
+        (base / 'widgets.css').write_text('/* managed base */')
+        user = base.parent / 'config/gtk-3.0'
+        user.mkdir(parents=True)
+        (user / 'gtk.css').write_text('@import url("../../gtk-3.0/gtk.css");')
+        manager = module.Manager(config, self.state / 'active', no_runtime=True)
+        manager.change('set', 'ocean')
+        live = user / 'colors.css'
+        self.assertFalse(live.is_symlink())
+        self.assertIn('@define-color rm_background #101c24;', live.read_text())
+        manager.change('set', 'rose-dawn')
+        self.assertIn('@define-color rm_background #f5eff4;', live.read_text())
+        live.unlink()
+        live.symlink_to(manager.state / 'generated/gtk3-palette.css')
+        manager.change('tick')
+        self.assertTrue(live.is_file() and not live.is_symlink())
+
+
+if __name__ == '__main__':
+    unittest.main()

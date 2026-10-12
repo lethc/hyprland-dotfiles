@@ -1,4 +1,5 @@
 local config = require("config.variable")
+local palette = require("config.theme")
 
 hl.config({
 	general = {
@@ -126,10 +127,10 @@ hl.config({
 			-- border_inactive = "0xff393047",
 			-- border_locked_active = "0xffbf9bde",
 			-- border_locked_inactive = "0xff514460",
-			border_active = "rgba(f26f89ff)",
-			border_inactive = "rgba(393047ff)",
-			border_locked_active = "rgba(bf9bdeff)",
-			border_locked_inactive = "rgba(514460ff)",
+			border_active = "rgba(" .. palette.hex("activeBorder") .. "ff)",
+			border_inactive = "rgba(" .. palette.hex("inactiveBorder") .. "ff)",
+			border_locked_active = "rgba(" .. palette.hex("purple") .. "ff)",
+			border_locked_inactive = "rgba(" .. palette.hex("border") .. "ff)",
 		},
 		groupbar = {
 			enabled = true,
@@ -139,13 +140,13 @@ hl.config({
 			priority = 3,
 			font_size = 10,
 			gradients = false,
-			text_color = "0xffe3e0f0",
+			text_color = "rgb(" .. palette.hex("text") .. ")",
 			scrolling = true,
 			col = {
-				inactive = "0xff232A2E",
-				active = "0xffF38BA8",
-				locked_inactive = "0xff232A2E",
-				locked_active = "0xffFF0033",
+				inactive = "rgb(" .. palette.hex("surface") .. ")",
+				active = "rgb(" .. palette.hex("accent") .. ")",
+				locked_inactive = "rgb(" .. palette.hex("surface") .. ")",
+				locked_active = "rgb(" .. palette.hex("purple") .. ")",
 			},
 			gaps_in = 1,
 			gaps_out = 0,

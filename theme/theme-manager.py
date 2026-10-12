@@ -1,0 +1,335 @@
+#!/usr/bin/env python3
+"""Shared desktop palettes. Configuration is data; switching never sed-edits it."""
+from __future__ import annotations
+
+import argparse
+import contextlib
+from datetime import datetime
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+ROLES = ('background surface surfaceAlt selection border activeBorder inactiveBorder '
+         'text muted accent accentHover onAccent red orange yellow green cyan blue purple').split()
+DEFAULTS = {'automatic': True, 'dayTheme': 'rose-dawn', 'nightTheme': 'rose-midnight',
+            'dayStart': '07:00', 'nightStart': '17:00', 'intervalSeconds': 60}
+ALIASES = {'dark': 'rose-midnight', 'light': 'rose-dawn'}
+
+
+def read_json(path, fallback=None):
+    try:
+        return json.loads(path.read_text())
+    except FileNotFoundError:
+        return fallback
+
+
+def atomic_write(path, text, replace_symlink=False):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # Leave untouched outputs untouched: consumers only reload real changes.
+    if path.exists() and not (replace_symlink and path.is_symlink()) and path.read_text() == text:
+        return
+    fd, tmp = tempfile.mkstemp(prefix='.' + path.name, dir=path.parent)
+    try:
+        with os.fdopen(fd, 'w') as stream:
+            stream.write(text)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
+def json_write(path, data):
+    atomic_write(path, json.dumps(data, ensure_ascii=False, indent=2) + '\n')
+
+
+def minutes(value):
+    if not isinstance(value, str) or not re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d', value):
+        raise ValueError('Times must be HH:MM in 24-hour format')
+    hour, minute = map(int, value.split(':'))
+    return hour * 60 + minute
+
+
+def scheduled_theme(settings, now=None):
+    now = now or datetime.now().astimezone()
+    current = now.hour * 60 + now.minute
+    day, night = minutes(settings['dayStart']), minutes(settings['nightStart'])
+    if day == night:
+        raise ValueError('Day and night start times must differ')
+    is_day = day <= current < night if day < night else current >= day or current < night
+    return settings['dayTheme'] if is_day else settings['nightTheme']
+
+
+class Manager:
+    def __init__(self, config_dir, state_dir, no_runtime=False):
+        self.config = Path(config_dir).expanduser()
+        self.state = Path(state_dir).expanduser()
+        self.no_runtime = no_runtime
+        self.reload_profiles()
+
+    def reload_profiles(self):
+        profiles = {}
+        for path in sorted((self.config / 'palettes').glob('*.json')):
+            profile = read_json(path)
+            theme_id = profile.get('id', '')
+            if not re.fullmatch(r'[a-z0-9][a-z0-9_-]*', theme_id) or theme_id != path.stem:
+                raise ValueError(f'Invalid palette ID in {path}')
+            if not isinstance(profile.get('name'), str) or not profile['name'].strip():
+                raise ValueError(f'Palette {theme_id} needs a name')
+            if profile.get('mode') not in ('dark', 'light'):
+                raise ValueError(f'Palette {theme_id} needs mode dark or light')
+            colors = profile.get('colors', {})
+            for role in ROLES:
+                if not re.fullmatch(r'#[0-9a-fA-F]{6}', str(colors.get(role, ''))):
+                    raise ValueError(f'Invalid/missing color {role} in palette {theme_id}')
+            profile['colors'] = {key: value.lower() for key, value in colors.items()}
+            profiles[theme_id] = profile
+        if not profiles:
+            raise ValueError(f'No palettes in {self.config / "palettes"}')
+        self.profiles = profiles
+
+    @contextlib.contextmanager
+    def lock(self, name='switch.lock', blocking=True):
+        self.state.mkdir(parents=True, exist_ok=True)
+        with (self.state / name).open('a') as lock:
+            flags = fcntl.LOCK_EX | (0 if blocking else fcntl.LOCK_NB)
+            fcntl.flock(lock, flags)
+            yield
+
+    def settings(self):
+        settings = DEFAULTS | (read_json(self.config / 'settings.json', {}) or {})
+        settings.update(read_json(self.state / 'settings.json', {}) or {})
+        if type(settings['automatic']) is not bool:
+            raise ValueError('automatic must be true or false')
+        for key in ('dayTheme', 'nightTheme'):
+            settings[key] = self.resolve(settings[key])
+        minutes(settings['dayStart']); minutes(settings['nightStart'])
+        scheduled_theme(settings)
+        if not isinstance(settings['intervalSeconds'], int) or not 5 <= settings['intervalSeconds'] <= 3600:
+            raise ValueError('intervalSeconds must be between 5 and 3600')
+        return settings
+
+    def resolve(self, theme_id):
+        theme_id = ALIASES.get(theme_id, theme_id)
+        if theme_id not in self.profiles:
+            raise ValueError(f'Unknown theme {theme_id!r}; choose: {", ".join(self.profiles)}')
+        return theme_id
+
+    def available(self):
+        return [{key: p[key] for key in ('id', 'name', 'mode')} for p in self.profiles.values()]
+
+    def status(self):
+        result = read_json(self.state / 'current.json')
+        if result is None:
+            result = dict(self.profiles[self.resolve('dark')])
+        return result | self.settings() | {'available': self.available()}
+
+    def outputs(self, profile):
+        # Import only our local renderer, never code from palette JSON.
+        sys.path.insert(0, str(self.config))
+        from adapters import render
+        output = render(profile)
+        colors = profile['colors']
+        output['colors.lua'] = 'return {\n' + ''.join(
+            f'  {key} = {json.dumps(colors[key])},\n' for key in ROLES) + '}\n'
+        output['colors.env'] = '\n'.join(
+            f"HYPR_THEME_{re.sub(r'(?<!^)([A-Z])', r'_\1', key).upper()}='{colors[key]}'"
+            for key in ROLES) + '\n'
+        return output
+
+    def apply(self, theme_id, settings, force=False):
+        theme_id = self.resolve(theme_id)
+        profile = self.profiles[theme_id]
+        current = read_json(self.state / 'current.json', {})
+        new = profile | settings | {'available': self.available(), 'version': 1}
+        outputs = self.outputs(profile)
+        # KDE's read-only GTK3 colorreload module monitors this exact file. A
+        # symlink is not monitored when its target changes, so this one live
+        # palette output must be a regular file in the user GTK configuration.
+        gtk_base = self.config.parent / 'dots/gtk/RoseMidnight'
+        gtk3_live = gtk_base / 'config/gtk-3.0/colors.css'
+        gtk3_managed = ((gtk_base / 'gtk-3.0/widgets.css').is_file()
+                        and (gtk3_live.parent / 'gtk.css').is_file())
+        gtk3_changed = gtk3_managed and (gtk3_live.is_symlink() or not gtk3_live.exists()
+                          or gtk3_live.read_text() != outputs['gtk3-palette.css'])
+        missing_or_changed = any(not (self.state / 'generated' / filename).exists()
+                                 or (self.state / 'generated' / filename).read_text() != content
+                                 for filename, content in outputs.items())
+        previous_runtime = read_json(self.state / 'last-apply.json', {})
+        runtime_failed = not self.no_runtime and bool(previous_runtime.get('warnings'))
+        if not force and not missing_or_changed and not gtk3_changed and not runtime_failed and all(current.get(key) == value for key, value in new.items()):
+            return current
+        for filename, content in outputs.items():
+            target = Path(filename)
+            if target.is_absolute() or '..' in target.parts:
+                raise ValueError('Unsafe generated filename')
+            atomic_write(self.state / 'generated' / target, content)
+        if gtk3_managed:
+            atomic_write(gtk3_live, outputs['gtk3-palette.css'], replace_symlink=True)
+        json_write(self.state / 'settings.json', settings)
+        # This is the commit notification for Quickshell and Canon.nvim.
+        new['updatedAt'] = datetime.now().astimezone().isoformat(timespec='seconds')
+        json_write(self.state / 'current.json', new)
+        if not self.no_runtime:
+            warnings, qt_scheme, gtk_theme = self.reload_apps(profile)
+            json_write(self.state / 'last-apply.json', {'id': theme_id, 'warnings': warnings,
+                                                     'updatedAt': new['updatedAt'], 'qtScheme': qt_scheme,
+                                                     'gtkTheme': gtk_theme})
+            for warning in warnings:
+                print(warning, file=sys.stderr)
+        return new
+
+    def reload_apps(self, profile):
+        warnings = []
+        from gtk_runtime import isolate_kde_gtk, refresh_theme_name
+        gtk_warnings = isolate_kde_gtk()
+        warnings.extend(gtk_warnings)
+
+        def run(command, report=False):
+            if not shutil.which(command[0]):
+                return
+            try:
+                result = subprocess.run(command, text=True, stdout=subprocess.PIPE,
+                                        stderr=subprocess.PIPE, timeout=8)
+                if report and result.returncode:
+                    warnings.append(f'{command[0]}: {(result.stderr or result.stdout).strip()[:240]}')
+            except subprocess.TimeoutExpired:
+                warnings.append(f'{command[0]}: reload timed out')
+
+        # config-only preserves monitor configuration; colors come from a stable include.
+        if os.environ.get('HYPRLAND_INSTANCE_SIGNATURE'):
+            run(['hyprctl', 'reload', 'config-only'], report=True)
+        run(['gsettings', 'set', 'org.gnome.desktop.interface', 'color-scheme',
+             'prefer-' + profile['mode']], report=True)
+        previous = read_json(self.state / 'last-apply.json', {})
+        gtk_theme, theme_warnings = refresh_theme_name(
+            self.config.parent / 'dots/gtk/RoseMidnight', previous.get('gtkTheme'))
+        warnings.extend(theme_warnings)
+        # The native GTK color reload module consumes the regular palette first.
+        # Gecko also needs a theme-name notification to discard its own cache.
+        # Keep the same light/dark mode, and retain the new alias until the next
+        # switch instead of briefly selecting an unrelated/default theme.
+        time.sleep(0.2)
+        run(['gsettings', 'set', 'org.gnome.desktop.interface', 'gtk-theme',
+             gtk_theme], report=True)
+        # Kitty's documented SIGUSR1 reload doesn't require enabling remote control.
+        run(['pkill', '-USR1', '-u', str(os.getuid()), '-x', 'kitty'])
+        # Foot's signals select cached slots; they cannot reload a custom palette.
+        # Existing sessions are preserved and new windows use the generated colors.
+        run(['tmux', 'source-file', str(self.state / 'generated' / 'tmux.conf')])
+        run(['herdr', 'server', 'reload-config'])
+        qt_scheme = 'HyprDynamic-B' if previous.get('qtScheme') == 'HyprDynamic-A' else 'HyprDynamic-A'
+        # gtkconfig removes/recreates GTK CSS on Qt palette changes. Applying a
+        # Qt scheme is safe after that independent GTK writer has been unloaded.
+        if not gtk_warnings:
+            run(['plasma-apply-colorscheme', qt_scheme], report=True)
+        run(['qdbus6', 'org.kde.KWin', '/KWin', 'reconfigure'])
+        return warnings, qt_scheme, gtk_theme
+
+    def change(self, command, value=None, force=False):
+        with self.lock():
+            # Discover edits and new presets without restarting the scheduler.
+            self.reload_profiles()
+            settings = self.settings()
+            current = self.status()['id']
+            if command == 'set':
+                desired = self.resolve(value)
+                settings['automatic'] = False
+            elif command == 'cycle':
+                ids = list(self.profiles)
+                desired = ids[(ids.index(current) + 1) % len(ids)]
+                settings['automatic'] = False
+            elif command == 'auto':
+                settings['automatic'] = not settings['automatic'] if value == 'toggle' else value == 'on'
+                desired = scheduled_theme(settings) if settings['automatic'] else current
+            elif command == 'tick':
+                desired = scheduled_theme(settings) if settings['automatic'] else current
+            else:
+                desired = current
+            return self.apply(desired, settings, force)
+
+    def daemon(self, once=False):
+        if once:
+            self.change('tick')
+            return
+        try:
+            with self.lock('daemon.lock', blocking=False):
+                interval = DEFAULTS['intervalSeconds']
+                while True:
+                    try:
+                        self.change('tick')
+                        interval = self.settings()['intervalSeconds']
+                    except (ValueError, OSError, json.JSONDecodeError) as error:
+                        print(f'Theme daemon: {error}', file=sys.stderr, flush=True)
+                    time.sleep(interval)
+        except BlockingIOError:
+            # Hyprland reloads/startups cannot spawn duplicate daemons.
+            return
+
+
+def main():
+    home = Path.home()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--config-dir', default=str(Path(__file__).resolve().parent))
+    parser.add_argument('--state-dir', default=str(Path(os.environ.get('XDG_STATE_HOME', home / '.local/state')) / 'hypr-theme'))
+    parser.add_argument('--no-runtime', action='store_true', help='Render without reloading running applications')
+    sub = parser.add_subparsers(dest='command', required=True)
+    for name in ('list', 'status'):
+        sub.add_parser(name).add_argument('--json', action='store_true')
+    sub.add_parser('set').add_argument('theme')
+    sub.add_parser('cycle')
+    sub.add_parser('auto').add_argument('mode', choices=('on', 'off', 'toggle'))
+    sub.add_parser('refresh')
+    daemon = sub.add_parser('daemon'); daemon.add_argument('--once', action='store_true')
+    schedule = sub.add_parser('schedule')
+    schedule.add_argument('--day-theme'); schedule.add_argument('--night-theme')
+    schedule.add_argument('--day-start'); schedule.add_argument('--night-start')
+    args = parser.parse_args()
+    try:
+        manager = Manager(args.config_dir, args.state_dir, args.no_runtime)
+        if args.command == 'daemon':
+            manager.daemon(args.once)
+            return 0
+        if args.command == 'list':
+            result = manager.available()
+            if not args.json:
+                print('\n'.join(f"{p['id']:18} {p['name']} ({p['mode']})" for p in result))
+                return 0
+        elif args.command == 'status':
+            result = manager.status()
+            if not args.json:
+                print(f"{result['name']} ({result['id']}); automatic={result['automatic']}; "
+                      f"{result['dayStart']} {result['dayTheme']} / {result['nightStart']} {result['nightTheme']}")
+                return 0
+        elif args.command == 'schedule':
+            with manager.lock():
+                settings = manager.settings()
+                for arg, key in [('day_theme', 'dayTheme'), ('night_theme', 'nightTheme'),
+                                 ('day_start', 'dayStart'), ('night_start', 'nightStart')]:
+                    value = getattr(args, arg)
+                    if value is not None:
+                        settings[key] = manager.resolve(value) if 'theme' in arg else value
+                scheduled = scheduled_theme(settings)
+                result = manager.apply(scheduled if settings['automatic'] else manager.status()['id'], settings)
+        else:
+            result = manager.change(args.command, getattr(args, 'theme', getattr(args, 'mode', None)),
+                                    force=args.command == 'refresh')
+        print(json.dumps(result, ensure_ascii=False))
+        return 0
+    except (ValueError, OSError, json.JSONDecodeError) as error:
+        print(f'Theme error: {error}', file=sys.stderr)
+        return 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

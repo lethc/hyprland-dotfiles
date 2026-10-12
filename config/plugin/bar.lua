@@ -35,7 +35,7 @@ if hl.plugin and hl.plugin.hyprbars then
 				bar_color = "rgb(" .. config.hyprbar_color .. ")",
 				-- bar_blur = false,
 				col = {
-					text = "rgb(d0cdc8)",
+					text = "rgb(" .. config.hyprbar_color0 .. ")",
 				},
 				icon_on_hover = false,
 			},

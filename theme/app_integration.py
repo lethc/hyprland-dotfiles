@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+"""Read-only one-time integration plan. The deployment tool backs up and applies it.
+
+Every future switch changes generated outputs, never these native options.
+Existing directory symlinks are intentional and should remain in place.
+"""
+from pathlib import Path
+import json
+import re
+
+
+def _plan(home: str | Path, state: str | Path, core: str | Path | None = None) -> dict:
+    home, state = Path(home), Path(state)
+    conf = Path(core).parents[1] if core is not None else home / ".config"
+    generated = state / "generated"
+    writes, links = {}, {}
+
+    def content(path):
+        return Path(path).read_text(encoding="utf-8")
+
+    def write(path, text):
+        writes[str(path)] = text
+
+    def link(path, name):
+        links[str(path)] = str(generated / name)
+
+    # Kitty gives later includes precedence. Options and bindings stay intact.
+    kitty = conf / "kitty/kitty.conf"
+    if kitty.exists():
+        text = content(kitty)
+        include = f"include {generated / 'kitty.conf'}"
+        if include not in text:
+            write(kitty, text.rstrip() + "\n\n# Shared desktop palette\n" + include + "\n")
+
+    # Foot's include has independent section scope; a final [main] include
+    # takes precedence over the previous colors but preserves alpha/typography.
+    for name in ("foot.ini", "foot-floating.ini"):
+        foot = conf / "foot" / name
+        if foot.exists():
+            text = content(foot)
+            # Current Foot removed the old [colors] section name.
+            text = re.sub(r"(?m)^\[colors\]\s*$", "[colors-dark]", text)
+            include = f"include={generated / 'foot.ini'}"
+            if include not in text:
+                write(foot, text.rstrip() + "\n\n[main]\n" + include + "\n")
+
+    ghostty = conf / "ghostty/config"
+    if ghostty.exists():
+        text = content(ghostty)
+        include = f"config-file = {generated / 'ghostty.conf'}"
+        if include not in text:
+            # Palette is repeatable, so remove old palette entries once.
+            text = re.sub(r"(?m)^\s*(palette|foreground|background|cursor-color|cursor-text|selection-background|selection-foreground)\s*=.*\n?", "", text)
+            write(ghostty, text.rstrip() + "\n\n# Shared desktop palette\n" + include + "\n")
+
+    # All existing dark Rofi layouts import this palette; retain their geometry.
+    if (conf / "rofi").exists():
+        link(conf / "rofi/dark-colors.rasi", "rofi.rasi")
+        spotlight = conf / "rofi/spotlight.rasi"
+        if spotlight.exists():
+            include = f'@import "{generated / "rofi.rasi"}"'
+            text = content(spotlight)
+            if include not in text:
+                write(spotlight, text.rstrip() + "\n\n" + include + "\n")
+
+    tv = conf / "television/config.toml"
+    if tv.exists():
+        text = re.sub(r'(?m)^theme\s*=.*$', 'theme = "hypr-dynamic"', content(tv), count=1)
+        write(tv, text)
+        link(conf / "television/themes/hypr-dynamic.toml", "television.toml")
+
+    tmux = conf / "tmux/tmux.conf"
+    if tmux.exists():
+        text = content(tmux)
+        include = f"source-file {generated / 'tmux.conf'}"
+        if include not in text:
+            write(tmux, text.rstrip() + "\n\n# Shared desktop palette\n" + include + "\n")
+
+    if (conf / "herdr/config.toml").exists():
+        link(conf / "herdr/config.toml", "herdr.toml")
+
+    gtk_base = conf / "hypr/dots/gtk/RoseMidnight"
+    for version in (3, 4):
+        if (gtk_base / f"gtk-{version}.0").exists():
+            styles = gtk_base / f"gtk-{version}.0"
+            # GTK also reads settings.ini inside a named theme. Putting user
+            # theme-choice settings there makes GTK3 repeatedly reload itself.
+            folder = gtk_base / "config" / f"gtk-{version}.0"
+            # GFile resolves imports against the logical config symlink path,
+            # so the wrapper must use the canonical absolute stylesheet URL.
+            write(folder / "gtk.css", '/* Shared desktop widget styles. */\n@import url(' + json.dumps(str(styles / 'gtk.css')) + ');\n')
+            links[str(conf / f"gtk-{version}.0")] = str(folder)
+            link(styles / "palette.css", f"gtk{version}-palette.css")
+            link(folder / "settings.ini", f"gtk{version}-settings.ini")
+    if gtk_base.exists():
+        links[str(home / ".local/share/themes/RoseMidnight")] = str(gtk_base)
+
+    link(home / ".local/share/color-schemes/HyprDynamic.colors", "qt.colors")
+    # Plasma refuses reapplying the same name even when its colors changed.
+    # Two stable scheme aliases allow forced refresh without growing the registry.
+    link(home / ".local/share/color-schemes/HyprDynamic-A.colors", "qt.colors")
+    link(home / ".local/share/color-schemes/HyprDynamic-B.colors", "qt.colors")
+    # The installed qt6ct-kde consumes KDE .colors files. Keep fonts/options.
+    for version in (5, 6):
+        qt = conf / f"qt{version}ct/qt{version}ct.conf"
+        if qt.exists():
+            text = content(qt)
+            text = re.sub(r"(?m)^color_scheme_path=.*$", f"color_scheme_path={generated / 'qt.colors'}", text)
+            text = re.sub(r"(?m)^custom_palette=.*$", "custom_palette=true", text)
+            write(qt, text)
+
+    if (conf / "Kvantum").exists():
+        link(conf / "Kvantum/HyprDynamic/HyprDynamic.kvconfig", "HyprDynamic.kvconfig")
+        link(conf / "Kvantum/HyprDynamic/HyprDynamic.svg", "HyprDynamic.svg")
+        kv = conf / "Kvantum/kvantum.kvconfig"
+        if kv.exists():
+            write(kv, re.sub(r"(?m)^theme=.*$", "theme=HyprDynamic", content(kv), count=1))
+
+    zathura = conf / "zathura/zathurarc"
+    if zathura.exists():
+        text = content(zathura)
+        include = f"include {generated / 'zathura.conf'}"
+        if include not in text:
+            write(zathura, text.rstrip() + "\n\n# Shared desktop palette\n" + include + "\n")
+
+    qute = conf / "qutebrowser/config.py"
+    if qute.exists():
+        text = content(qute)
+        include = f"config.source({str(generated / 'qutebrowser.py')!r})"
+        if include not in text:
+            write(qute, text.rstrip() + "\n\n# Shared desktop palette\n" + include + "\n")
+
+    zellij = conf / "zellij/config.kdl"
+    # Only connect Zellij when the configuration is active, not unused dots.
+    if zellij.exists():
+        text = re.sub(r'(?m)^theme\s+".*"', 'theme "hypr-dynamic"', content(zellij), count=1)
+        write(zellij, text)
+        link(conf / "zellij/themes/hypr-dynamic.kdl", "zellij.kdl")
+
+    reminder = home / "Home/Scripts/Rofi/reminder"
+    if reminder.exists():
+        text = content(reminder)
+        include = f"source {str(generated / 'reminder.sh')!r}"
+        if include not in text:
+            # Append after initial token definitions but before functions.
+            text = text.replace("\nreminder() {", "\n" + include + "\n\nreminder() {", 1)
+            write(reminder, text)
+
+    lock = conf / "hypr/hyprlock.conf"
+    if lock.exists():
+        text = content(lock)
+        include = f"source = {generated / 'hyprlock.conf'}"
+        if include not in text:
+            replacements = {
+                "rgba(16, 15, 28, 0.85)": "$HYPR_THEME_BACKGROUND",
+                "0xFF514460": "$HYPR_THEME_BORDER", "0xFFADC991": "$HYPR_THEME_SUCCESS",
+                "0xFFF26F89": "$HYPR_THEME_ERROR", "0xFFE3E0F0": "$HYPR_THEME_TEXT",
+                "rgba(227, 224, 240, 1.0)": "$HYPR_THEME_TEXT",
+            }
+            for old, new in replacements.items():
+                text = text.replace(old, new)
+            write(lock, include + "\n\n" + text)
+
+    # Active Alacritty config currently has only an empty general.import array.
+    alacritty = conf / "alacritty/alacritty.toml"
+    if alacritty.exists():
+        text = content(alacritty)
+        import_path = json.dumps(str(generated / "alacritty.toml"))
+        if str(generated / "alacritty.toml") not in text:
+            if re.search(r"(?ms)^import\s*=\s*\[.*?\]", text):
+                text = re.sub(r"(?ms)(^import\s*=\s*\[)(.*?)(\])",
+                              lambda m: m[1] + m[2].rstrip().rstrip(",") + (",\n" if m[2].strip() else "\n") + import_path + "\n" + m[3], text, count=1)
+            else:
+                text = '[general]\nimport = [' + import_path + ']\n\n' + text
+            write(alacritty, text)
+    # Keep Matugen available for wallpaper-derived previews without giving it
+    # ownership of GTK files now managed by the shared desktop palettes.
+    matugen = conf / "matugen/config.toml"
+    if matugen.exists():
+        text = content(matugen)
+        for version in (3, 4):
+            text = text.replace(f"output_path = '~/.config/gtk-{version}.0/gtk.css'",
+                                f"output_path = '~/.local/state/matugen-preview/gtk{version}.css'")
+        if text != content(matugen):
+            write(matugen, text)
+    return {"writes": writes, "links": links}
+
+
+def plan(home: str | Path, state: str | Path, core: str | Path | None = None) -> list[dict]:
+    """Return backup-ready operations for the root installer; never mutate files."""
+    result = _plan(home, state, core)
+    return ([{"path": path, "content": text} for path, text in result["writes"].items()]
+            + [{"path": path, "symlink": target} for path, target in result["links"].items()])
+
+
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--home", default=str(Path.home()))
+    parser.add_argument("--state", default=str(Path.home() / ".local/state/hypr-theme"))
+    args = parser.parse_args()
+    print(json.dumps(plan(args.home, args.state), ensure_ascii=False, indent=2))

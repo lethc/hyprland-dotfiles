@@ -1,13 +1,1 @@
-/* Rose Midnight — shared with Quickshell */
-* {
-    bg0: #100f1cf2;
-    bg1: #211e32;
-    bg2: #f26f89;
-    bg3: #514460;
-    fg0: #e3e0f0;
-    fg1: #100f1c;
-    fg2: #aaa3c6;
-    red: #f26f89;
-    yellow: #e4bf8b;
-    transparent: rgba(16,15,28,0.1);
-}
+/home/LostOnTheSeas/.local/state/hypr-theme/generated/rofi.rasi

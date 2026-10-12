@@ -266,3 +266,6 @@ c.url.start_pages = "https://www.google.com"
 #   * `{backend}`: Either ''webkit'' or ''webengine''
 #   * `{private}` : Indicates when private mode is enabled.
 #c.window.title_format = "{private}{perc}{title}{title_sep}qutebrowser"
+
+# Shared desktop palette
+config.source('/home/LostOnTheSeas/.local/state/hypr-theme/generated/qutebrowser.py')

@@ -1,0 +1,26 @@
+{
+  "id": "rose-dawn",
+  "name": "Rosa · amanecer",
+  "mode": "light",
+  "colors": {
+    "background": "#f5eff4",
+    "surface": "#e9dfe9",
+    "surfaceAlt": "#fcf8fb",
+    "selection": "#dccbdc",
+    "border": "#b8a7b9",
+    "activeBorder": "#8b758c",
+    "inactiveBorder": "#c5b7c7",
+    "text": "#302837",
+    "muted": "#76657d",
+    "accent": "#b33559",
+    "accentHover": "#ce5174",
+    "onAccent": "#fff7fa",
+    "red": "#b33559",
+    "orange": "#a05435",
+    "yellow": "#8c691e",
+    "green": "#497039",
+    "cyan": "#267774",
+    "blue": "#526cab",
+    "purple": "#805498"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "id": "ocean",
+  "name": "Océano · aurora",
+  "mode": "dark",
+  "colors": {
+    "background": "#101c24",
+    "surface": "#1b2b36",
+    "surfaceAlt": "#14232d",
+    "selection": "#284654",
+    "border": "#365560",
+    "activeBorder": "#597d88",
+    "inactiveBorder": "#2a424e",
+    "text": "#e0eef2",
+    "muted": "#8ca9b4",
+    "accent": "#6fc7c3",
+    "accentHover": "#9bdfd8",
+    "onAccent": "#101c24",
+    "red": "#e38d99",
+    "orange": "#d6a37e",
+    "yellow": "#dfcc91",
+    "green": "#9bc6a0",
+    "cyan": "#6fc7c3",
+    "blue": "#8aafe0",
+    "purple": "#b4a4da"
+  }
+}
