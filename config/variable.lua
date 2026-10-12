@@ -4,7 +4,7 @@ local palette = require("config.theme")
 config.color1 = palette.hex("activeBorder")
 config.color2 = palette.hex("inactiveBorder")
 config.color3 = palette.hex("purple")
-config.shadow_color = palette.hex("background")
+config.shadow_color = palette.hex(palette.mode == "light" and "text" or "background")
 
 -- Hyprbar Colors
 config.hyprbar_color = palette.hex("surface")

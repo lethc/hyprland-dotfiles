@@ -11,6 +11,7 @@ local fallback = {
 }
 local ok, colors = pcall(dofile, state .. "/hypr-theme/generated/colors.lua")
 M.colors = ok and type(colors) == "table" and colors or fallback
+M.mode = M.colors.mode == "light" and "light" or "dark"
 function M.hex(role)
     return (M.colors[role] or fallback[role]):gsub("#", "")
 end

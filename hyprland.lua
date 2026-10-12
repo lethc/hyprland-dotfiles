@@ -1,5 +1,6 @@
 local config = require("config.variable")
 local palette = require("config.theme")
+local light_theme = palette.mode == "light"
 
 hl.config({
 	general = {
@@ -93,11 +94,11 @@ hl.config({
 
 		shadow = {
 			enabled = true,
-			range = 40,
-			render_power = 2,
+			range = light_theme and 10 or 40,
+			render_power = light_theme and 3 or 2,
             sharp = false,
 			-- ignore_window = true,
-			offset = { 2, 4 },
+			offset = light_theme and { 1, 2 } or { 2, 4 },
 			-- colors = {
 			-- 	"rgba(" .. "1a1a1a" .. "ee)",
 			-- },
@@ -105,8 +106,8 @@ hl.config({
             -- color_inactive = "rgb(000000)",
             -- color = "0x44000000",
             -- color_inactive = "0x44000000",
-            color = "rgba(" .. config.shadow_color .. "5f)",
-            color_inactive = "rgba(" .. config.shadow_color .. "3f)",
+            color = "rgba(" .. config.shadow_color .. (light_theme and "18)" or "5f)"),
+            color_inactive = "rgba(" .. config.shadow_color .. (light_theme and "0c)" or "3f)"),
 			scale = 1.0,
 		},
 
