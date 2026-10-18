@@ -38,3 +38,11 @@ hl.env("XDG_SESSION_TYPE", "wayland")
 hl.env("XMODIFIERS", "fcitx5")
 hl.env("GTK_IM_MODULE", "fcitx5")
 hl.env("QT_IM_MODULE", "fcitx5")
+
+-- Quickshell global menus for GTK 3 (keep GTK_USE_PORTAL for file dialogs).
+do
+    local base = os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")
+    local gtk_session = base .. "/quickshell/config/gtk-global-menu-session.lua"
+    local file = io.open(gtk_session, "r")
+    if file then file:close(); dofile(gtk_session) end
+end
