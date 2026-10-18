@@ -76,7 +76,7 @@ hl.bind(config.ctrl_alt_mod .. " + S", hl.dsp.exec_cmd(config.scripts .. "utils/
 hl.bind(config.ctrl_alt_mod .. " + D", hl.dsp.exec_cmd(config.scripts .. "utils/screenshot esOcrScreenshot"))
 hl.bind(config.ctrl_alt_mod .. " + I", hl.dsp.exec_cmd(config.scripts .. "utils/screenshot korOcrScreenshot"))
 -- screenshot Tools
--- hl.bind(config.main_ctrl_mod .. " + A", hl.dsp.exec_cmd(config.scripts .. "utils/screenshot saveScreenshot"))
+hl.bind(config.main_ctrl_mod .. " + A", hl.dsp.exec_cmd(config.scripts .. "utils/screenshot saveScreenshot"))
 hl.bind(config.ctrl_alt_mod .. " + A", hl.dsp.exec_cmd(config.scripts .. "utils/screenshot screenshot"))
 
 -- Media
@@ -158,8 +158,8 @@ end
 -- Switch between Active Workspaces
 hl.bind(config.main_mod .. " + mouse_down", hl.dsp.exec_cmd("~/.config/hypr/dots/.scripts/Hyprland/switchActiveWorkspace down"))
 hl.bind(config.main_mod .. " + mouse_up", hl.dsp.exec_cmd("~/.config/hypr/dots/.scripts/Hyprland/switchActiveWorkspace up"))
-hl.bind(config.alt_mod .. " + mouse_down", hl.dsp.layout("move -col"))
-hl.bind(config.alt_mod .. " + mouse_up", hl.dsp.layout("move +col"))
+-- hl.bind(config.alt_mod .. " + mouse_down", hl.dsp.layout("move -col"))
+-- hl.bind(config.alt_mod .. " + mouse_up", hl.dsp.layout("move +col"))
 
 hl.bind(config.main_ctrl_mod .. " + K", hl.dsp.exec_cmd("~/.config/hypr/dots/.scripts/Hyprland/switchActiveWorkspace up"))
 hl.bind(config.main_ctrl_mod .. " + J", hl.dsp.exec_cmd("~/.config/hypr/dots/.scripts/Hyprland/switchActiveWorkspace down"))
@@ -203,7 +203,7 @@ hl.bind(config.main_shift_mod .. " + 2", hl.dsp.window.move({ workspace = "speci
 hl.bind(config.alt_mod .. " + U", hl.dsp.cursor.move_to_corner({ corner = 2 }))
 hl.bind(config.ctrl_alt_mod .. " + G", hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" }))
 hl.bind(config.ctrl_alt_mod .. " + F", hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))
-hl.bind(config.ctrl_alt_mod .. " + V", hl.dsp.window.float({ action = "toggle" }))
+-- hl.bind(config.ctrl_alt_mod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(config.main_mod .. " + P", hl.dsp.window.pin())
 hl.bind(config.alt_mod .. " + F4", hl.dsp.window.close())
 

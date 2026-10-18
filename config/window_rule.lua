@@ -137,13 +137,15 @@ hl.window_rule({
 	float = true,
 	pin = true,
 })
+-- move from (0.00, right -> 0.90, left) (0.00 down -> 0.90 top)
 hl.window_rule({
 	match = {
 		title = "^(MEGAsync)$",
 	},
 	float = true,
 	size = { "(monitor_w*0.2)", "(monitor_h*0.5)" },
-	move = { "(monitor_w*0.75)", "(monitor_h*0.42)" },
+	move = { "(monitor_w*0.75)", "(monitor_h*0.10)" },
+	-- move = { "(monitor_w*0.75)", "(monitor_h*0.42)" }, -- bottom left side of the screen
 })
 hl.window_rule({
 	match = {
@@ -260,12 +262,12 @@ hl.window_rule({
 	workspace = "K:extra",
     no_initial_focus = true,
 })
-hl.window_rule({
-	match = {
-		class = "^(mpv)$",
-	},
-	workspace = config.workspace2,
-})
+-- hl.window_rule({
+-- 	match = {
+-- 		class = "^(mpv)$",
+-- 	},
+-- 	workspace = config.workspace2,
+-- })
 hl.window_rule({
 	match = {
 		class = "^(sioyek|calibre-gui)$",
@@ -274,7 +276,7 @@ hl.window_rule({
 })
 hl.window_rule({
 	match = {
-		class = "^(io.bassi.Amberol|vlc|FreeTube|Waydroid|waydroid.com.metrolist.music|zoom|krita|blender|org.inkscape.Inkscape|org.kde.kdenlive)$",
+		class = "^(io.bassi.Amberol|vlc|FreeTube|Waydroid|waydroid.com.metrolist.music|zoom|krita|org.inkscape.Inkscape|org.kde.kdenlive)$",
 	},
 	workspace = config.workspace6,
 })
