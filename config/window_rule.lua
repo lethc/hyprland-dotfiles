@@ -276,7 +276,8 @@ hl.window_rule({
 })
 hl.window_rule({
 	match = {
-		class = "^(io.bassi.Amberol|vlc|FreeTube|Waydroid|waydroid.com.metrolist.music|zoom|krita|org.inkscape.Inkscape|org.kde.kdenlive)$",
+		-- class = "^(io.bassi.Amberol|vlc|FreeTube|Waydroid|waydroid.com.metrolist.music|zoom|krita|org.inkscape.Inkscape|org.kde.kdenlive)$",
+		class = "^(io.bassi.Amberol|vlc|FreeTube|Waydroid|waydroid.com.metrolist.music|zoom|krita|org.kde.kdenlive)$",
 	},
 	workspace = config.workspace6,
 })
@@ -292,9 +293,9 @@ hl.window_rule({
 	},
 	workspace = config.workspace8,
 })
-hl.window_rule({
-	match = {
-		class = "^(org.telegram.desktop)$",
-	},
-	workspace = config.workspace9,
-})
+-- hl.window_rule({
+-- 	match = {
+-- 		class = "^(org.telegram.desktop)$",
+-- 	},
+-- 	workspace = config.workspace9,
+-- })
