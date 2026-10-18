@@ -1,19 +1,70 @@
 #!/bin/bash
 # Restart a status bar without logging out.
 # Usage: restartBar {quickshell|waybar}
+set -o pipefail
 
-restart_quickshell() {
-    if pgrep -x "quickshell" > /dev/null; then
-        pkill -x "quickshell"
-        # Wait for the old instance to fully exit so the new one can own
-        # the notification/tray buses instead of racing it.
-        for _ in $(seq 1 20); do
-            pgrep -x "quickshell" > /dev/null || break
-            sleep 0.1
-        done
-    fi
-    ~/.config/hypr/dots/.scripts/Hyprland/toggleFocusMode focus && quickshell -d
+# Return only live instance IDs for this config and this Wayland display.
+quickshell_instances() {
+    "$qs_binary" --no-color list --path "$qs_config" --json |
+        python3 -c 'import json, sys
+text = sys.stdin.read().strip()
+# Quickshell 0.3.2 prints prose instead of [] when no instance is running.
+if text.startswith("No running instances"):
+    sys.exit(0)
+print("\n".join(item["id"] for item in json.loads(text)))'
 }
+
+restart_quickshell() (
+    # A subshell owns the lock; repeated key presses do not race each other.
+    local qs_binary qs_config instances instance attempt
+    qs_binary=$(command -v qs) || return 1
+    qs_config="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell"
+    if [[ ! -f "$qs_config/shell.qml" ]]; then
+        printf 'No existe la configuración: %s/shell.qml\n' "$qs_config" >&2
+        return 1
+    fi
+    if [[ -z ${XDG_RUNTIME_DIR:-} ]]; then
+        printf 'Reinicia Quickshell dentro de la sesión gráfica (falta XDG_RUNTIME_DIR).\n' >&2
+        return 1
+    fi
+    exec 9>"$XDG_RUNTIME_DIR/quickshell-restart.lock" || return 1
+    flock --nonblock 9 || return 0
+
+    if ! instances=$(quickshell_instances); then
+        printf 'No se pudieron consultar las instancias de Quickshell.\n' >&2
+        return 1
+    fi
+    while IFS= read -r instance; do
+        [[ -n $instance ]] || continue
+        # Native kill waits for shutdown and releases notification/menu services.
+        # If shutdown hangs, abort rather than starting a competing instance.
+        if ! timeout --kill-after=2s 8s "$qs_binary" kill --id "$instance"; then
+            printf 'No se pudo cerrar la instancia %s; no se inicia otra copia.\n' "$instance" >&2
+            return 1
+        fi
+    done <<< "$instances"
+
+    # Wait until discovery stops reporting the old process. Otherwise -n can
+    # see its closing instance and exit successfully without starting a new one.
+    for ((attempt = 0; attempt < 50; attempt++)); do
+        instances=$(quickshell_instances) || return 1
+        [[ -z $instances ]] && break
+        sleep 0.1
+    done
+    if [[ -n $instances ]]; then
+        printf 'La instancia anterior sigue cerrándose; se cancela el reinicio.\n' >&2
+        return 1
+    fi
+
+    # Do not let the daemon inherit the lock, or later restarts would be blocked.
+    "$qs_binary" --no-duplicate --daemonize --path "$qs_config" 9>&- || return 1
+    sleep 1
+    instances=$(quickshell_instances) || return 1
+    if [[ -z $instances ]]; then
+        printf 'Quickshell terminó al arrancar. Consulta: qs log --path "%s"\n' "$qs_config" >&2
+        return 1
+    fi
+)
 
 restart_waybar() {
     if pgrep -x "waybar" > /dev/null; then
@@ -25,7 +76,7 @@ restart_waybar() {
     fi
 }
 
-case "$1" in
+case "${1:-}" in
     quickshell)
         restart_quickshell
         ;;
