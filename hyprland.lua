@@ -92,22 +92,16 @@ hl.config({
 		dim_special = 0.2,
 		dim_around = 0.4,
 
+		-- Tiled windows keep the
+		-- existing no_shadow rule. Neutral black avoids colored/light halos.
 		shadow = {
 			enabled = true,
-			range = light_theme and 10 or 40,
-			render_power = light_theme and 3 or 2,
-            sharp = false,
-			-- ignore_window = true,
-			offset = light_theme and { 1, 2 } or { 2, 4 },
-			-- colors = {
-			-- 	"rgba(" .. "1a1a1a" .. "ee)",
-			-- },
-            -- color = "rgb(1a1a1a)",
-            -- color_inactive = "rgb(000000)",
-            -- color = "0x44000000",
-            -- color_inactive = "0x44000000",
-            color = "rgba(" .. config.shadow_color .. (light_theme and "18)" or "5f)"),
-            color_inactive = "rgba(" .. config.shadow_color .. (light_theme and "0c)" or "3f)"),
+			range = light_theme and 22 or 28,
+			render_power = 3,
+			sharp = false,
+			offset = { 0, 6 },
+			color = light_theme and "rgba(00000033)" or "rgba(00000066)",
+			color_inactive = light_theme and "rgba(0000001f)" or "rgba(00000033)",
 			scale = 1.0,
 		},
 
