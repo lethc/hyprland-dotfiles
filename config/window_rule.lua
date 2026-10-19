@@ -1,4 +1,5 @@
 local config = require("config.variable")
+local geometry = require("config.window_geometry")
 
 -- GENERAL
 hl.window_rule({
@@ -6,7 +7,13 @@ hl.window_rule({
 		class = "^(.*)$",
 	},
 	float = true,
+    -- Ignore client maximize requests; compositor keybinds still work.
+    -- Keep fullscreen requests enabled for video players and browsers.
+    suppress_event = "maximize",
 })
+
+-- Geometry is applied once, after the new window is counted in its workspace.
+hl.on("window.open", geometry.on_open)
 
 hl.window_rule({
 	match = {

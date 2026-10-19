@@ -1,4 +1,5 @@
 local config = require("config.variable")
+local geometry = require("config.window_geometry")
 
 -- Directories
 -- Aplications
@@ -207,11 +208,9 @@ hl.bind(config.ctrl_alt_mod .. " + F", hl.dsp.window.fullscreen({ mode = "fullsc
 hl.bind(config.main_mod .. " + P", hl.dsp.window.pin())
 hl.bind(config.alt_mod .. " + F4", hl.dsp.window.close())
 
--- Center Window
+-- Restore a normal floating window at 80% of its monitor and center it.
 hl.bind(config.ctrl_shift_mod .. " + F", function()
-	-- hl.dispatch(hl.dsp.window.float({ action = "set" }))
-	hl.dispatch(hl.dsp.window.resize({ x = 900, y = 600 }))
-	hl.dispatch(hl.dsp.window.center())
+    geometry.center(hl.get_active_window())
 end)
 
 -- Group windows

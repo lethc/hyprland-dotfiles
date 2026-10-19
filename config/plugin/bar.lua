@@ -1,4 +1,5 @@
 local config = require("config.variable")
+local geometry = require("config.window_geometry")
 
 if hl.plugin and hl.plugin.hyprbars then
 	-- PLUGINS
@@ -68,7 +69,7 @@ if hl.plugin and hl.plugin.hyprbars then
 	})
 
 	-- Disable bar on Tiled
-	hl.window_rule({
+	geometry.hyprbar_rule({
 		match = { float = false },
 		["hyprbars:no_bar"] = true,
 	})
@@ -80,14 +81,14 @@ if hl.plugin and hl.plugin.hyprbars then
 		["hyprbars:bar_color"] = "rgb(" .. config.focused_hyprbar_color .. ")",
 	})
 	-- Show bars in dolphin despite being tiled
-	hl.window_rule({
+	geometry.hyprbar_rule({
 		match = {
 			class = "^(org.kde.dolphin)$",
 		},
 		["hyprbars:no_bar"] = false,
 	})
 
-	hl.window_rule({
+	geometry.hyprbar_rule({
 		match = {
 			title = [[^([Pp]icture[-\s]?[Ii]n[-\s]?[Pp]icture)(.*)$]],
 		},
@@ -96,35 +97,35 @@ if hl.plugin and hl.plugin.hyprbars then
 
 	-- Disable hypr in GTK apps
 
-	hl.window_rule({
+	geometry.hyprbar_rule({
 		match = {
 			class = "^(com.vixalien.sticky)$",
 		},
 		["hyprbars:no_bar"] = true,
 	})
 
-	hl.window_rule({
+	geometry.hyprbar_rule({
 		match = {
 			class = "^(com.vixalien.sticky|net.nokyan.Resources|ca.desrt.dconf-editor|io.github.seadve.Kooha|com.github.phase1geo.minder)$",
 		},
 		["hyprbars:no_bar"] = true,
 	})
 
-	hl.window_rule({
+	geometry.hyprbar_rule({
 		match = {
 			class = "^(org.gnome.*)$",
 		},
 		["hyprbars:no_bar"] = true,
 	})
 
-	hl.window_rule({
+	geometry.hyprbar_rule({
 		match = {
 			class = "^(ticktick|jetbrains-studio|discord|dev.zed.Zed|blueberry.py|mpv|md.obsidian.Obsidian|zennotes|Xmind|code|it.mijorus.smile|zen)$",
 		},
 		["hyprbars:no_bar"] = true,
 	})
 
-	hl.window_rule({
+	geometry.hyprbar_rule({
 		match = {
 			class = "^(Opera GX|vivaldi-stable|google-chrome|brave-origin)$",
 		},
