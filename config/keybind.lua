@@ -1,5 +1,6 @@
 local config = require("config.variable")
 local geometry = require("config.window_geometry")
+local window_actions = require("config.window_actions")
 
 -- Descriptions are also the live source for Quickshell's shortcut guide.
 -- Keep category numbers for a stable order in the guide, not alphabetical order.
@@ -25,7 +26,7 @@ run(apps, shift .. " + RETURN", "Abrir terminal con gtt", config.terminal .. " -
 run(apps, super .. " + SPACE", "Buscar aplicaciones", ipc .. "launcher toggle")
 run(apps, super .. " + E", "Abrir explorador de archivos", "dolphin")
 run(apps, shift .. " + E", "Abrir Yazi", config.terminal .. " -e yazi")
-run(apps, super .. " + B", "Abrir navegador", config.browser)
+-- run(apps, super .. " + B", "Abrir navegador", config.browser)
 run(apps, super .. " + V", "Abrir portapapeles", config.hypr_scripts .. "clipse-gui.sh")
 run(apps, super .. " + period", "Elegir emoji", config.emoji_picker)
 run(apps, "XF86Calculator", "Abrir calculadora", "qalculate-gtk")
@@ -38,7 +39,7 @@ run(apps, super .. " + U", "Buscar en Bing", config.scripts .. "rofi/simple-webs
 run(apps, shift .. " + U", "Buscar en Brave", config.scripts .. "rofi/simple-websearch brave")
 run(
 	apps,
-	ctrl .. " + B",
+	super .. " + B",
 	"Buscar marcadores",
 	config.scripts
 		.. 'rofi/bookmenu -p "Select a bookmark" -b '
@@ -81,6 +82,12 @@ bind(windows, ctrl .. " + C", "Centrar ventana al 80% (Center)", function()
 end)
 bind(windows, "CTRL + SHIFT + F", "Centrar al 80% (alternativa anterior)", function()
 	geometry.center(hl.get_active_window())
+end)
+bind(windows, "SUPER + CTRL + SHIFT + F", "Alternar todas las ventanas del espacio: flotantes / mosaico", function()
+	window_actions.toggle_floating_all()
+end)
+bind(windows, ctrl .. " + L", "Alternar layout del espacio: scrolling / dwindle", function()
+	window_actions.toggle_layout()
 end)
 bind(windows, super .. " + P", "Fijar ventana en todos los espacios (Pin)", hl.dsp.window.pin())
 run(windows, super .. " + TAB", "Buscar entre ventanas abiertas", ipc .. "launcher windows")
@@ -183,8 +190,18 @@ bind(groups, shift .. " + G", "Bloquear o desbloquear grupo", hl.dsp.group.lock_
 local capture = "05 Capturas y herramientas"
 run(capture, "Print", "Capturar región al portapapeles", config.scripts .. "utils/screenshot screenshot")
 run(capture, "SHIFT + Print", "Guardar captura de región", config.scripts .. "utils/screenshot saveScreenshot")
-run(capture, "CTRL + ALT + A", "Capturar región al portapapeles (alternativa)", config.scripts .. "utils/screenshot screenshot")
-run(capture, "SUPER + CTRL + A", "Guardar captura de región (alternativa)", config.scripts .. "utils/screenshot saveScreenshot")
+run(
+	capture,
+	"CTRL + ALT + A",
+	"Capturar región al portapapeles (alternativa)",
+	config.scripts .. "utils/screenshot screenshot"
+)
+run(
+	capture,
+	"SUPER + CTRL + A",
+	"Guardar captura de región (alternativa)",
+	config.scripts .. "utils/screenshot saveScreenshot"
+)
 run(
 	capture,
 	"CTRL + ALT + S",
