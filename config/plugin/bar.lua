@@ -44,7 +44,7 @@ if hl.plugin and hl.plugin.hyprbars then
 	})
 
 	hl.plugin.hyprbars.add_button({
-		bg_color = "rgb(" .. config.focused_hyprbar_color .. ")",
+		bg_color = "rgba(00000000)",
 		fg_color = "rgb(" .. config.hyprbar_color1 .. ")",
 		size = 28,
 		icon = "󱎘",
@@ -52,7 +52,7 @@ if hl.plugin and hl.plugin.hyprbars then
 	})
 
 	hl.plugin.hyprbars.add_button({
-		bg_color = "rgb(" .. config.focused_hyprbar_color .. ")",
+		bg_color = "rgba(00000000)",
 		fg_color = "rgb(" .. config.hyprbar_color2 .. ")",
 		size = 28,
 		icon = "󰹟",
@@ -60,12 +60,11 @@ if hl.plugin and hl.plugin.hyprbars then
 	})
 
 	hl.plugin.hyprbars.add_button({
-		bg_color = "rgb(" .. config.focused_hyprbar_color .. ")",
+		bg_color = "rgba(00000000)",
 		fg_color = "rgb(" .. config.hyprbar_color3 .. ")",
 		size = 28,
 		icon = "─",
-		-- action = 'hyprctl dispatch \'hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })\'',
-		action = "hyprctl dispatch 'hl.dsp.window.pin()'",
+        action = "quickshell ipc -p ~/.config/quickshell call dock minimizeActive",
 	})
 
 	-- Disable bar on Tiled
