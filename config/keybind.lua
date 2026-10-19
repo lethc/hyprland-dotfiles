@@ -44,7 +44,7 @@ run(
 		.. 'rofi/bookmenu -p "Select a bookmark" -b '
 		.. config.personal_files
 		.. "my_bookmarks -co "
-		.. config.browser
+		.. config.browser2
 )
 run(apps, super .. " + C", "Abrir notas (tv-lovely)", config.personal_files .. "Rofi/tv-lovely")
 run(apps, shift .. " + C", "Buscar notas (tv-rg)", config.personal_files .. "Rofi/tv-rg")
@@ -124,14 +124,15 @@ for _, direction in ipairs({ "left", "right", "up", "down" }) do
 end
 
 local spaces = "03 Espacios de trabajo"
--- Numbers always select real numbered workspaces; 0 means workspace 10.
-for i = 1, 10 do
+-- Keep the previous script behavior, including switching back on a second press.
+local workspace_names = { "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten" }
+for i, name in ipairs(workspace_names) do
 	local key = tostring(i % 10)
-	bind(
+	run(
 		spaces,
 		super .. " + " .. key,
-		"Ir al espacio " .. i,
-		hl.dsp.focus({ workspace = i, on_current_monitor = true })
+		"Ir al espacio " .. i .. " (auto_switch_workspace " .. name .. ")",
+		config.hypr_scripts .. "auto_switch_workspace " .. name
 	)
 	bind(
 		spaces,
@@ -182,6 +183,8 @@ bind(groups, shift .. " + G", "Bloquear o desbloquear grupo", hl.dsp.group.lock_
 local capture = "05 Capturas y herramientas"
 run(capture, "Print", "Capturar región al portapapeles", config.scripts .. "utils/screenshot screenshot")
 run(capture, "SHIFT + Print", "Guardar captura de región", config.scripts .. "utils/screenshot saveScreenshot")
+run(capture, "CTRL + ALT + A", "Capturar región al portapapeles (alternativa)", config.scripts .. "utils/screenshot screenshot")
+run(capture, "SUPER + CTRL + A", "Guardar captura de región (alternativa)", config.scripts .. "utils/screenshot saveScreenshot")
 run(
 	capture,
 	"CTRL + ALT + S",

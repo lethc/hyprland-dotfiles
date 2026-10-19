@@ -30,6 +30,7 @@ config.workspace6 = 6
 config.workspace7 = 7
 config.workspace8 = 8
 config.workspace9 = 9
+config.workspace10 = 10
 
 -- Directories
 config.dots = "~/.config/hypr/dots/"
@@ -49,6 +50,7 @@ config.ctrl_shift_mod = "CTRL + SHIFT"
 config.launcher_theme = "spotlight-dark"
 config.terminal = "kitty"
 config.browser = config.hypr_scripts .. "gtk-browser.sh zen"
+config.browser2 = "zen-browser"
 config.emoji_picker = "smile"
 
 return config
