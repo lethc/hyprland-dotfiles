@@ -4,6 +4,7 @@ local placement = require("config.window_placement")
 local gap, margin = 12, 8
 local hyprbar_rules = {}
 local pending = {}
+local opening_roles, solitary_checks = {}, {}
 
 -- Mirror the result of each real Hyprbars visibility rule in a unique dynamic
 -- tag. This keeps RE2 matching and rule precedence in Hyprland itself.
@@ -130,8 +131,185 @@ function geometry.is_first(window)
 	return workspace ~= nil and workspace.windows == 1 and workspace.name ~= "special:quickshell-dock"
 end
 
+-- Auxiliary windows are independent overlays, never participants in reflow.
+local viewer_classes = {
+    ["org.gnome.loupe"]=true,["org.gnome.eog"]=true,["eog"]=true,
+    ["org.kde.gwenview"]=true,["gwenview"]=true,["imv"]=true,["feh"]=true,
+    ["mpv"]=true,["vlc"]=true,["org.videolan.vlc"]=true,
+    ["io.github.celluloid_player.celluloid"]=true,["org.gnome.totem"]=true,
+    ["org.kde.haruna"]=true,["org.kde.dragonplayer"]=true,
+}
+function geometry.is_fullscreen(window)
+    return (tonumber(window.fullscreen) or 0) >= 2 or (tonumber(window.fullscreen_client) or 0) >= 2
+end
+
+-- Telegram uses the same application ID for its main window and media overlay.
+-- Match the overlay title as well, including per-account Wayland app-ID suffixes.
+function geometry.is_telegram_media(window)
+    local class = (window.class or ""):lower()
+    local telegram = class == "org.telegram.desktop" or class:match("^org%.telegram%.desktop%.")
+        or class == "telegramdesktop" or class == "telegram-desktop" or class == "64gram"
+        or class == "io.github.tdesktop_x64.tdesktop"
+    if not telegram then return false end
+    local title = (window.title or ""):lower()
+    local initial = (window.initial_title or ""):lower()
+    return title == "media viewer" or initial == "media viewer"
+        or title == "visor multimedia" or initial == "visor multimedia"
+end
+
+-- Portal dialogs run in a separate process and may lack a protocol parent.
+-- Match their application identity, not translated titles such as Open/Save.
+function geometry.is_portal(window)
+    for _, id in ipairs({window.class or "",window.initial_class or ""}) do
+        local class = id:lower()
+        if class:match("^org%.freedesktop%.impl%.portal%.desktop%.")
+            or class:match("^xdg%-desktop%-portal%-") or class == "org.freedesktop.portal.desktop"
+            or class == "kdialog" or class == "org.kde.kdialog" or class == "zenity" then return true end
+    end
+    return false
+end
+
+local function portal_owner(window)
+    local function eligible(candidate)
+        return live(candidate) and candidate.address ~= window.address and not candidate.hidden
+            and candidate.monitor.id == window.monitor.id and candidate.workspace.name == window.workspace.name
+            and not geometry.is_portal(candidate)
+    end
+    local active = hl.get_active_window and hl.get_active_window()
+    if eligible(active) then return active end
+    local last = hl.get_last_window and hl.get_last_window()
+    if eligible(last) then return last end
+    local owner, best = nil, math.huge
+    for _, candidate in ipairs(hl.get_windows({mapped=true})) do
+        if eligible(candidate) then
+            local history = candidate.focus_history_id
+            if history and history >= 0 and history < best then owner=candidate;best=history end
+        end
+    end
+    return owner
+end
+
+function geometry.auxiliary(window)
+    if not live(window) then return false end
+    local parent, modal
+    local bridge = hl.plugin and hl.plugin.quickshell_snap
+    if bridge and bridge.window_role then
+        local address
+        address, modal = bridge.window_role(window.address,window.pid,window.stable_id)
+        if address then
+            local candidate = hl.get_window("address:"..address)
+            if live(candidate) and candidate.monitor.id == window.monitor.id
+                and candidate.workspace.name == window.workspace.name then parent=candidate end
+        end
+    end
+    local tagged = false
+    for _, tag in ipairs(window.tags or {}) do
+        if tag:gsub("%*$", "") == "geometry-auxiliary" then tagged=true end
+    end
+    local title = (window.initial_title or window.title or ""):lower()
+    local dialog_title = title:match("^propiedades de ") or title:match("^properties for ")
+        or title:match("^properties of ") or title == "properties" or title == "propiedades"
+    local portal = geometry.is_portal(window)
+    local auxiliary = parent ~= nil or modal or tagged or dialog_title or portal or geometry.is_telegram_media(window) or viewer_classes[(window.class or ""):lower()]
+    if portal and not parent then parent=portal_owner(window) end
+    if auxiliary and not parent and (modal or dialog_title or tagged) then
+        for _, candidate in ipairs(hl.get_windows({mapped=true})) do
+            if candidate.address ~= window.address and candidate.pid == window.pid
+                and live(candidate) and not candidate.hidden and candidate.monitor.id == window.monitor.id
+                and candidate.workspace.name == window.workspace.name then
+                if not parent or candidate.size.x*candidate.size.y > parent.size.x*parent.size.y then parent=candidate end
+            end
+        end
+    end
+    return not not auxiliary, parent
+end
+
+function geometry.place_auxiliary(window, parent)
+    if not live(window) or geometry.is_fullscreen(window) then return end
+    local area = geometry.area(window.monitor)
+    local requested = frame(window)
+    local width = math.max(1,math.min(requested.width,math.floor(area.width*geometry.ratio)))
+    local height = math.max(1,math.min(requested.height,math.floor(area.height*geometry.ratio)))
+    local owner = live(parent) and frame(parent) or area
+    place(window,{x=owner.x+math.floor((owner.width-width)/2),y=owner.y+math.floor((owner.height-height)/2),width=width,height=height})
+    hl.dispatch(hl.dsp.window.alter_zorder({window="address:"..window.address,mode="top"}))
+end
+
+local function remember_opening_role(window, auxiliary)
+    opening_roles[window.address] = {pid=window.pid,stable_id=window.stable_id,
+        monitor=window.monitor.id,workspace=window.workspace.name,primary=not auxiliary and not window.pinned}
+end
+
+-- Reloading the configuration must also cover windows already on the desktop.
+function geometry.remember_existing()
+    for _, window in ipairs(hl.get_windows({mapped=true})) do
+        if live(window) then remember_opening_role(window,geometry.auxiliary(window)) end
+    end
+end
+
+function geometry.on_close(window)
+    if not window then return end
+    local address = window.address
+    local closed = opening_roles[address]
+    opening_roles[address] = nil
+    pending["address:"..address] = nil
+    if not closed or closed.pid ~= window.pid or closed.stable_id ~= window.stable_id
+        or not closed.primary or window.pinned then return end
+    local monitor = window.monitor and window.monitor.id or closed.monitor
+    local workspace = window.workspace and window.workspace.name or closed.workspace
+    if workspace == "special:quickshell-dock" then return end
+    local key = tostring(monitor)..":"..workspace
+    local check = solitary_checks[key]
+    if check then check.closed[address] = closed;return end
+    check = {closed={[address]=closed},candidates={}}
+    solitary_checks[key] = check
+    for _, candidate in ipairs(hl.get_windows({mapped=true})) do
+        if live(candidate) and candidate.address ~= address and candidate.monitor.id == monitor
+            and candidate.workspace.name == workspace and not candidate.hidden then
+            check.candidates[candidate.address] = {pid=candidate.pid,stable_id=candidate.stable_id,
+                x=candidate.at.x,y=candidate.at.y,width=candidate.size.x,height=candidate.size.y}
+        end
+    end
+    -- Close is emitted before unmapping finishes. Coalesce rapid closes, then
+    -- count only the original monitor/workspace without changing focus or z-order.
+    check.timer = hl.timer(function()
+        if solitary_checks[key] ~= check then return end
+        solitary_checks[key] = nil
+        local remaining = {}
+        for _, candidate in ipairs(hl.get_windows({mapped=true})) do
+            local excluded = check.closed[candidate.address]
+            if live(candidate) and candidate.monitor.id == monitor and candidate.workspace.name == workspace
+                and not candidate.hidden and candidate.accepts_input ~= false
+                and not (excluded and excluded.pid == candidate.pid and excluded.stable_id == candidate.stable_id) then
+                if geometry.is_fullscreen(candidate) then return end
+                if not candidate.pinned and not geometry.auxiliary(candidate) then
+                    table.insert(remaining,candidate)
+                end
+            end
+        end
+        if #remaining ~= 1 then return end
+        local survivor = remaining[1]
+        local original = check.candidates[survivor.address]
+        if not survivor.floating or not original or original.pid ~= survivor.pid or original.stable_id ~= survivor.stable_id
+            or math.abs(survivor.at.x-original.x)>2 or math.abs(survivor.at.y-original.y)>2
+            or math.abs(survivor.size.x-original.width)>2 or math.abs(survivor.size.y-original.height)>2 then return end
+        -- Identical to Snap Layout's complete zone, without raising the parent
+        -- above any remaining dialogs or activating an unfocused workspace.
+        place(survivor,geometry.area(survivor.monitor))
+    end,{timeout=120,type="oneshot"})
+end
+
 function geometry.on_open(window)
     if not live(window) then return end
+    local auxiliary, parent = geometry.auxiliary(window)
+    remember_opening_role(window,auxiliary)
+    if geometry.is_fullscreen(window) then return end
+    if geometry.is_telegram_media(window) then
+        hl.dispatch(hl.dsp.window.fullscreen_state({window="address:"..window.address,internal=2,client=2}))
+        hl.exec_scheduled_prop_refresh_immediately()
+        return
+    end
+    if auxiliary then geometry.place_auxiliary(window,parent);return end
     local monitor, workspace = window.monitor, window.workspace
     local area = geometry.area(monitor)
     -- Refresh the title-bar rules after floating before measuring its frame.
@@ -140,6 +318,7 @@ function geometry.on_open(window)
     for _, other in ipairs(hl.get_windows({mapped=true})) do
         if other.monitor and other.monitor.id == monitor.id and other.workspace
             and not other.hidden and other.accepts_input ~= false
+            and not geometry.auxiliary(other) and not geometry.is_fullscreen(other)
             and (other.workspace.name == workspace.name or other.pinned) then
             if other.pinned then
                 if other.address ~= window.address then table.insert(obstacles,frame(other));table.insert(pinned,frame(other)) end

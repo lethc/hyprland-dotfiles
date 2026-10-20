@@ -12,8 +12,13 @@ hl.window_rule({
     suppress_event = "maximize",
 })
 
+-- Preserve protocol-modal dialogs even if the optional native bridge is absent.
+hl.window_rule({match={modal=true},float=true,tag="geometry-auxiliary"})
+
 -- Geometry is applied once, after the new window is counted in its workspace.
 hl.on("window.open", geometry.on_open)
+hl.on("window.close", geometry.on_close)
+hl.on("config.reloaded", geometry.remember_existing)
 
 hl.window_rule({
 	match = {
