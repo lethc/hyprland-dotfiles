@@ -193,4 +193,21 @@ function geometry.toggle_float(window)
 	end
 end
 
+-- Apply one validated Snap Layout cell after the compositor ends its drag.
+function geometry.snap(window, monitor, x, y, width, height)
+    if not live(window) or not monitor or window.monitor.id ~= monitor.id then return end
+    local area = geometry.area(monitor)
+    local left = x > 0 and gap/2 or 0
+    local top = y > 0 and gap/2 or 0
+    local right = x+width < 0.999 and gap/2 or 0
+    local bottom = y+height < 0.999 and gap/2 or 0
+    place(window, {
+        x=area.x+math.floor(area.width*x+left),
+        y=area.y+math.floor(area.height*y+top),
+        width=math.floor(area.width*width-left-right),
+        height=math.floor(area.height*height-top-bottom),
+    })
+    hl.dispatch(hl.dsp.window.alter_zorder({window="address:"..window.address,mode="top"}))
+end
+
 return geometry
