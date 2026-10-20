@@ -20,6 +20,11 @@ hl.on("window.open", geometry.on_open)
 hl.on("window.close", geometry.on_close)
 hl.on("config.reloaded", geometry.remember_existing)
 
+-- Scope the wrapper to this file, including future hl.window_rule calls. The
+-- broad float/modal defaults above are not app-specific placement overrides.
+-- Other modules and appearance-only rules keep their original behavior.
+local hl = setmetatable({window_rule=geometry.window_rule}, {__index=hl})
+
 hl.window_rule({
 	match = {
 		workspace = "L:extraOne",
@@ -101,14 +106,14 @@ hl.window_rule({
     no_blur = true,
 })
 -- Fix Jetbrain IDEs focus/rerendering problem
-hl.window_rule({
-	match = {
-		class = "^jetbrains-.*$",
-		float = true,
-		title = [[^$|^\s$|^win\d+$]],
-	},
-	no_initial_focus = true,
-})
+-- hl.window_rule({
+-- 	match = {
+-- 		class = "^jetbrains-.*$",
+-- 		float = true,
+-- 		title = [[^$|^\s$|^win\d+$]],
+-- 	},
+-- 	no_initial_focus = true,
+-- })
 -- Zathura
 hl.window_rule({
 	match = {
@@ -261,19 +266,13 @@ hl.window_rule({
 })
 
 -- Workspace by Class
-hl.window_rule({
-	match = {
-		class = "^(Morgen)$",
-	},
-	workspace = "special:notes",
-})
-hl.window_rule({
-	match = {
-		class = "^(ticktick)$",
-	},
-	workspace = "K:extra",
-    no_initial_focus = true,
-})
+-- hl.window_rule({
+-- 	match = {
+-- 		class = "^(ticktick)$",
+-- 	},
+-- 	workspace = "K:extra",
+--     no_initial_focus = true,
+-- })
 -- hl.window_rule({
 -- 	match = {
 -- 		class = "^(mpv)$",

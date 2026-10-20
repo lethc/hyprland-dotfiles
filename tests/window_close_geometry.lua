@@ -63,3 +63,38 @@ for _,change in ipairs({'position','workspace','identity','replacement'}) do
  flush();assert(a.size.x==700 and a.size.y==500)
 end
 print('PASS: lone-window complete zone, rapid closes, auxiliary exclusion, monitor/workspace isolation, fullscreen, tiling and stale-identity guards')
+local function protect(w)
+ local tag
+ hl.window_rule=function(spec) if spec.tag then tag=spec.tag end end
+ geometry.window_rule({match={class='custom-app'},float=true})
+ w.tags={tag..'*'}
+end
+-- Closing an explicitly placed utility does not resize the ordinary window.
+reset();a=make(1);b=make(2);protect(b);geometry.remember_existing();close(b);flush();unchanged(a)
+-- An explicitly placed last survivor keeps its configured frame.
+reset();a=make(1);b=make(2);protect(a);geometry.remember_existing();close(b);flush();unchanged(a)
+-- Matching a dynamic explicit rule during the close debounce also protects it.
+reset();a=make(1);b=make(2);geometry.remember_existing();close(b);protect(a);flush();unchanged(a)
+print('PASS: explicit-rule close and survivor exclusions, including late dynamic matches')
+
+-- Disconnected clients (real Kitty closes) lose their PID before window.close.
+-- The cached address/stable ID remains authoritative; positive conflicts do not.
+for _,pid in ipairs({-1,0}) do
+ reset();a=make(1);b=make(2,nil,nil,'kitty');geometry.remember_existing()
+ local event={};for k,v in pairs(b) do event[k]=v end;event.pid=pid
+ geometry.on_close(event);b.mapped=false;flush();full(a)
+end
+for _,change in ipairs({'stable_id','positive_pid'}) do
+ reset();a=make(1);b=make(2,nil,nil,'kitty');geometry.remember_existing()
+ local event={};for k,v in pairs(b) do event[k]=v end
+ if change=='stable_id' then event.stable_id=999;event.pid=-1 else event.pid=999 end
+ geometry.on_close(event);b.mapped=false;flush();unchanged(a)
+end
+-- A disconnected auxiliary/explicit window still cannot trigger expansion.
+for _,kind in ipairs({'auxiliary','explicit'}) do
+ reset();a=make(1);b=make(2,nil,nil,kind=='auxiliary' and 'org.gnome.Loupe' or 'kitty')
+ if kind=='explicit' then protect(b) end
+ geometry.remember_existing();local event={};for k,v in pairs(b) do event[k]=v end;event.pid=-1
+ geometry.on_close(event);b.mapped=false;flush();unchanged(a)
+end
+print('PASS: disconnected Kitty PID, stable identity and positive-PID conflict guards, auxiliary/explicit exclusions')

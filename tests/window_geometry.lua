@@ -81,3 +81,15 @@ local fallback=make('6','test',400,6000,4000);fallback.tags={'geometry-auxiliary
 geometry.on_open(fallback);assert(fallback.floating and fallback.size.x<1920 and fallback.size.y<1080)
 assert(fallback.at.x>=0 and fallback.at.y>=24 and fallback.at.x+fallback.size.x<=1920 and fallback.at.y+fallback.size.y<=1080)
 print('PASS: fullscreen preservation, Telegram media vs dialogs,  parent/modal dialogs, non-modal browser popup, viewers, same-process main windows, later reflow, bounds and bridge fallback')
+-- Explicit placement takes precedence over auxiliary and automatic geometry.
+local captured={}
+hl.window_rule=function(spec) captured[#captured+1]=spec end
+geometry.window_rule({match={class='custom-app'},float=true,size={600,400},tag='user-tag'})
+local marker=captured[#captured].tag
+local custom=make('30','custom-app',1100,600,400);custom.tags={marker..'*','user-tag'}
+local custom_frame=save(custom);before_ops=#operations;geometry.on_open(custom)
+assert(#operations==before_ops);same(custom,custom_frame)
+custom.modal=true;geometry.on_open(custom);same(custom,custom_frame);assert(#operations==before_ops)
+custom.modal=false
+local latest=make('31','normal-app',1200,700,500);geometry.on_open(latest);same(custom,custom_frame)
+print('PASS: explicit placement survives opening, auxiliary fallback and later normal reflow')

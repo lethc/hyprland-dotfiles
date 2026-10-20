@@ -6,6 +6,38 @@ local hyprbar_rules = {}
 local pending = {}
 local opening_roles, solitary_checks = {}, {}
 
+-- Explicit geometry in window_rule.lua wins over automatic placement. Mirror
+-- matching through native dynamic tags: Hyprland remains responsible for RE2,
+-- compound conditions and changing titles. Do not overwrite the user's own tag.
+local explicit_rules = {}
+local placement_effects = {
+    "float", "tile", "fullscreen", "maximize", "fullscreen_state", "center",
+    "move", "size", "monitor", "workspace", "pin", "group", "pseudo",
+    "scrolling_width", "min_size", "max_size", "persistent_size",
+    "keep_aspect_ratio", "no_max_size",
+}
+function geometry.window_rule(spec)
+    local result = hl.window_rule(spec)
+    for _, effect in ipairs(placement_effects) do
+        if spec[effect] ~= nil then
+            local marker = "geometry-explicit-" .. (#explicit_rules + 1)
+            explicit_rules[#explicit_rules + 1] = marker
+            hl.window_rule({name=marker,match=spec.match,enabled=spec.enabled,tag=marker})
+            break
+        end
+    end
+    return result
+end
+
+function geometry.has_explicit_placement(window)
+    local tags = {}
+    for _, tag in ipairs(window.tags or {}) do tags[tag:gsub("%*$", "")] = true end
+    for _, marker in ipairs(explicit_rules) do
+        if tags[marker] then return true end
+    end
+    return false
+end
+
 -- Mirror the result of each real Hyprbars visibility rule in a unique dynamic
 -- tag. This keeps RE2 matching and rule precedence in Hyprland itself.
 function geometry.hyprbar_rule(spec)
@@ -237,7 +269,7 @@ end
 
 local function remember_opening_role(window, auxiliary)
     opening_roles[window.address] = {pid=window.pid,stable_id=window.stable_id,
-        monitor=window.monitor.id,workspace=window.workspace.name,primary=not auxiliary and not window.pinned}
+        monitor=window.monitor.id,workspace=window.workspace.name,primary=not auxiliary and not window.pinned and not geometry.has_explicit_placement(window)}
 end
 
 -- Reloading the configuration must also cover windows already on the desktop.
@@ -253,8 +285,13 @@ function geometry.on_close(window)
     local closed = opening_roles[address]
     opening_roles[address] = nil
     pending["address:"..address] = nil
-    if not closed or closed.pid ~= window.pid or closed.stable_id ~= window.stable_id
-        or not closed.primary or window.pinned then return end
+    -- Kitty may disconnect before window.close, so its live PID is already -1.
+    -- Address + stable ID still identify the recorded window. Reject a different
+    -- positive PID, but do not discard a valid close solely for a vanished PID.
+    local closing_pid = tonumber(window.pid)
+    if not closed or closed.stable_id ~= window.stable_id
+        or (closing_pid and closing_pid > 0 and closed.pid ~= closing_pid)
+        or not closed.primary or window.pinned or geometry.has_explicit_placement(window) then return end
     local monitor = window.monitor and window.monitor.id or closed.monitor
     local workspace = window.workspace and window.workspace.name or closed.workspace
     if workspace == "special:quickshell-dock" then return end
@@ -282,7 +319,7 @@ function geometry.on_close(window)
                 and not candidate.hidden and candidate.accepts_input ~= false
                 and not (excluded and excluded.pid == candidate.pid and excluded.stable_id == candidate.stable_id) then
                 if geometry.is_fullscreen(candidate) then return end
-                if not candidate.pinned and not geometry.auxiliary(candidate) then
+                if not candidate.pinned and not geometry.auxiliary(candidate) and not geometry.has_explicit_placement(candidate) then
                     table.insert(remaining,candidate)
                 end
             end
@@ -303,6 +340,7 @@ function geometry.on_open(window)
     if not live(window) then return end
     local auxiliary, parent = geometry.auxiliary(window)
     remember_opening_role(window,auxiliary)
+    if geometry.has_explicit_placement(window) then return end
     if geometry.is_fullscreen(window) then return end
     if geometry.is_telegram_media(window) then
         hl.dispatch(hl.dsp.window.fullscreen_state({window="address:"..window.address,internal=2,client=2}))
@@ -318,7 +356,7 @@ function geometry.on_open(window)
     for _, other in ipairs(hl.get_windows({mapped=true})) do
         if other.monitor and other.monitor.id == monitor.id and other.workspace
             and not other.hidden and other.accepts_input ~= false
-            and not geometry.auxiliary(other) and not geometry.is_fullscreen(other)
+            and not geometry.auxiliary(other) and not geometry.has_explicit_placement(other) and not geometry.is_fullscreen(other)
             and (other.workspace.name == workspace.name or other.pinned) then
             if other.pinned then
                 if other.address ~= window.address then table.insert(obstacles,frame(other));table.insert(pinned,frame(other)) end
