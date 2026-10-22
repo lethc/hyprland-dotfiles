@@ -171,9 +171,11 @@ end
 -- bind(spaces, super .. " + mouse_up", "Espacio anterior con la rueda", hl.dsp.focus({ workspace = "r-1" }))
 -- bind(spaces, super .. " + mouse_down", "Espacio siguiente con la rueda", hl.dsp.focus({ workspace = "r+1" }))
 run(spaces, "SUPER + CTRL + left", "Espacio anterior", config.hypr_scripts .. "switchActiveWorkspace down")
-run(spaces, "SUPER + CTRL + right", "Espacio anterior", config.hypr_scripts .. "switchActiveWorkspace up")
-run(spaces, "SUPER + mouse_up", "Espacio siguiente con la rueda", config.hypr_scripts .. "switchActiveWorkspace up")
-run(spaces, "SUPER + mouse_down", "Espacio anterior con la rueda", config.hypr_scripts .. "switchActiveWorkspace down")
+run(spaces, "SUPER + CTRL + right", "Espacio siguiente", config.hypr_scripts .. "switchActiveWorkspace up")
+run(spaces, "SUPER + mouse_up", "Espacio siguiente con la rueda", config.hypr_scripts .. "switchActiveWorkspace up pointer")
+run(spaces, "SUPER + mouse_down", "Espacio anterior con la rueda", config.hypr_scripts .. "switchActiveWorkspace down pointer")
+run(spaces, "SUPER + CTRL + K", "Espacio siguiente con la rueda", config.hypr_scripts .. "switchActiveWorkspace up pointer")
+run(spaces, "SUPER + CTRL + J", "Espacio anterior con la rueda", config.hypr_scripts .. "switchActiveWorkspace down pointer")
 bind(
 	spaces,
 	ctrl .. " + T",
