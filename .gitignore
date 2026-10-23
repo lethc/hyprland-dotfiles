@@ -48,3 +48,15 @@ __pycache__/
 
 # Local configuration snapshots; not portable source files.
 /backups/
+
+# Local tool data, test caches, logs and editor backup files.
+/.aws/
+/.codex/
+/.agents/
+.pytest_cache/
+*.log
+*.tmp
+*.bak
+*~
+*.swp
+*.swo
