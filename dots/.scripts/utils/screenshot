@@ -18,6 +18,28 @@ screenshot() {
     fi
     paplay ~/.config/hypr/assets/sounds/Grab.aif
 }
+full_screenshot() {
+    local save_dir="${HOME}/Pictures/Screenshots"
+    local final_file="${save_dir}/$(date +'%Y-%m-%d_%H-%M-%S').png"
+    # Create directory if it does not exist
+    mkdir -p "$save_dir"
+    # Find the active (focused) monitor
+    local monitor
+    monitor=$(hyprctl monitors -j | jq -r '.[] | select(.focused) | .name')
+    if [ -z "$monitor" ]; then
+        notify-send "Screenshot" "No se pudo detectar el monitor activo"
+        return 1
+    fi
+    # Capture only that monitor straight to the final destination
+    if ! grim -o "$monitor" "$final_file"; then
+        rm -f "$final_file"
+        return 1
+    fi
+    # Also copy to clipboard
+    wl-copy < "$final_file"
+    paplay ~/.config/hypr/assets/sounds/Grab.aif
+    notify-send -i "$final_file" "Screenshot guardada" "$final_file"
+}
 save_screenshot() {
     local save_dir="${HOME}/Pictures/Screenshots"
     local temp_file="/tmp/screenshot_$(date +'%Y-%m-%d_%H-%M-%S').png"
@@ -77,9 +99,11 @@ korocr_screenshot() {
         return 1
     fi
 }
+
 case "$1" in
 
 screenshot) screenshot ;;
+fullScreenshot) full_screenshot ;;
 saveScreenshot) save_screenshot ;;
 ocrScreenshot) ocr_screenshot ;;
 esOcrScreenshot) esocr_screenshot ;;
