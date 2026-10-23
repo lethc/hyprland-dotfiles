@@ -1,6 +1,24 @@
+# Local assistant metadata and credentials.
 AGENTS.md
+/.aws/
+/.codex/
+/.agents/
+
+# Personal runtime state; retain the directory in fresh checkouts.
 /state/*
 !/state/.gitkeep
+
+# Python caches.
 __pycache__/
 *.py[cod]
-/config/*.lua
+.pytest_cache/
+
+# Session fragments generated for the current installation.
+/config/global-menu-session.lua
+/config/gtk-global-menu-session.lua
+
+# Logs and editor temporary files.
+*.log
+*~
+*.swp
+*.swo

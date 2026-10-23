@@ -45,3 +45,6 @@ __pycache__/
 /dots/Kvantum/HyprDynamic/*
 !/dots/Kvantum/HyprDynamic/HyprDynamic.kvconfig
 !/dots/Kvantum/HyprDynamic/HyprDynamic.svg
+
+# Local configuration snapshots; not portable source files.
+/backups/
