@@ -1,0 +1,20 @@
+{
+  "enabled": true,
+  "position": "bottom",
+  "monitor": "all",
+  "iconSize": 48,
+  "magnification": 1.45,
+  "spacing": 12,
+  "padding": 15,
+  "margin": 10,
+  "radius": 22,
+  "autoHide": true,
+  "edgeSize": 2,
+  "showDelay": 500,
+  "hideDelay": 650,
+  "animationDuration": 180,
+  "recentLimit": 5,
+  "maxMinimized": 8,
+  "separatorWidth": 28,
+  "magnificationEnabled": true
+}

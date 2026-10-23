@@ -1,0 +1,222 @@
+pragma ComponentBehavior: Bound
+import Quickshell
+import Quickshell.Hyprland
+import QtQuick
+import "../../core"
+import "../../widgets"
+
+Scope {
+    id: group
+
+    required property var barWindow
+    readonly property var namedWorkspaceLabels: ({
+            "K:extra": "Extra",
+            "L:extraOne": "Extra I",
+            "M:extraTwo": "Extra II",
+            "special:notes": "Notas",
+            "special:todos": "Tareas"
+        })
+    readonly property var names: ["", "Cyþan", "Līþan", "Wǣpn", "Wæl", "Ġemynd", "Ġesiht", "Hām", "Sċēawere", "Mēce", "Frēoþ"]
+
+    signal launcherRequested
+    signal logoMenuRequested(var item)
+    signal workspaceNameMenuRequested(var item)
+
+    function activateWorkspace(name) {
+        // Lua mode needs numeric selectors for numbered workspaces and name: for named ones.
+        const selector = /^[1-9][0-9]*$/.test(name) ? String(Number(name)) : JSON.stringify("name:" + name);
+        const special = barWindow.monitor?.lastIpcObject?.specialWorkspace?.name ?? "";
+        let command = "";
+        if (special.startsWith("special:"))
+            command += "hl.dispatch(hl.dsp.workspace.toggle_special(" + JSON.stringify(special.substring(8)) + ")); ";
+        command += "hl.dispatch(hl.dsp.focus({ workspace = " + selector + " }))";
+        Quickshell.execDetached(["hyprctl", "eval", command]);
+    }
+    function scrollWorkspace(direction) {
+        Quickshell.execDetached(["/home/LostOnTheSeas/.config/hypr/dots/.scripts/Hyprland/switchWorkspace", direction > 0 ? "up" : "down"]);
+    }
+
+    readonly property Component logoComponent: Component {
+        BarTile {
+            id: launcherButton
+
+            Accessible.name: "Abrir launcher; clic derecho para elegir el color de Arch"
+
+            // Keep it visually lightweight like the power button.
+            fill: "transparent"
+            hoverFill: Theme.surface
+            hoverInk: Theme.accent
+            icon: ""
+            implicitHeight: Appearance.barControlHeight
+            ink: Theme.accent
+            interactive: true
+            outline: "transparent"
+            padding: 6
+            radius: 4
+            secondaryClick: true
+
+            onClicked: group.launcherRequested()
+            onRightClicked: group.logoMenuRequested(launcherButton)
+
+            ArchLogo {
+                anchors.centerIn: parent
+                height: 16
+                width: 16
+            }
+        }
+    }
+    readonly property Component workspacesComponent: Component {
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            color: "transparent"
+            height: Appearance.barControlHeight
+            radius: height / 2
+            width: workspaceDots.implicitWidth + 12
+
+            Row {
+                id: workspaceDots
+
+                anchors.centerIn: parent
+                spacing: 4
+
+                Repeater {
+                    model: Hyprland.workspaces.values.filter(w => !w.name.startsWith("special:") && w.monitor && w.monitor.name === group.barWindow.screen.name).sort((a, b) => {
+                        // QML's localeCompare does not implement JavaScript's numeric option.
+                        const aNumbered = /^[1-9][0-9]*$/.test(a.name);
+                        const bNumbered = /^[1-9][0-9]*$/.test(b.name);
+                        if (aNumbered && bNumbered)
+                            return Number(a.name) - Number(b.name);
+                        if (aNumbered !== bNumbered)
+                            return aNumbered ? -1 : 1;
+                        return a.name.localeCompare(b.name);
+                    })
+
+                    BarTile {
+                        id: workspaceButton
+
+                        required property var modelData
+                        readonly property bool selected: group.barWindow.taskWorkspaceName !== "" && group.barWindow.taskWorkspaceName === modelData.name
+
+                        // GNOME-style dot/bar indicators inside a fully rounded group.
+                        fill: "transparent"
+                        hoverFill: "transparent"
+                        hoverInk: Theme.text
+                        icon: ""
+                        implicitHeight: 18
+                        implicitWidth: selected ? 32 : 18
+                        ink: Theme.text
+                        interactive: true
+                        label: ""
+                        outline: "transparent"
+                        padding: 0
+                        radius: 12
+                        scrollable: true
+
+                        onClicked: group.activateWorkspace(modelData.name)
+                        onScrolled: direction => group.scrollWorkspace(direction)
+
+                        Rectangle {
+                            anchors.centerIn: parent
+                            color: workspaceButton.selected ? Theme.text : Theme.alpha(Theme.text, workspaceButton.hovered ? 0.8 : 0.45)
+                            height: workspaceButton.selected ? 6 : 4
+                            radius: height / 2
+                            width: workspaceButton.selected ? 24 : 4
+
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: 150
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    readonly property Component nameComponent: Component {
+        Text {
+            id: workspaceCaption
+            anchors.verticalCenter: parent.verticalCenter
+            height: Appearance.barControlHeight
+            verticalAlignment: Text.AlignVCenter
+            color: AppearanceSettings.workspaceNameMode === "accent" ? Theme.accent : Theme.text
+            font.family: "Google Sans Flex"
+            font.pixelSize: 12
+            font.bold: AppearanceSettings.workspaceNameBold
+            font.italic: AppearanceSettings.workspaceNameItalic
+            style: AppearanceSettings.workspaceNameOutline ? Text.Outline : Text.Normal
+            // Use the light/dark palette ink that best contrasts with the fill,
+            // including dark accents selected on a dark desktop theme.
+            styleColor: Theme.contrast(color, Theme.background) >= Theme.contrast(color, Theme.text) ? Theme.background : Theme.text
+            leftPadding: 6
+            rightPadding: 6
+            text: group.namedWorkspaceLabels[group.barWindow.taskWorkspaceName] || group.names[Number(group.barWindow.taskWorkspaceName)] || group.barWindow.taskWorkspaceName.replace(/^special:/, "")
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.RightButton
+                cursorShape: Qt.ArrowCursor
+                onClicked: group.workspaceNameMenuRequested(workspaceCaption)
+            }
+        }
+    }
+    readonly property Component notesComponent: Component {
+        BarTile {
+            readonly property var modelData: ({
+                    name: "notes",
+                    icon: "sticky_note_2"
+                })
+            readonly property bool selected: (group.barWindow.monitor?.lastIpcObject?.specialWorkspace?.name ?? "") === "special:" + modelData.name
+
+            emphasized: selected
+            fill: selected ? Theme.surface : "transparent"
+            hoverFill: selected ? Theme.selection : Theme.surface
+            hoverInk: selected ? Theme.selectionInk : Theme.accent
+            icon: modelData.icon
+            iconSize: 15
+            implicitHeight: Appearance.barControlHeight
+            ink: selected ? Theme.accent : Theme.muted
+            interactive: true
+            outline: "transparent"
+            padding: 5
+            radius: 4
+            scrollable: true
+            // Hidden special workspaces still have toplevels; empty ones need no button.
+            visible: Hyprland.toplevels.values.some(window => window.workspace?.name === "special:" + modelData.name)
+
+            // Hyprland runs in lua mode: classic dispatcher strings fail
+            // (see qs log "dispatch in lua is a shorthand"), so use the lua API.
+            onClicked: Quickshell.execDetached(["hyprctl", "eval", 'hl.dispatch(hl.dsp.workspace.toggle_special("' + modelData.name + '"))'])
+            onScrolled: direction => group.scrollWorkspace(direction)
+        }
+    }
+    readonly property Component todosComponent: Component {
+        BarTile {
+            readonly property var modelData: ({
+                    name: "todos",
+                    icon: "checklist"
+                })
+            readonly property bool selected: (group.barWindow.monitor?.lastIpcObject?.specialWorkspace?.name ?? "") === "special:" + modelData.name
+
+            emphasized: selected
+            fill: selected ? Theme.surface : "transparent"
+            hoverFill: selected ? Theme.selection : Theme.surface
+            hoverInk: selected ? Theme.selectionInk : Theme.accent
+            icon: modelData.icon
+            iconSize: 15
+            implicitHeight: Appearance.barControlHeight
+            ink: selected ? Theme.accent : Theme.muted
+            interactive: true
+            outline: "transparent"
+            padding: 5
+            radius: 4
+            scrollable: true
+            // Hidden special workspaces still have toplevels; empty ones need no button.
+            visible: Hyprland.toplevels.values.some(window => window.workspace?.name === "special:" + modelData.name)
+
+            // Hyprland runs in lua mode: classic dispatcher strings fail
+            // (see qs log "dispatch in lua is a shorthand"), so use the lua API.
+            onClicked: Quickshell.execDetached(["hyprctl", "eval", 'hl.dispatch(hl.dsp.workspace.toggle_special("' + modelData.name + '"))'])
+            onScrolled: direction => group.scrollWorkspace(direction)
+        }
+    }
+}

@@ -1,0 +1,13 @@
+GlassSurface 1.0 GlassSurface.qml
+ArchLogo 1.0 ArchLogo.qml
+DesktopButton 1.0 DesktopButton.qml
+DesktopSwitch 1.0 DesktopSwitch.qml
+AppIcon 1.0 AppIcon.qml
+BarTile 1.0 BarTile.qml
+BarReorderItem 1.0 BarReorderItem.qml
+StatusTile 1.0 StatusTile.qml
+RingMetric 1.0 RingMetric.qml
+WorkspaceStar 1.0 WorkspaceStar.qml
+BatteryGlyph 1.0 BatteryGlyph.qml
+ControlCenterGlyph 1.0 ControlCenterGlyph.qml
+BarTooltip 1.0 BarTooltip.qml

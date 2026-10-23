@@ -1,0 +1,120 @@
+pragma ComponentBehavior: Bound
+import Quickshell
+import QtQuick
+import "../core"
+import "../widgets"
+
+PopupWindow {
+    id: menu
+
+    signal shortcutsRequested
+
+    required property var barWindow
+    property real positionX: 8
+
+    anchor.rect.x: Math.max(6, Math.min(positionX, barWindow.width - implicitWidth - 6))
+    anchor.rect.y: barWindow.height + 4
+    anchor.window: barWindow
+    color: "transparent"
+    grabFocus: true
+    implicitHeight: content.implicitHeight + 12
+    implicitWidth: 216
+    visible: false
+
+    GlassSurface {
+        anchors.fill: parent
+        radius: 9
+
+        Column {
+            id: content
+
+            spacing: 2
+            width: parent.width - 12
+            x: 6
+            y: 6
+
+            Text {
+                color: Theme.muted
+                font.family: "Google Sans Flex"
+                font.pixelSize: 11
+                height: 24
+                leftPadding: 8
+                text: "Color del logo de Arch"
+                verticalAlignment: Text.AlignVCenter
+                width: parent.width
+            }
+            Repeater {
+                model: [
+                    {
+                        mode: "theme",
+                        label: "Seguir el tema"
+                    },
+                    {
+                        mode: "original",
+                        label: "Azul original de Arch"
+                    }
+                ]
+
+                Rectangle {
+                    id: row
+
+                    required property var modelData
+
+                    color: mouse.containsMouse ? Theme.accent : "transparent"
+                    height: 24
+                    radius: 4
+                    width: content.width
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: mouse.containsMouse ? Theme.onAccent : Theme.text
+                        font.family: "Material Symbols Rounded"
+                        font.pixelSize: 15
+                        text: "check"
+                        visible: AppearanceSettings.archLogoMode === row.modelData.mode
+                        x: 5
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: mouse.containsMouse ? Theme.onAccent : Theme.text
+                        font.family: "Google Sans Flex"
+                        font.pixelSize: 12
+                        text: row.modelData.label
+                        x: 28
+                    }
+                    MouseArea {
+                        id: mouse
+
+                        anchors.fill: parent
+                        enabled: AppearanceSettings.ready
+                        hoverEnabled: true
+
+                        onClicked: {
+                            AppearanceSettings.setArchLogoMode(row.modelData.mode);
+                            if (!AppearanceSettings.error)
+                                menu.visible = false;
+                        }
+                    }
+                }
+            }
+            DesktopButton {
+                width: content.width
+                text: "Atajos de Hyprland…"
+                onClicked: {
+                    menu.visible = false;
+                    Qt.callLater(() => menu.shortcutsRequested());
+                }
+            }
+            Text {
+                color: Theme.red
+                font.family: "Google Sans Flex"
+                font.pixelSize: 11
+                leftPadding: 6
+                text: AppearanceSettings.error
+                visible: text.length > 0
+                width: parent.width - 12
+                wrapMode: Text.Wrap
+            }
+        }
+    }
+}

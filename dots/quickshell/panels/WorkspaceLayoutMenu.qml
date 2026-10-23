@@ -1,0 +1,122 @@
+pragma ComponentBehavior: Bound
+import Quickshell
+import QtQuick
+import "../core"
+import "../widgets"
+
+// Hover menus cannot request an xdg_popup grab: hover supplies no click serial.
+PopupWindow {
+    id: menu
+    required property var barWindow
+    required property var state
+    property real positionX: 8
+    property bool triggerHovered: false
+    readonly property bool hovered: pointer.hovered
+    anchor.window: barWindow
+    anchor.rect.x: Math.max(6, Math.min(positionX, barWindow.width - implicitWidth - 6))
+    anchor.rect.y: barWindow.height + 6
+    implicitWidth: 272
+    implicitHeight: content.implicitHeight + 12
+    color: "transparent"
+    grabFocus: false
+    visible: false
+    onHoveredChanged: closeDelay.restart()
+    onTriggerHoveredChanged: closeDelay.restart()
+    onVisibleChanged: if (visible)
+        closeDelay.restart()
+    Connections {
+        target: menu.state
+        function onContextKeyChanged() { menu.visible = false; }
+        function onBusyChanged() { if (!menu.state.busy) closeDelay.restart(); }
+    }
+    Timer {
+        id: closeDelay
+        interval: 300
+        onTriggered: if (!menu.triggerHovered && !menu.hovered && !menu.state.busy)
+            menu.visible = false
+    }
+    GlassSurface {
+        anchors.fill: parent
+        radius: 9
+        HoverHandler { id: pointer }
+        Column {
+            id: content
+            x: 6
+            y: 6
+            width: parent.width - 12
+            spacing: 2
+            Text {
+                width: parent.width
+                height: 26
+                leftPadding: 8
+                text: "Layout del workspace"
+                color: Theme.muted
+                font.family: "Google Sans Flex"
+                font.pixelSize: 11
+                verticalAlignment: Text.AlignVCenter
+            }
+            Repeater {
+                model: menu.state.layouts
+                Rectangle {
+                    id: row
+                    required property var modelData
+                    readonly property bool selected: menu.state.mode === modelData.id
+                    width: content.width
+                    height: 42
+                    radius: 5
+                    color: mouse.containsMouse ? Appearance.hover : "transparent"
+                    opacity: menu.state.busy ? 0.55 : 1
+                    Accessible.name: modelData.name
+                    Accessible.role: Accessible.RadioButton
+                    Accessible.checked: selected
+                    Accessible.onPressAction: mouse.choose()
+                    Text {
+                        x: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: row.selected ? "check" : row.modelData.icon
+                        color: row.selected ? Theme.accent : Theme.muted
+                        font.family: "Material Symbols Rounded"
+                        font.pixelSize: 18
+                    }
+                    Column {
+                        x: 34
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
+                        Text {
+                            text: row.modelData.name
+                            color: Theme.text
+                            font.family: "Google Sans Flex"
+                            font.pixelSize: 12
+                            font.bold: row.selected
+                        }
+                        Text {
+                            text: row.modelData.detail
+                            color: Theme.muted
+                            font.family: "Google Sans Flex"
+                            font.pixelSize: 10
+                        }
+                    }
+                    MouseArea {
+                        id: mouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        enabled: !menu.state.busy
+                        cursorShape: Qt.PointingHandCursor
+                        function choose() { menu.state.choose(row.modelData.id); }
+                        onClicked: choose()
+                    }
+                }
+            }
+            Text {
+                width: parent.width - 12
+                x: 6
+                visible: text.length > 0
+                text: menu.state.error
+                color: Theme.red
+                font.family: "Google Sans Flex"
+                font.pixelSize: 11
+                wrapMode: Text.Wrap
+            }
+        }
+    }
+}

@@ -1,0 +1,6 @@
+AGENTS.md
+/state/*
+!/state/.gitkeep
+__pycache__/
+*.py[cod]
+/config/*.lua

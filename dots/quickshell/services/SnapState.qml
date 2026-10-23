@@ -1,0 +1,248 @@
+pragma ComponentBehavior: Bound
+import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+import QtQuick
+import "../core"
+import "../panels/SnapLogic.js" as Logic
+import "../panels/SnapAssistLogic.js" as Assist
+
+Scope {
+    id: state
+    required property bool enabled
+    property bool available: false
+    property bool shown: false
+    property string monitorName: ""
+    property var drag: null
+    property var selection: null
+    property var pending: null
+    property string error: ""
+    property var assist: null
+    property int activeSlot: 0
+    property int serial: 0
+    property var inspectRequest: null
+    readonly property bool busy: worker.running
+    readonly property var candidates: assist?.candidates || []
+    readonly property var zones: assist ? Assist.remaining(assist.anchorRect, assist.baseZones, assist.fixed) : []
+    property point cursor: Qt.point(0, 0)
+    readonly property var layouts: definitions.layouts
+    readonly property var monitor: Hyprland.monitors.values.find(m => m.name === monitorName)
+    readonly property var monitorData: monitor?.lastIpcObject
+
+    function appName(window) {
+        return DesktopEntries.heuristicLookup(window?.appId || "")?.name || window?.appId || "Aplicación";
+    }
+    function icon(window) {
+        const name = DesktopEntries.heuristicLookup(window?.appId || "")?.icon || window?.appId || "application-x-executable";
+        return name.startsWith("/") ? "file://" + name : Quickshell.iconPath(name, true);
+    }
+    function openAssist(context) {
+        error = "";
+        activeSlot = 0;
+        monitorName = context.monitor;
+        assist = context.candidates.length && Assist.remaining(context.anchorRect, context.baseZones, context.fixed).length ? context : null;
+    }
+    function dismissAssist() {
+        assist = null;
+        error = "";
+    }
+    function removeCandidate(address) {
+        if (!assist)
+            return;
+        if (assist.anchor.address === address || (assist.fixed || []).some(w => w.address === address)) {
+            dismissAssist();
+            return;
+        }
+        const remaining = candidates.filter(w => w.address !== address);
+        if (!remaining.length) {
+            dismissAssist();
+            return;
+        }
+        if (remaining.length !== candidates.length)
+            assist = Object.assign({}, assist, {candidates: remaining});
+    }
+    function placeWindow(window) {
+        if (busy || !assist || !zones[activeSlot] || !candidates.some(w => w.address === window.address && w.stableId === window.stableId))
+            return;
+        error = "";
+        pending = {
+            action: "assist",
+            serial: serial,
+            context: assist,
+            placements: [Object.assign({}, window, {rect: zones[activeSlot]})]
+        };
+        worker.running = true;
+    }
+
+    function consume(data) {
+        const values = data.split(",");
+        if (values[0] !== "quickshell-snap" || values.length !== 8)
+            return;
+        const next = {
+            address: values[2],
+            expectedPid: Number(values[3]),
+            stableId: Number(values[4]),
+            monitor: values[5]
+        };
+        if (values[1] === "end") {
+            const m = monitorData;
+            const width = m ? (m.transform % 2 ? m.height : m.width) / m.scale : 0;
+            const dropped = m ? Logic.hit(layouts, width, Number(values[6]) - m.x, Number(values[7]) - m.y) : null;
+            if (shown && dropped && drag?.address === next.address && monitorName === next.monitor && !worker.running) {
+                pending = Object.assign({}, next, dropped, {
+                    serial: serial
+                });
+                worker.running = true;
+            }
+            shown = false;
+            selection = null;
+            drag = null;
+            return;
+        }
+        if (values[1] !== "move" || !available)
+            return;
+        if (!drag || drag.address !== next.address) {
+            ++serial;
+            if (assist)
+                dismissAssist();
+        }
+        if (drag?.address !== next.address || monitorName !== next.monitor) {
+            shown = false;
+            selection = null;
+        }
+        monitorName = next.monitor;
+        drag = next;
+        const m = monitorData;
+        if (!m)
+            return;
+        cursor = Qt.point(Number(values[6]) - m.x, Number(values[7]) - m.y);
+        if (cursor.y <= 24 && cursor.y >= 0)
+            shown = true;
+        if (cursor.y > 208)
+            shown = false;
+        const width = (m.transform % 2 ? m.height : m.width) / m.scale;
+        selection = shown ? Logic.hit(layouts, width, cursor.x, cursor.y) : null;
+        watchdog.restart();
+    }
+    FileView {
+        path: Quickshell.shellPath("assets/SnapLayouts.json")
+        blockLoading: true
+        watchChanges: true
+        onFileChanged: reload()
+        JsonAdapter {
+            id: definitions
+            property var layouts: []
+        }
+    }
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name === "custom")
+                state.consume(event.data);
+            else if (event.name === "closewindow" || event.name === "movewindow" || event.name === "movewindowv2") {
+                let address = event.data.split(",")[0];
+                if (!address.startsWith("0x"))
+                    address = "0x" + address;
+                state.removeCandidate(address);
+            } else if (state.assist && ((event.name === "focusedmon" && event.data.split(",")[0] !== state.assist.monitor) || (event.name === "monitorremoved" && event.data === state.assist.monitor) || (event.name === "workspace" && !state.assist.workspace.startsWith("special:") && event.data !== state.assist.workspace) || (event.name === "activespecial" && state.assist.workspace.startsWith("special:") && event.data.split(",")[0] !== state.assist.workspace)))
+                state.dismissAssist();
+        }
+    }
+    Timer {
+        id: watchdog
+        interval: 1500
+        onTriggered: {
+            state.shown = false;
+            state.selection = null;
+            state.drag = null;
+        }
+    }
+    Process {
+        id: loader
+        command: ["python3", Paths.script("ensure-snap-bridge.py")]
+        running: state.enabled
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const r = JSON.parse(text);
+                    state.available = r.ok;
+                    state.error = r.error || "";
+                } catch (e) {
+                    state.error = "No se pudo iniciar Snap Layouts.";
+                }
+                if (state.error)
+                    console.warn(state.error);
+            }
+        }
+    }
+    Process {
+        id: inspector
+        command: ["python3", Paths.script("snap-window.py")]
+        stdinEnabled: true
+        onStarted: write(JSON.stringify(state.inspectRequest) + "\n")
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const result = JSON.parse(text);
+                    if (result.ok && result.context && state.inspectRequest.serial === state.serial && !state.drag)
+                        state.openAssist(result.context);
+                } catch (e) {
+                    console.warn("No se pudo consultar las ventanas para completar el diseño.");
+                }
+            }
+        }
+    }
+    Process {
+        id: worker
+        command: ["python3", Paths.script("snap-window.py")]
+        stdinEnabled: true
+        onStarted: write(JSON.stringify(state.pending) + "\n")
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const r = JSON.parse(text);
+                    state.error = r.error || "";
+                    if (r.ok && state.pending.action === "assist") {
+                        if (state.assist && state.pending.serial === state.serial)
+                            state.openAssist(r.context);
+                    } else if (r.ok && !inspector.running && state.pending.serial === state.serial) {
+                        state.inspectRequest = Object.assign({}, state.pending, {
+                            action: "inspect"
+                        });
+                        inspector.running = true;
+                    }
+                    Hyprland.refreshToplevels();
+                    Hyprland.refreshMonitors();
+                } catch (e) {
+                    state.error = "No se pudo ajustar la ventana.";
+                }
+                if (state.error)
+                    console.warn(state.error);
+            }
+        }
+    }
+    IpcHandler {
+        target: "snap"
+        function status(): string {
+            return JSON.stringify({
+                available: state.available,
+                shown: state.shown,
+                monitor: state.monitorName,
+                selection: state.selection,
+                drag: state.drag,
+                assist: state.assist ? {
+                    monitor: state.assist.monitor,
+                    workspace: state.assist.workspace,
+                    anchor: state.assist.anchor.address,
+                    candidates: state.candidates.length,
+                    count: state.zones.length,
+                    activeSlot: state.activeSlot,
+                    zones: state.zones,
+                    placed: (state.assist.fixed || []).map(w => w.address)
+                } : null,
+                busy: state.busy,
+                error: state.error
+            });
+        }
+    }
+}

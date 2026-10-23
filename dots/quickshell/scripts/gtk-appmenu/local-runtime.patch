@@ -1,0 +1,118 @@
+diff --git a/subprojects/appmenu-gtk-module/data/meson.build b/subprojects/appmenu-gtk-module/data/meson.build
+index 12a2ca9..9fc293f 100644
+--- a/subprojects/appmenu-gtk-module/data/meson.build
++++ b/subprojects/appmenu-gtk-module/data/meson.build
+@@ -5,7 +5,7 @@ install_data([
+ systemd = dependency('systemd', required: false)
+ 
+ if systemd.found()
+-    userunitdir = systemd.get_variable(pkgconfig:'systemduserunitdir')
++    userunitdir = join_paths(get_option('libdir'), 'systemd', 'user')
+     configure_file(
+         input: 'appmenu-gtk-module.service.in',
+         output: 'appmenu-gtk-module.service',
+diff --git a/subprojects/appmenu-gtk-module/meson.build b/subprojects/appmenu-gtk-module/meson.build
+index 7fec4eb..07e7d3e 100644
+--- a/subprojects/appmenu-gtk-module/meson.build
++++ b/subprojects/appmenu-gtk-module/meson.build
+@@ -24,6 +24,7 @@ datadir = get_option('datadir')
+ localedir = get_option('localedir')
+ schema_dir = join_paths(get_option('datadir'), 'glib-2.0', 'schemas')
+ docdir = join_paths(prefix,datadir, 'doc')
++add_project_arguments('-DQUICKSHELL_SCHEMA_DIR="' + join_paths(prefix,schema_dir) + '"', language: 'c')
+ 
+ ################
+ # Dependencies #
+diff --git a/subprojects/appmenu-gtk-module/src/gtk-2.0/meson.build b/subprojects/appmenu-gtk-module/src/gtk-2.0/meson.build
+index 505d547..55b9ae2 100644
+--- a/subprojects/appmenu-gtk-module/src/gtk-2.0/meson.build
++++ b/subprojects/appmenu-gtk-module/src/gtk-2.0/meson.build
+@@ -3,5 +3,6 @@ gtk2_module = shared_module(
+     dependencies: gtk2_parser_dep,
+     c_args: '-Wno-deprecated-declarations',
+     install: true,
+-    install_dir: join_paths(gtk2.get_variable(pkgconfig:'libdir'),'gtk-2.0','modules')
++    install_rpath: '$ORIGIN/../..',
++    install_dir: join_paths(get_option('libdir'),'gtk-2.0','modules')
+ )
+diff --git a/subprojects/appmenu-gtk-module/src/gtk-3.0/meson.build b/subprojects/appmenu-gtk-module/src/gtk-3.0/meson.build
+index 6b32eca..11480ca 100644
+--- a/subprojects/appmenu-gtk-module/src/gtk-3.0/meson.build
++++ b/subprojects/appmenu-gtk-module/src/gtk-3.0/meson.build
+@@ -2,5 +2,6 @@ gtk3_module = shared_module(
+     'appmenu-gtk-module', module_sources,
+     dependencies: [gtk3_parser_dep, wayland_dep],
+     install: true,
+-    install_dir: join_paths(gtk3.get_variable(pkgconfig:'libdir'),'gtk-3.0','modules')
++    install_rpath: '$ORIGIN/../..',
++    install_dir: join_paths(get_option('libdir'),'gtk-3.0','modules')
+ )
+diff --git a/subprojects/appmenu-gtk-module/src/platform.c b/subprojects/appmenu-gtk-module/src/platform.c
+index 2e5ff92..72ad062 100644
+--- a/subprojects/appmenu-gtk-module/src/platform.c
++++ b/subprojects/appmenu-gtk-module/src/platform.c
+@@ -274,6 +274,16 @@ G_GNUC_INTERNAL WindowData *gtk_wayland_window_get_window_data(GtkWindow *window
+ 			application = gtk_window_get_application(window);
+ 			g_return_val_if_fail(GTK_IS_APPLICATION(application), NULL);
+ 
++            /* Native GMenu is already exported by GtkApplication. Keep the
++             * legacy parser private instead of duplicating its categories. */
++            if (gtk_application_get_menubar(application) != NULL)
++            {
++                window_data->action_group = unity_gtk_action_group_new(NULL);
++                g_object_set_qdata_full(G_OBJECT(window), window_data_quark(),
++                                       window_data, window_data_free);
++                return window_data;
++            }
++
+ 			window_data->action_group = NULL;
+ 
+ 			gApp = G_APPLICATION(application);
+diff --git a/subprojects/appmenu-gtk-module/src/support.c b/subprojects/appmenu-gtk-module/src/support.c
+index f7984b7..413647a 100644
+--- a/subprojects/appmenu-gtk-module/src/support.c
++++ b/subprojects/appmenu-gtk-module/src/support.c
+@@ -46,6 +46,21 @@
+ #include "consts.h"
+ #include "support.h"
+ 
++/* Use this private runtime's schema without changing session search paths. */
++static GSettings *quickshell_settings(void)
++{
++    GSettingsSchemaSource *source = g_settings_schema_source_new_from_directory(
++        QUICKSHELL_SCHEMA_DIR, g_settings_schema_source_get_default(), FALSE, NULL);
++    if (!source)
++        return NULL;
++    GSettingsSchema *schema = g_settings_schema_source_lookup(source, UNITY_GTK_MODULE_SCHEMA, FALSE);
++    GSettings *settings = schema ? g_settings_new_full(schema, NULL, NULL) : NULL;
++    if (schema)
++        g_settings_schema_unref(schema);
++    g_settings_schema_source_unref(source);
++    return settings;
++}
++
+ static bool is_true(const char *value)
+ {
+ 	return value != NULL && value[0] != '\0' && g_ascii_strcasecmp(value, "0") != 0 &&
+@@ -65,8 +80,8 @@ G_GNUC_INTERNAL bool gtk_module_should_run()
+ 		is_platform_supported = true;
+ 	else if (GDK_IS_WAYLAND_DISPLAY(gdk_display_get_default()))
+ 	{
+-		g_autoptr(GSettings) gsettings = g_settings_new(UNITY_GTK_MODULE_SCHEMA);
+-		bool use_wayland                  = g_settings_get_boolean(gsettings, RUN_ON_WAYLAND);
++		g_autoptr(GSettings) gsettings = quickshell_settings();
++		bool use_wayland                  = (gsettings && g_settings_get_boolean(gsettings, RUN_ON_WAYLAND));
+ 		is_platform_supported = use_wayland;
+ 	}
+ 	else
+@@ -196,8 +211,8 @@ static bool set_gtk_shell_shows_menubar(bool shows)
+ 	GParamSpec *pspec =
+ 	    g_object_class_find_property(G_OBJECT_GET_CLASS(settings), "gtk-shell-shows-menubar");
+ 
+-	g_autoptr(GSettings) gsettings = g_settings_new(UNITY_GTK_MODULE_SCHEMA);
+-	bool need_set                  = !g_settings_get_boolean(gsettings, INNER_MENU_KEY);
++	g_autoptr(GSettings) gsettings = quickshell_settings();
++	bool need_set                  = (gsettings && !g_settings_get_boolean(gsettings, INNER_MENU_KEY));
+ 
+ 	if (pspec && pspec->value_type == G_TYPE_BOOLEAN)
+ 		g_object_set(settings, "gtk-shell-shows-menubar", need_set ? shows : false, NULL);

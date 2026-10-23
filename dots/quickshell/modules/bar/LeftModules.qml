@@ -1,0 +1,166 @@
+pragma ComponentBehavior: Bound
+import Quickshell
+import Quickshell.Hyprland
+import QtQuick
+import QtQuick.Layouts
+import "../../core"
+import "../../core/BarDefaults.js" as Defaults
+import "../../widgets"
+
+GridLayout {
+    id: left
+    required property var barWindow
+    required property var desktop
+    required property var menus
+    required property var desktopMenus
+    required property var workspaceLayouts
+    property real availableWidth: 0
+    readonly property var defaultKeys: Defaults.left
+    readonly property var orderedKeys: BarLayout.arrange(defaultKeys, "left")
+    readonly property real chromeWidth: logoSlot.implicitWidth + spacesSlot.implicitWidth + nameSlot.implicitWidth + layoutSlot.implicitWidth + separatorSlot.implicitWidth + (notesSlot.visible ? notesSlot.implicitWidth : 0) + (todosSlot.visible ? todosSlot.implicitWidth : 0)
+    readonly property real contentBudget: Math.max(0, availableWidth - chromeWidth - (defaultKeys.length - 1) * columnSpacing)
+    signal launcherRequested
+    signal logoMenuRequested(var item)
+    signal workspaceNameMenuRequested(var item)
+    signal workspaceLayoutMenuRequested(var item)
+    signal workspaceLayoutHoverChanged(bool inside)
+    signal activationRequested
+    signal contextMenuRequested(var target, real positionX)
+    signal desktopActionRequested(string action, var item)
+    columns: defaultKeys.length
+    rows: 1
+    columnSpacing: 6
+    rowSpacing: 0
+    height: Appearance.barControlHeight
+
+    function columnFor(key) {
+        return orderedKeys.indexOf(key);
+    }
+    function hasControlAt(x, y) {
+        return children.some(child => child.reorderKey !== undefined && child.visible && x >= child.x && x < child.x + child.width && y >= child.y && y < child.y + child.height);
+    }
+    function drop(key, positionX) {
+        const candidates = children.filter(child => child.reorderKey !== undefined && child.reorderKey !== key && child.visible).sort((a, b) => a.x - b.x);
+        const next = candidates.find(child => positionX < child.x + child.width / 2);
+        const before = next ? next.reorderKey : "";
+        Qt.callLater(() => BarLayout.move(key, before, left.defaultKeys, "left"));
+    }
+    WorkspaceGroup {
+        id: workspaces
+        barWindow: left.barWindow
+        onLauncherRequested: left.launcherRequested()
+        onLogoMenuRequested: item => left.logoMenuRequested(item)
+        onWorkspaceNameMenuRequested: item => left.workspaceNameMenuRequested(item)
+    }
+    BarReorderItem {
+        id: logoSlot
+        reorderKey: "left:arch"
+        column: left.columnFor(reorderKey)
+        reorderSurface: left
+        onDropped: (key, positionX) => left.drop(key, positionX)
+        control: Loader {
+            sourceComponent: workspaces.logoComponent
+        }
+    }
+    BarReorderItem {
+        id: spacesSlot
+        reorderKey: "left:workspaces"
+        column: left.columnFor(reorderKey)
+        reorderSurface: left
+        onDropped: (key, positionX) => left.drop(key, positionX)
+        control: Loader {
+            sourceComponent: workspaces.workspacesComponent
+        }
+    }
+    BarReorderItem {
+        id: nameSlot
+        reorderKey: "left:workspace-name"
+        column: left.columnFor(reorderKey)
+        reorderSurface: left
+        onDropped: (key, positionX) => left.drop(key, positionX)
+        control: Loader {
+            sourceComponent: workspaces.nameComponent
+        }
+    }
+    BarReorderItem {
+        id: layoutSlot
+        reorderKey: "left:layout"
+        column: left.columnFor(reorderKey)
+        reorderSurface: left
+        onDropped: (key, positionX) => left.drop(key, positionX)
+        control: WorkspaceLayoutButton {
+            layoutState: left.workspaceLayouts
+            onMenuRequested: item => left.workspaceLayoutMenuRequested(item)
+            onHoverChanged: inside => left.workspaceLayoutHoverChanged(inside)
+        }
+    }
+    BarReorderItem {
+        id: separatorSlot
+        reorderKey: "left:separator"
+        column: left.columnFor(reorderKey)
+        reorderSurface: left
+        onDropped: (key, positionX) => left.drop(key, positionX)
+        control: Text {
+            text: "|"
+            color: Theme.muted
+            font.family: "Google Sans Flex"
+            font.pixelSize: 12
+            height: Appearance.barControlHeight
+            verticalAlignment: Text.AlignVCenter
+            horizontalAlignment: Text.AlignHCenter
+            width: 8
+        }
+    }
+    BarReorderItem {
+        id: notesSlot
+        reorderKey: "left:notes"
+        column: left.columnFor(reorderKey)
+        reorderSurface: left
+        onDropped: (key, positionX) => left.drop(key, positionX)
+        visible: Hyprland.toplevels.values.some(window => window.workspace?.name === "special:notes")
+        control: Loader {
+            sourceComponent: workspaces.notesComponent
+        }
+    }
+    BarReorderItem {
+        id: todosSlot
+        reorderKey: "left:todos"
+        column: left.columnFor(reorderKey)
+        reorderSurface: left
+        onDropped: (key, positionX) => left.drop(key, positionX)
+        visible: Hyprland.toplevels.values.some(window => window.workspace?.name === "special:todos")
+        control: Loader {
+            sourceComponent: workspaces.todosComponent
+        }
+    }
+    BarReorderItem {
+        reorderKey: "left:applications"
+        column: left.columnFor(reorderKey)
+        reorderSurface: left
+        visible: tasks.hasApps
+        onDropped: (key, positionX) => left.drop(key, positionX)
+        control: Taskbar {
+            id: tasks
+            availableWidth: Math.max(0, left.contentBudget - 260)
+            barWindow: left.barWindow
+            desktop: left.desktop
+            onActivationRequested: left.activationRequested()
+            onContextMenuRequested: (target, positionX) => left.contextMenuRequested(target, positionX)
+        }
+    }
+    BarReorderItem {
+        reorderKey: "left:menu"
+        column: left.columnFor(reorderKey)
+        reorderSurface: left
+        visible: globalMenu.items.length > 0 && globalMenu.availableWidth >= 30
+        onDropped: (key, positionX) => left.drop(key, positionX)
+        control: GlobalMenuBar {
+            id: globalMenu
+            availableWidth: Math.max(0, left.contentBudget - tasks.implicitWidth)
+            barWindow: left.barWindow
+            menus: left.menus
+            desktopMenus: left.desktopMenus
+            onDesktopActionRequested: (action, item) => left.desktopActionRequested(action, item)
+        }
+    }
+}

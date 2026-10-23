@@ -1,0 +1,83 @@
+pragma Singleton
+pragma ComponentBehavior: Bound
+import Quickshell
+import Quickshell.Io
+import QtQuick
+
+// User presentation preferences are separate from the desktop's color palette.
+Scope {
+    id: preferences
+
+    readonly property string archLogoMode: snapshot.archLogoMode === "original" ? "original" : "theme"
+    readonly property string workspaceNameMode: snapshot.workspaceNameMode === "accent" ? "accent" : "neutral"
+    readonly property bool workspaceNameBold: snapshot.workspaceNameBold !== false
+    readonly property bool workspaceNameItalic: snapshot.workspaceNameItalic === true
+    readonly property bool workspaceNameOutline: snapshot.workspaceNameOutline !== false
+    property string error: ""
+    property bool ready: false
+    property var snapshot: ({})
+
+    function setArchLogoMode(mode) {
+        if (!ready || !["original", "theme"].includes(mode))
+            return;
+        error = "";
+        snapshot = Object.assign({}, snapshot, {
+            version: 1,
+            archLogoMode: mode
+        });
+        storage.setText(JSON.stringify(snapshot, null, 2));
+    }
+
+    function setWorkspaceNameMode(mode) {
+        if (!ready || !["neutral", "accent"].includes(mode))
+            return;
+        error = "";
+        snapshot = Object.assign({}, snapshot, {
+            version: 1,
+            workspaceNameMode: mode
+        });
+        storage.setText(JSON.stringify(snapshot, null, 2));
+    }
+
+    function setWorkspaceNameStyle(key, value) {
+        if (!ready || !["workspaceNameBold", "workspaceNameItalic", "workspaceNameOutline"].includes(key) || typeof value !== "boolean")
+            return;
+        error = "";
+        const patch = {version: 1};
+        patch[key] = value;
+        snapshot = Object.assign({}, snapshot, patch);
+        storage.setText(JSON.stringify(snapshot, null, 2));
+    }
+
+    Component.onCompleted: storage.text()
+
+    FileView {
+        id: storage
+
+        blockLoading: true
+        path: Paths.appearanceState
+        printErrors: false
+        watchChanges: true
+
+        onFileChanged: reload()
+        onLoadFailed: failure => {
+            preferences.ready = failure === FileViewError.FileNotFound;
+            if (!preferences.ready)
+                preferences.error = "No se pudieron cargar las preferencias visuales.";
+        }
+        onLoaded: {
+            try {
+                const value = JSON.parse(text());
+                if (!value || typeof value !== "object" || Array.isArray(value))
+                    throw new Error("Preferencias inválidas");
+                preferences.snapshot = value;
+                preferences.ready = true;
+                preferences.error = "";
+            } catch (e) {
+                preferences.ready = false;
+                preferences.error = "No se pudieron leer las preferencias visuales.";
+            }
+        }
+        onSaveFailed: preferences.error = "No se pudieron guardar las preferencias visuales."
+    }
+}

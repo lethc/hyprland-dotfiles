@@ -1,0 +1,6 @@
+NotificationHub 1.0 NotificationHub.qml
+NotificationSounds 1.0 NotificationSounds.qml
+NotificationToasts 1.0 NotificationToasts.qml
+NotificationCenter 1.0 NotificationCenter.qml
+NotificationGroup 1.0 NotificationGroup.qml
+NotificationCard 1.0 NotificationCard.qml

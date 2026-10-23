@@ -1,0 +1,15 @@
+BarWindow 1.0 BarWindow.qml
+BarPopups 1.0 BarPopups.qml
+WorkspaceGroup 1.0 WorkspaceGroup.qml
+LeftModules 1.0 LeftModules.qml
+Taskbar 1.0 Taskbar.qml
+BarClock 1.0 BarClock.qml
+DesktopMenuModel 1.0 DesktopMenuModel.qml
+StatusModules 1.0 StatusModules.qml
+TrayCapsule 1.0 TrayCapsule.qml
+TrayItem 1.0 TrayItem.qml
+MenuWithShortcuts 1.0 MenuWithShortcuts.qml
+GlobalMenuBar 1.0 GlobalMenuBar.qml
+GlobalMenuPopup 1.0 GlobalMenuPopup.qml
+GlobalMenuColumn 1.0 GlobalMenuColumn.qml
+WorkspaceLayoutButton 1.0 WorkspaceLayoutButton.qml

@@ -1,0 +1,158 @@
+pragma ComponentBehavior: Bound
+import Quickshell
+import QtQuick
+import "../../core"
+import "../../widgets"
+
+// A reusable level of the cascade. Hover selects branches; clicks run leaves.
+Rectangle {
+    id: column
+
+    required property var entries
+    required property real maximumHeight
+    property int selectedId: -1
+    required property string title
+
+    signal chosen(var item, real rowY)
+    signal hovered(var item, real rowY)
+    signal scrolled
+
+    border.color: Appearance.hairline
+    color: Appearance.panel
+    height: Math.min(implicitHeight, maximumHeight)
+    implicitHeight: content.implicitHeight + 16
+    radius: 10
+
+    Flickable {
+        id: scroll
+
+        anchors.fill: parent
+        anchors.margins: 8
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
+        contentHeight: content.implicitHeight
+
+        onContentYChanged: column.scrolled()
+
+        Column {
+            id: content
+
+            spacing: 2
+            width: parent.width
+
+            Text {
+                color: Theme.muted
+                elide: Text.ElideRight
+                font.family: "Google Sans Flex"
+                font.pixelSize: 12
+                height: 24
+                leftPadding: 10
+                text: column.title
+                textFormat: Text.PlainText
+                verticalAlignment: Text.AlignVCenter
+                width: parent.width
+            }
+            Repeater {
+                model: column.entries
+
+                Rectangle {
+                    id: row
+
+                    required property var modelData
+
+                    color: (mouse.containsMouse || column.selectedId === modelData.id) && modelData.enabled && !modelData.separator ? Theme.accent : "transparent"
+                    height: modelData.separator ? 7 : 24
+                    radius: 6
+                    width: content.width
+
+                    Rectangle {
+                        color: Appearance.divider
+                        height: 1
+                        visible: row.modelData.separator
+                        width: parent.width - 16
+                        x: 8
+                        y: 4
+                    }
+                    Item {
+                        anchors.fill: parent
+                        visible: !row.modelData.separator
+
+                        AppIcon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            height: 18
+                            iconSource: row.modelData.icon ? Quickshell.iconPath(row.modelData.icon, true) : ""
+                            visible: !!row.modelData.icon && !row.modelData.toggle
+                            width: 18
+                            x: 7
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: (mouse.containsMouse || column.selectedId === row.modelData.id) ? Theme.onAccent : Theme.accent
+                            font.family: "Material Symbols Rounded"
+                            font.pixelSize: 15
+                            text: row.modelData.toggle === "radio" ? "radio_button_checked" : "check"
+                            visible: row.modelData.checked
+                            x: 7
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: !row.modelData.enabled ? Theme.muted : (mouse.containsMouse || column.selectedId === row.modelData.id) ? Theme.onAccent : Theme.text
+                            elide: Text.ElideRight
+                            font.family: "Google Sans Flex"
+                            font.pixelSize: 12
+                            text: row.modelData.label
+                            textFormat: Text.PlainText
+                            width: parent.width - 64 - shortcut.implicitWidth
+                            x: 32
+                        }
+                        Text {
+                            id: shortcut
+
+                            anchors.right: parent.right
+                            anchors.rightMargin: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: (mouse.containsMouse || column.selectedId === row.modelData.id) ? Theme.onAccent : Theme.muted
+                            font.family: "Google Sans Flex"
+                            font.pixelSize: 12
+                            text: row.modelData.submenu ? "›" : row.modelData.shortcut
+                            textFormat: Text.PlainText
+                        }
+                    }
+                    MouseArea {
+                        id: mouse
+
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        enabled: row.modelData.enabled && !row.modelData.separator
+                        hoverEnabled: true
+
+                        onClicked: {
+                            hoverDelay.stop();
+                            column.chosen(row.modelData, row.mapToItem(column, 0, 0).y);
+                        }
+                        onEntered: hoverDelay.restart()
+                        onExited: hoverDelay.stop()
+
+                        Timer {
+                            id: hoverDelay
+
+                            interval: 180
+
+                            onTriggered: if (mouse.containsMouse)
+                                column.hovered(row.modelData, row.mapToItem(column, 0, 0).y)
+                        }
+                    }
+                }
+            }
+            Text {
+                color: Theme.muted
+                font.family: "Google Sans Flex"
+                font.pixelSize: 12
+                padding: 10
+                text: "Sin opciones disponibles"
+                visible: column.entries.length === 0
+                width: parent.width
+            }
+        }
+    }
+}

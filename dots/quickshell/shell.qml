@@ -1,0 +1,147 @@
+//@ pragma UseQApplication
+pragma ComponentBehavior: Bound
+import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+import QtQuick
+import "core"
+import "modules/bar"
+import "modules/dock"
+import "modules/notifications"
+import "services"
+import "panels"
+
+ShellRoot {
+    id: shell
+
+    signal toggleLauncher
+    signal toggleSettings
+    signal toggleShortcuts
+    signal toggleWindows
+
+    HyprlandStartup {
+        id: startup
+    }
+
+    SnapState {
+        id: snap
+        enabled: startup.ready
+    }
+
+    DesktopState {
+        id: desktopState
+    }
+    LauncherState {
+        id: launcherStore
+    }
+    DockState {
+        id: dockStore
+
+        launcher: launcherStore
+    }
+    GlobalMenuState {
+        id: globalMenuState
+    }
+    VpnState {
+        id: vpnState
+    }
+    NetworkState {
+        id: networkState
+    }
+    SunsetState {
+        id: sunsetState
+    }
+    NotificationHub {
+        id: notifications
+    }
+
+    Variants {
+        model: startup.ready ? Quickshell.screens : []
+        SnapLayoutPanel {
+            required property var modelData
+            screen: modelData
+            outputName: modelData.name
+            state: snap
+        }
+    }
+    Variants {
+        model: startup.ready ? Quickshell.screens : []
+        SnapAssistPanel {
+            required property var modelData
+            screen: modelData
+            outputName: modelData.name
+            state: snap
+        }
+    }
+    // Public IPC remains stable for Hyprland keybindings and external scripts.
+    IpcHandler {
+        function status(): string {
+            return JSON.stringify(Object.assign({}, Theme.snapshot, {
+                error: Theme.error,
+                busy: Theme.busy
+            }));
+        }
+
+        target: "theme"
+    }
+    IpcHandler {
+        function toggle(): void {
+            shell.toggleSettings();
+        }
+
+        target: "settings"
+    }
+    IpcHandler {
+        function toggle(): void {
+            shell.toggleLauncher();
+        }
+        function windows(): void {
+            shell.toggleWindows();
+        }
+
+        target: "launcher"
+    }
+    IpcHandler {
+        target: "shortcuts"
+        function toggle(): void {
+            shell.toggleShortcuts();
+        }
+    }
+    Connections {
+        function onRawEvent(event) {
+            if (["activespecial", "activespecialv2", "workspace", "workspacev2", "focusedmon", "focusedmonv2", "moveworkspace", "moveworkspacev2"].includes(event.name))
+                Hyprland.refreshMonitors();
+        }
+
+        target: Hyprland
+    }
+    Variants {
+        model: startup.ready ? Quickshell.screens : []
+
+        BarWindow {
+            required property var modelData
+
+            commands: shell
+            desktop: desktopState
+            dockState: dockStore
+            globalMenus: globalMenuState
+            hub: notifications
+            launcherState: launcherStore
+            network: networkState
+            screen: modelData
+            sunset: sunsetState
+            vpn: vpnState
+        }
+    }
+    Variants {
+        model: startup.ready ? Quickshell.screens : []
+
+        DockWindow {
+            required property var modelData
+
+            desktop: desktopState
+            screen: modelData
+            state: dockStore
+        }
+    }
+}

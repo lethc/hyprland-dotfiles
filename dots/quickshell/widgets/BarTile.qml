@@ -1,0 +1,117 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import "../core"
+
+// Shared bar control: appearance, pointer handling and tooltips.
+Rectangle {
+    id: tile
+
+    property bool emphasized: false
+    property color fill: "transparent"
+    property color hoverFill: Appearance.hover
+    property color hoverInk: Theme.text
+    readonly property bool hovered: mouse.containsMouse
+    property string icon: ""
+    property int iconSize: 16
+    property color ink: Theme.text
+    property bool interactive: false
+    property string label: ""
+    property color outline: "transparent"
+    property int padding: 6
+    property bool scrollable: false
+    property bool secondaryClick: false
+    property int textSize: 12
+    property string tooltipText: ""
+    property bool volumeControls: false
+
+    signal clicked
+    signal rightClicked
+    signal scrolled(int direction)
+    signal volumeStep(int direction)
+
+    border.color: outline
+    border.width: 1
+    color: interactive && mouse.containsMouse ? hoverFill : fill
+    implicitHeight: Appearance.barControlHeight
+    implicitWidth: label.length === 0 ? implicitHeight : caption.implicitWidth + padding * 2
+    radius: 4
+
+    Behavior on color {
+        ColorAnimation {
+            duration: 150
+        }
+    }
+
+    Row {
+        id: caption
+
+        anchors.centerIn: parent
+        spacing: tile.icon && tile.label ? 4 : 0
+
+        Text {
+            anchors.verticalCenter: caption.verticalCenter
+            color: tile.interactive && mouse.containsMouse ? tile.hoverInk : tile.ink
+            font.family: "Material Symbols Rounded"
+            font.pixelSize: tile.iconSize
+            font.variableAxes: ({
+                    "FILL": tile.emphasized ? 1 : 0,
+                    "wght": 400,
+                    "GRAD": 0,
+                    "opsz": 24
+                })
+            horizontalAlignment: Text.AlignHCenter
+            text: tile.icon
+            visible: tile.icon.length > 0
+            width: visible ? tile.iconSize : 0
+        }
+        Text {
+            anchors.verticalCenter: caption.verticalCenter
+            color: tile.interactive && mouse.containsMouse ? tile.hoverInk : tile.ink
+            font.family: "Google Sans Flex"
+            font.pixelSize: tile.textSize
+            horizontalAlignment: Text.AlignHCenter
+            text: tile.label
+            visible: tile.label.length > 0
+        }
+    }
+    MouseArea {
+        id: mouse
+
+        property real wheelRemainder: 0
+
+        acceptedButtons: tile.volumeControls || tile.secondaryClick ? Qt.LeftButton | Qt.RightButton : Qt.LeftButton
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        enabled: tile.interactive
+        hoverEnabled: true
+
+        onClicked: event => {
+            if (event.button === Qt.RightButton)
+                tile.rightClicked();
+            else
+                tile.clicked();
+        }
+        onWheel: event => {
+            if ((!tile.volumeControls && !tile.scrollable) || event.angleDelta.y === 0) {
+                event.accepted = false;
+                return;
+            }
+            // One standard wheel notch is 120 units; retain small touchpad deltas.
+            wheelRemainder += event.angleDelta.y;
+            while (Math.abs(wheelRemainder) >= 120) {
+                const direction = wheelRemainder > 0 ? 1 : -1;
+                if (tile.volumeControls)
+                    tile.volumeStep(direction);
+                else
+                    tile.scrolled(direction);
+                wheelRemainder -= direction * 120;
+            }
+            event.accepted = true;
+        }
+    }
+    BarTooltip {
+        target: tile
+        text: tile.tooltipText
+        hovered: tile.interactive && mouse.containsMouse && !mouse.pressed
+    }
+}

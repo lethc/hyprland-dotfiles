@@ -1,0 +1,120 @@
+pragma ComponentBehavior: Bound
+import Quickshell
+import Quickshell.Io
+import Quickshell.Services.Mpris
+import QtQuick
+import "../core"
+
+// Shared desktop data. Keep polling here so each monitor reuses the same values.
+Scope {
+    id: desktop
+
+    readonly property var appIcons: JSON.parse(iconMap.text() || "{}")
+    readonly property string audioIcon: {
+        const status = audioStatus;
+        if (!status)
+            return "volume_up";
+        const icons = {
+            mute: "volume_off",
+            headphone: "headphones",
+            "hands-free": "headset_mic",
+            headset: "headset_mic",
+            phone: "call",
+            portable: "call",
+            car: "directions_car"
+        };
+        return icons[status.alt] || (Number(status.percentage) === 0 ? "volume_mute" : Number(status.percentage) < 50 ? "volume_down" : "volume_up");
+    }
+    property var audioStatus: null
+    property string memory: "—"
+    property string cpu: "—"
+    property var disk: null
+    readonly property var player: Mpris.players.values.find(p => p.isPlaying) || Mpris.players.values[0] || null
+
+    function appIcon(name) {
+        return appIcons[name] || Quickshell.iconPath(name, "application-x-executable");
+    }
+    function audioCommand(args) {
+        Quickshell.execDetached(["python3", Paths.script("audio-command.py")].concat(args));
+    }
+
+    FileView {
+        id: iconMap
+
+        blockLoading: true
+        path: Paths.appIcons
+    }
+    // Display exactly the percentage returned by the same command as Waybar.
+    Process {
+        id: volumeStatus
+
+        command: ["python3", Paths.script("audio-command.py"), "status"]
+        running: true
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const status = JSON.parse(this.text);
+                    desktop.audioStatus = status.percentage !== undefined ? status : null;
+                } catch (error) {
+                    desktop.audioStatus = null;
+                }
+            }
+        }
+    }
+    Timer {
+        interval: 1000
+        repeat: true
+        running: true
+
+        onTriggered: {
+            if (!volumeStatus.running)
+                volumeStatus.running = true;
+        }
+    }
+    // One sampler serves every bar: CPU deltas every 2 s, disk every 30 s.
+    Process {
+        id: systemMetrics
+        command: ["python3", "-u", Paths.script("system-metrics.py")]
+        running: true
+        stdout: SplitParser {
+            onRead: data => {
+                try {
+                    const readings = JSON.parse(data);
+                    desktop.cpu = typeof readings.cpu === "number" ? String(readings.cpu) : "—";
+                    desktop.disk = readings.disk || null;
+                } catch (error) {
+                    desktop.cpu = "—";
+                    desktop.disk = null;
+                }
+            }
+        }
+        onExited: {
+            desktop.cpu = "—";
+            desktop.disk = null;
+            metricsRestart.restart();
+        }
+    }
+    Timer {
+        id: metricsRestart
+        interval: 3000
+        onTriggered: systemMetrics.running = true
+    }
+    Process {
+        id: ram
+
+        command: ["awk", "/MemTotal:/ {t=$2} /MemAvailable:/ {a=$2} END {if(t) printf \"%.0f\", (t-a)*100/t}", "/proc/meminfo"]
+        running: true
+
+        stdout: StdioCollector {
+            onStreamFinished: desktop.memory = this.text.trim()
+        }
+    }
+    Timer {
+        interval: 5000
+        repeat: true
+        running: true
+
+        onTriggered: ram.running = true
+    }
+}

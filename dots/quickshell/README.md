@@ -1,0 +1,328 @@
+# Configuración de Quickshell
+
+Barra de Hyprland de 24 px, con una instancia por pantalla, temas compartidos con el escritorio, launcher, notificaciones y ajustes rápidos.
+
+## Ubicación e instalación
+
+Los archivos viven en `~/.config/hypr/dots/quickshell`, junto al resto de dotfiles.
+`~/.config/quickshell` es un enlace a esa carpeta; las rutas de autostart, IPC,
+temas, scripts y estado siguen usando esa ubicación habitual.
+
+`~/.config/hypr/dots/install-script` crea el enlace de forma repetible y respalda
+cualquier configuración previa antes de sustituirla. También declara los paquetes
+faltantes para Python/Gio, integración KDE del menú global, UPower, WirePlumber,
+Bluetooth, Qt Quick, formatos de imagen, compilación de shaders y el exportador GTK.
+La tipografía `Google Sans Flex` se descarga del repositorio oficial de Google Fonts,
+con revisión fija y verificación SHA-256, solo si aún no está instalada.
+Material Symbols se instala mediante el paquete AUR ya declarado. El instalador base aporta
+Hyprland con sus headers y `base-devel`; el puente de Snap se compila contra ese SDK.
+El instalador configura los fragmentos de sesión y el exportador GTK mediante
+`setup-global-menu-arch.sh --configure --with-gtk` después de instalar dependencias.
+
+## Por dónde empezar
+
+1. **`shell.qml`** es el punto de entrada: crea los servicios compartidos, registra los comandos IPC y construye una `BarWindow` por pantalla.
+2. **`modules/bar/BarWindow.qml`** dispone las secciones de la barra y determina el monitor, el foco y el workspace actual.
+3. Cada sección muestra datos recibidos mediante propiedades y comunica las acciones mediante señales. **`modules/bar/BarPopups.qml`** recibe esas acciones y coordina los menús de esa pantalla.
+
+La raíz contiene el punto de entrada y la documentación. Cada carpeta QML tiene su propio `qmldir` e importa explícitamente las carpetas que necesita. `core/Theme.qml` se registra una sola vez como singleton, y `core/Paths.qml` resuelve los recursos y adaptadores desde la raíz de la configuración.
+
+## Estructura de carpetas
+
+```text
+quickshell/
+├── shell.qml                 # Arranque y comandos IPC
+├── README.md                 # Guía de edición
+├── config/                   # Preferencias editables, incluido dock.json
+├── core/                     # Theme y Paths: servicios comunes a toda la interfaz
+├── services/                 # Audio/RAM, launcher, red, VPN y filtro de luz azul
+├── modules/
+│   ├── bar/                  # Composición, secciones y coordinación de menús
+│   ├── dock/                # Dock, iconos ampliados y menús
+│   └── notifications/        # Servidor, historial, tarjetas, grupos y sonidos
+├── widgets/                  # Botones, iconos e indicadores reutilizables
+├── panels/                   # Launcher, ajustes, calendario, temas y menús
+├── scripts/                  # Adaptadores Python del sistema
+├── assets/                   # Catálogo de iconos y recursos gráficos
+└── state/                    # Favoritos, uso, historial y perfiles VPN (ignorados por Git)
+```
+
+Las dependencias siguen esta dirección: los módulos componen paneles y widgets; todos consumen `core` cuando necesitan la paleta o una ruta. Los servicios se crean una vez desde `shell.qml`. No importes el directorio raíz para acceder a tipos de otras carpetas ni registres de nuevo los singletons.
+
+### Rutas y datos persistentes
+
+Usa `Paths.script("audio-command.py")` para un adaptador y las propiedades `Paths.appIcons`, `Paths.launcherState` o `Paths.notificationHistory` para recursos y estado. Evita `Qt.resolvedUrl("archivo.py")`: al mover un componente cambia el directorio de referencia.
+
+El estado existente se conserva en `state/launcher-state.json` y `state/notification-history.json`. Los perfiles VPN se guardan en `state/vpn-presets.json` cuando se crean. Estos archivos no forman parte del código ni deben sobrescribirse con datos de ejemplo. `state/.gitkeep` mantiene la carpeta en un clon nuevo.
+
+## Dock
+
+El dock inferior muestra, en orden, aplicaciones fijadas, recientes, Descargas, miniaturas de ventanas minimizadas y Papelera. Cada miniatura lleva el icono de su aplicación en la esquina inferior derecha. Acerca el cursor al borde inferior para mostrarlo; clic derecho abre sus acciones y los iconos fijados se pueden arrastrar para reordenarlos.
+
+Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento, ampliación y posición. Los separadores tienen una zona de clic más amplia. También puedes personalizar `config/dock.json`: posición (`bottom`, `left`, `right`), pantalla, tamaño, ampliación y ocultamiento. La [guía del dock](modules/dock/README.md) documenta todos los controles, la minimización mediante un workspace especial y los comandos IPC.
+
+## Mapa del código
+
+### Composición y controles compartidos
+
+| Archivo | Responsabilidad |
+| --- | --- |
+| `shell.qml` | Arranque, servicios únicos y comandos IPC públicos. |
+| `modules/bar/BarWindow.qml` | Distribución de la barra, dimensiones y estado del monitor. |
+| `widgets/BarTile.qml` | Botón base: icono/texto, hover, clics, rueda y tooltip. |
+| `widgets/StatusTile.qml` | Variante compacta del botón base para controles de estado. |
+| `modules/bar/BarPopups.qml` | Instancias de menús por pantalla, posición, exclusión y enrutamiento de atajos. |
+
+### Secciones visibles de la barra
+
+| Archivo | Responsabilidad |
+| --- | --- |
+| `modules/bar/WorkspaceGroup.qml` | Launcher, cápsula de workspaces, nombres y workspaces especiales. |
+| `widgets/WorkspaceStar.qml` | Dibujo del símbolo del workspace activo. |
+| `modules/bar/Taskbar.qml` | Aplicaciones abiertas en el workspace visible; emite las solicitudes de menú. |
+| `widgets/AppIcon.qml` / `assets/AppIcons.json` | Imagen con fallback y correspondencias de iconos de aplicaciones. |
+| `modules/bar/BarClock.qml` | Fecha/hora en el extremo derecho y acceso al calendario. |
+| `modules/bar/DesktopMenuModel.qml` | Menús del escritorio cuando no hay una ventana enfocada; acciones y carpetas XDG. |
+| `modules/bar/StatusModules.qml` | VPN, filtro de luz azul, volumen, batería, RAM, notificaciones, Wi-Fi, ajustes rápidos, temas y energía. |
+| `modules/bar/TrayCapsule.qml` | Iconos de la bandeja y activación de sus menús. |
+| `widgets/RingMetric.qml` | Indicador circular de RAM, con tinta neutra del tema. |
+| `widgets/BatteryGlyph.qml` | Batería horizontal sin porcentaje en la barra; carga restante, aviso crítico y rayo de carga. |
+| `widgets/ControlCenterGlyph.qml` | Símbolo de dos deslizadores para abrir ajustes rápidos. |
+
+### Estado compartido y consultas al sistema
+
+| Archivo | Responsabilidad |
+| --- | --- |
+| `services/DesktopState.qml` | Una consulta de audio por segundo y una de RAM cada cinco segundos, reproductor MPRIS e iconos. Todas las pantallas reutilizan estas lecturas. |
+| `core/Theme.qml` | Singleton de paleta y comunicación con el gestor de temas del escritorio. |
+| `services/LauncherState.qml` | Aplicaciones fijadas y estadísticas de uso del launcher. |
+| `services/NetworkState.qml` | Estado resumido de la red. |
+| `services/VpnState.qml` | Estado y operaciones de VPN. |
+| `services/SunsetState.qml` | Estado y cola de operaciones del filtro de luz azul. |
+
+### Menús y paneles
+
+| Archivo | Responsabilidad |
+| --- | --- |
+| `panels/AppLauncher.qml` | Búsqueda, lanzamiento y fijación de aplicaciones. |
+| `panels/WindowSwitcher.qml` | Selector de ventanas abiertas. |
+| `panels/QuickSettings.qml` | Ajustes rápidos; integra `panels/WifiPane.qml` y `panels/VpnPane.qml`. |
+| `panels/CalendarPopup.qml` | Navegación de fechas, sin backend de eventos. |
+| `panels/SystemDetailsPopup.qml` | Detalles del sistema o batería. |
+| `panels/TaskMenu.qml` | Acciones sobre una ventana concreta. |
+| `panels/ThemePopup.qml` | Temas separados en claros/oscuros y elección del tema para cada tramo del horario. |
+| `panels/TrayMenu.qml` | Menús D-Bus de aplicaciones de la bandeja. |
+| `panels/PowerMenu.qml` | Cerrar sesión, reiniciar y apagar, con confirmación mediante un segundo clic. |
+
+### Notificaciones
+
+| Archivo | Responsabilidad |
+| --- | --- |
+| `modules/notifications/NotificationHub.qml` | Servidor único de notificaciones, historial y avisos temporales. |
+| `modules/notifications/NotificationToasts.qml` | Ventana de avisos temporales de cada pantalla, visible solo en la enfocada. |
+| `modules/notifications/NotificationCenter.qml` | Historial y acciones generales. |
+| `modules/notifications/NotificationGroup.qml` / `modules/notifications/NotificationGrouping.js` | Agrupación y expansión por aplicación/clase. |
+| `modules/notifications/NotificationCard.qml` | Tarjeta compartida por el historial y los avisos. |
+| `modules/notifications/NotificationSounds.qml` / `modules/notifications/NotificationSoundRules.js` | Reproducción y reglas de sonidos. |
+
+### Adaptadores del sistema
+
+Los scripts Python siguen siendo ejecutables independientes: consultan el sistema o realizan una operación concreta. QML consume sus resultados JSON. Ahora se agrupan en `scripts/`; sus argumentos siguen siendo los mismos.
+
+| Script | Función |
+| --- | --- |
+| `scripts/audio-command.py` | Estado, cambio de volumen y mute mediante `pw-volume`. |
+| `scripts/network-status.py` | Resumen del estado de red. |
+| `scripts/quick-settings-status.py` | Datos que necesita el panel de ajustes rápidos. |
+| `scripts/system-details.py` | Información detallada del sistema y batería. |
+| `scripts/wifi-control.py` | Consultas y operaciones de Wi-Fi. |
+| `scripts/vpn-control.py` | Consultas y operaciones de VPN. |
+| `scripts/sunset-control.py` | Control y persistencia del filtro hyprsunset. |
+
+## Flujo de datos y acciones
+
+Ejemplo con el volumen:
+
+```text
+DesktopState → scripts/audio-command.py status → audioStatus
+                                            ↓
+                                      StatusModules
+                                            ↓ rueda/clic
+                              DesktopState.audioCommand(args)
+```
+
+Ejemplo con el calendario:
+
+```text
+BarClock.calendarRequested(item)
+    → BarWindow conecta la señal
+    → BarPopups.toggleCalendar(item)
+    → CalendarPopup recibe la posición y se muestra
+```
+
+Los datos de larga duración se crean una sola vez en `shell.qml`. Las ventanas y menús se crean una vez por pantalla. Un componente visual no necesita conocer los identificadores privados de los menús de otro archivo.
+
+## Dónde hacer los cambios habituales
+
+- **Colores:** utiliza `Theme.*`. Las paletas se gestionan en la configuración de temas de Hyprland; no dupliques sus colores en cada botón.
+- **Dimensiones y posición de las secciones:** `modules/bar/BarWindow.qml`.
+- **Nombres de workspaces, indicador y navegación:** `modules/bar/WorkspaceGroup.qml`. El indicador activo mide 18 × 14 px, con margen dentro del grupo de 20 px.
+- **Añadir un control a la derecha:** `modules/bar/StatusModules.qml`. Si abre un menú, emite una señal, conéctala en `modules/bar/BarWindow.qml` y gestiona la ventana en `modules/bar/BarPopups.qml`.
+- **Cambiar qué ventanas aparecen como tareas:** el modelo de `modules/bar/Taskbar.qml`.
+- **Cambiar la frecuencia de audio/RAM:** los `Timer` de `services/DesktopState.qml`.
+- **Cambiar cómo se abre/cierra un panel:** las funciones de `modules/bar/BarPopups.qml`. `hidePanels()` evita repetir asignaciones sin cambiar las reglas de cada acción.
+
+## Convenciones importantes
+
+- Conserva `pragma ComponentBehavior: Bound` y la directiva `UseQApplication` de `shell.qml`.
+- Declara las dependencias con propiedades; utiliza señales para comunicar acciones hacia el componente que coordina la interfaz.
+- Usa `Theme.*`, `Google Sans Flex` y `Material Symbols Rounded` para mantener la integración visual.
+- Registra cada componente nuevo en el `qmldir` de su carpeta e importa las carpetas dependientes mediante rutas relativas.
+- Los overlays que se abren con atajos usan `PanelWindow` y foco exclusivo de layer-shell. No los sustituyas por popups con captura del ratón: un atajo no proporciona el serial que necesita ese tipo de captura.
+- Los menús abiertos mediante un clic conservan `PopupWindow` y `grabFocus`, salvo el menú global: comparte un `HyprlandFocusGrab` con la barra para poder cambiar de categoría al pasar el cursor tras el primer clic.
+- Los comandos Hyprland utilizan su API Lua mediante `hyprctl eval`. Conserva la validación de direcciones y los selectores explícitos de `TaskMenu` y `WindowSwitcher`.
+- El workspace especial visible tiene prioridad sobre el workspace normal para las tareas y el nombre mostrado.
+- `state/launcher-state.json` y `state/notification-history.json` son datos del usuario, no código fuente. No los sobrescribas durante una reorganización.
+
+## Ejecutar y verificar
+
+La configuración se recarga al guardar. No ejecutes una segunda barra completa para comprobar una instancia que ya está funcionando.
+
+```bash
+qs list
+qs log --no-color -t 80
+qs ipc call theme status
+qs ipc call sunset status
+```
+
+Los siguientes comandos abren o cierran paneles en la pantalla enfocada:
+
+```bash
+qs ipc call launcher toggle
+qs ipc call launcher windows
+qs ipc call settings toggle
+```
+
+Para revisar sintaxis y formato, utiliza las herramientas de **Qt 6** instaladas en el sistema. En este equipo están en `/usr/lib/qt6/bin/`; los ejecutables sin esa ruta pueden pertenecer a otra versión de Qt.
+
+```bash
+/usr/lib/qt6/bin/qmlformat -n shell.qml
+/usr/lib/qt6/bin/qmllint shell.qml modules/bar/BarWindow.qml
+```
+
+`qmlformat` sin `-i` solo imprime el resultado. El análisis estático de `qmllint` puede advertir sobre tipos dinámicos de Quickshell y `PanelWindow` aunque la configuración cargue correctamente; contrasta las advertencias con el registro del motor real.
+
+Al comprobar un cambio de estructura, revisa ambas pantallas, los atajos de launcher/ventanas/ajustes, la bandeja, el calendario, el selector de temas, las notificaciones y el menú contextual de tareas. Una recarga sin errores no sustituye esa comprobación de comportamiento.
+
+
+## Menú global de aplicaciones
+
+El menú de la ventana activa aparece junto a los iconos de aplicaciones del workspace, en la pantalla enfocada. Usa la paleta del escritorio y muestra «…» cuando faltan píxeles antes del reloj. Con una ventana enfocada, solo aparece cuando la aplicación exporta un menú real compatible mediante D-Bus. Sin ninguna ventana enfocada, se muestran los menús Escritorio, Archivo, Editar, Ver, Ir, Ventana y Ayuda, con acciones nativas de Arch/Hyprland. Las operaciones que requieren selección o ventana permanecen deshabilitadas.
+
+`services/GlobalMenuState.qml` administra un único puente `scripts/global-menu.py`; `modules/bar/GlobalMenuBar.qml` y `GlobalMenuPopup.qml` presentan sus categorías y acciones. El puente no modifica el entorno; la activación general GTK 3 usa `GTK3_MODULES` desde el fragmento de sesión y `environment.d`, conservando los portales.
+
+Consulta [compatibilidad, arquitectura y diagnóstico](modules/bar/GLOBAL_MENU.md). Estado: `qs ipc call globalmenu status`. Pruebas: `python -m unittest discover -s tests -p 'test_global_menu.py'`.
+
+
+## Fijadas del launcher y del dock
+
+Haz clic derecho en una aplicación de la fila superior o de los resultados para abrir su menú: **Fijar/Quitar del launcher** y **Fijar/Quitar del dock** son acciones independientes. El botón de chincheta y `Ctrl+P` siguen modificando las fijadas del launcher. El menú contextual vive dentro de la superficie del launcher y conserva el foco del buscador.
+
+La fila superior muestra siete aplicaciones. Cuando contiene más de siete, aparece una barra horizontal que se puede arrastrar; al volver a siete o menos desaparece y la fila vuelve al principio. La selección por teclado desplaza la vista para mantener visible la aplicación elegida.
+
+`Tab` baja a la siguiente aplicación y `Mayús+Tab` sube a la anterior, conservando el foco en la búsqueda. Las flechas mantienen su comportamiento. `Enter` abre la selección y `Escape` cierra primero el menú contextual, si está abierto.
+
+`panels/LauncherAppMenu.qml` presenta las acciones de fijado y exclusión usando los estados compartidos de `LauncherState` y `DockState`. «Excluir de recientes» oculta la aplicación únicamente de las sugerencias del dock; «Mostrar en recientes» permite recuperarla desde el launcher. Las exclusiones se guardan junto con las preferencias del dock, sin afectar a las fijadas del launcher.
+
+## Estilo visual
+
+`core/Appearance.qml` concentra los materiales translúcidos, bordes neutros y medidas del estilo inspirado en macOS Sequoia. Sus colores derivan de `Theme`; cambiar la paleta o los temas claro/oscuro del horario sigue funcionando igual. `widgets/GlassSurface.qml` aporta la superficie y el fino reflejo superior de los paneles.
+
+La barra mide 24 px, con controles de 20 px. Launcher, ajustes, menús, notificaciones y dock comparten superficies translúcidas; los acentos se reservan para estados y selecciones. Los grupos de notificaciones dibujan un único contorno neutro, sin bordes de acento anidados.
+
+El blur lo realiza Hyprland, no un filtro QML sobre el contenido: `config/layer_rule.lua` del repositorio hypr aplica `blur`, `blur_popups` e `ignore_alpha = 0.2` al patrón `^quickshell(-.*)?$`. El umbral deja transparentes y sin blur las zonas vacías de las ventanas superpuestas. Debe conservarse esa regla al trasladar la configuración a otra máquina.
+
+### Controles de escritorio y logo de Arch
+
+Clic izquierdo en el logo: abrir el launcher. Clic derecho: elegir **Seguir el tema** (predeterminado) o **Azul original de Arch**. La preferencia se guarda en `state/appearance.json`, compartida por ambas pantallas y separada de las paletas y del horario. `core/AppearanceSettings.qml` preserva otras preferencias del archivo y solo guarda después de una lectura válida o de confirmar que no existe.
+
+El nombre del workspace también tiene un menú con clic derecho: **Neutro (blanco/negro)** sigue `Theme.text` y **Acento del tema** sigue `Theme.accent`. La elección predeterminada es neutra; se guarda como `workspaceNameMode` en `state/appearance.json`, compartida por los monitores y conservando las demás preferencias. El mismo menú permite activar o desactivar **Negrita**, **Cursiva** y **Contorno de las letras** de forma independiente, con efecto inmediato y persistencia en `workspaceNameBold`, `workspaceNameItalic` y `workspaceNameOutline`. Por defecto se conserva negrita y contorno activados y cursiva desactivada. Estas opciones mantienen el menú abierto para poder combinarlas.
+
+`widgets/ArchLogo.qml` reutiliza la geometría y el azul del SVG oficial de `assets/ArchLinux.svg`, con un relleno vectorial reactivo a `Theme.accent`. No genera imágenes al cambiar de tema. `DesktopButton.qml` y `DesktopSwitch.qml` definen los controles compactos utilizados en los paneles de red, VPN, calendario y horario.
+
+El calendario conserva Año/Mes/Semana/Día en una vista de 336 px; los detalles del sistema y la batería usan filas con separadores, y los menús contextuales, filas de 24 px. El selector de temas conserva la selección independiente de los predeterminados claro/oscuro.
+
+En modo **siempre visible**, el dock reserva espacio de trabajo en su borde para que las ventanas en mosaico o maximizadas no lo invadan. En fullscreen se oculta y libera esa reserva, independientemente del ocultamiento automático; al salir recupera su estado. El modo automático sigue sin reservar espacio.
+
+La barra conserva sus 24 px: workspaces, aplicaciones y menús a la izquierda; indicadores y bandeja a la derecha, seguidos por el reloj. La bandeja y el taskbar son transparentes; una pequeña línea identifica la aplicación activa. El módulo multimedia de la barra está desactivado; los controles de reproducción siguen disponibles en los ajustes rápidos.
+
+
+El menú global también admite GMenu/GAction de GTK mediante `scripts/global_menu_gtk.py`. El exportador GTK 2/3 se activa por defecto con `scripts/build-gtk-appmenu.sh` y `scripts/gtk-global-menu.py enable-global`, ocultando los menús internos mientras esté disponible el registrador y conservando los GMenu nativos de Inkscape. También se detectan las instancias independientes de GIMP. La activación persiste al cambiar de tema; consulta [la guía GTK](modules/bar/GLOBAL_MENU.md#aplicaciones-gtk) para reproducirla en otra PC o deshabilitarla. GTK 4 requiere una barra GMenu exportada por la propia aplicación.
+
+El icono de red abre directamente Wi-Fi. El símbolo del Centro de control abre la página principal de ajustes rápidos, donde siguen disponibles los controles Bluetooth. La batería muestra el porcentaje en el tooltip y en sus detalles; al 10 % o menos, sin alimentación externa, utiliza el color de alerta del tema y una exclamación. Los iconos de tema, energía y RAM usan la tinta neutra compartida de la barra.
+
+
+### Arranque desde terminal
+
+```bash
+qs --no-duplicate --daemonize
+```
+
+`qs` y `quickshell` ejecutan el mismo programa. `--no-duplicate` evita iniciar dos copias y `--daemonize` permite cerrar la terminal sin detener la barra. Sin esas opciones, `qs` también funciona y muestra los registros en primer plano.
+
+`services/HyprlandStartup.qml` inicializa los modelos IPC de Hyprland y espera 200 ms sin cambios en sus listas antes de crear las barras y los docks. Deben existir monitores y workspaces; una lista vacía de ventanas es válida. Esto evita el SIGSEGV observado con Quickshell 0.3.2 y Qt 6.12 durante `refreshToplevels()` / `Qt::endPropertyUpdateGroup()` al arrancar en frío. La recarga en caliente podía funcionar porque los modelos ya estaban cargados. El control solo afecta al arranque; después, las pantallas y ventanas siguen actualizándose normalmente.
+
+El foco por pantalla se determina comparando `Hyprland.focusedMonitor.name` con el nombre de la pantalla. En Quickshell 0.3.2, `monitor.focused` puede quedarse en `false` para monitores creados por la consulta inicial antes de instanciar las vistas; esto ocultaba los menús globales y bloqueaba los atajos después de un arranque diferido. Se mantiene la espera inicial que evita el SIGSEGV.
+
+### Atajos de Hyprland
+
+`Ayuda → Atajos de Hyprland…` abre una guía con búsqueda y categorías; también está en el menú del logo de Arch y en `Super+F1`. Lee `hyprctl -j binds` cada vez que se abre: las descripciones y el orden proceden de `~/.config/hypr/config/keybind.lua` (`NN Categoría | Acción`), sin una lista duplicada. Los atajos sin categoría también se muestran. La guía solo consulta combinaciones, nunca ejecuta las acciones listadas.
+
+Atajos principales: `Super+Espacio` aplicaciones, `Super+Tab` ventanas, `Super+Q` cerrar, `Super+M` minimizar al dock, `Super+F` flotante, `Super+Shift+F` pantalla completa, `Super+Ctrl+F` maximizar, `Super+Ctrl+C` centrar al 80%, `Super+1…0` espacios 1–10 y `Super+Shift+1…0` mover ventanas. `Super+N/T` abre Notas/Tareas; `Super+Alt+1…3` conserva los espacios con nombre del portátil.
+
+### Reordenar la barra derecha
+
+Clic derecho en una zona vacía de la barra → **Permitir mover los elementos**. Arrastra con el botón izquierdo cualquiera de los controles de la derecha, incluido el reloj y cada icono de bandeja. En el lado izquierdo también puedes ordenar el logo de Arch, el selector y nombre del espacio, Notas, Tareas y los bloques de aplicaciones y menú global. Cada lado conserva su orden independiente. Durante la edición el arrastre sustituye al clic normal de esos controles. El mismo menú permite **Bloquear posición de los elementos** y **Restablecer el orden**. Por defecto está bloqueado. El orden y el bloqueo se comparten entre monitores y se guardan en `state/bar-layout.json`, separado de los temas. Las posiciones de iconos de bandeja ausentes se conservan al reconectarlos.
+
+### Vista de ventanas y espacios
+
+`Super+Tab` abre el selector existente con dos vistas: **Espacios** y **Lista**. La vista general muestra los nombres de las aplicaciones, agrupados bajo HDMI-A-1 (espacios 1–10) y eDP-1 (extras). Con un único monitor, ambas categorías se unen bajo ese monitor. Los encabezados son categorías de la vista; no trasladan las ventanas entre monitores. Al escribir en el buscador, los resultados aparecen automáticamente en Lista, con el título de cada ventana, su aplicación y su espacio. Filtra por aplicación, título o espacio; al borrar la búsqueda se recupera la vista elegida. En Espacios, arrastra una ventana a otra tarjeta para moverla sin cambiar de espacio; también puedes seleccionarla y usar el destino y el botón **Mover**. Doble clic o Enter activa la ventana; doble clic en una zona vacía de una tarjeta cambia a ese espacio. **Ver lista** muestra todas sus ventanas, incluidas las que no caben en la miniatura. En Lista se mantiene el clic para activar; clic derecho selecciona una ventana para moverla.
+
+Las ventanas minimizadas en `special:quickshell-dock` quedan fuera; se restauran desde el dock. Cada movimiento valida dirección, PID y espacio de origen en la lectura de IPC y de nuevo dentro de Lua. La proporción, el modo flotante y el layout de las ventanas no se cambian.
+
+### Distribuciones al arrastrar al borde superior
+
+Arrastra una ventana por Hyprbar, por su barra propia o con Super y el botón izquierdo hasta los primeros 24 px del monitor. Baja al selector, elige una zona y suelta el botón: mitades, proporciones 1/3–2/3, tercios, cuadrantes, área completa y dos variantes para tres ventanas (una mitad completa a la izquierda o a la derecha y dos cuartos apilados al lado contrario). La vista previa respeta la barra, el dock y la barra de título; alejarse hacia abajo o soltar fuera de las zonas cancela. Cada monitor usa sus propias coordenadas, sin nombres de pantalla fijos.
+
+`SnapState` escucha un puente nativo que consulta los arrastres reales de Hyprland; no captura los clics ni crea atajos globales. El módulo `config/window_drag_geometry.lua` de Hyprland recupera el tamaño libre al extraer una ventana y redistribuye las restantes. El puente permite reanclar únicamente el arrastre MOVE flotante actual, con dirección/PID/identidad estable validados, tras ese cambio de tamaño; usa la API pública del controlador sin iniciar ni finalizar gestos. El selector no recibe entrada ni toma el foco. El puente se compila en la caché con GCC y los headers de `pkg-config hyprland`, comprueba el ABI antes de cargar y se recompila si cambian el código o la versión instalada. `qs ipc call snap status` muestra disponibilidad y errores. Los movimientos finales validan dirección, PID, identidad estable y monitor.
+
+Tras colocar una ventana, las zonas libres del diseño elegido muestran un asistente al estilo de Windows 11. En la zona activa aparecen miniaturas reales con el título de las ventanas del mismo espacio y monitor: un clic coloca la ventana de inmediato y pasa a la siguiente zona libre. Puedes hacer clic en otra zona para elegirla primero. No hay formularios ni botón de aplicar; las ventanas ya colocadas conservan su posición. Tab o las flechas recorren las miniaturas y Enter coloca la seleccionada. Esc o un clic fuera descartan las sugerencias restantes sin deshacer las elecciones anteriores. Si hay muchas ventanas, la zona permite desplazarse; si una aplicación no permite la captura, aparece su icono.
+
+Las ventanas minimizadas, fijadas o de otros espacios y monitores quedan fuera. Antes de cada colocación se comprueban la identidad, el espacio y el monitor, además de la posición de las ventanas ya colocadas. El asistente termina al llenar las zonas o agotar los candidatos; las ventanas adicionales no se redistribuyen automáticamente.
+
+## Layout del workspace
+
+El módulo **Auto / Dwindle / Scroll / Master / Monocle**, junto al nombre del
+workspace, abre el menú al mantener el cursor encima (también con clic).
+Puedes cruzar el pequeño margen hasta el menú sin que se cierre; al alejarte
+se oculta. No toma el foco del teclado ni cambia de monitor. Se puede mover
+con la edición de la barra, igual que el resto de módulos.
+
+**Automático (Snap)** recupera el reparto flotante configurado. Los otros
+cuatro usan los layouts nativos de Hyprland y pasan a mosaico únicamente las
+ventanas principales del espacio visible en ese monitor. Las ventanas nuevas
+siguen la elección; los diálogos, visores, ventanas fijadas y reglas
+particulares quedan protegidos. Las elecciones duran hasta recargar Hyprland.
+`Super+Ctrl+L` comparte este motor para alternar Scrolling/Dwindle. El adaptador
+`scripts/workspace-layout.py` valida de nuevo el monitor y la identidad del
+workspace antes de actuar; rechaza menús abiertos sobre un espacio que ya cambió.
+
+### Compatibilidad de repintado
+
+En este equipo Hyprland usa `debug.damage_tracking = 1` en `~/.config/hypr/hyprland.lua`: al cambiar algo repinta el monitor completo, evitando restos rectangulares de menús y paneles. Mantiene VFR y omite las pantallas sin cambios, con mayor trabajo gráfico durante cada actualización que el modo parcial predeterminado. El menú global conserva fija su superficie nativa y mueve la cascada dentro de una máscara de entrada para evitar saltos al cambiar de categoría. Véase [diagnóstico del menú global](modules/bar/GLOBAL_MENU.md#rastros-rectangulares-al-actualizar-superficies).
+
+### Orden predeterminado e indicadores
+
+`core/BarDefaults.js` define el orden de la captura de referencia: logo, espacios, nombre del espacio, tareas, notas, layout, separador `|`, aplicaciones y menú global. El separador es un módulo independiente y se arrastra con la edición de la barra habilitada. A la derecha, disco y CPU siguen a RAM. «Restablecer orden» usa estos valores; los cambios manuales siguen guardándose en `state/bar-layout.json`.
+
+`DesktopState` comparte un único `scripts/system-metrics.py` entre monitores: uso de CPU por diferencia de contadores de `/proc/stat` cada 2 segundos y espacio del sistema de archivos de la carpeta personal cada 30 segundos. El disco muestra porcentaje ocupado; su tooltip detalla espacio utilizado, total y libre. Ambos indicadores abren el resumen del sistema al hacer clic. Una lectura ausente se muestra como `—`.

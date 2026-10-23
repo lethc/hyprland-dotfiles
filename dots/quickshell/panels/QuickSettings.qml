@@ -1,0 +1,667 @@
+pragma ComponentBehavior: Bound
+import Quickshell
+import Quickshell.Io
+import Quickshell.Bluetooth
+import Quickshell.Wayland
+import Quickshell.Services.UPower
+import Quickshell.Services.Mpris
+import QtQuick
+import QtQuick.Controls
+import "../core"
+import "../widgets"
+
+// NOTE: this must stay a focusable PanelWindow, NOT a PopupWindow with
+// grabFocus. An xdg_popup grab needs an input serial from an event on the
+// parent bar, so opening via IPC keybind (no prior click/hover on the bar)
+// fails with "Failed to create grabbing popup". Layer-shell Exclusive
+// keyboard focus needs no input serial.
+PanelWindow {
+    id: panel
+
+    readonly property var adapter: Bluetooth.defaultAdapter
+    required property var audioStatus
+    required property var barWindow
+    required property var hub
+    required property string memory
+    readonly property var player: Mpris.players.values.find(p => p.isPlaying) || Mpris.players.values[0] || null
+    property var status: ({})
+    required property var vpn
+    property bool vpnOpen: false
+    property bool wifiOpen: false
+
+    signal powerRequested
+
+    function refresh() {
+        if (!probe.running)
+            probe.running = true;
+    }
+    function run(args) {
+        Quickshell.execDetached(args);
+        delayed.restart();
+    }
+    function time(value) {
+        const n = Math.max(0, Math.floor(value || 0));
+        return Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
+    }
+
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "quickshell-settings"
+    color: "transparent"
+    exclusionMode: ExclusionMode.Ignore
+    screen: barWindow.screen
+    visible: false
+
+    onVisibleChanged: {
+        if (visible)
+            refresh();
+        else {
+            wifiOpen = false;
+            vpnOpen = false;
+        }
+    }
+
+    Connections {
+        function onAuthenticationRequested() {
+            panel.visible = false;
+        }
+
+        target: panel.vpn
+    }
+    anchors {
+        bottom: true
+        left: true
+        right: true
+        top: true
+    }
+    Timer {
+        id: delayed
+
+        interval: 500
+
+        onTriggered: panel.refresh()
+    }
+    Timer {
+        interval: 4000
+        repeat: true
+        running: panel.visible
+
+        onTriggered: panel.refresh()
+    }
+    Process {
+        id: probe
+
+        command: ["python3", Paths.script("quick-settings-status.py")]
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    panel.status = JSON.parse(this.text);
+                } catch (e) {}
+            }
+        }
+    }
+    // Click-outside-to-close (replaces grabFocus auto-dismiss).
+    MouseArea {
+        anchors.fill: parent
+
+        onClicked: panel.visible = false
+    }
+    GlassSurface {
+        border.color: Appearance.hairline
+        color: Appearance.panel
+        focus: true
+        height: Math.min(panel.vpnOpen ? (vpnPane.adding ? 620 : 440) : panel.wifiOpen ? (wifiPane.selected ? 520 : 430) : 520, barWindow.screen.height - 80)
+        radius: 14
+        width: panel.wifiOpen || panel.vpnOpen ? 340 : 380
+
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Escape) {
+                if (panel.wifiOpen || panel.vpnOpen) {
+                    panel.wifiOpen = false;
+                    panel.vpnOpen = false;
+                } else
+                    panel.visible = false;
+                event.accepted = true;
+            }
+        }
+
+        anchors {
+            right: parent.right
+            rightMargin: 12
+            top: parent.top
+            topMargin: panel.barWindow.height + 8
+        }
+        MouseArea {
+            anchors.fill: parent
+        } // Keep clicks inside the card from dismissing the overlay.
+        WifiPane {
+            id: wifiPane
+
+            anchors.fill: parent
+            anchors.margins: 16
+            visible: panel.visible && panel.wifiOpen
+
+            onAdvanced: {
+                panel.visible = false;
+                Quickshell.execDetached(["nm-connection-editor"]);
+            }
+            onBack: panel.wifiOpen = false
+            onChanged: panel.refresh()
+        }
+        VpnPane {
+            id: vpnPane
+
+            anchors.fill: parent
+            anchors.margins: 16
+            visible: panel.visible && panel.vpnOpen
+            vpn: panel.vpn
+
+            onBack: panel.vpnOpen = false
+            onTerminalRequested: mode => {
+                panel.visible = false;
+                panel.vpn.terminal(mode);
+            }
+        }
+        Flickable {
+            anchors.fill: parent
+            anchors.margins: 16
+            clip: true
+            contentHeight: content.height
+            visible: !panel.wifiOpen && !panel.vpnOpen
+
+            Column {
+                id: content
+
+                spacing: 12
+                width: parent.width
+
+                Row {
+                    width: parent.width
+
+                    Label {
+                        font.pixelSize: 16
+                        text: "Ajustes rápidos"
+                        width: parent.width - 28
+                    }
+                    Text {
+                        color: closeMouse.containsMouse ? Theme.accent : Theme.muted
+                        font.family: "Material Symbols Rounded"
+                        font.pixelSize: 22
+                        text: "close"
+
+                        MouseArea {
+                            id: closeMouse
+
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            hoverEnabled: true
+
+                            onClicked: panel.visible = false
+                        }
+                    }
+                }
+                Grid {
+                    columns: 2
+                    spacing: 8
+
+                    Action {
+                        active: !!panel.adapter?.enabled
+                        enabled: !!panel.adapter
+                        subtitle: panel.adapter?.enabled ? "Activado" : "Desactivado"
+                        symbol: "bluetooth"
+                        title: "Bluetooth"
+
+                        onClicked: panel.adapter.enabled = !panel.adapter.enabled
+                    }
+                    Action {
+                        active: panel.status.wifi === true
+                        enabled: !wifiPane.busy && panel.status.wifi !== null && panel.status.wifi !== undefined
+                        expandable: true
+                        subtitle: panel.status.wifi ? panel.status.network || "Sin conexión" : "Desactivado"
+                        symbol: "wifi"
+                        title: "Wi-Fi"
+
+                        onClicked: wifiPane.request("toggle", {
+                            enabled: !panel.status.wifi
+                        })
+                        onExpanded: panel.wifiOpen = true
+                    }
+                    Action {
+                        enabled: !!panel.adapter
+                        subtitle: "Configurar Bluetooth"
+                        symbol: "settings_bluetooth"
+                        title: "Vincular dispositivo"
+
+                        onClicked: {
+                            panel.visible = false;
+                            panel.run(["bluedevil-wizard"]);
+                        }
+                    }
+                    Action {
+                        active: panel.vpn.active
+                        enabled: !panel.vpn.busy
+                        expandable: true
+                        subtitle: panel.vpn.active ? (panel.vpn.state.location || panel.vpn.state.serverId) : "Proton VPN"
+                        symbol: panel.vpn.active ? "verified_user" : "shield"
+                        title: panel.vpn.busy && panel.vpn.operation !== "status" ? "Procesando VPN…" : panel.vpn.known ? panel.vpn.active ? "VPN activada" : "VPN desactivada" : "VPN · revisar"
+
+                        onClicked: {
+                            panel.vpnOpen = true;
+                            if (panel.vpn.active)
+                                panel.vpn.request("disconnect");
+                            else if (panel.vpn.known)
+                                panel.vpn.connect();
+                        }
+                        onExpanded: panel.vpnOpen = true
+                    }
+                    Action {
+                        active: !panel.hub.quiet
+                        subtitle: panel.hub.quiet ? "Ventanas silenciadas" : "Pulsa para silenciar"
+                        symbol: panel.hub.quiet ? "notifications_off" : "notifications"
+                        title: "Notificaciones"
+
+                        onClicked: {
+                            panel.hub.quiet = !panel.hub.quiet;
+                            if (panel.hub.quiet)
+                                panel.hub.toastIds = [];
+                        }
+                    }
+                    Action {
+                        active: panel.status.micMuted === false
+                        enabled: panel.status.micMuted !== null && panel.status.micMuted !== undefined
+                        subtitle: panel.status.micMuted ? "Silenciado" : "Activado"
+                        symbol: panel.status.micMuted ? "mic_off" : "mic"
+                        title: "Micrófono"
+
+                        onClicked: panel.run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])
+                    }
+                }
+                Column {
+                    spacing: 2
+
+                    Row {
+                        spacing: 8
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: Theme.muted
+                            font.family: "Material Symbols Rounded"
+                            font.pixelSize: 19
+                            text: "volume_up"
+                            width: 22
+                        }
+                        Level {
+                            id: volume
+
+                            property real chosen: 0
+
+                            function commit() {
+                                const delta = Math.round(chosen) - Number(panel.audioStatus?.percentage || 0);
+                                if (delta)
+                                    panel.run(["python3", Paths.script("audio-command.py"), "change", (delta > 0 ? "+" : "") + delta + "%"]);
+                            }
+
+                            enabled: !!panel.audioStatus
+
+                            onMoved: {
+                                chosen = value;
+                                if (!pressed)
+                                    commit();
+                            }
+                            onPressedChanged: {
+                                if (pressed)
+                                    chosen = value;
+                                else
+                                    commit();
+                            }
+
+                            Binding {
+                                property: "value"
+                                target: volume
+                                value: Number(panel.audioStatus?.percentage || 0)
+                                when: !volume.pressed
+                            }
+                        }
+                    }
+                    Row {
+                        spacing: 8
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: Theme.muted
+                            font.family: "Material Symbols Rounded"
+                            font.pixelSize: 19
+                            text: "brightness_6"
+                            width: 22
+                        }
+                        Level {
+                            id: brightness
+
+                            property real chosen: 1
+
+                            function commit() {
+                                if (enabled)
+                                    panel.run(["brightnessctl", "set", Math.round(chosen) + "%"]);
+                            }
+
+                            enabled: panel.status.brightness !== null && panel.status.brightness !== undefined
+                            from: 1
+
+                            onMoved: {
+                                chosen = value;
+                                if (!pressed)
+                                    commit();
+                            }
+                            onPressedChanged: {
+                                if (pressed)
+                                    chosen = value;
+                                else
+                                    commit();
+                            }
+
+                            Binding {
+                                property: "value"
+                                target: brightness
+                                value: panel.status.brightness || 1
+                                when: !brightness.pressed
+                            }
+                        }
+                    }
+                    Label {
+                        color: Theme.muted
+                        font.pixelSize: 11
+                        text: "Volumen " + (panel.audioStatus?.percentage ?? "—") + "%  ·  Brillo " + (panel.status.brightness ?? "—") + "%"
+                    }
+                }
+                Rectangle {
+                    color: Appearance.card
+                    height: 124
+                    radius: 10
+                    width: parent.width
+
+                    Image {
+                        id: art
+
+                        asynchronous: true
+                        fillMode: Image.PreserveAspectCrop
+                        height: 96
+                        source: panel.player?.trackArtUrl || ""
+                        width: 78
+                        x: 12
+                        y: 14
+                    }
+                    Text {
+                        anchors.centerIn: art
+                        color: Theme.border
+                        font.family: "Material Symbols Rounded"
+                        font.pixelSize: 36
+                        text: "music_note"
+                        visible: art.status !== Image.Ready
+                    }
+                    Column {
+                        spacing: 6
+                        width: parent.width - 116
+                        x: 104
+                        y: 14
+
+                        Label {
+                            elide: Text.ElideRight
+                            font.bold: true
+                            text: panel.player?.trackTitle || "Nada en reproducción"
+                            width: parent.width
+                        }
+                        Label {
+                            color: Theme.muted
+                            elide: Text.ElideRight
+                            font.pixelSize: 11
+                            text: panel.player?.trackArtist || "Abre una aplicación de música o video"
+                            width: parent.width
+                        }
+                        Row {
+                            spacing: 10
+
+                            Repeater {
+                                model: ["skip_previous", panel.player?.isPlaying ? "pause" : "play_arrow", "skip_next"]
+
+                                Rectangle {
+                                    required property int index
+                                    required property string modelData
+
+                                    color: mediaMouse.containsMouse ? Appearance.hover : "transparent"
+                                    enabled: !!panel.player && (index === 1 ? panel.player.canTogglePlaying : index === 0 ? panel.player.canGoPrevious : panel.player.canGoNext)
+                                    height: 32
+                                    opacity: enabled ? 1 : 0.4
+                                    radius: 6
+                                    width: 38
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        color: mediaMouse.containsMouse ? Theme.selectionInk : Theme.accent
+                                        font.family: "Material Symbols Rounded"
+                                        font.pixelSize: 24
+                                        text: parent.modelData
+                                    }
+                                    MouseArea {
+                                        id: mediaMouse
+
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        hoverEnabled: true
+
+                                        onClicked: {
+                                            if (parent.index === 0)
+                                                panel.player.previous();
+                                            else if (parent.index === 1)
+                                                panel.player.togglePlaying();
+                                            else
+                                                panel.player.next();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Label {
+                            color: Theme.muted
+                            font.pixelSize: 10
+                            text: panel.player ? panel.time(panel.player.position) + " / " + panel.time(panel.player.length) : ""
+                        }
+                    }
+                }
+                Row {
+                    spacing: 8
+
+                    Column {
+                        spacing: 4
+                        width: 236
+
+                        Label {
+                            font.pixelSize: 12
+                            text: "RAM " + panel.memory + "%  ·  Batería " + (UPower.displayDevice.isLaptopBattery ? Math.round(UPower.displayDevice.percentage * 100) + "%" : "—")
+                        }
+                        Label {
+                            color: Theme.muted
+                            font.pixelSize: 11
+                            text: "Tiempo activo " + Math.floor((panel.status.uptime || 0) / 3600) + "h " + Math.floor((panel.status.uptime || 0) % 3600 / 60) + "m"
+                        }
+                    }
+                    Repeater {
+                        model: ["lock", "power_settings_new"]
+
+                        Rectangle {
+                            required property string modelData
+
+                            color: sessionMouse.containsMouse ? Appearance.hover : Appearance.control
+                            height: 34
+                            radius: 8
+                            width: 38
+
+                            Text {
+                                anchors.centerIn: parent
+                                color: sessionMouse.containsMouse ? Theme.selectionInk : Theme.accent
+                                font.family: "Material Symbols Rounded"
+                                font.pixelSize: 20
+                                text: parent.modelData
+                            }
+                            MouseArea {
+                                id: sessionMouse
+
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                hoverEnabled: true
+
+                                onClicked: {
+                                    panel.visible = false;
+                                    if (parent.modelData === "lock")
+                                        panel.run(["hyprlock"]);
+                                    else
+                                        panel.powerRequested();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    component Action: Rectangle {
+        id: action
+
+        property bool active: false
+        property bool expandable: false
+        property string subtitle: ""
+        property string symbol: ""
+        property string title: ""
+
+        signal clicked
+        signal expanded
+
+        color: mouse.pressed ? Appearance.pressed : mouse.containsMouse ? Appearance.hover : Appearance.control
+        height: 52
+        opacity: enabled ? 1 : 0.45
+        radius: 10
+        width: 164
+
+        Behavior on color {
+            ColorAnimation {
+                duration: 120
+            }
+        }
+
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            color: action.active ? Theme.accent : Appearance.hover
+            height: 28
+            radius: 14
+            width: 28
+            x: 8
+        }
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            color: action.active ? Theme.onAccent : Theme.text
+            font.family: "Material Symbols Rounded"
+            font.pixelSize: 20
+            text: action.symbol
+            x: 12
+        }
+        Column {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
+            width: parent.width - (action.expandable ? 78 : 50)
+            x: 44
+
+            Label {
+                color: Theme.text
+                elide: Text.ElideRight
+                font.pixelSize: 12
+                font.weight: Font.DemiBold
+                text: action.title
+                width: parent.width
+            }
+            Label {
+                color: Theme.muted
+                elide: Text.ElideRight
+                font.pixelSize: 10
+                text: action.subtitle
+                visible: text.length > 0
+                width: parent.width
+            }
+        }
+        MouseArea {
+            id: mouse
+
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            hoverEnabled: true
+
+            onClicked: action.clicked()
+        }
+        Rectangle {
+            anchors.right: parent.right
+            color: arrow.containsMouse ? Appearance.hover : "transparent"
+            height: parent.height
+            radius: 9
+            visible: action.expandable
+            width: 30
+
+            Text {
+                anchors.centerIn: parent
+                color: action.active ? Theme.accent : Theme.muted
+                font.family: "Material Symbols Rounded"
+                font.pixelSize: 20
+                text: "chevron_right"
+            }
+            MouseArea {
+                id: arrow
+
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                hoverEnabled: true
+
+                onClicked: action.expanded()
+            }
+        }
+    }
+    component Label: Text {
+        color: Theme.text
+        font.family: "Google Sans Flex"
+        font.pixelSize: 13
+        textFormat: Text.PlainText
+    }
+    component Level: Slider {
+        id: level
+
+        from: 0
+        height: 24
+        stepSize: 1
+        to: 100
+        width: 282
+
+        background: Rectangle {
+            color: Appearance.divider
+            height: 6
+            radius: 3
+            width: level.availableWidth
+            x: level.leftPadding
+            y: (level.height - height) / 2
+
+            Rectangle {
+                color: Theme.accent
+                height: parent.height
+                radius: 3
+                width: level.visualPosition * parent.width
+            }
+        }
+        handle: Rectangle {
+            border.color: Appearance.hairline
+            border.width: 1
+            color: Theme.mode === "light" ? Theme.background : Theme.text
+            height: 16
+            radius: 8
+            width: 16
+            x: level.leftPadding + level.visualPosition * (level.availableWidth - width)
+            y: (level.height - height) / 2
+        }
+    }
+}

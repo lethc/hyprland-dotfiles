@@ -1,0 +1,7 @@
+DockWindow 1.0 DockWindow.qml
+DockItem 1.0 DockItem.qml
+DockMenu 1.0 DockMenu.qml
+DockSettingsMenu 1.0 DockSettingsMenu.qml
+DockThumbnail 1.0 DockThumbnail.qml
+DockReservation 1.0 DockReservation.qml
+DockMinimizeEffect 1.0 DockMinimizeEffect.qml

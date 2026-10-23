@@ -1,0 +1,6 @@
+singleton Theme 1.0 Theme.qml
+singleton Appearance 1.0 Appearance.qml
+singleton AppearanceSettings 1.0 AppearanceSettings.qml
+singleton Paths 1.0 Paths.qml
+singleton BarLayout 1.0 BarLayout.qml
+singleton DockConfig 1.0 DockConfig.qml
