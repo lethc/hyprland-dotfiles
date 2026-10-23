@@ -25,6 +25,14 @@ cd ~/Downloads/Git
 # ASKN
 sudo pacman -S --noconfirm foot foot-terminfo cliphist wl-clip-persist rofi-wayland hyprpaper kitty waybar zenity bc swaync zoxide lsd bat swww television figlet keyd tree-sitter-cli sof-firmware hyprshot tmux dgop
 
+# Quickshell: shared Python/Gio bridge, Qt Quick, battery/audio/Bluetooth,
+# image formats, shader tools and the GTK 2/3 appmenu exporter build.
+# Hyprland headers + GCC come from hyprland/base-devel in archlinux-installer;
+# the native Snap bridge is compiled against that exact installed SDK.
+sudo pacman -S --needed --noconfirm python-gobject plasma-integration upower \
+    wireplumber bluedevil qt6-declarative qt6-shadertools qt6-imageformats \
+    ninja pkgconf gtk2 gtk3 curl fontconfig
+
 # ==== To install Hyprland git version ====
 # yay -Rsc hyprpaper
 # yay -Rsc hyprland-guiutils
@@ -44,6 +52,39 @@ cd  ~/Downloads/Git/yay-bin
 makepkg -si --noconfirm
 
 yay -S --noconfirm --answerclean All --answerdiff None zsh-syntax-highlighting zsh-autosuggestions zsh-completions zsh-sudo-git zsh-theme-powerlevel10k-git darkly-bin ttf-material-symbols-variable-git
+
+# Alternative installation to ttf-google-sans-flex-variable in AUR (Failing to install right now)
+# Install the text font directly from Google Fonts. Pin the revision and hashes
+# so upstream filename changes cannot break a previously working installer.
+# Reuse existing user/system installations instead of creating duplicates.
+install_google_sans_flex() (
+    if fc-list --format '%{family}\n' | grep -Fxq 'Google Sans Flex'; then
+        printf 'Google Sans Flex ya está disponible.\n'
+        return 0
+    fi
+    local font_dir="${XDG_DATA_HOME:-${HOME}/.local/share}/fonts/google-sans-flex"
+    local source='https://raw.githubusercontent.com/google/fonts/bd8f81ddb5c74d5c8897b36ad88b440266245103/ofl/googlesansflex'
+    local staging
+    staging=$(mktemp -d) || return 1
+    trap 'rm -rf -- "$staging"' EXIT
+    curl --fail --location --retry 3 --connect-timeout 20 --max-time 180 \
+        "$source/GoogleSansFlex%5BROND%2Copsz%2Cslnt%2Cwdth%2Cwght%5D.ttf" \
+        --output "$staging/GoogleSansFlex.ttf" || return 1
+    curl --fail --location --retry 3 --connect-timeout 20 --max-time 180 \
+        "$source/OFL.txt" --output "$staging/OFL.txt" || return 1
+    (
+        cd -- "$staging" || exit 1
+        sha256sum --check <<'FONT_CHECKSUMS'
+a9ac770798857d5e8ac593ced42b22e40a7c08cec98319f92b0eccc2783a77ba  GoogleSansFlex.ttf
+fc13d69f63e36d284b6e383d4d1463d8ad404f0aa065e57cf961252d51063137  OFL.txt
+FONT_CHECKSUMS
+    ) || return 1
+    mkdir -p -- "$font_dir" || return 1
+    install -m 644 -- "$staging/GoogleSansFlex.ttf" "$staging/OFL.txt" "$font_dir/" || return 1
+    fc-cache -f "$font_dir" || return 1
+)
+install_google_sans_flex || exit 1
+
 # yay -S --noconfirm --answerclean All --answerdiff None zsh-autocomplete-git zsh-vi-mode-git
 yay -S --noconfirm --answerclean All --answerdiff None clipse clipse-gui blueberry-wayland pw-volume quickshell-git
 yay -S --noconfirm --answerclean All --answerdiff None scooter-bin # search and replace in project
@@ -54,6 +95,43 @@ yay -S --noconfirm --answerclean All --answerdiff None qt6ct-kde
 # If Open with in Dolphin still doesn't work
 # ln -s /etc/xdg/menus/plasma-applications.menu /etc/xdg/menus/applications.menu
 # kbuildsycoca6 --noincremental
+
+# Link the complete shell configuration, not a child directory inside an
+# existing ~/.config/quickshell. Preserve previous independent installations.
+link_quickshell_config() {
+    local config_dir="${XDG_CONFIG_HOME:-${HOME}/.config}"
+    local source="${config_dir}/hypr/dots/quickshell"
+    local target="${config_dir}/quickshell"
+    local backup suffix=0
+    if [[ ! -f "${source}/shell.qml" ]]; then
+        printf 'Falta la configuración de Quickshell: %s\n' "$source" >&2
+        return 1
+    fi
+    mkdir -p -- "$config_dir" || return 1
+    if [[ "$target" -ef "$source" ]]; then
+        printf 'Quickshell ya enlazado: %s\n' "$target"
+        return 0
+    fi
+    if [[ -e "$target" || -L "$target" ]]; then
+        backup="${target}.backup-$(date +%Y%m%d-%H%M%S)"
+        while [[ -e "$backup" || -L "$backup" ]]; do
+            suffix=$((suffix + 1))
+            backup="${target}.backup-$(date +%Y%m%d-%H%M%S)-${suffix}"
+        done
+        mv -- "$target" "$backup" || return 1
+        printf 'Configuración anterior conservada en: %s\n' "$backup"
+    fi
+    if ! ln -sT -- "$source" "$target"; then
+        [[ -n ${backup:-} ]] && mv -- "$backup" "$target"
+        return 1
+    fi
+    printf 'Quickshell enlazado: %s -> %s\n' "$target" "$source"
+}
+link_quickshell_config || exit 1
+
+# Generate the session fragments and the private GTK exporter after dependencies
+# are installed. This does not start a second shell instance.
+"${XDG_CONFIG_HOME:-${HOME}/.config}/quickshell/setup-global-menu-arch.sh" --configure --with-gtk || exit 1
 
 ln -sf "${HOME}/.config/hypr/dots/.p10k.zsh" "${HOME}/"
 echo "p10k linked"
