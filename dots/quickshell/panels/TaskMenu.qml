@@ -31,7 +31,7 @@ PopupWindow {
         // An explicit selector prevents acting on an unrelated focused window.
         const command = 'if hl.get_window(' + selector + ') ~= nil then hl.dispatch(hl.dsp.window.' + action + '({ window = ' + selector + (action === "float" ? ', action = "toggle"' : '') + ' })) end';
         visible = false;
-        Quickshell.execDetached(["hyprctl", "eval", command]);
+        Language.execDetached(["hyprctl", "eval", command]);
     }
 
     anchor.rect.x: Math.max(8, Math.min(positionX, barWindow.width - implicitWidth - 8))
@@ -62,17 +62,17 @@ PopupWindow {
             Repeater {
                 model: [
                     {
-                        text: "Minimizar en el dock",
+                        text: Language.t("Minimizar en el dock"),
                         icon: "remove",
                         action: "minimize"
                     },
                     {
-                        text: "Alternar flotante",
+                        text: Language.t("Alternar flotante"),
                         icon: "picture_in_picture",
                         action: "float"
                     },
                     {
-                        text: "Cerrar ventana",
+                        text: Language.t("Cerrar ventana"),
                         icon: "close",
                         action: "close"
                     }

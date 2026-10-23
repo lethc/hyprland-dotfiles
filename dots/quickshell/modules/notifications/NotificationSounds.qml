@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import "../../core"
 import Quickshell
 import Quickshell.Io
 import "NotificationSoundRules.js" as Rules
@@ -16,7 +17,7 @@ Scope {
     // Add application names or desktop IDs here to silence their extra chime.
     property var mutedSources: ["whatsapp", "whatsie", "whatsdesk", "zapzap"]
     // Exact system/crash-report senders; ordinary app errors remain audible.
-    property var mutedSystemSources: ["Notificaciones del sistema", "Sistema de notificación de fallos", "System Notifications", "Crash Report Handler", "The KDE Crash Handler", "org.kde.drkonqi", "drkonqi"]
+    property var mutedSystemSources: ["Notificaciones del sistema", Language.t("Sistema de notificación de fallos"), "System Notifications", "Crash Report Handler", "The KDE Crash Handler", "org.kde.drkonqi", "drkonqi"]
     // These assets live outside Quickshell's virtual QML filesystem.
     property string soundDirectory: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/hypr/assets/sounds"
 

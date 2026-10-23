@@ -19,6 +19,19 @@ Hyprland con sus headers y `base-devel`; el puente de Snap se compila contra ese
 El instalador configura los fragmentos de sesión y el exportador GTK mediante
 `setup-global-menu-arch.sh --configure --with-gtk` después de instalar dependencias.
 
+## Temas e idioma en Quick Settings
+
+El botón de tema sustituye a «Vincular dispositivo» y muestra el mismo selector
+que la barra, dentro del panel derecho. La vinculación Bluetooth sigue disponible
+en la flecha del botón Bluetooth. El desplegable de temas de la barra abre hacia
+la derecha y se ajusta al borde de cada monitor.
+
+El nuevo control de idioma alterna entre español e inglés británico. Los textos
+propios y el calendario de Quickshell cambian al instante. La preferencia se
+propaga a nuevas aplicaciones y servicios; algunas aplicaciones necesitan
+reiniciarse o tienen su propio selector. Véase [alcance por aplicación, estado y
+pruebas](../../language/README.md).
+
 ## Por dónde empezar
 
 1. **`shell.qml`** es el punto de entrada: crea los servicios compartidos, registra los comandos IPC y construye una `BarWindow` por pantalla.

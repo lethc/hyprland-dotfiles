@@ -56,7 +56,7 @@ Scope {
                 ready: false,
                 items: [],
                 token: 0,
-                error: "El puente de menús se detuvo."
+                error: Language.t("El puente de menús se detuvo.")
             };
             retry.restart();
         }
@@ -65,7 +65,7 @@ Scope {
                 try {
                     menus.snapshot = JSON.parse(data);
                 } catch (error) {
-                    console.warn("Global menu: respuesta inválida", error);
+                    console.warn(Language.t("Global menu: respuesta inválida"), error);
                 }
             }
         }

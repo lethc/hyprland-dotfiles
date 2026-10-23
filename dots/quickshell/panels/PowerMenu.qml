@@ -22,11 +22,11 @@ PopupWindow {
         menu.armed = "";
         visible = false;
         if (option === "--logout")
-            Quickshell.execDetached(["hyprctl", "eval", "hl.dispatch(hl.dsp.exit())"]);
+            Language.execDetached(["hyprctl", "eval", "hl.dispatch(hl.dsp.exit())"]);
         else if (option === "--reboot")
-            Quickshell.execDetached(["systemctl", "reboot"]);
+            Language.execDetached(["systemctl", "reboot"]);
         else if (option === "--shutdown")
-            Quickshell.execDetached(["systemctl", "poweroff"]);
+            Language.execDetached(["systemctl", "poweroff"]);
     }
 
     anchor.rect.x: Math.max(8, Math.min(positionX, barWindow.width - implicitWidth - 8))
@@ -57,17 +57,17 @@ PopupWindow {
             Repeater {
                 model: [
                     {
-                        text: "Cerrar sesión",
+                        text: Language.t("Cerrar sesión"),
                         icon: "logout",
                         option: "--logout"
                     },
                     {
-                        text: "Reiniciar",
+                        text: Language.t("Reiniciar"),
                         icon: "restart_alt",
                         option: "--reboot"
                     },
                     {
-                        text: "Apagar",
+                        text: Language.t("Apagar"),
                         icon: "power_settings_new",
                         option: "--shutdown"
                     }
@@ -103,7 +103,7 @@ PopupWindow {
                             color: parent.parent.armed || mouse.containsMouse ? Theme.onAccent : Theme.text
                             font.family: "Google Sans Flex"
                             font.pixelSize: 12
-                            text: parent.parent.armed ? "¿Confirmar " + parent.parent.modelData.text.toLowerCase() + "?" : parent.parent.modelData.text
+                            text: parent.parent.armed ? Language.t("¿Confirmar ") + parent.parent.modelData.text.toLowerCase() + "?" : parent.parent.modelData.text
                         }
                     }
                     MouseArea {

@@ -30,14 +30,14 @@ PopupWindow {
                 width: parent.width
                 height: 24
                 leftPadding: 8
-                text: "Color del nombre del workspace"
+                text: Language.t("Color del nombre del workspace")
                 color: Theme.muted
                 font.family: "Google Sans Flex"
                 font.pixelSize: 11
                 verticalAlignment: Text.AlignVCenter
             }
             Repeater {
-                model: [{mode: "neutral", label: "Neutro (blanco/negro)"}, {mode: "accent", label: "Acento del tema"}]
+                model: [{mode: "neutral", label: Language.t("Neutro (blanco/negro)")}, {mode: "accent", label: Language.t("Acento del tema")}]
                 Rectangle {
                     id: row
                     required property var modelData
@@ -95,14 +95,14 @@ PopupWindow {
                 width: content.width
                 height: 24
                 leftPadding: 8
-                text: "Estilo del texto"
+                text: Language.t("Estilo del texto")
                 color: Theme.muted
                 font.family: "Google Sans Flex"
                 font.pixelSize: 11
                 verticalAlignment: Text.AlignVCenter
             }
             Repeater {
-                model: [{key: "workspaceNameBold", label: "Negrita"}, {key: "workspaceNameItalic", label: "Cursiva"}, {key: "workspaceNameOutline", label: "Contorno de las letras"}]
+                model: [{key: "workspaceNameBold", label: Language.t("Negrita")}, {key: "workspaceNameItalic", label: Language.t("Cursiva")}, {key: "workspaceNameOutline", label: Language.t("Contorno de las letras")}]
                 Rectangle {
                     id: styleRow
                     required property var modelData

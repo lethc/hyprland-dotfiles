@@ -53,7 +53,7 @@ Rectangle {
     }
     Text {
         anchors.centerIn: tiles
-        text: card.record.count && card.controller.query.length ? "Sin coincidencias" : "Arrastra una ventana aquí"
+        text: card.record.count && card.controller.query.length ? Language.t("Sin coincidencias") : Language.t("Arrastra una ventana aquí")
         visible: card.shown === 0
         color: Theme.muted
         font.family: "Google Sans Flex"
@@ -63,7 +63,7 @@ Rectangle {
         x: 10
         y: parent.height - 20
         width: parent.width - 20
-        text: card.windows.length > 6 ? "Ver las " + card.windows.length + " ventanas…" : card.current ? "Espacio actual · Ver lista" : "Ver lista"
+        text: card.windows.length > 6 ? Language.t("Ver las ") + card.windows.length + Language.t(" ventanas…") : card.current ? Language.t("Espacio actual · Ver lista") : Language.t("Ver lista")
         color: Theme.muted
         font.family: "Google Sans Flex"
         font.pixelSize: 10

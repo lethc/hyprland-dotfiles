@@ -68,17 +68,17 @@ PopupWindow {
                 model: [
                     {
                         id: "hide",
-                        title: "Ocultar automáticamente",
+                        title: Language.t("Ocultar automáticamente"),
                         checked: DockConfig.autoHide
                     },
                     {
                         id: "zoom",
-                        title: "Ampliar iconos al pasar el cursor",
+                        title: Language.t("Ampliar iconos al pasar el cursor"),
                         checked: DockConfig.magnificationEnabled
                     },
                     {
                         id: "position",
-                        title: "Posición en la pantalla",
+                        title: Language.t("Posición en la pantalla"),
                         checked: false
                     }
                 ]
@@ -183,15 +183,15 @@ PopupWindow {
                 model: [
                     {
                         id: "left",
-                        title: "Izquierda"
+                        title: Language.t("Izquierda")
                     },
                     {
                         id: "bottom",
-                        title: "Abajo"
+                        title: Language.t("Abajo")
                     },
                     {
                         id: "right",
-                        title: "Derecha"
+                        title: Language.t("Derecha")
                     }
                 ]
 

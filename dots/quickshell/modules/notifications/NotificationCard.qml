@@ -73,7 +73,7 @@ Rectangle {
                 font.family: "Google Sans Flex"
                 font.pixelSize: 11
                 font.weight: Font.DemiBold
-                text: card.notification.appName || "Notificación"
+                text: card.notification.appName || Language.t("Notificación")
                 textFormat: Text.PlainText
                 width: parent.width - 34 - (originIcon.visible ? 22 : 0)
             }

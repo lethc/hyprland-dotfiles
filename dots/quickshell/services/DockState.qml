@@ -55,7 +55,7 @@ Scope {
 
     function acceptResult(result) {
         if (!result.ok) {
-            error = result.error || "No se pudo realizar la acción del dock.";
+            error = result.error || Language.t("No se pudo realizar la acción del dock.");
             return;
         }
         const next = Object.assign({}, origins);
@@ -107,7 +107,7 @@ Scope {
             kind: "app",
             id: app?.id || id,
             appId: app?.id || id,
-            name: app?.name || running[0]?.lastIpcObject?.class || "Aplicación",
+            name: app?.name || running[0]?.lastIpcObject?.class || Language.t("Aplicación"),
             icon: app?.icon || "application-x-executable",
             running: running.length > 0,
             active: running.some(w => w === Hyprland.activeToplevel)
@@ -177,7 +177,7 @@ Scope {
     }
     function openFolder(which) {
         if (["home", "desktop", "downloads", "documents", "pictures", "music", "videos", "templates", "public", "trash"].includes(which))
-            Quickshell.execDetached(["python3", Paths.script("dock-system.py"), which]);
+            Language.execDetached({command: ["python3", Paths.script("dock-system.py"), which], environment: Language.environment});
     }
     function persist() {
         if (ready)
@@ -367,16 +367,16 @@ Scope {
             try {
                 const value = JSON.parse(text());
                 if (value.version !== 1 || !Array.isArray(value.pins) || !Array.isArray(value.recents) || !value.origins || typeof value.origins !== "object" || Array.isArray(value.origins))
-                    throw new Error("Formato no válido.");
+                    throw new Error(Language.t("Formato no válido."));
                 if (value.excludedRecents !== undefined && !Array.isArray(value.excludedRecents))
-                    throw new Error("Lista de exclusiones no válida.");
+                    throw new Error(Language.t("Lista de exclusiones no válida."));
                 dock.excludedRecents = [...new Set((value.excludedRecents || []).filter(id => typeof id === "string"))];
                 dock.pins = [...new Set(value.pins.filter(id => typeof id === "string"))];
                 dock.recents = [...new Set(value.recents.filter(id => typeof id === "string"))].slice(0, 30);
                 dock.origins = value.origins;
                 dock.ready = true;
             } catch (e) {
-                dock.error = "No se pudo leer el estado del dock; se conservó el archivo: " + e;
+                dock.error = Language.t("No se pudo leer el estado del dock; se conservó el archivo: ") + e;
             }
         }
         onSaveFailed: dock.error = "No se pudo guardar el estado del dock."
@@ -395,7 +395,7 @@ Scope {
                     if (dock.animationToken)
                         dock.minimizeCommitted(dock.animationToken, !!result.ok && !!result.record);
                 } catch (e) {
-                    dock.error = "Respuesta inválida del control de ventanas.";
+                    dock.error = Language.t("Respuesta inválida del control de ventanas.");
                     if (dock.animationToken)
                         dock.minimizeCommitted(dock.animationToken, false);
                 }

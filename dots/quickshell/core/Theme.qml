@@ -93,10 +93,10 @@ Scope {
 
     function accept(data) {
         if (!data || typeof data.id !== "string" || !data.colors || typeof data.colors !== "object")
-            throw new Error("Estado del tema incompleto");
+            throw new Error(Language.t("Estado del tema incompleto"));
         for (const key of Object.keys(defaults))
             if (data.colors[key] !== undefined && !/^#[0-9a-f]{6}$/i.test(data.colors[key]))
-                throw new Error("Color inválido: " + key);
+                throw new Error(Language.t("Color inválido: ") + key);
         snapshot = data;
     }
     function alpha(value, opacity) {
@@ -177,7 +177,7 @@ Scope {
 
         onExited: (exitCode, exitStatus) => {
             if (exitCode !== 0 || exitStatus !== 0)
-                theme.error = theme.commandError || "No se pudo aplicar el tema (código " + exitCode + ").";
+                theme.error = theme.commandError || Language.t("No se pudo aplicar el tema (código ") + exitCode + ").";
             else
                 state.reload();
         }

@@ -23,18 +23,18 @@ PopupWindow {
             const matches = state.windowsFor(id);
             if (state.findEntry(id)) {
                 result.push({
-                    name: "Abrir nueva ventana",
+                    name: Language.t("Abrir nueva ventana"),
                     icon: "add",
                     run: () => state.launch(id)
                 });
                 result.push({
-                    name: state.pins.includes(id) ? "Quitar del dock" : "Fijar en el dock",
+                    name: state.pins.includes(id) ? Language.t("Quitar del dock") : Language.t("Fijar en el dock"),
                     icon: "keep",
                     run: () => state.pins.includes(id) ? state.unpin(id) : state.pin(id)
                 });
             }
             result.push({
-                name: state.isRecentExcluded(id) ? "Mostrar en recientes" : "Excluir de recientes",
+                name: state.isRecentExcluded(id) ? Language.t("Mostrar en recientes") : Language.t("Excluir de recientes"),
                 icon: state.isRecentExcluded(id) ? "visibility" : "visibility_off",
                 run: () => state.toggleRecentExclusion(id)
             });
@@ -46,7 +46,7 @@ PopupWindow {
                 });
                 if (!state.isMinimized(w))
                     result.push({
-                        name: "Minimizar · " + (w.title || entry.name),
+                        name: Language.t("Minimizar · ") + (w.title || entry.name),
                         icon: "remove",
                         run: () => state.minimize(w)
                     });
@@ -55,7 +55,7 @@ PopupWindow {
             // minimized ones. Keep DockState's address/PID guarded close path.
             for (const w of matches)
                 result.push({
-                    name: matches.length === 1 ? "Cerrar ventana" : "Cerrar · " + (w.title || entry.name),
+                    name: matches.length === 1 ? Language.t("Cerrar ventana") : Language.t("Cerrar · ") + (w.title || entry.name),
                     icon: "close",
                     destructive: true,
                     run: () => state.closeWindow(w)
@@ -69,7 +69,7 @@ PopupWindow {
                     run: () => state.restore(w)
                 });
                 result.push({
-                    name: "Cerrar ventana",
+                    name: Language.t("Cerrar ventana"),
                     icon: "close",
                     destructive: true,
                     run: () => state.closeWindow(w)
@@ -85,15 +85,15 @@ PopupWindow {
             }
         } else if (entry.kind === "downloads") {
             const folders = [
-                { kind: "downloads", name: "Abrir Descargas", icon: "download" },
-                { kind: "home", name: "Carpeta personal", icon: "home" },
-                { kind: "desktop", name: "Escritorio", icon: "desktop_windows" },
-                { kind: "documents", name: "Documentos", icon: "description" },
-                { kind: "pictures", name: "Imágenes", icon: "image" },
-                { kind: "music", name: "Música", icon: "music_note" },
-                { kind: "videos", name: "Vídeos", icon: "movie" },
+                { kind: "downloads", name: Language.t("Abrir Descargas"), icon: "download" },
+                { kind: "home", name: Language.t("Carpeta personal"), icon: "home" },
+                { kind: "desktop", name: Language.t("Escritorio"), icon: "desktop_windows" },
+                { kind: "documents", name: Language.t("Documentos"), icon: "description" },
+                { kind: "pictures", name: Language.t("Imágenes"), icon: "image" },
+                { kind: "music", name: Language.t("Música"), icon: "music_note" },
+                { kind: "videos", name: Language.t("Vídeos"), icon: "movie" },
                 { kind: "templates", name: "Plantillas", icon: "file_copy" },
-                { kind: "public", name: "Público", icon: "folder_shared" }
+                { kind: "public", name: Language.t("Público"), icon: "folder_shared" }
             ];
             for (const folder of folders)
                 result.push({
@@ -103,7 +103,7 @@ PopupWindow {
                 });
         } else {
             result.push({
-                name: "Abrir Papelera",
+                name: Language.t("Abrir Papelera"),
                 icon: "folder_open",
                 run: () => state.openFolder(entry.kind)
             });

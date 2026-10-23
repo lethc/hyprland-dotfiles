@@ -18,7 +18,7 @@ Scope {
     readonly property string contextKey: barWindow.screen.name + ":" + (workspace?.id ?? "") + ":" + workspaceName
     readonly property string mode: choices[contextKey] || "auto"
     readonly property var layouts: [
-        {id: "auto", name: "Automático (Snap)", shortName: "Auto", icon: "auto_awesome_mosaic", detail: "Reparto flotante y Snap Layouts"},
+        {id: "auto", name: Language.t("Automático (Snap)"), shortName: "Auto", icon: "auto_awesome_mosaic", detail: "Reparto flotante y Snap Layouts"},
         {id: "dwindle", name: "Dwindle", shortName: "Dwindle", icon: "view_quilt", detail: "Mosaico con divisiones sucesivas"},
         {id: "scrolling", name: "Scrolling", shortName: "Scroll", icon: "view_carousel", detail: "Columnas con desplazamiento"},
         {id: "master", name: "Master", shortName: "Master", icon: "view_sidebar", detail: "Ventana principal y secundarias"},

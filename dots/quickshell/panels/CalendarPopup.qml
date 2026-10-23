@@ -14,7 +14,7 @@ PopupWindow {
     readonly property color ink: Theme.text
     property real positionX: 0
     property date selected: new Date()
-    readonly property var spanishLocale: Qt.locale("es_PE")
+    readonly property var interfaceLocale: Language.locale
     property string view: "Month"
 
     function dateAt(y, m, d) {
@@ -37,10 +37,10 @@ PopupWindow {
     }
     function viewName(value) {
         return ({
-                Year: "Año",
-                Month: "Mes",
-                Week: "Semana",
-                Day: "Día"
+                Year: Language.t("Año"),
+                Month: Language.t("Mes"),
+                Week: Language.t("Semana"),
+                Day: Language.t("Día")
             })[value] || value;
     }
     function weekStart(d) {
@@ -84,7 +84,7 @@ PopupWindow {
                 }
                 DesktopButton {
                     implicitWidth: 46
-                    text: "Hoy"
+                    text: Language.t("Hoy")
 
                     onClicked: cal.selected = new Date()
                 }
@@ -155,7 +155,7 @@ PopupWindow {
                     font.weight: Font.DemiBold
                     height: 24
                     horizontalAlignment: Text.AlignHCenter
-                    text: cal.view === "Year" ? String(cal.selected.getFullYear()) : cal.view === "Month" ? cal.selected.toLocaleDateString(cal.spanishLocale, "MMMM yyyy") : cal.view === "Week" ? "Semana del " + cal.weekStart(cal.selected).toLocaleDateString(cal.spanishLocale, "dd MMM") : cal.selected.toLocaleDateString(cal.spanishLocale, "dd MMM yyyy")
+                    text: cal.view === "Year" ? String(cal.selected.getFullYear()) : cal.view === "Month" ? cal.selected.toLocaleDateString(cal.interfaceLocale, "MMMM yyyy") : cal.view === "Week" ? Language.t("Semana del ") + cal.weekStart(cal.selected).toLocaleDateString(cal.interfaceLocale, "dd MMM") : cal.selected.toLocaleDateString(cal.interfaceLocale, "dd MMM yyyy")
                     verticalAlignment: Text.AlignVCenter
                     width: parent.width - 56
                 }
@@ -197,7 +197,7 @@ PopupWindow {
                                 Label {
                                     font.pixelSize: 11
                                     font.weight: Font.DemiBold
-                                    text: cal.dateAt(cal.selected.getFullYear(), parent.index, 1).toLocaleDateString(cal.spanishLocale, "MMMM")
+                                    text: cal.dateAt(cal.selected.getFullYear(), parent.index, 1).toLocaleDateString(cal.interfaceLocale, "MMMM")
                                 }
                                 MonthGrid {
                                     cell: parent.width / 7
@@ -234,7 +234,7 @@ PopupWindow {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     color: Theme.muted
                                     font.pixelSize: 10
-                                    text: weekDay.date.toLocaleDateString(cal.spanishLocale, "ddd")
+                                    text: weekDay.date.toLocaleDateString(cal.interfaceLocale, "ddd")
                                 }
                                 Rectangle {
                                     anchors.horizontalCenter: parent.horizontalCenter
@@ -267,7 +267,7 @@ PopupWindow {
                     Label {
                         color: Theme.muted
                         font.pixelSize: 11
-                        text: "Selecciona un día para abrirlo."
+                        text: Language.t("Selecciona un día para abrirlo.")
                     }
                 }
                 Column {
@@ -278,7 +278,7 @@ PopupWindow {
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
                         color: Theme.muted
-                        text: cal.selected.toLocaleDateString(cal.spanishLocale, "dddd")
+                        text: cal.selected.toLocaleDateString(cal.interfaceLocale, "dddd")
                     }
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -287,13 +287,13 @@ PopupWindow {
                     }
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: cal.selected.toLocaleDateString(cal.spanishLocale, "MMMM yyyy")
+                        text: cal.selected.toLocaleDateString(cal.interfaceLocale, "MMMM yyyy")
                     }
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
                         color: Theme.accent
                         font.pixelSize: 11
-                        text: cal.same(cal.selected, today.date) ? "Hoy" : ""
+                        text: cal.same(cal.selected, today.date) ? Language.t("Hoy") : ""
                     }
                 }
             }
@@ -305,7 +305,7 @@ PopupWindow {
             Label {
                 color: Theme.muted
                 font.pixelSize: 10
-                text: cal.view === "Year" ? "Desplázate para ver todos los meses" : "Sin calendarios conectados"
+                text: cal.view === "Year" ? Language.t("Desplázate para ver todos los meses") : Language.t("Sin calendarios conectados")
             }
         }
     }

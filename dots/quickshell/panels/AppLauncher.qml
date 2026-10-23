@@ -112,7 +112,7 @@ PanelWindow {
                     color: Theme.muted
                     font.family: "Google Sans Flex"
                     font.pixelSize: 14
-                    text: "Buscar aplicaciones…"
+                    text: Language.t("Buscar aplicaciones…")
                     visible: search.text.length === 0
                 }
                 TextInput {
@@ -281,7 +281,7 @@ PanelWindow {
             color: Theme.muted
             font.family: "Google Sans Flex"
             font.pixelSize: 12
-            text: "Busca una aplicación y pulsa el botón para fijarla aquí."
+            text: Language.t("Busca una aplicación y pulsa el botón para fijarla aquí.")
             visible: launcher.state.pinnedApps.length === 0
             x: 20
             y: 86
@@ -385,7 +385,7 @@ PanelWindow {
             color: Theme.muted
             font.family: "Google Sans Flex"
             font.pixelSize: 13
-            text: "No se encontraron aplicaciones"
+            text: Language.t("No se encontraron aplicaciones")
             visible: launcher.searching && launcher.matches.length === 0
             x: 20
             y: 155
@@ -396,7 +396,7 @@ PanelWindow {
             color: Theme.muted
             font.family: "Google Sans Flex"
             font.pixelSize: 11
-            text: launcher.state.error || "Enter: abrir · Tab/Mayús+Tab: mover · Clic derecho: fijar en launcher/dock"
+            text: launcher.state.error || Language.t("Enter: abrir · Tab/Mayús+Tab: mover · Clic derecho: fijar en launcher/dock")
             x: 18
         }
     }

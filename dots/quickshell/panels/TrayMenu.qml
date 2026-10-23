@@ -26,7 +26,7 @@ PopupWindow {
         target = item;
         positionX = x;
         clearStack();
-        pushMenu(item.menu, item.title || "Aplicación");
+        pushMenu(item.menu, item.title || Language.t("Aplicación"));
         visible = true;
     }
     function popMenu() {
@@ -120,7 +120,7 @@ PopupWindow {
                             elide: Text.ElideRight
                             font.family: "Google Sans Flex"
                             font.pixelSize: 12
-                            text: popup.current?.title || "Aplicación"
+                            text: popup.current?.title || Language.t("Aplicación")
                             width: content.width - 48
                         }
                     }
@@ -220,7 +220,7 @@ PopupWindow {
                     font.family: "Google Sans Flex"
                     font.pixelSize: 12
                     padding: 10
-                    text: "Cargando menú…"
+                    text: Language.t("Cargando menú…")
                     visible: popup.entries.length === 0
                     width: content.width
                 }

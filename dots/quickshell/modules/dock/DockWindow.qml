@@ -69,14 +69,14 @@ PanelWindow {
             {
                 kind: "downloads",
                 id: "downloads",
-                name: "Descargas",
+                name: Language.t("Descargas"),
                 icon: "folder-downloads"
             }
         ], minimized, extra > 0 ? [
             {
                 kind: "more",
                 id: "more",
-                name: "Más ventanas minimizadas",
+                name: Language.t("Más ventanas minimizadas"),
                 icon: "view-grid",
                 count: extra
             }

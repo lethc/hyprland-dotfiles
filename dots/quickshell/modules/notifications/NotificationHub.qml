@@ -144,7 +144,7 @@ Scope {
             hub.loadFinished = true;
             hub.ready = failure === FileViewError.FileNotFound;
             if (!hub.ready) {
-                hub.error = "No se pudo cargar el historial; se conservó el archivo existente.";
+                hub.error = Language.t("No se pudo cargar el historial; se conservó el archivo existente.");
                 console.warn(hub.error);
             }
         }
@@ -174,7 +174,7 @@ Scope {
                         }));
                 hub.ready = true;
             } catch (e) {
-                hub.error = "No se pudo leer el historial; se conservó el archivo existente: " + e;
+                hub.error = Language.t("No se pudo leer el historial; se conservó el archivo existente: ") + e;
                 console.warn(hub.error);
             }
             hub.loadFinished = true;

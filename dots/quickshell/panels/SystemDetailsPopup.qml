@@ -13,7 +13,7 @@ PopupWindow {
     property bool battery: false
     property real positionX: 0
     property var readings: ({
-            subtitle: "Cargando…",
+            subtitle: Language.t("Cargando…"),
             rows: []
         })
 
@@ -45,7 +45,7 @@ PopupWindow {
                     popup.readings = JSON.parse(text);
                 } catch (e) {
                     popup.readings = {
-                        subtitle: "No se pudo leer la información del sistema",
+                        subtitle: Language.t("No se pudo leer la información del sistema"),
                         rows: []
                     };
                 }
@@ -73,7 +73,7 @@ PopupWindow {
             font.family: "Google Sans Flex"
             font.pixelSize: 14
             font.weight: Font.DemiBold
-            text: popup.battery ? "Batería" : "Resumen del sistema"
+            text: popup.battery ? Language.t("Batería") : Language.t("Resumen del sistema")
             x: 14
             y: 14
         }
@@ -163,13 +163,13 @@ PopupWindow {
                         color: Theme.muted
                         font.family: "Google Sans Flex"
                         font.pixelSize: 11
-                        text: metric.modelData.label
+                        text: Language.systemText(metric.modelData.label)
                     }
                     Text {
                         color: Theme.text
                         font.family: "Google Sans Flex"
                         font.pixelSize: 12
-                        text: metric.modelData.value
+                        text: Language.systemText(metric.modelData.value)
                         textFormat: Text.PlainText
                         width: parent.width
                         wrapMode: Text.Wrap

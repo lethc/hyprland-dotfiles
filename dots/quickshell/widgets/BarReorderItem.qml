@@ -68,7 +68,7 @@ Item {
     }
     BarTooltip {
         target: slot
-        text: "Arrastra para cambiar de posición"
+        text: Language.t("Arrastra para cambiar de posición")
         hovered: BarLayout.unlocked && handle.containsMouse && !handle.pressed
     }
 }

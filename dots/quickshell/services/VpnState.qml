@@ -15,7 +15,7 @@ Scope {
     property string payload: ""
     property var presets: [
         {
-            name: "Más rápido disponible",
+            name: Language.t("Más rápido disponible"),
             mode: "fastest",
             value: ""
         }
@@ -24,7 +24,7 @@ Scope {
     property int selected: 0
     property var state: ({
             connected: false,
-            label: "Comprobando…",
+            label: Language.t("Comprobando…"),
             server: "",
             location: "",
             signedIn: null
@@ -54,7 +54,7 @@ Scope {
         process.running = true;
     }
     function terminal(mode) {
-        Quickshell.execDetached(["kitty", "--title", mode === "signin" ? "Inicio de sesión de Proton VPN" : "Ajustes de Proton VPN", "python3", Paths.script("vpn-control.py"), mode]);
+        Language.execDetached(["kitty", "--title", mode === "signin" ? Language.t("Inicio de sesión de Proton VPN") : "Ajustes de Proton VPN", "python3", Paths.script("vpn-control.py"), mode]);
     }
 
     Component.onCompleted: request("status")

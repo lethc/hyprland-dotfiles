@@ -30,7 +30,7 @@ Item {
             Layout.fillWidth: true
 
             Btn {
-                Accessible.name: "Volver a ajustes rápidos"
+                Accessible.name: Language.t("Volver a ajustes rápidos")
                 implicitWidth: 24
                 text: "‹"
 
@@ -51,13 +51,13 @@ Item {
         Caption {
             Layout.fillWidth: true
             color: Theme.muted
-            text: pane.vpn.busy && pane.vpn.operation !== "status" ? "Procesando…" : pane.vpn.known ? (pane.vpn.active ? "Conectada" : "Desconectada") : "Estado no disponible"
+            text: pane.vpn.busy && pane.vpn.operation !== "status" ? Language.t("Procesando…") : pane.vpn.known ? (pane.vpn.active ? Language.t("Conectada") : "Desconectada") : Language.t("Estado no disponible")
             wrapMode: Text.Wrap
         }
         Caption {
             Layout.fillWidth: true
             font.pixelSize: 13
-            text: pane.vpn.state.location || "Ubicación no disponible"
+            text: pane.vpn.state.location || Language.t("Ubicación no disponible")
             visible: pane.vpn.active
             wrapMode: Text.Wrap
         }
@@ -73,7 +73,7 @@ Item {
             Layout.fillWidth: true
             color: Theme.muted
             font.pixelSize: 12
-            text: pane.vpn.state.signedIn === true ? "Cuenta de Proton · Sesión iniciada" : pane.vpn.state.signedIn === false ? "Cuenta de Proton · Debes iniciar sesión" : "La cuenta se verificará al conectar."
+            text: pane.vpn.state.signedIn === true ? Language.t("Cuenta de Proton · Sesión iniciada") : pane.vpn.state.signedIn === false ? Language.t("Cuenta de Proton · Debes iniciar sesión") : Language.t("La cuenta se verificará al conectar.")
         }
         RowLayout {
             Layout.fillWidth: true
@@ -85,7 +85,7 @@ Item {
                 Layout.preferredWidth: 100
                 enabled: pane.vpn.known && !pane.vpn.busy && pane.vpn.presets.length > 0
                 primary: true
-                text: "Conectar"
+                text: Language.t("Conectar")
                 visible: !pane.vpn.active && pane.vpn.state.signedIn !== false
 
                 onClicked: pane.vpn.connect()
@@ -93,7 +93,7 @@ Item {
             Btn {
                 Layout.preferredWidth: 100
                 enabled: !pane.vpn.busy
-                text: "Desconectar"
+                text: Language.t("Desconectar")
                 visible: pane.vpn.active
 
                 onClicked: pane.vpn.request("disconnect")
@@ -106,11 +106,11 @@ Item {
                 Layout.fillWidth: true
                 color: Theme.muted
                 font.pixelSize: 11
-                text: "Perfiles de conexión"
+                text: Language.t("Perfiles de conexión")
             }
             Btn {
                 enabled: !pane.vpn.busy
-                text: pane.adding ? "Cancelar" : "+ Añadir"
+                text: pane.adding ? Language.t("Cancelar") : Language.t("+ Añadir")
 
                 onClicked: pane.adding = !pane.adding
             }
@@ -157,13 +157,13 @@ Item {
 
                     Caption {
                         elide: Text.ElideRight
-                        text: row.modelData.name === "Fastest available" ? "Más rápido disponible" : row.modelData.name
+                        text: row.modelData.name === "Fastest available" ? Language.t("Más rápido disponible") : row.modelData.name
                         width: parent.width
                     }
                     Caption {
                         color: Theme.muted
                         font.pixelSize: 11
-                        text: row.modelData.mode === "fastest" ? "Servidor más rápido disponible" : (row.modelData.mode === "country" ? "país" : "servidor") + " · " + row.modelData.value
+                        text: row.modelData.mode === "fastest" ? Language.t("Servidor más rápido disponible") : (row.modelData.mode === "country" ? Language.t("país") : "servidor") + " · " + row.modelData.value
                     }
                 }
                 MouseArea {
@@ -178,7 +178,7 @@ Item {
                     }
                 }
                 Btn {
-                    Accessible.name: "Eliminar perfil " + row.modelData.name
+                    Accessible.name: Language.t("Eliminar perfil ") + row.modelData.name
                     anchors.right: parent.right
                     anchors.rightMargin: 5
                     anchors.verticalCenter: parent.verticalCenter
@@ -195,7 +195,7 @@ Item {
         Btn {
             Layout.fillWidth: true
             enabled: !pane.vpn.busy
-            text: "Cambiar al perfil seleccionado"
+            text: Language.t("Cambiar al perfil seleccionado")
             visible: pane.vpn.active && pane.presetChosen
 
             onClicked: {
@@ -212,7 +212,7 @@ Item {
                 id: presetName
 
                 maximumLength: 60
-                placeholderText: "Nombre del perfil"
+                placeholderText: Language.t("Nombre del perfil")
             }
             RowLayout {
                 Layout.fillWidth: true
@@ -224,7 +224,7 @@ Item {
                         required property string modelData
 
                         Layout.fillWidth: true
-                        text: (mode.value === modelData ? "✓ " : "") + (modelData === "fastest" ? "más rápido" : modelData === "country" ? "país" : "servidor")
+                        text: (mode.value === modelData ? "✓ " : "") + (modelData === "fastest" ? Language.t("más rápido") : modelData === "country" ? Language.t("país") : "servidor")
 
                         onClicked: mode.value = modelData
                     }
@@ -239,13 +239,13 @@ Item {
                 id: destination
 
                 maximumLength: 50
-                placeholderText: mode.value === "country" ? "Código de país, p. ej. US o CH" : "ID del servidor, p. ej. US-FREE#111"
+                placeholderText: mode.value === "country" ? Language.t("Código de país, p. ej. US o CH") : Language.t("ID del servidor, p. ej. US-FREE#111")
                 visible: mode.value !== "fastest"
             }
             Btn {
                 Layout.fillWidth: true
                 enabled: !pane.vpn.busy && presetName.text.trim().length > 0 && (mode.value === "fastest" || (mode.value === "country" ? /^[A-Za-z]{2}$/.test(destination.text.trim()) : /^[A-Za-z0-9-]+#[0-9]+$/.test(destination.text.trim())))
-                text: "Guardar perfil"
+                text: Language.t("Guardar perfil")
 
                 onClicked: {
                     pane.vpn.request("save", {
@@ -277,7 +277,7 @@ Item {
             Btn {
                 Layout.fillWidth: true
                 enabled: !pane.vpn.busy
-                text: "Iniciar sesión…"
+                text: Language.t("Iniciar sesión…")
                 visible: pane.vpn.state.signedIn === false
 
                 onClicked: pane.terminalRequested("signin")
@@ -285,7 +285,7 @@ Item {
             Btn {
                 Layout.fillWidth: true
                 enabled: !pane.vpn.busy
-                text: "Actualizar"
+                text: Language.t("Actualizar")
 
                 onClicked: pane.vpn.request("status")
             }
@@ -293,7 +293,7 @@ Item {
         Btn {
             Layout.fillWidth: true
             flat: true
-            text: "Ajustes de VPN…"
+            text: Language.t("Ajustes de VPN…")
 
             onClicked: pane.terminalRequested("settings")
         }
@@ -301,7 +301,7 @@ Item {
             Layout.fillWidth: true
             color: Theme.muted
             font.pixelSize: 10
-            text: "Algunas ubicaciones requieren un plan de Proton."
+            text: Language.t("Algunas ubicaciones requieren un plan de Proton.")
             wrapMode: Text.Wrap
         }
     }

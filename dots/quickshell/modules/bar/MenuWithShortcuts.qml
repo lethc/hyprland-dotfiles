@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import "../../core"
 
 // Decorate a local snapshot; application menus and their D-Bus IDs stay intact.
 QtObject {
@@ -29,7 +30,7 @@ QtObject {
         const separatorId = allocate();
         const guide = {
             id: guideId,
-            label: "Atajos de Hyprland…",
+            label: Language.t("Atajos de Hyprland…"),
             enabled: true,
             submenu: false,
             children: [],

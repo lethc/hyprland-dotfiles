@@ -30,7 +30,7 @@ Scope {
     readonly property var monitorData: monitor?.lastIpcObject
 
     function appName(window) {
-        return DesktopEntries.heuristicLookup(window?.appId || "")?.name || window?.appId || "Aplicación";
+        return DesktopEntries.heuristicLookup(window?.appId || "")?.name || window?.appId || Language.t("Aplicación");
     }
     function icon(window) {
         const name = DesktopEntries.heuristicLookup(window?.appId || "")?.icon || window?.appId || "application-x-executable";
@@ -187,7 +187,7 @@ Scope {
                     if (result.ok && result.context && state.inspectRequest.serial === state.serial && !state.drag)
                         state.openAssist(result.context);
                 } catch (e) {
-                    console.warn("No se pudo consultar las ventanas para completar el diseño.");
+                    console.warn(Language.t("No se pudo consultar las ventanas para completar el diseño."));
                 }
             }
         }

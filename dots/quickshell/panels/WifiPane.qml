@@ -107,7 +107,7 @@ Item {
             Layout.fillWidth: true
 
             Btn {
-                Accessible.name: "Volver a ajustes rápidos"
+                Accessible.name: Language.t("Volver a ajustes rápidos")
                 implicitWidth: 24
                 text: "‹"
 
@@ -133,7 +133,7 @@ Item {
         Caption {
             Layout.fillWidth: true
             color: Theme.muted
-            text: wifi.state.adapters.length === 0 ? "No hay adaptador inalámbrico" : !wifi.state.enabled ? "Wi-Fi desactivado" : (wifi.state.networks.find(n => n.connected)?.ssid ? "Conectado · " + wifi.state.networks.find(n => n.connected).ssid : "Sin conexión")
+            text: wifi.state.adapters.length === 0 ? Language.t("No hay adaptador inalámbrico") : !wifi.state.enabled ? Language.t("Wi-Fi desactivado") : (wifi.state.networks.find(n => n.connected)?.ssid ? Language.t("Conectado · ") + wifi.state.networks.find(n => n.connected).ssid : Language.t("Sin conexión"))
             wrapMode: Text.Wrap
         }
         RowLayout {
@@ -143,11 +143,11 @@ Item {
                 Layout.fillWidth: true
                 color: Theme.muted
                 font.pixelSize: 11
-                text: "Redes conocidas y cercanas"
+                text: Language.t("Redes conocidas y cercanas")
             }
             Btn {
                 enabled: !wifi.busy && wifi.state.enabled
-                text: wifi.busy ? "Procesando…" : "Actualizar"
+                text: wifi.busy ? Language.t("Procesando…") : Language.t("Actualizar")
 
                 onClicked: wifi.request("scan")
             }
@@ -219,7 +219,7 @@ Item {
                             color: wifi.selected?.key === row.modelData.key ? Theme.text : Theme.muted
                             elide: Text.ElideRight
                             font.pixelSize: 10
-                            text: (row.modelData.connected ? "Conectada · " : row.modelData.saved ? "Guardada · " : "") + (row.modelData.security && row.modelData.security !== "--" ? row.modelData.security : "Abierta") + " · " + row.modelData.signal + "%"
+                            text: (row.modelData.connected ? Language.t("Conectada · ") : row.modelData.saved ? Language.t("Guardada · ") : "") + (row.modelData.security && row.modelData.security !== "--" ? row.modelData.security : "Abierta") + " · " + row.modelData.signal + "%"
                         }
                     }
                     Text {
@@ -252,7 +252,7 @@ Item {
                 anchors.centerIn: parent
                 color: Theme.muted
                 font.pixelSize: 12
-                text: wifi.state.enabled ? "No se encontraron redes. Pulsa Actualizar." : "Activa Wi-Fi para ver las redes."
+                text: wifi.state.enabled ? Language.t("No se encontraron redes. Pulsa Actualizar.") : Language.t("Activa Wi-Fi para ver las redes.")
                 visible: networks.count === 0
             }
         }
@@ -274,7 +274,7 @@ Item {
                 color: Theme.text
                 echoMode: TextInput.Password
                 enabled: !wifi.busy
-                placeholderText: wifi.selected?.saved ? "Contraseña guardada (escribe para reemplazarla)" : "Contraseña de la red"
+                placeholderText: wifi.selected?.saved ? Language.t("Contraseña guardada (escribe para reemplazarla)") : Language.t("Contraseña de la red")
                 placeholderTextColor: Theme.muted
                 selectedTextColor: Theme.onAccent
                 selectionColor: Theme.accent
@@ -294,7 +294,7 @@ Item {
 
                 Layout.fillWidth: true
                 enabled: !wifi.busy && !!wifi.selected && (!password.visible || !!wifi.selected.saved || password.text.length > 0)
-                text: wifi.selected?.connected ? "Desconectar" : wifi.selected?.enterprise && !wifi.selected?.saved ? "Configurar en ajustes avanzados" : "Conectar"
+                text: wifi.selected?.connected ? Language.t("Desconectar") : wifi.selected?.enterprise && !wifi.selected?.saved ? Language.t("Configurar en ajustes avanzados") : Language.t("Conectar")
 
                 onClicked: {
                     if (wifi.selected.enterprise && !wifi.selected.saved)
@@ -312,14 +312,14 @@ Item {
             Layout.fillWidth: true
             color: wifi.failed ? Theme.red : Theme.muted
             font.pixelSize: 12
-            text: wifi.busy ? (wifi.operation === "connect" ? "Conectando…" : wifi.operation === "scan" ? "Buscando redes cercanas…" : "Actualizando…") : wifi.message
+            text: wifi.busy ? (wifi.operation === "connect" ? Language.t("Conectando…") : wifi.operation === "scan" ? Language.t("Buscando redes cercanas…") : Language.t("Actualizando…")) : wifi.message
             visible: text.length > 0
             wrapMode: Text.Wrap
         }
         Btn {
             Layout.fillWidth: true
             flat: true
-            text: "Ajustes de red…"
+            text: Language.t("Ajustes de red…")
 
             onClicked: wifi.advanced()
         }

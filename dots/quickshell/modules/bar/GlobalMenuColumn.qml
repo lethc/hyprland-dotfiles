@@ -149,7 +149,7 @@ Rectangle {
                 font.family: "Google Sans Flex"
                 font.pixelSize: 12
                 padding: 10
-                text: "Sin opciones disponibles"
+                text: Language.t("Sin opciones disponibles")
                 visible: column.entries.length === 0
                 width: parent.width
             }

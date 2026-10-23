@@ -16,8 +16,8 @@ PanelWindow {
     readonly property var sections: {
         const query = search.text.trim().toLocaleLowerCase();
         return groups.map(group => ({
-                    category: group.category,
-                    items: group.items.filter(item => !query || [group.category, item.action, item.shortcut].join(" ").toLocaleLowerCase().includes(query))
+                    category: Language.t(group.category),
+                    items: group.items.filter(item => !query || [Language.t(group.category), Language.shortcut(item.action), Language.shortcut(item.shortcut)].join(" ").toLocaleLowerCase().includes(query))
                 })).filter(group => group.items.length > 0);
     }
     readonly property int total: groups.reduce((sum, group) => sum + group.items.length, 0)
@@ -54,13 +54,13 @@ PanelWindow {
                     guide.groups = result.groups || [];
                     guide.error = result.error || "";
                 } catch (e) {
-                    guide.error = "No se pudo leer la lista de atajos.";
+                    guide.error = Language.t("No se pudo leer la lista de atajos.");
                 }
             }
         }
         onExited: (exitCode, exitStatus) => {
             if ((exitCode !== 0 || exitStatus !== 0) && !guide.error)
-                guide.error = "No se pudieron consultar los atajos de Hyprland.";
+                guide.error = Language.t("No se pudieron consultar los atajos de Hyprland.");
         }
     }
     MouseArea {
@@ -80,7 +80,7 @@ PanelWindow {
         Text {
             x: 22
             y: 18
-            text: "Atajos de Hyprland"
+            text: Language.t("Atajos de Hyprland")
             color: Theme.text
             font.family: "Google Sans Flex"
             font.pixelSize: 20
@@ -96,7 +96,7 @@ PanelWindow {
         Text {
             x: 22
             y: 48
-            text: probe.running ? "Leyendo configuración activa…" : guide.total + " atajos · Super es la tecla Windows · Esc para cerrar"
+            text: probe.running ? Language.t("Leyendo configuración activa…") : guide.total + Language.t(" atajos · Super es la tecla Windows · Esc para cerrar")
             color: Theme.muted
             font.family: "Google Sans Flex"
             font.pixelSize: 12
@@ -114,7 +114,7 @@ PanelWindow {
             Text {
                 x: 10
                 anchors.verticalCenter: parent.verticalCenter
-                text: "Buscar acción, combinación o categoría…"
+                text: Language.t("Buscar acción, combinación o categoría…")
                 color: Theme.muted
                 visible: !search.text.length
                 font.family: "Google Sans Flex"
@@ -160,7 +160,7 @@ PanelWindow {
                         width: content.width
                         spacing: 3
                         Text {
-                            text: section.modelData.category
+                            text: Language.t(section.modelData.category)
                             color: Theme.muted
                             font.family: "Google Sans Flex"
                             font.pixelSize: 13
@@ -183,7 +183,7 @@ PanelWindow {
                                     x: 10
                                     y: 6
                                     width: parent.width * 0.57 - 20
-                                    text: row.modelData.action
+                                    text: Language.shortcut(row.modelData.action)
                                     color: Theme.text
                                     font.family: "Google Sans Flex"
                                     font.pixelSize: 12
@@ -195,7 +195,7 @@ PanelWindow {
                                     x: parent.width * 0.57
                                     y: 6
                                     width: parent.width - x - 10
-                                    text: row.modelData.shortcut
+                                    text: Language.shortcut(row.modelData.shortcut)
                                     color: Theme.text
                                     font.family: "Google Sans Flex"
                                     font.pixelSize: 12
@@ -210,7 +210,7 @@ PanelWindow {
                 Text {
                     width: parent.width
                     visible: !!guide.error || (!probe.running && guide.sections.length === 0)
-                    text: guide.error || "No hay atajos que coincidan con la búsqueda."
+                    text: guide.error || Language.t("No hay atajos que coincidan con la búsqueda.")
                     color: guide.error ? Theme.red : Theme.muted
                     font.family: "Google Sans Flex"
                     font.pixelSize: 13

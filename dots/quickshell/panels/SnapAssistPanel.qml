@@ -108,7 +108,7 @@ PanelWindow {
                             border.color: tile.selected ? Theme.accent : Appearance.hairline
                             opacity: panel.state.busy ? 0.65 : 1
                             Accessible.role: Accessible.Button
-                            Accessible.name: "Colocar " + (modelData.title || panel.state.appName(modelData)) + " en esta zona"
+                            Accessible.name: Language.t("Colocar ") + (modelData.title || panel.state.appName(modelData)) + " en esta zona"
                             Accessible.onPressAction: panel.state.placeWindow(modelData)
                             AppIcon {
                                 x: 10

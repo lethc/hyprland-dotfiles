@@ -41,7 +41,7 @@ Rectangle {
                 }
                 BarTooltip {
                     target: trayItem
-                    text: trayItem.modelData.tooltipTitle || trayItem.modelData.title || trayItem.modelData.id || "Aplicación de la bandeja"
+                    text: trayItem.modelData.tooltipTitle || trayItem.modelData.title || trayItem.modelData.id || Language.t("Aplicación de la bandeja")
                     hovered: trayMouse.containsMouse && !trayMouse.pressed
                 }
                 MouseArea {

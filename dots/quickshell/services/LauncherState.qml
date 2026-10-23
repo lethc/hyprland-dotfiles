@@ -24,7 +24,7 @@ Scope {
         counts[app.id] = (Number(counts[app.id]) || 0) + 1;
         usage = counts;
         save();
-        app.execute();
+        Language.launch(app);
     }
     function results(query) {
         const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
@@ -56,7 +56,7 @@ Scope {
         path: Paths.launcherState
 
         onLoadFailed: {
-            state.error = "No se pudieron cargar las aplicaciones fijadas.";
+            state.error = Language.t("No se pudieron cargar las aplicaciones fijadas.");
         }
         onLoaded: {
             try {

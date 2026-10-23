@@ -34,12 +34,12 @@ PanelWindow {
                 monitor: workspace.monitor?.name || ""
             })), allWindows.map(window => ({
                 workspace: workspaceName(window)
-            })))
+            })), text => Language.t(text))
     readonly property var matches: allWindows.filter(window => (!workspaceFilter || workspaceName(window) === workspaceFilter) && Overview.matches(query, [window?.title, appName(window), workspaceLabel(workspaceName(window)), workspaceName(window)]))
     readonly property var selectedWindow: matches.find(window => windowAddress(window) === selectedAddress) || matches[0] || null
     readonly property int selectedIndex: matches.indexOf(selectedWindow)
     readonly property var visibleWorkspaces: workspaceList.filter(record => !query || matches.some(window => workspaceName(window) === record.name) || Overview.matches(query, [record.name, record.label]))
-    readonly property var workspaceGroupsModel: Overview.groups(visibleWorkspaces, Quickshell.screens.map(screen => screen.name))
+    readonly property var workspaceGroupsModel: Overview.groups(visibleWorkspaces, Quickshell.screens.map(screen => screen.name), text => Language.t(text))
     readonly property int columns: Math.max(2, Math.min(5, Math.floor((dialog.width - 30) / 240)))
 
     function windowAddress(window) {
@@ -52,13 +52,13 @@ PanelWindow {
         return window?.workspace?.name || "";
     }
     function workspaceLabel(name) {
-        return Overview.label(name);
+        return Overview.label(name, text => Language.t(text));
     }
     function entry(window) {
         return window ? DesktopEntries.heuristicLookup(window.wayland?.appId || window.lastIpcObject?.class || "") : null;
     }
     function appName(window) {
-        return entry(window)?.name || window?.wayland?.appId || window?.lastIpcObject?.class || "Aplicación";
+        return entry(window)?.name || window?.wayland?.appId || window?.lastIpcObject?.class || Language.t("Aplicación");
     }
     function icon(window) {
         const name = entry(window)?.icon || window?.wayland?.appId || window?.lastIpcObject?.class || "application-x-executable";
@@ -166,7 +166,7 @@ PanelWindow {
         }
         visible = false;
         if (command)
-            Quickshell.execDetached(["hyprctl", "eval", command]);
+            Language.execDetached(["hyprctl", "eval", command]);
     }
 
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
@@ -206,11 +206,11 @@ PanelWindow {
                 try {
                     const result = JSON.parse(text);
                     if (!result.ok) {
-                        switcher.error = result.error || "No se pudo completar la acción.";
+                        switcher.error = result.error || Language.t("No se pudo completar la acción.");
                     } else if (result.action === "activate") {
                         switcher.visible = false;
                     } else {
-                        switcher.message = "Ventana movida a " + switcher.workspaceLabel(result.workspace);
+                        switcher.message = Language.t("Ventana movida a ") + switcher.workspaceLabel(result.workspace);
                     }
                     Hyprland.refreshToplevels();
                     Hyprland.refreshMonitors();
@@ -241,7 +241,7 @@ PanelWindow {
         Text {
             x: 20
             y: 18
-            text: "Ventanas y espacios"
+            text: Language.t("Ventanas y espacios")
             color: Theme.text
             font.family: "Google Sans Flex"
             font.pixelSize: 18
@@ -253,7 +253,7 @@ PanelWindow {
             y: 14
             spacing: 6
             DesktopButton {
-                text: "Espacios"
+                text: Language.t("Espacios")
                 primary: switcher.showingOverview
                 onClicked: {
                     switcher.workspaceFilter = "";
@@ -262,7 +262,7 @@ PanelWindow {
                 }
             }
             DesktopButton {
-                text: "Lista"
+                text: Language.t("Lista")
                 primary: !switcher.showingOverview
                 onClicked: {
                     switcher.workspaceFilter = "";
@@ -287,7 +287,7 @@ PanelWindow {
             Text {
                 x: 11
                 anchors.verticalCenter: parent.verticalCenter
-                text: "Buscar aplicaciones, ventanas o espacios…"
+                text: Language.t("Buscar aplicaciones, ventanas o espacios…")
                 color: Theme.muted
                 font.family: "Google Sans Flex"
                 font.pixelSize: 13
@@ -327,7 +327,7 @@ PanelWindow {
                 anchors.right: parent.right
                 anchors.rightMargin: 11
                 anchors.verticalCenter: parent.verticalCenter
-                text: switcher.matches.length + " ventanas"
+                text: switcher.matches.length + Language.t(" ventanas")
                 color: Theme.muted
                 font.family: "Google Sans Flex"
                 font.pixelSize: 11
@@ -336,7 +336,7 @@ PanelWindow {
         Text {
             x: 20
             y: 97
-            text: switcher.workspaceFilter ? switcher.workspaceLabel(switcher.workspaceFilter) : switcher.query ? "Resultados en todos los espacios" : "Todos los espacios · " + switcher.workspaceList.length + " destinos"
+            text: switcher.workspaceFilter ? switcher.workspaceLabel(switcher.workspaceFilter) : switcher.query ? Language.t("Resultados en todos los espacios") : Language.t("Todos los espacios · ") + switcher.workspaceList.length + Language.t(" destinos")
             color: Theme.muted
             font.family: "Google Sans Flex"
             font.pixelSize: 11
@@ -428,7 +428,7 @@ PanelWindow {
             width: parent.width - 40
             horizontalAlignment: Text.AlignHCenter
             visible: switcher.showingOverview ? switcher.visibleWorkspaces.length === 0 : switcher.matches.length === 0
-            text: switcher.query ? "No se encontraron ventanas o espacios" : "No hay ventanas abiertas"
+            text: switcher.query ? Language.t("No se encontraron ventanas o espacios") : Language.t("No hay ventanas abiertas")
             color: Theme.muted
             font.family: "Google Sans Flex"
             font.pixelSize: 13
@@ -444,7 +444,7 @@ PanelWindow {
             x: 20
             y: parent.height - 69
             width: Math.max(80, parent.width - 520)
-            text: switcher.selectedWindow ? switcher.appName(switcher.selectedWindow) + " · " + switcher.workspaceLabel(switcher.workspaceName(switcher.selectedWindow)) : "Selecciona una ventana"
+            text: switcher.selectedWindow ? switcher.appName(switcher.selectedWindow) + " · " + switcher.workspaceLabel(switcher.workspaceName(switcher.selectedWindow)) : Language.t("Selecciona una ventana")
             textFormat: Text.PlainText
             elide: Text.ElideRight
             color: Theme.text
@@ -461,7 +461,7 @@ PanelWindow {
             model: switcher.workspaceList.map(record => record.label)
             currentIndex: Math.max(0, switcher.workspaceList.findIndex(record => record.name === switcher.destinationName))
             enabled: !switcher.busy
-            Accessible.name: "Espacio de destino"
+            Accessible.name: Language.t("Espacio de destino")
             onActivated: index => switcher.destinationName = switcher.workspaceList[index].name
             background: Rectangle {
                 color: Appearance.control
@@ -534,7 +534,7 @@ PanelWindow {
             height: 28
             width: 90
             primary: true
-            text: switcher.busy ? "Moviendo…" : "Mover"
+            text: switcher.busy ? Language.t("Moviendo…") : Language.t("Mover")
             enabled: !switcher.busy && switcher.selectedWindow !== null && switcher.workspaceName(switcher.selectedWindow) !== switcher.destinationName
             onClicked: switcher.moveSelected()
         }
@@ -542,7 +542,7 @@ PanelWindow {
             x: 20
             y: parent.height - 33
             width: parent.width - 40
-            text: switcher.error || switcher.message || (switcher.showingOverview ? "Arrastra a otro espacio · Clic para seleccionar · Doble clic / Enter para activar · Esc para cerrar" : "Clic para activar · Clic derecho para seleccionar y mover · ↑ ↓ para recorrer · Esc para cerrar")
+            text: switcher.error || switcher.message || (switcher.showingOverview ? Language.t("Arrastra a otro espacio · Clic para seleccionar · Doble clic / Enter para activar · Esc para cerrar") : Language.t("Clic para activar · Clic derecho para seleccionar y mover · ↑ ↓ para recorrer · Esc para cerrar"))
             textFormat: Text.PlainText
             color: switcher.error ? Theme.red : Theme.muted
             elide: Text.ElideRight

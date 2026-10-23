@@ -49,7 +49,7 @@ PopupWindow {
                 width: parent.width
                 height: 26
                 leftPadding: 8
-                text: "Layout del workspace"
+                text: Language.t("Layout del workspace")
                 color: Theme.muted
                 font.family: "Google Sans Flex"
                 font.pixelSize: 11

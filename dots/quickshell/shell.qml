@@ -16,6 +16,7 @@ ShellRoot {
 
     signal toggleLauncher
     signal toggleSettings
+    signal openSettings(string page)
     signal toggleShortcuts
     signal toggleWindows
 
@@ -85,10 +86,18 @@ ShellRoot {
         target: "theme"
     }
     IpcHandler {
+        target: "language"
+        function status(): string { return JSON.stringify({code: Language.code, busy: Language.busy, error: Language.error, snapshot: Language.snapshot}); }
+        function select(code: string): void { Language.select(code); }
+    }
+    IpcHandler {
         function toggle(): void {
             shell.toggleSettings();
         }
 
+        function open(page: string): void {
+            if (["overview", "theme", "language"].includes(page)) shell.openSettings(page);
+        }
         target: "settings"
     }
     IpcHandler {

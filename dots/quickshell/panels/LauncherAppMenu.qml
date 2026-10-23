@@ -49,7 +49,7 @@ Rectangle {
             font.pixelSize: 12
             height: 24
             leftPadding: 8
-            text: menu.app?.name || "Aplicación"
+            text: menu.app?.name || Language.t("Aplicación")
             textFormat: Text.PlainText
             verticalAlignment: Text.AlignVCenter
             width: parent.width
@@ -58,17 +58,17 @@ Rectangle {
             model: [
                 {
                     action: "launcher",
-                    label: menu.inLauncher ? "Quitar del launcher" : "Fijar en el launcher",
+                    label: menu.inLauncher ? Language.t("Quitar del launcher") : Language.t("Fijar en el launcher"),
                     icon: "keep"
                 },
                 {
                     action: "dock",
-                    label: menu.inDock ? "Quitar del dock" : "Fijar en el dock",
+                    label: menu.inDock ? Language.t("Quitar del dock") : Language.t("Fijar en el dock"),
                     icon: "dock_to_bottom"
                 },
                 {
                     action: "recent",
-                    label: menu.excludedFromRecents ? "Mostrar en recientes" : "Excluir de recientes",
+                    label: menu.excludedFromRecents ? Language.t("Mostrar en recientes") : Language.t("Excluir de recientes"),
                     icon: menu.excludedFromRecents ? "visibility" : "visibility_off"
                 }
             ]

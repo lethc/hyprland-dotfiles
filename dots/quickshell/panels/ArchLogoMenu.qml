@@ -39,7 +39,7 @@ PopupWindow {
                 font.pixelSize: 11
                 height: 24
                 leftPadding: 8
-                text: "Color del logo de Arch"
+                text: Language.t("Color del logo de Arch")
                 verticalAlignment: Text.AlignVCenter
                 width: parent.width
             }
@@ -47,11 +47,11 @@ PopupWindow {
                 model: [
                     {
                         mode: "theme",
-                        label: "Seguir el tema"
+                        label: Language.t("Seguir el tema")
                     },
                     {
                         mode: "original",
-                        label: "Azul original de Arch"
+                        label: Language.t("Azul original de Arch")
                     }
                 ]
 
@@ -99,7 +99,7 @@ PopupWindow {
             }
             DesktopButton {
                 width: content.width
-                text: "Atajos de Hyprland…"
+                text: Language.t("Atajos de Hyprland…")
                 onClicked: {
                     menu.visible = false;
                     Qt.callLater(() => menu.shortcutsRequested());

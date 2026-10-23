@@ -49,7 +49,7 @@ PopupWindow {
             font.family: "Google Sans Flex"
             font.pixelSize: 17
             font.weight: Font.DemiBold
-            text: "Notificaciones · " + center.hub.history.length
+            text: Language.t("Notificaciones · ") + center.hub.history.length
             x: 18
             y: 18
         }
@@ -193,7 +193,7 @@ PopupWindow {
             color: Theme.muted
             font.family: "Google Sans Flex"
             font.pixelSize: 18
-            text: "No hay notificaciones"
+            text: Language.t("No hay notificaciones")
             visible: center.hub.history.length === 0
         }
     }

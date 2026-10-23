@@ -30,7 +30,7 @@ PopupWindow {
                 height: 24
                 leftPadding: 8
                 verticalAlignment: Text.AlignVCenter
-                text: "Barra superior"
+                text: Language.t("Barra superior")
                 color: Theme.muted
                 font.family: "Google Sans Flex"
                 font.pixelSize: 11
@@ -39,7 +39,7 @@ PopupWindow {
                 model: [
                     {
                         icon: BarLayout.unlocked ? "lock" : "drag_indicator",
-                        name: BarLayout.unlocked ? "Bloquear posición de los elementos" : "Permitir mover los elementos",
+                        name: BarLayout.unlocked ? Language.t("Bloquear posición de los elementos") : "Permitir mover los elementos",
                         action: "lock"
                     },
                     {

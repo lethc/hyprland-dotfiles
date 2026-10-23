@@ -23,7 +23,7 @@ PopupWindow {
         let entries = root ? root.children : menus.items;
         const result = [
             {
-                title: root?.label || "Menú de la aplicación",
+                title: root?.label || Language.t("Menú de la aplicación"),
                 entries: entries,
                 y: 0
             }

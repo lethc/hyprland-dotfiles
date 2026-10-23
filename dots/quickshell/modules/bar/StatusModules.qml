@@ -81,7 +81,7 @@ GridLayout {
         control: StatusTile {
             anchors.verticalCenter: parent.verticalCenter
             icon: status.vpn.active ? "verified_user" : "shield"
-            tooltipText: "Proton VPN · " + (status.vpn.active ? "Conectada" : "Desconectada")
+            tooltipText: "Proton VPN · " + (status.vpn.active ? Language.t("Conectada") : "Desconectada")
             ink: Theme.text
             interactive: true
 
@@ -101,7 +101,7 @@ GridLayout {
             ink: Theme.text
             interactive: true
             scrollable: true
-            tooltipText: "Filtro de luz azul · " + (status.sunset.enabled ? "Activado" : "Desactivado") + " · Rueda: ajustar brillo"
+            tooltipText: Language.t("Filtro de luz azul · ") + (status.sunset.enabled ? Language.t("Activado") : Language.t("Desactivado")) + Language.t(" · Rueda: ajustar brillo")
 
             onClicked: status.sunset.request("toggle")
             onScrolled: direction => status.sunset.request(direction > 0 ? "increase" : "decrease")
@@ -118,9 +118,9 @@ GridLayout {
             interactive: true
             label: status.desktop.audioStatus ? String(status.desktop.audioStatus.percentage) : "—"
             volumeControls: true
-            tooltipText: "Volumen · " + label + "% · Clic: ajustes de audio · Clic derecho: silenciar · Rueda: ajustar"
+            tooltipText: "Volumen · " + label + Language.t("% · Clic: ajustes de audio · Clic derecho: silenciar · Rueda: ajustar")
 
-            onClicked: Quickshell.execDetached(["pavucontrol"])
+            onClicked: Language.execDetached(["pavucontrol"])
             onRightClicked: status.desktop.audioCommand(["mute", "toggle"])
             onVolumeStep: direction => status.desktop.audioCommand(["change", direction > 0 ? "+5%" : "-5%"])
         }
@@ -136,7 +136,7 @@ GridLayout {
 
             readonly property var device: UPower.displayDevice
             readonly property bool charging: device.state === UPowerDeviceState.Charging || device.state === UPowerDeviceState.PendingCharge
-            readonly property string description: (charging ? "Cargando" : !UPower.onBattery ? "Conectada a la corriente" : "Batería") + " · " + Math.round(device.percentage * 100) + "%"
+            readonly property string description: (charging ? Language.t("Cargando") : !UPower.onBattery ? "Conectada a la corriente" : Language.t("Batería")) + " · " + Math.round(device.percentage * 100) + "%"
 
             Accessible.name: description
             anchors.verticalCenter: parent.verticalCenter
@@ -167,7 +167,7 @@ GridLayout {
             anchors.verticalCenter: parent.verticalCenter
             label: status.desktop.memory + "%"
             symbol: "memory"
-            tooltipText: "Uso de RAM · " + label + " · Abrir resumen del sistema"
+            tooltipText: Language.t("Uso de RAM · ") + label + Language.t(" · Abrir resumen del sistema")
             value: Number(status.desktop.memory) / 100
 
             onClicked: status.detailsRequested(false, ramTile)
@@ -183,7 +183,7 @@ GridLayout {
             anchors.verticalCenter: parent.verticalCenter
             label: status.desktop.disk ? status.desktop.disk.percentage + "%" : "—"
             symbol: "storage"
-            tooltipText: status.desktop.disk ? "Disco · " + status.desktop.disk.path + "\n" + (status.desktop.disk.used / 1073741824).toFixed(1) + " / " + (status.desktop.disk.total / 1073741824).toFixed(1) + " GiB usados · " + (status.desktop.disk.free / 1073741824).toFixed(1) + " GiB libres" : "Disco · No disponible"
+            tooltipText: status.desktop.disk ? Language.t("Disco · ") + status.desktop.disk.path + "\n" + (status.desktop.disk.used / 1073741824).toFixed(1) + " / " + (status.desktop.disk.total / 1073741824).toFixed(1) + Language.t(" GiB usados · ") + (status.desktop.disk.free / 1073741824).toFixed(1) + Language.t(" GiB libres") : Language.t("Disco · No disponible")
             Accessible.name: tooltipText
             value: status.desktop.disk ? status.desktop.disk.percentage / 100 : 0
             onClicked: status.detailsRequested(false, diskTile)
@@ -199,7 +199,7 @@ GridLayout {
             anchors.verticalCenter: parent.verticalCenter
             label: status.desktop.cpu + (status.desktop.cpu === "—" ? "" : "%")
             symbol: "speed"
-            tooltipText: "Uso de CPU · " + label + " · Abrir resumen del sistema"
+            tooltipText: Language.t("Uso de CPU · ") + label + Language.t(" · Abrir resumen del sistema")
             Accessible.name: tooltipText
             value: status.desktop.cpu === "—" ? 0 : Number(status.desktop.cpu) / 100
             onClicked: status.detailsRequested(false, cpuTile)
@@ -220,7 +220,7 @@ GridLayout {
             interactive: !Theme.busy
             padding: 4
             secondaryClick: true
-            tooltipText: "Tema · " + Theme.displayName + " · Clic derecho: siguiente tema"
+            tooltipText: Language.t("Tema · ") + Theme.displayName + Language.t(" · Clic derecho: siguiente tema")
 
             onClicked: {
                 status.themeRequested(themeTile);
@@ -238,7 +238,7 @@ GridLayout {
 
             anchors.verticalCenter: parent.verticalCenter
             icon: "power_settings_new"
-            tooltipText: "Apagar, reiniciar o cerrar sesión"
+            tooltipText: Language.t("Apagar, reiniciar o cerrar sesión")
             ink: Theme.text
             interactive: true
             padding: 3
@@ -257,7 +257,7 @@ GridLayout {
             emphasized: true
             hoverFill: Appearance.hover
             icon: status.hub.quiet ? "notifications_off" : "notifications"
-            tooltipText: "Notificaciones" + (status.hub.quiet ? " · No molestar activado" : "")
+            tooltipText: Language.t("Notificaciones") + (status.hub.quiet ? Language.t(" · No molestar activado") : "")
             ink: Theme.text
             interactive: true
             padding: 5
@@ -272,9 +272,9 @@ GridLayout {
         onDropped: (key, positionX) => status.drop(key, positionX)
         control: StatusTile {
             hoverFill: Appearance.hover
-            Accessible.name: "Conexión a internet"
+            Accessible.name: Language.t("Conexión a internet")
             icon: status.network.status.icon
-            tooltipText: "Wi-Fi y conexiones de red"
+            tooltipText: Language.t("Wi-Fi y conexiones de red")
             ink: Theme.text
             interactive: true
             padding: 5
@@ -289,9 +289,9 @@ GridLayout {
         onDropped: (key, positionX) => status.drop(key, positionX)
         control: StatusTile {
             hoverFill: Appearance.hover
-            Accessible.name: "Ajustes rápidos"
+            Accessible.name: Language.t("Ajustes rápidos")
             icon: ""
-            tooltipText: "Ajustes rápidos"
+            tooltipText: Language.t("Ajustes rápidos")
             ink: Theme.text
             interactive: true
             padding: 5

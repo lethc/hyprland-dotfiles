@@ -74,12 +74,16 @@ Scope {
         popups.hidePanels([themePopup, trayMenu, systemPopup, batteryPopup, calendar, notificationCenter, powerMenu]);
         quickSettings.visible = true;
         quickSettings.vpnOpen = false;
+        quickSettings.themeOpen = false;
+        quickSettings.languageOpen = false;
         quickSettings.wifiOpen = true;
     }
     function openVpn() {
         shortcutGuide.visible = false;
         popups.hidePanels([calendar, notificationCenter, powerMenu]);
         quickSettings.visible = true;
+        quickSettings.themeOpen = false;
+        quickSettings.languageOpen = false;
         quickSettings.wifiOpen = false;
         quickSettings.vpnOpen = true;
     }
@@ -141,7 +145,9 @@ Scope {
     function toggleSettingsPanel() {
         shortcutGuide.visible = false;
         popups.hidePanels([themePopup, trayMenu, systemPopup, batteryPopup, calendar, notificationCenter, powerMenu]);
-        const overviewVisible = quickSettings.visible && !quickSettings.wifiOpen && !quickSettings.vpnOpen;
+        const overviewVisible = quickSettings.visible && !quickSettings.wifiOpen && !quickSettings.vpnOpen && !quickSettings.themeOpen && !quickSettings.languageOpen;
+        quickSettings.themeOpen = false;
+        quickSettings.languageOpen = false;
         quickSettings.wifiOpen = false;
         quickSettings.vpnOpen = false;
         quickSettings.visible = !overviewVisible;
@@ -158,7 +164,7 @@ Scope {
     function toggleTheme(item) {
         shortcutGuide.visible = false;
         popups.hidePanels([quickSettings, calendar, notificationCenter, powerMenu, systemPopup, batteryPopup, trayMenu]);
-        themePopup.positionX = item.mapToItem(barWindow.contentItem, item.width - themePopup.implicitWidth, 0).x;
+        themePopup.positionX = item.mapToItem(barWindow.contentItem, 0, 0).x;
         themePopup.visible = !themePopup.visible;
     }
 
@@ -227,6 +233,15 @@ Scope {
                 appLauncher.visible = !appLauncher.visible;
             else
                 appLauncher.visible = false;
+        }
+        function onOpenSettings(page) {
+            if (!popups.barWindow.isFocused) return;
+            popups.hidePanels([themePopup, trayMenu, systemPopup, batteryPopup, calendar, notificationCenter, powerMenu]);
+            quickSettings.visible = true;
+            quickSettings.wifiOpen = false;
+            quickSettings.vpnOpen = false;
+            quickSettings.themeOpen = page === "theme";
+            quickSettings.languageOpen = page === "language";
         }
         function onToggleSettings() {
             shortcutGuide.visible = false;

@@ -12,14 +12,14 @@ BarTile {
 
     signal calendarRequested(var item)
 
-    Accessible.name: "Calendario: " + label
+    Accessible.name: Language.t("Calendario: ") + label
     fill: "transparent"
     interactive: true
-    label: clock.date.toLocaleString(Qt.locale("es_PE"), compact ? "dd MMM  h:mm AP" : "ddd dd MMM  h:mm AP")
+    label: clock.date.toLocaleString(Language.locale, compact ? "dd MMM  h:mm AP" : "ddd dd MMM  h:mm AP")
     outline: "transparent"
     padding: 4
     textSize: 12
-    tooltipText: "Abrir calendario · " + clock.date.toLocaleDateString(Qt.locale("es_PE"), "dddd d 'de' MMMM")
+    tooltipText: Language.t("Abrir calendario · ") + clock.date.toLocaleDateString(Language.locale, Language.tr("dddd d 'de' MMMM", "dddd d MMMM"))
 
     onClicked: calendarRequested(tile)
 

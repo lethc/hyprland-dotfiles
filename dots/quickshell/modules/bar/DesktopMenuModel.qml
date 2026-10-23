@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import QtCore
 import QtQuick
+import "../../core"
 
 // A local provider with the same tree/request contract as the D-Bus menu bridge.
 // It never replaces a focused application's menu, even if that app exports none.
@@ -66,11 +67,11 @@ QtObject {
             const name = item.action.slice(7);
             const url = name === "trash" ? "trash:/" : String(StandardPaths.writableLocation(locations[name]));
             if (url)
-                Quickshell.execDetached(["dolphin", url]);
+                Language.execDetached(["dolphin", url]);
         } else if (item.action === "clipboard") {
-            Quickshell.execDetached(["clipse-gui"]);
+            Language.execDetached(["clipse-gui"]);
         } else if (item.action.startsWith("https://")) {
-            Quickshell.execDetached(["xdg-open", item.action]);
+            Language.execDetached(["xdg-open", item.action]);
         } else {
             // Let GlobalMenuPopup finish dismissing before another panel opens.
             const selected = item.action;
@@ -81,5 +82,5 @@ QtObject {
         }
     }
 
-    readonly property var items: [entry(1, "Escritorio", "", [entry(101, "Acerca de este equipo", "system"), separator(102), entry(103, "Ajustes del sistema…", "settings"), entry(104, "Apariencia…", "theme"), separator(105), entry(106, "Sesión y apagado…", "power")]), entry(2, "Archivo", "", [entry(201, "Nueva ventana de archivos", "folder:home"), entry(202, "Buscar aplicaciones…", "launcher"), separator(203), entry(204, "Abrir", "", [], false), entry(205, "Mover a la papelera", "", [], false)]), entry(3, "Editar", "", [entry(301, "Deshacer", "", [], false), entry(302, "Rehacer", "", [], false), separator(303), entry(304, "Cortar", "", [], false), entry(305, "Copiar", "", [], false), entry(306, "Pegar", "", [], false), separator(307), entry(308, "Mostrar portapapeles", "clipboard")]), entry(4, "Ver", "", [entry(401, "Mostrar Dock", "dock"), entry(402, "Mostrar ventanas…", "windows"), separator(403), entry(404, "Personalizar apariencia…", "theme")]), entry(5, "Ir", "", [entry(501, "Carpeta personal", "folder:home"), entry(502, "Escritorio", "folder:desktop"), entry(503, "Documentos", "folder:documents"), entry(504, "Descargas", "folder:downloads"), entry(505, "Multimedia", "", [entry(511, "Imágenes", "folder:pictures"), entry(512, "Música", "folder:music"), entry(513, "Vídeos", "folder:movies")]), separator(506), entry(507, "Papelera", "folder:trash")]), entry(6, "Ventana", "", [entry(601, "Minimizar", "", [], false), entry(602, "Ampliar", "", [], false), separator(603), entry(604, "Mostrar todas las ventanas…", "windows")]), entry(7, "Ayuda", "", [entry(704, "Atajos de Hyprland…", "shortcuts"), separator(705), entry(701, "Ayuda de Quickshell", "https://quickshell.org/docs/"), entry(702, "Ayuda de Hyprland", "https://wiki.hypr.land/"), entry(703, "Ayuda de Arch Linux", "https://wiki.archlinux.org/")])]
+    readonly property var items: [entry(1, Language.t("Escritorio"), "", [entry(101, "Acerca de este equipo", "system"), separator(102), entry(103, Language.t("Ajustes del sistema…"), "settings"), entry(104, Language.t("Apariencia…"), "theme"), separator(105), entry(106, Language.t("Sesión y apagado…"), "power")]), entry(2, "Archivo", "", [entry(201, "Nueva ventana de archivos", "folder:home"), entry(202, Language.t("Buscar aplicaciones…"), "launcher"), separator(203), entry(204, Language.t("Abrir"), "", [], false), entry(205, Language.t("Mover a la papelera"), "", [], false)]), entry(3, "Editar", "", [entry(301, "Deshacer", "", [], false), entry(302, "Rehacer", "", [], false), separator(303), entry(304, "Cortar", "", [], false), entry(305, "Copiar", "", [], false), entry(306, "Pegar", "", [], false), separator(307), entry(308, "Mostrar portapapeles", "clipboard")]), entry(4, Language.t("Ver"), "", [entry(401, "Mostrar Dock", "dock"), entry(402, Language.t("Mostrar ventanas…"), "windows"), separator(403), entry(404, Language.t("Personalizar apariencia…"), "theme")]), entry(5, "Ir", "", [entry(501, Language.t("Carpeta personal"), "folder:home"), entry(502, Language.t("Escritorio"), "folder:desktop"), entry(503, Language.t("Documentos"), "folder:documents"), entry(504, Language.t("Descargas"), "folder:downloads"), entry(505, "Multimedia", "", [entry(511, Language.t("Imágenes"), "folder:pictures"), entry(512, Language.t("Música"), "folder:music"), entry(513, Language.t("Vídeos"), "folder:movies")]), separator(506), entry(507, "Papelera", "folder:trash")]), entry(6, "Ventana", "", [entry(601, Language.t("Minimizar"), "", [], false), entry(602, "Ampliar", "", [], false), separator(603), entry(604, Language.t("Mostrar todas las ventanas…"), "windows")]), entry(7, "Ayuda", "", [entry(704, Language.t("Atajos de Hyprland…"), "shortcuts"), separator(705), entry(701, "Ayuda de Quickshell", "https://quickshell.org/docs/"), entry(702, "Ayuda de Hyprland", "https://wiki.hypr.land/"), entry(703, "Ayuda de Arch Linux", "https://wiki.archlinux.org/")])]
 }

@@ -50,7 +50,7 @@ PanelWindow {
         Text {
             x: 16
             y: 9
-            text: "Distribuir ventana · Suelta sobre una zona"
+            text: Language.t("Distribuir ventana · Suelta sobre una zona")
             color: Theme.text
             font.family: "Google Sans Flex"
             font.pixelSize: 12

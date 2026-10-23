@@ -28,6 +28,8 @@ PanelWindow {
     required property var vpn
     property bool vpnOpen: false
     property bool wifiOpen: false
+    property bool themeOpen: false
+    property bool languageOpen: false
 
     signal powerRequested
 
@@ -36,7 +38,7 @@ PanelWindow {
             probe.running = true;
     }
     function run(args) {
-        Quickshell.execDetached(args);
+        Language.execDetached({command: args, environment: Language.environment});
         delayed.restart();
     }
     function time(value) {
@@ -58,6 +60,8 @@ PanelWindow {
         else {
             wifiOpen = false;
             vpnOpen = false;
+            themeOpen = false;
+            languageOpen = false;
         }
     }
 
@@ -111,15 +115,17 @@ PanelWindow {
         border.color: Appearance.hairline
         color: Appearance.panel
         focus: true
-        height: Math.min(panel.vpnOpen ? (vpnPane.adding ? 620 : 440) : panel.wifiOpen ? (wifiPane.selected ? 520 : 430) : 520, barWindow.screen.height - 80)
+        height: Math.min(panel.vpnOpen ? (vpnPane.adding ? 620 : 440) : panel.wifiOpen ? (wifiPane.selected ? 520 : 430) : panel.themeOpen ? 620 : panel.languageOpen ? 550 : 580, barWindow.screen.height - 80)
         radius: 14
         width: panel.wifiOpen || panel.vpnOpen ? 340 : 380
 
         Keys.onPressed: event => {
             if (event.key === Qt.Key_Escape) {
-                if (panel.wifiOpen || panel.vpnOpen) {
+                if (panel.wifiOpen || panel.vpnOpen || panel.themeOpen || panel.languageOpen) {
                     panel.wifiOpen = false;
                     panel.vpnOpen = false;
+                    panel.themeOpen = false;
+                    panel.languageOpen = false;
                 } else
                     panel.visible = false;
                 event.accepted = true;
@@ -144,7 +150,7 @@ PanelWindow {
 
             onAdvanced: {
                 panel.visible = false;
-                Quickshell.execDetached(["nm-connection-editor"]);
+                Language.execDetached(["nm-connection-editor"]);
             }
             onBack: panel.wifiOpen = false
             onChanged: panel.refresh()
@@ -163,12 +169,28 @@ PanelWindow {
                 panel.vpn.terminal(mode);
             }
         }
+        LanguagePane {
+            anchors.fill: parent
+            anchors.margins: 16
+            visible: panel.visible && panel.languageOpen
+            onBack: panel.languageOpen = false
+        }
+        Item {
+            anchors.fill: parent
+            anchors.margins: 16
+            visible: panel.visible && panel.themeOpen
+            DesktopButton { id: themeBack; text: "‹"; onClicked: panel.themeOpen = false }
+            ThemeContent {
+                anchors.fill: parent
+                anchors.topMargin: themeBack.height + 10
+            }
+        }
         Flickable {
             anchors.fill: parent
             anchors.margins: 16
             clip: true
             contentHeight: content.height
-            visible: !panel.wifiOpen && !panel.vpnOpen
+            visible: !panel.wifiOpen && !panel.vpnOpen && !panel.themeOpen && !panel.languageOpen
 
             Column {
                 id: content
@@ -181,7 +203,7 @@ PanelWindow {
 
                     Label {
                         font.pixelSize: 16
-                        text: "Ajustes rápidos"
+                        text: Language.t("Ajustes rápidos")
                         width: parent.width - 28
                     }
                     Text {
@@ -208,7 +230,9 @@ PanelWindow {
                     Action {
                         active: !!panel.adapter?.enabled
                         enabled: !!panel.adapter
-                        subtitle: panel.adapter?.enabled ? "Activado" : "Desactivado"
+                        subtitle: panel.adapter?.enabled ? Language.t("Activado") : Language.t("Desactivado")
+                        expandable: true
+                        onExpanded: { panel.visible = false; panel.run(["bluedevil-wizard"]); }
                         symbol: "bluetooth"
                         title: "Bluetooth"
 
@@ -218,7 +242,7 @@ PanelWindow {
                         active: panel.status.wifi === true
                         enabled: !wifiPane.busy && panel.status.wifi !== null && panel.status.wifi !== undefined
                         expandable: true
-                        subtitle: panel.status.wifi ? panel.status.network || "Sin conexión" : "Desactivado"
+                        subtitle: panel.status.wifi ? panel.status.network || Language.t("Sin conexión") : Language.t("Desactivado")
                         symbol: "wifi"
                         title: "Wi-Fi"
 
@@ -228,15 +252,12 @@ PanelWindow {
                         onExpanded: panel.wifiOpen = true
                     }
                     Action {
-                        enabled: !!panel.adapter
-                        subtitle: "Configurar Bluetooth"
-                        symbol: "settings_bluetooth"
-                        title: "Vincular dispositivo"
-
-                        onClicked: {
-                            panel.visible = false;
-                            panel.run(["bluedevil-wizard"]);
-                        }
+                        expandable: true
+                        subtitle: Language.t(Theme.displayName)
+                        symbol: "palette"
+                        title: Language.tr("Tema de la interfaz", "Interface theme")
+                        onClicked: panel.themeOpen = true
+                        onExpanded: panel.themeOpen = true
                     }
                     Action {
                         active: panel.vpn.active
@@ -244,7 +265,7 @@ PanelWindow {
                         expandable: true
                         subtitle: panel.vpn.active ? (panel.vpn.state.location || panel.vpn.state.serverId) : "Proton VPN"
                         symbol: panel.vpn.active ? "verified_user" : "shield"
-                        title: panel.vpn.busy && panel.vpn.operation !== "status" ? "Procesando VPN…" : panel.vpn.known ? panel.vpn.active ? "VPN activada" : "VPN desactivada" : "VPN · revisar"
+                        title: panel.vpn.busy && panel.vpn.operation !== "status" ? Language.t("Procesando VPN…") : panel.vpn.known ? panel.vpn.active ? Language.t("VPN activada") : Language.t("VPN desactivada") : Language.t("VPN · revisar")
 
                         onClicked: {
                             panel.vpnOpen = true;
@@ -257,9 +278,9 @@ PanelWindow {
                     }
                     Action {
                         active: !panel.hub.quiet
-                        subtitle: panel.hub.quiet ? "Ventanas silenciadas" : "Pulsa para silenciar"
+                        subtitle: panel.hub.quiet ? Language.t("Ventanas silenciadas") : Language.t("Pulsa para silenciar")
                         symbol: panel.hub.quiet ? "notifications_off" : "notifications"
-                        title: "Notificaciones"
+                        title: Language.t("Notificaciones")
 
                         onClicked: {
                             panel.hub.quiet = !panel.hub.quiet;
@@ -270,12 +291,19 @@ PanelWindow {
                     Action {
                         active: panel.status.micMuted === false
                         enabled: panel.status.micMuted !== null && panel.status.micMuted !== undefined
-                        subtitle: panel.status.micMuted ? "Silenciado" : "Activado"
+                        subtitle: panel.status.micMuted ? Language.t("Silenciado") : Language.t("Activado")
                         symbol: panel.status.micMuted ? "mic_off" : "mic"
-                        title: "Micrófono"
+                        title: Language.t("Micrófono")
 
                         onClicked: panel.run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])
                     }
+                }
+                Action {
+                    width: content.width
+                    subtitle: Language.displayName
+                    symbol: "translate"
+                    title: Language.tr("Idioma de la interfaz", "Interface language")
+                    onClicked: { Language.refresh(); panel.languageOpen = true; }
                 }
                 Column {
                     spacing: 2
@@ -371,7 +399,7 @@ PanelWindow {
                     Label {
                         color: Theme.muted
                         font.pixelSize: 11
-                        text: "Volumen " + (panel.audioStatus?.percentage ?? "—") + "%  ·  Brillo " + (panel.status.brightness ?? "—") + "%"
+                        text: Language.t("Volumen ") + (panel.audioStatus?.percentage ?? "—") + Language.t("%  ·  Brillo ") + (panel.status.brightness ?? "—") + "%"
                     }
                 }
                 Rectangle {
@@ -408,14 +436,14 @@ PanelWindow {
                         Label {
                             elide: Text.ElideRight
                             font.bold: true
-                            text: panel.player?.trackTitle || "Nada en reproducción"
+                            text: panel.player?.trackTitle || Language.t("Nada en reproducción")
                             width: parent.width
                         }
                         Label {
                             color: Theme.muted
                             elide: Text.ElideRight
                             font.pixelSize: 11
-                            text: panel.player?.trackArtist || "Abre una aplicación de música o video"
+                            text: panel.player?.trackArtist || Language.t("Abre una aplicación de música o video")
                             width: parent.width
                         }
                         Row {
@@ -477,12 +505,12 @@ PanelWindow {
 
                         Label {
                             font.pixelSize: 12
-                            text: "RAM " + panel.memory + "%  ·  Batería " + (UPower.displayDevice.isLaptopBattery ? Math.round(UPower.displayDevice.percentage * 100) + "%" : "—")
+                            text: "RAM " + panel.memory + Language.t("%  ·  Batería ") + (UPower.displayDevice.isLaptopBattery ? Math.round(UPower.displayDevice.percentage * 100) + "%" : "—")
                         }
                         Label {
                             color: Theme.muted
                             font.pixelSize: 11
-                            text: "Tiempo activo " + Math.floor((panel.status.uptime || 0) / 3600) + "h " + Math.floor((panel.status.uptime || 0) % 3600 / 60) + "m"
+                            text: Language.t("Tiempo activo ") + Math.floor((panel.status.uptime || 0) / 3600) + "h " + Math.floor((panel.status.uptime || 0) % 3600 / 60) + "m"
                         }
                     }
                     Repeater {

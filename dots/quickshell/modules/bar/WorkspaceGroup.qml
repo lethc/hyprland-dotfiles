@@ -13,8 +13,8 @@ Scope {
             "K:extra": "Extra",
             "L:extraOne": "Extra I",
             "M:extraTwo": "Extra II",
-            "special:notes": "Notas",
-            "special:todos": "Tareas"
+            "special:notes": Language.t("Notas"),
+            "special:todos": Language.t("Tareas")
         })
     readonly property var names: ["", "Cyþan", "Līþan", "Wǣpn", "Wæl", "Ġemynd", "Ġesiht", "Hām", "Sċēawere", "Mēce", "Frēoþ"]
 
@@ -30,17 +30,17 @@ Scope {
         if (special.startsWith("special:"))
             command += "hl.dispatch(hl.dsp.workspace.toggle_special(" + JSON.stringify(special.substring(8)) + ")); ";
         command += "hl.dispatch(hl.dsp.focus({ workspace = " + selector + " }))";
-        Quickshell.execDetached(["hyprctl", "eval", command]);
+        Language.execDetached(["hyprctl", "eval", command]);
     }
     function scrollWorkspace(direction) {
-        Quickshell.execDetached(["/home/LostOnTheSeas/.config/hypr/dots/.scripts/Hyprland/switchWorkspace", direction > 0 ? "up" : "down"]);
+        Language.execDetached(["/home/LostOnTheSeas/.config/hypr/dots/.scripts/Hyprland/switchWorkspace", direction > 0 ? "up" : "down"]);
     }
 
     readonly property Component logoComponent: Component {
         BarTile {
             id: launcherButton
 
-            Accessible.name: "Abrir launcher; clic derecho para elegir el color de Arch"
+            Accessible.name: Language.t("Abrir launcher; clic derecho para elegir el color de Arch")
 
             // Keep it visually lightweight like the power button.
             fill: "transparent"
@@ -185,7 +185,7 @@ Scope {
 
             // Hyprland runs in lua mode: classic dispatcher strings fail
             // (see qs log "dispatch in lua is a shorthand"), so use the lua API.
-            onClicked: Quickshell.execDetached(["hyprctl", "eval", 'hl.dispatch(hl.dsp.workspace.toggle_special("' + modelData.name + '"))'])
+            onClicked: Language.execDetached(["hyprctl", "eval", 'hl.dispatch(hl.dsp.workspace.toggle_special("' + modelData.name + '"))'])
             onScrolled: direction => group.scrollWorkspace(direction)
         }
     }
@@ -215,7 +215,7 @@ Scope {
 
             // Hyprland runs in lua mode: classic dispatcher strings fail
             // (see qs log "dispatch in lua is a shorthand"), so use the lua API.
-            onClicked: Quickshell.execDetached(["hyprctl", "eval", 'hl.dispatch(hl.dsp.workspace.toggle_special("' + modelData.name + '"))'])
+            onClicked: Language.execDetached(["hyprctl", "eval", 'hl.dispatch(hl.dsp.workspace.toggle_special("' + modelData.name + '"))'])
             onScrolled: direction => group.scrollWorkspace(direction)
         }
     }

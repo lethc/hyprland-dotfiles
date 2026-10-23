@@ -91,7 +91,7 @@ Scope {
                 config.error = "";
             } catch (e) {
                 config.ready = false;
-                config.error = "Configuración del dock: " + e;
+                config.error = Language.t("Configuración del dock: ") + e;
             }
         }
         onSaveFailed: config.error = "No se pudieron guardar los ajustes del dock."

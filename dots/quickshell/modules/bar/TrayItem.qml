@@ -19,7 +19,7 @@ Item {
     }
     BarTooltip {
         target: tile
-        text: tile.item.tooltipTitle || tile.item.title || tile.item.id || "Aplicación de la bandeja"
+        text: tile.item.tooltipTitle || tile.item.title || tile.item.id || Language.t("Aplicación de la bandeja")
         hovered: mouse.containsMouse && !mouse.pressed
     }
     MouseArea {

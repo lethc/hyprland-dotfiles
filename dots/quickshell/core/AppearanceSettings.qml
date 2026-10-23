@@ -69,7 +69,7 @@ Scope {
             try {
                 const value = JSON.parse(text());
                 if (!value || typeof value !== "object" || Array.isArray(value))
-                    throw new Error("Preferencias inválidas");
+                    throw new Error(Language.t("Preferencias inválidas"));
                 preferences.snapshot = value;
                 preferences.ready = true;
                 preferences.error = "";

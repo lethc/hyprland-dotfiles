@@ -94,7 +94,7 @@ Item {
                         elide: Text.ElideRight
                         font.family: "Google Sans Flex"
                         font.pixelSize: 12
-                        text: groupCard.expanded ? "Contraer grupo" : "Mostrar " + (groupCard.group.items.length - 1) + " " + (groupCard.group.items.length === 2 ? "notificación más" : "notificaciones más")
+                        text: groupCard.expanded ? Language.t("Contraer grupo") : "Mostrar " + (groupCard.group.items.length - 1) + " " + (groupCard.group.items.length === 2 ? Language.t("notificación más") : Language.t("notificaciones más"))
 
                         anchors {
                             left: parent.left

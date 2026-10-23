@@ -35,7 +35,7 @@ Scope {
         return appIcons[name] || Quickshell.iconPath(name, "application-x-executable");
     }
     function audioCommand(args) {
-        Quickshell.execDetached(["python3", Paths.script("audio-command.py")].concat(args));
+        Language.execDetached(["python3", Paths.script("audio-command.py")].concat(args));
     }
 
     FileView {

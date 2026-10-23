@@ -18,7 +18,7 @@ Rectangle {
     signal contextMenuRequested(var target, real positionX)
 
     function appName(window) {
-        return DesktopEntries.heuristicLookup(window.appId)?.name || window.appId || "Aplicación";
+        return DesktopEntries.heuristicLookup(window.appId)?.name || window.appId || Language.t("Aplicación");
     }
     function itemWidth(window) {
         // Reserve the bold width even when inactive, so focus never shifts labels.
