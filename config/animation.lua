@@ -12,6 +12,9 @@ hl.config({ animations = { enabled = true } })
 hl.animation({ leaf = "windows",     enabled = true, speed = 6,  bezier = "wind", style = "slide" })
 hl.animation({ leaf = "windowsMove", enabled = true, speed = 5,  bezier = "wind",       style = "slide" })
 hl.animation({ leaf = "fade",      enabled = true, speed = 10, bezier = "default" })
+-- Popup snapshots have their own fade branch: layer no_anim does not cover
+-- them. Avoid the blurred wallpaper ghost left by a closing xdg_popup.
+hl.animation({ leaf = "fadePopupsOut", enabled = false })
 hl.animation({ leaf = "workspaces",  enabled = true, speed = 1,  bezier = "wind" })
 -- hl.animation({ leaf = "windowsIn",   enabled = true, speed = 5,  bezier = "snappyReturn", style = "slidevert right" })
 -- hl.animation({ leaf = "windowsOut",  enabled = true, speed = 5,  bezier = "snappyReturn", style = "slide" })

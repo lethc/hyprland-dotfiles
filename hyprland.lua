@@ -3,6 +3,12 @@ local palette = require("config.theme")
 local light_theme = palette.mode == "light"
 
 hl.config({
+    debug = {
+        -- Repaint a changed output as a whole: partial damage leaves stale
+        -- popup/layer rectangles with this GPU/compositor combination.
+        -- Mode 1 still skips unchanged outputs; mode 0 would redraw constantly.
+        damage_tracking = 1,
+    },
 	general = {
 		gaps_in = 0,
 		gaps_out = 0,
