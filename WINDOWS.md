@@ -1,0 +1,37 @@
+# Apertura y tamaño de ventanas
+
+La primera ventana de un espacio vacío se abre flotante y centrada, con un 80% del ancho y alto del monitor. Se respeta el espacio reservado por la barra y el dock; la altura de Hyprbars se incluye en ese tamaño. Las solicitudes de maximización de las aplicaciones se ignoran; la maximización elegida con el teclado sigue disponible. Las ventanas siguientes mantienen sus reglas particulares. El espacio interno `special:quickshell-dock` queda excluido.
+
+- `Super+F`: alternar flotante. Al activarlo para la única ventana del espacio, normaliza su tamaño y posición al 80%.
+- `Super+Ctrl+C`: salir de maximizada/pantalla completa y recuperar el 80% centrado manualmente.
+- `Super+Ctrl+F`: alternar maximizada voluntariamente.
+- `Super+Shift+F`: alternar pantalla completa voluntariamente.
+
+La proporción se ajusta en `config/window_geometry.lua`, mediante `geometry.ratio`. La apertura automática se conecta desde `config/window_rule.lua`; los atajos están en `config/keybind.lua`. Los mínimos de tamaño de cada aplicación pueden limitar la reducción.
+
+- `Super+Ctrl+Shift+F`: alternar todas las ventanas del espacio actual entre flotantes y mosaico (si hay alguna flotante, todas pasan a mosaico; si no, todas pasan a flotantes). Excluye las ventanas minimizadas en el dock y los demás espacios. Al volver a flotante, recupera la posición y el tamaño guardados para cada ventana. Estas posiciones se conservan hasta recargar Hyprland.
+- `Super+Ctrl+L`: alternar el layout del espacio actual entre scrolling y dwindle, conservando los demás espacios. Este ajuste dura hasta recargar Hyprland; las reglas de apertura no cambian.
+
+Al cerrar ventanas y quedar una sola ventana principal flotante en ese workspace y monitor, se amplía automáticamente a la zona **Completa** de Snap Layout: área útil del monitor con sus márgenes, barra y decoración. No entra en fullscreen ni cambia el foco. Los diálogos, visores multimedia, ventanas fijadas y el espacio de minimizadas quedan excluidos; cerrar solo un diálogo no cambia el tamaño de su aplicación. Se conserva cualquier fullscreen que siga abierto y el mosaico elegido manualmente. Una ventana que se mueve, se redimensiona o cambia de espacio durante la comprobación no se recoloca.
+
+Los selectores de archivos y carpetas de XDG Desktop Portal (KDE, GTK, GNOME y otros backends) se tratan como ventanas auxiliares aunque sean de otro proceso y no anuncien una relación de padre. Se conservan flotantes y fuera del reparto automático; abrirlos o cerrarlos no redistribuye su aplicación. Se centran sobre el padre declarado o, en su ausencia, la aplicación activa/anterior del mismo monitor y workspace. Sin un propietario identificable se centran en el área útil del monitor. La detección se basa en la identidad del portal, no en títulos traducidos como «Abrir», «Guardar» o «Select Project Root».
+
+Las reglas particulares de `config/window_rule.lua` tienen prioridad sobre la geometría automática: si coinciden y especifican flotante/mosaico, tamaño, posición, centrado, pantalla completa/maximización, monitor/workspace, fijación, agrupación o restricciones de tamaño, la ventana queda fuera del reparto. Abrirla o cerrarla tampoco redistribuye las otras ventanas. Esto incluye `clipse-gui`; se conservan sus dimensiones y posición configuradas. Las reglas exclusivamente visuales (color, opacidad, sombras, bordes, animación) y de inactividad o foco no provocan esta exclusión. La detección usa etiquetas dinámicas internas con el mismo selector nativo de cada regla y conserva las etiquetas del usuario. Los atajos y Snap Layout elegidos manualmente siguen disponibles.
+
+Al cerrar Kitty u otro cliente cuyo proceso ya se haya desconectado, el cierre se identifica por su dirección e identidad estable aunque Hyprland ya indique PID `-1`. Así, la ventana principal restante recupera la zona Completa; se mantienen las exclusiones de diálogos y reglas particulares y la protección frente a identidades reutilizadas.
+
+`Super+rueda arriba/abajo` recorre los espacios normales con ventanas del monitor bajo el cursor; `Super+Ctrl+izquierda/derecha` usa el monitor enfocado. Se ordenan primero los espacios numéricos (1, 2, …, 10) y después los espacios con nombre, incluidos los extra. Al llegar a un extremo se continúa desde el otro. Se omiten espacios vacíos y especiales, incluido el de minimizadas; nunca se trasladan espacios desde otro monitor. Con un solo monitor se recorren los espacios presentes en él.
+
+Al sacar una ventana del reparto automático o de una zona de Snap mediante arrastre, recupera el 80% del monitor conservando el punto de agarre. Un clic sin movimiento no cambia el tamaño. Las ventanas principales que quedan se redistribuyen: una usa la zona Completa y varias forman una cuadrícula adaptada al número y al área disponible. La ventana extraída queda flotante libre y no vuelve al reparto al abrir otra aplicación; elegir una zona de Snap la reincorpora. Al pasar a otro monitor adapta su tamaño y al soltar se mantiene dentro del área útil. Los diálogos, portales, ventanas fijadas, pantallas completas, mosaico manual y reglas particulares siguen protegidos. El seguimiento nativo distingue mover de redimensionar y valida dirección, PID e identidad estable. Tras recargar, se reconocen las celdas alineadas con los bordes del área útil.
+
+El reparto automático de tres ventanas principales usa una mitad completa a la izquierda y dos cuartos apilados a la derecha, ocupando el área útil sin dejar un cuadrante vacío. Al entrar una cuarta ventana se utiliza una cuadrícula simétrica de 2 × 2. El mismo criterio se aplica en ambos monitores y al redistribuir el grupo tras extraer una ventana. El selector de Snap permite elegir manualmente la variante invertida, con la mitad grande a la derecha.
+
+El módulo de layout de Quickshell permite elegir **Automático (Snap)**,
+**Dwindle**, **Scrolling**, **Master** o **Monocle** para el workspace visible
+en su monitor. El menú se abre al pasar el cursor y no toma el foco. Elegir
+un layout nativo convierte las ventanas principales en mosaico y suspende
+su colocación flotante automática; las ventanas nuevas siguen ese modo.
+Volver a Automático recupera el reparto flotante. Diálogos, visores, ventanas
+fijadas y reglas particulares quedan excluidos. La elección es independiente
+por workspace y dura hasta recargar Hyprland. `Super+Ctrl+L` utiliza el mismo
+motor al alternar Dwindle/Scrolling.
