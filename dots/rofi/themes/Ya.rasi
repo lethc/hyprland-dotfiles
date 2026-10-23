@@ -4,6 +4,6 @@
 
 entry {
     font:   inherit;
-    placeholder         : "Buscar en Yandex";
+    placeholder         : env(HYPR_LANG_SEARCH_YANDEX, "Buscar en Yandex");
     placeholder-color   : @fg2;
 }

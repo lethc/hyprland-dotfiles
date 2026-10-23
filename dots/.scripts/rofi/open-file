@@ -6,9 +6,9 @@ source $HOME/.config/hypr/dots/.scripts/variables
 root_path="$HOME"
 
 # Prompt text
-folder_prompt="Folder"
-file_prompt="File"
-no_files_prompt="No files here!"
+folder_prompt="$(hypr_text file.folder)"
+file_prompt="$(hypr_text file.file)"
+no_files_prompt="$(hypr_text file.empty)"
 
 # Step 1: Select a folder
 file_path=$(find "$root_path" -maxdepth 5 -type d \( ! -regex '.*/\..*' \) | \

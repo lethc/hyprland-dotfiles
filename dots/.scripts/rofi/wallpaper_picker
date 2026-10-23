@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 
 source $HOME/.config/hypr/dots/.scripts/utils/wallpaper/variables/vars
 source $HOME/.config/hypr/dots/.scripts/variables
@@ -20,7 +20,7 @@ wallpaper_location="$(
             basename "$file"
         fi
     done |
-    rofi -dmenu -i -p "Select wallpaper" -theme "$LAUNCHER_THEME"
+    rofi -dmenu -i -p "$(hypr_text wallpaper.select)" -theme "$LAUNCHER_THEME"
 )"
 
 # Exit if no selection

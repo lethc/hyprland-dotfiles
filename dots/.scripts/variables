@@ -25,3 +25,6 @@ WORKSPACE8="8"
 WORKSPACE9="9"
 # Keyboard 0 is the tenth workspace; numbered workspaces start at 1.
 WORKSPACE0="10"
+
+# Keep prompts in sync even when invoked from an older terminal.
+. "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/language/session.sh"

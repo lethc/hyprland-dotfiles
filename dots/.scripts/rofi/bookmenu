@@ -74,7 +74,7 @@ do
 done
 
 if [ ! -e "$BookmarksFile" ]; then
-  Err 1 "Selected bookmarks file does not exist"
+  Err 1 "$(hypr_text bookmarks.missing)"
 fi
 
 if [ -e "$ConfigFile" ]; then
@@ -99,6 +99,11 @@ if [ -e "$ConfigFile" ]; then
 fi
 
 SelectFinder() {
+  # Localise only built-in prompts; custom user prompts remain unchanged.
+  case "$Prompt" in
+    "Select a Bookmark"|"Select a bookmark") Prompt="$(hypr_text bookmarks.select)" ;;
+    "Select a config") Prompt="$(hypr_text config.select)" ;;
+  esac
   case "$FuzzyFinder" in
     rofi)
       rofi -dmenu -i -p "$Prompt" -theme-str "window { width: 40%; }" -theme $LAUNCHER_THEME;;
@@ -106,7 +111,7 @@ SelectFinder() {
       #   -theme-str "entry { font: '$Font'; }" ;;
     fzf)
       fzf ;;
-    *) Err 1 "$FuzzyFinder is not a supported fuzzy finder" ;;
+    *) Err 1 "$(hypr_text bookmarks.unsupported "$FuzzyFinder")" ;;
   esac
 }
 
@@ -126,7 +131,7 @@ Website() {
 SelectBookmark() {
   Bookmark=$(sort "$BookmarksFile" | sed "s/$Separator.*//" | SelectFinder | SelectPath)
   if [ -z "$Bookmark" ]; then
-    Err 1 "No bookmark selected"
+    Err 1 "$(hypr_text bookmarks.none)"
   fi
 }
 

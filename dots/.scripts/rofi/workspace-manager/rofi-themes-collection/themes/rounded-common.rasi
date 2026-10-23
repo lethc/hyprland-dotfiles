@@ -42,7 +42,7 @@ prompt {
 }
 
 entry {
-    placeholder:        "Search";
+    placeholder:        env(HYPR_LANG_SEARCH, "Buscar");
     placeholder-color:  @fg3;
 }
 

@@ -119,7 +119,20 @@ c.completion.show = "auto"
 c.confirm_quit = ["downloads"]
 
 # Value to send in the `Accept-Language` header.
-c.content.headers.accept_language = "en-UG,en;q=0.8,fi;q=0.6"
+# Share the desktop language for websites too, without changing dictionary or
+# keyboard configuration. Internal Qt dialogs inherit LANG from the session.
+import json as _language_json
+import os as _language_os
+from pathlib import Path as _LanguagePath
+try:
+    _language_state = _LanguagePath(_language_os.environ.get("XDG_STATE_HOME", str(_LanguagePath.home() / ".local/state"))) / "hypr-language/current.json"
+    _language_code = _language_json.loads(_language_state.read_text()).get("code")
+    if _language_code == "es":
+        c.content.headers.accept_language = "es-ES,es;q=0.9,en-GB;q=0.7,en;q=0.6"
+    elif _language_code == "en_GB":
+        c.content.headers.accept_language = "en-GB,en;q=0.9"
+except (OSError, ValueError):
+    pass
 
 # The proxy to use. In addition to the listed values, you can use a
 # `socks://...` or `http://...` URL.

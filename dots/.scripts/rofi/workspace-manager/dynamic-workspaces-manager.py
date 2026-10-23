@@ -19,6 +19,14 @@ import re
 import argparse
 import sys, os
 import json
+import shlex
+from pathlib import Path
+
+
+def desktop_text(key):
+    helper = Path(__file__).resolve().parents[4] / "language/text.py"
+    return subprocess.check_output([sys.executable, str(helper), key], text=True).strip()
+
 
 class Workspace:
 	def __init__( self, id : str, name : str ):
@@ -58,7 +66,7 @@ def get_current_workspace():
 
 def rename_workspace():
 	try:
-		rofi_command = "rofi -no-plugins -theme \'" + rofi_theme_path + "\' -dmenu -p \"Rename workspace to\""
+		rofi_command = "rofi -no-plugins -theme " + shlex.quote(rofi_theme_path) + " -dmenu -p " + shlex.quote(desktop_text("workspace.rename"))
 
 		user_choice = subprocess.check_output( rofi_command, shell=True )
 		user_choice = user_choice.decode().strip()
@@ -191,7 +199,7 @@ def window_switcher():
 	user_choice = ""
 	try:
 		# rofi's dmenu option: -format 'i' -- returns the index of the selected entry.
-		rofi_command = ["rofi", "-no-plugins", str_auto_select, "-theme", rofi_theme_path, "-dmenu", "-no-custom", "-format", "i", "-i", "-p", "Switch to window", "-selected-row", str(active_window_index), "-a", str(active_window_index), "-display-columns", "1,2", "-display-column-separator", separator ]
+		rofi_command = ["rofi", "-no-plugins", str_auto_select, "-theme", rofi_theme_path, "-dmenu", "-no-custom", "-format", "i", "-i", "-p", desktop_text("window.switch"), "-selected-row", str(active_window_index), "-a", str(active_window_index), "-display-columns", "1,2", "-display-column-separator", separator ]
 
 		with subprocess.Popen(rofi_command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as rofi_process:
 			# Directly write data to the stdin of rofi
@@ -209,7 +217,7 @@ def window_switcher():
 		print( subprocess.check_output( "hyprctl dispatch focuswindow address:" + user_choice, shell=True ) )
 
 def workspace_switcher():
-	workspace = ask_user_which_workspace( "Switch to workspace:" )
+	workspace = ask_user_which_workspace( desktop_text("workspace.switch") )
 	if workspace != "":
 		# Default hyprland workspace switching. Rubbish for our use case of accessing any workspace at any time on any monitor.
 		#subprocess.check_output( "hyprctl dispatch workspace name:\"" + workspace + "\"", shell=True )
@@ -218,7 +226,7 @@ def workspace_switcher():
 		subprocess.check_output( "hyprctl dispatch focusworkspaceoncurrentmonitor name:\"" + workspace + "\"", shell=True )
 
 def move_window_to_workspace():
-	workspace = ask_user_which_workspace( "Move window to workspace" )
+	workspace = ask_user_which_workspace( desktop_text("workspace.move") )
 	if workspace != "":
 		subprocess.check_output( "hyprctl dispatch movetoworkspace name:\"" + workspace + "\"", shell=True )
 

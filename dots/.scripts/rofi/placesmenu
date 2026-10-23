@@ -2,7 +2,7 @@
 
 source $HOME/.config/hypr/dots/.scripts/variables
 
-prompt="Path:"
+prompt="$(hypr_text file.path)"
 root_path="$HOME"
 
 places_terminal() {

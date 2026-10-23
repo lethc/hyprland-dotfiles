@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+. "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/language/session.sh"
+
 # bemenu theming
 # . $HOME/.local/bin/bemenu-theming
 
@@ -9,4 +11,4 @@
 
 # Rofi Version
 # NOTE: -p "Clipboard:" is not working
-cliphist list | head -80 | sed 's/^[0-9]*\s//' | rofi -dmenu -i -p "Clipboard history:" | wl-copy
+cliphist list | head -80 | sed 's/^[0-9]*\s//' | rofi -dmenu -i -p "$(hypr_text clipboard.history)" | wl-copy

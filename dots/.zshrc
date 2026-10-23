@@ -45,7 +45,12 @@ export EDITOR=nvim
 export BROWSER=zen-browser
 export BROWSER2=qutebrowser
 export TERMINAL=kitty
-export LANG="en_GB.UTF-8"
+# Follow the desktop selector instead of forcing a different terminal language.
+if [[ -r "${XDG_STATE_HOME:-$HOME/.local/state}/hypr-language/environment.sh" ]]; then
+    source "${XDG_STATE_HOME:-$HOME/.local/state}/hypr-language/environment.sh"
+else
+    export LANG="${LANG:-en_GB.UTF-8}"
+fi
 export PATH=$PATH:$XDG_CONFIG_HOME
 export PATH="$HOME/.local/bin":$PATH
 export PATH=/opt/android-sdk/platform-tools:$PATH

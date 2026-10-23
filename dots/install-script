@@ -43,6 +43,17 @@ sudo pacman -S --needed --noconfirm kde-gtk-config gsettings-desktop-schemas \
 # wl-copy and paplay come from wl-clipboard/libpulse in the base installation.
 sudo pacman -S --needed --noconfirm libnotify
 
+# Interface translations for both choices offered by Quick Settings. The base
+# installer already generates es_ES.UTF-8 and en_GB.UTF-8. App-owned language
+# choices still take precedence; no applications are restarted here.
+sudo pacman -S --needed --noconfirm qt5-translations qt6-translations \
+    firefox-i18n-es-es firefox-i18n-en-gb || exit 1
+# VS Code has its own catalogue; install it only when that editor is present.
+if command -v code >/dev/null 2>&1; then
+    code --install-extension MS-CEINTL.vscode-language-pack-es || \
+        printf 'No se pudo instalar el idioma español de VS Code.\n' >&2
+fi
+
 # ==== To install Hyprland git version ====
 # yay -Rsc hyprpaper
 # yay -Rsc hyprland-guiutils
@@ -147,6 +158,9 @@ ln -sf "${HOME}/.config/hypr/dots/.p10k.zsh" "${HOME}/"
 echo "p10k linked"
 ln -sf "${HOME}/.config/hypr/dots/rofi" "${HOME}/.config"
 echo "rofi linked"
+# Generate presentation strings and initialise Hyprlock's language include.
+# Does not select another language or restart/lock the session.
+python3 "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/language/manager.py" render || exit 1
 ln -sf "${HOME}/.config/hypr/dots/television" "${HOME}/.config"
 echo "television linked"
 ln -sf "${HOME}/.config/hypr/dots/tridactyl" "${HOME}/.config"

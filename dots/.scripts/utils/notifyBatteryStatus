@@ -1,23 +1,25 @@
 #!/bin/bash
 
-prev_bat=$(acpi -b | grep -P -o '[0-9]+(?=%)')
+. "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/language/session.sh"
+
+prev_bat=$(LC_ALL=C acpi -b | grep -P -o '[0-9]+(?=%)')
 icons_dir=$HOME/.config/hypr/dots/.scripts/utils/battery_icons/
 
 while true; do
-	curr_bat=$(acpi -b | grep -P -o '[0-9]+(?=%)')
+	curr_bat=$(LC_ALL=C acpi -b | grep -P -o '[0-9]+(?=%)')
 	if [[ $curr_bat -eq 100 && $prev_bat -lt 100 ]]; then
 		# notify-send --app-name="battery" -i $icons_dir/full_battery.png "Fully charged" "Level: ${curr_bat}%"
-		notify-send --app-name="battery" -i $icons_dir/full_battery.png "Completamente cargado" "Nivel: ${curr_bat}%"
+		notify-send --app-name="battery" -i $icons_dir/full_battery.png "$(hypr_text battery.full)" "$(hypr_text battery.level "$curr_bat")"
         paplay /usr/share/sounds/ocean/stereo/battery-full.oga
 
 	elif [[ $curr_bat -le 20 && $prev_bat -gt 20 ]]; then
 		# notify-send --app-name="battery" -i $icons_dir/nearly_empty_battery.png "Battery Low" "Level: ${curr_bat}%"
-		notify-send --app-name="battery" -i $icons_dir/nearly_empty_battery.png "Batería Baja" "Nivel: ${curr_bat}%"
+		notify-send --app-name="battery" -i $icons_dir/nearly_empty_battery.png "$(hypr_text battery.low)" "$(hypr_text battery.level "$curr_bat")"
         paplay /usr/share/sounds/ocean/stereo/battery-caution.oga
         brightnessctl -s set 15
 
         # Loop until the AC adapter is online
-        while ! acpi -a 2>&1 | rg on-line -q; do
+        while ! LC_ALL=C acpi -a 2>&1 | rg on-line -q; do
             sleep 5  # Wait for 5 seconds before checking again
         done
         
@@ -26,12 +28,12 @@ while true; do
 
 	elif [[ $curr_bat -le 10 && $prev_bat -gt 10 ]]; then
 		# notify-send --app-name="battery" -i $icons_dir/warning_battery.png "Battery Low" "Level: ${curr_bat}%"
-		notify-send --app-name="battery" -i $icons_dir/warning_battery.png "Batería Baja" "Nivel: ${curr_bat}%"
+		notify-send --app-name="battery" -i $icons_dir/warning_battery.png "$(hypr_text battery.low)" "$(hypr_text battery.level "$curr_bat")"
         paplay /usr/share/sounds/ocean/stereo/battery-low.oga
         brightnessctl -s set 10
 
         # Loop until the AC adapter is online
-        while ! acpi -a 2>&1 | rg on-line -q; do
+        while ! LC_ALL=C acpi -a 2>&1 | rg on-line -q; do
             sleep 5  # Wait for 5 seconds before checking again
         done
         

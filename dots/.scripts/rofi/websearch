@@ -26,23 +26,23 @@ declare -A search_engines=(
 
 # Display search engine choices in rofi
 engine_choice=$(printf "%s\n" \
-    "g    Google Search" \
+    "g    $(hypr_text search.google)" \
     "b   Bing" \
     "br  Brave" \
     "y   Yandex" \
-    "im  Yandex images" \
+    "im  $(hypr_text search.yandex_images)" \
     "d   DuckDuckGo" \
-    "rd   Reddit Search" \
+    "rd   $(hypr_text search.reddit)" \
     "sp   StartPage" \
     "we   Wikipedia (en)" \
     "ws   Wikipedia (es)" \
     "so   Stack Overflow" \
-    "dl   DeepL Translator" \
-    "gt   Google Translate" \
-    "gteng Google Translate" \
+    "dl   $(hypr_text search.deepl)" \
+    "gt   $(hypr_text search.translate)" \
+    "gteng $(hypr_text search.translate)" \
     "aw   Arch Wiki" \
-    "gh   GitHub Search" \
-    "yt   YouTube" | rofi -dmenu -i -p "Choose engine:" -theme $LAUNCHER_THEME)
+    "gh   $(hypr_text search.github)" \
+    "yt   YouTube" | rofi -dmenu -i -p "$(hypr_text search.engine)" -theme $LAUNCHER_THEME)
     # "rd   Reverso Context Dictionary" \
 
 # Extract the selected engine's key (first column)
@@ -54,7 +54,7 @@ if [[ -z "$engine_key" || -z "${search_engines[$engine_key]}" ]]; then
 fi
 
 # Prompt the user for the search query
-query=$(rofi -theme-str "window { width: 40%; }"  -dmenu -i -p "Enter search query:" -theme $LAUNCHER_THEME)
+query=$(rofi -theme-str "window { width: 40%; }"  -dmenu -i -p "$(hypr_text search.query)" -theme $LAUNCHER_THEME)
 
 # Exit if the query is empty
 if [[ -z "$query" ]]; then

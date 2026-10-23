@@ -1,5 +1,7 @@
 #!/usr/bin/bash
 
+. "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/language/session.sh"
+
 screenshot() {
     # --clipboard-only saves nothing to disk, so save a timestamped copy to
     # /tmp for the notification preview (clipboard copy is unaffected).
@@ -12,9 +14,9 @@ screenshot() {
     fi
 
     if [ -f "$preview_file" ]; then
-        notify-send -i "$preview_file" "Screenshot" "Imagen copiada al clipboard"
+        notify-send -i "$preview_file" "$(hypr_text screenshot.title)" "$(hypr_text screenshot.copied)"
     else
-        notify-send "Screenshot" "Imagen copiada al clipboard"
+        notify-send "$(hypr_text screenshot.title)" "$(hypr_text screenshot.copied)"
     fi
     paplay ~/.config/hypr/assets/sounds/Grab.aif
 }
@@ -27,7 +29,7 @@ full_screenshot() {
     local monitor
     monitor=$(hyprctl monitors -j | jq -r '.[] | select(.focused) | .name')
     if [ -z "$monitor" ]; then
-        notify-send "Screenshot" "No se pudo detectar el monitor activo"
+        notify-send "$(hypr_text screenshot.title)" "$(hypr_text screenshot.monitor_missing)"
         return 1
     fi
     # Capture only that monitor straight to the final destination
@@ -38,7 +40,7 @@ full_screenshot() {
     # Also copy to clipboard
     wl-copy < "$final_file"
     paplay ~/.config/hypr/assets/sounds/Grab.aif
-    notify-send -i "$final_file" "Screenshot guardada" "$final_file"
+    notify-send -i "$final_file" "$(hypr_text screenshot.saved)" "$final_file"
 }
 save_screenshot() {
     local save_dir="${HOME}/Pictures/Screenshots"
@@ -58,7 +60,7 @@ save_screenshot() {
     # Only play sound if swappy saved the file (did not close without saving)
     if [ -f "$final_file" ]; then
         paplay ~/.config/hypr/assets/sounds/Grab.aif
-        notify-send -i "$final_file" "Screenshot guardada" "$final_file"
+        notify-send -i "$final_file" "$(hypr_text screenshot.saved)" "$final_file"
     fi
     # Clean temporary file
     rm -f "$temp_file"
@@ -69,7 +71,7 @@ ocr_screenshot() {
     exit_status=$?
 
     if [ $exit_status -eq 0 ]; then
-        notify-send "Extracted English Text" "Open your clipboard to see it."
+        notify-send "$(hypr_text ocr.english)" "$(hypr_text ocr.clipboard)"
         paplay ~/.config/hypr/assets/sounds/Screen_Capture.aif
     else
         return 1
@@ -81,14 +83,14 @@ esocr_screenshot() {
     exit_status=$?
 
     if [ $exit_status -eq 0 ]; then
-        notify-send "Extracted Spanish Text" "Open your clipboard to see it."
+        notify-send "$(hypr_text ocr.spanish)" "$(hypr_text ocr.clipboard)"
         paplay ~/.config/hypr/assets/sounds/Screen_Capture.aif
     else
         return 1
     fi
 }
 korocr_screenshot() {
-    notify-send "Extracted Korean Text" "Open your clipboard to see it."
+    notify-send "$(hypr_text ocr.korean)" "$(hypr_text ocr.clipboard)"
     grim -g "$(slurp)" "tmp.png" && tesseract -l kor "tmp.png" - | wl-copy && rm "tmp.png"
 
     exit_status=$?

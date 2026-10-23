@@ -11,7 +11,7 @@ SEARCH_DIR="$HOME/Home/Books"
 file_list=$(find "$SEARCH_DIR" -type f | sed "s|$SEARCH_DIR/||" | sort)
 
 # Use rofi to select a file
-selected=$(echo "$file_list" | rofi -dmenu -i -p "Open file:" -theme $LAUNCHER_THEME)
+selected=$(echo "$file_list" | rofi -dmenu -i -p "$(hypr_text file.open)" -theme $LAUNCHER_THEME)
 
 # If nothing selected, exit
 [ -z "$selected" ] && exit 0
@@ -21,7 +21,7 @@ fullpath="$SEARCH_DIR/$selected"
 
 # Safety check
 if [ ! -f "$fullpath" ]; then
-    notify-send "File not found" "$fullpath"
+    notify-send "$(hypr_text file.missing)" "$fullpath"
     exit 1
 fi
 

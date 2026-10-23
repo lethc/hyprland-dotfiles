@@ -48,7 +48,7 @@ icon-search, entry, element-icon, element-text {
 entry {
     font:   inherit;
 
-    placeholder         : "Search";
+    placeholder         : env(HYPR_LANG_SEARCH, "Buscar");
     placeholder-color   : @fg2;
 }
 

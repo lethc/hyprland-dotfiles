@@ -46,3 +46,6 @@ do
     local file = io.open(gtk_session, "r")
     if file then file:close(); dofile(gtk_session) end
 end
+
+-- Shared Spanish / British English preference, including runtime changes.
+require("config.language").apply()

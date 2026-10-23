@@ -71,7 +71,7 @@ find_dirs() {
 if [[ $# -eq 1 ]]; then
     selected="$1"
 else
-    selected=$(find_dirs | rofi -dmenu -i -p "tmux session" -theme $LAUNCHER_THEME) || exit 0
+    selected=$(find_dirs | rofi -dmenu -i -p "$(hypr_text session.tmux)" -theme $LAUNCHER_THEME) || exit 0
 fi
 
 [[ -z "$selected" ]] && exit 0
