@@ -1,65 +1,25 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-source $HOME/.config/hypr/dots/.scripts/variables
-
-# List of workspaces in order
-WORKSPACES=($WORKSPACE1 $WORKSPACE2 $WORKSPACE3 $WORKSPACE4 $WORKSPACE5 $WORKSPACE6 $WORKSPACE7 $WORKSPACE8 $WORKSPACE9 $WORKSPACE0)
-
-# Get the current active workspace and monitor
-ACTIVE_WORKSPACE=$(hyprctl -j activeworkspace | jq -r '.name')
-ACTIVE_MONITOR=$(hyprctl -j activeworkspace | jq -r '.monitor')
-
-# Get list of workspaces with open windows on the same monitor
-ACTIVE_WORKSPACES=($(hyprctl -j workspaces | jq -r --arg MON "$ACTIVE_MONITOR" '.[] | select(.windows > 0 and .monitor == $MON) | .name'))
-
-# Find the index of the current workspace in the ordered list
-CURRENT_INDEX=-1
-for i in "${!WORKSPACES[@]}"; do
-    if [[ "${WORKSPACES[$i]}" == "$ACTIVE_WORKSPACE" ]]; then
-        CURRENT_INDEX=$i
-        break
-    fi
-done
-
-# Function to move up in alphabetical order
-move_up() {
-    for ((j = CURRENT_INDEX + 1; j < ${#WORKSPACES[@]}; j++)); do
-        if [[ " ${ACTIVE_WORKSPACES[@]} " =~ " ${WORKSPACES[$j]} " ]]; then
-            # hyprctl dispatch $TYPEOFWORKSPACE "${WORKSPACES[$j]}"
-            hyprctl dispatch "hl.dsp.focus" "{workspace=\"${WORKSPACES[$j]}\", on_current_monitor = true}"
-            exit 0
-        fi
-    done
-    for j in "${WORKSPACES[@]}"; do
-        if [[ " ${ACTIVE_WORKSPACES[@]} " =~ " ${j} " ]]; then
-            # hyprctl dispatch $TYPEOFWORKSPACE "${j}"
-            hyprctl dispatch "hl.dsp.focus" "{workspace=\"${j}\", on_current_monitor = true}"
-            exit 0
-        fi
-    done
-}
-
-# Function to move down in reverse alphabetical order
-move_down() {
-    for ((j = CURRENT_INDEX - 1; j >= 0; j--)); do
-        if [[ " ${ACTIVE_WORKSPACES[@]} " =~ " ${WORKSPACES[$j]} " ]]; then
-            # hyprctl dispatch $TYPEOFWORKSPACE "${WORKSPACES[$j]}"
-            hyprctl dispatch "hl.dsp.focus" "{workspace=\"${WORKSPACES[$j]}\", on_current_monitor = true}"
-            exit 0
-        fi
-    done
-    for ((j = ${#WORKSPACES[@]} - 1; j >= 0; j--)); do
-        if [[ " ${ACTIVE_WORKSPACES[@]} " =~ " ${WORKSPACES[$j]} " ]]; then
-            # hyprctl dispatch $TYPEOFWORKSPACE "${WORKSPACES[$j]}"
-            hyprctl dispatch "hl.dsp.focus" "{workspace=\"${WORKSPACES[$j]}\", on_current_monitor = true}"
-            exit 0
-        fi
-    done
-}
-
-# Handle command-line arguments
-case "$1" in
-    up) move_up ;;
-    down) move_down ;;
-    *) echo "Usage: $0 {up|down}" ; exit 1 ;;
+direction=${1:-}
+origin=${2:-focused}
+case "$direction" in
+up | down) ;;
+*)
+    printf 'Uso: %s {up|down} [pointer|focused]\n' "$0" >&2
+    exit 2
+    ;;
 esac
+case "$origin" in
+pointer | focused) ;;
+*)
+    printf 'Monitor desconocido: %s\n' "$origin" >&2
+    exit 2
+    ;;
+esac
+script_dir=$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+# Select and focus in one compositor transaction. Never move a workspace from
+# another output to the focused monitor.
+source_lua=$(cat -- "$script_dir/switchActiveWorkspace.lua")
+exec hyprctl eval "local actions = (function() $source_lua
+end)(); actions.switch(\"$direction\", \"$origin\")"
