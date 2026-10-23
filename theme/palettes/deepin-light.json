@@ -1,0 +1,26 @@
+{
+  "id": "deepin-light",
+  "name": "Deepin/UOS · claro",
+  "mode": "light",
+  "colors": {
+    "background": "#f4f5f7",
+    "surface": "#e9edf2",
+    "surfaceAlt": "#ffffff",
+    "selection": "#d8e7ff",
+    "border": "#bac2ce",
+    "activeBorder": "#bac2ce",
+    "inactiveBorder": "#d0d5de",
+    "text": "#20242b",
+    "muted": "#5f6875",
+    "accent": "#1f6ee7",
+    "accentHover": "#155ac4",
+    "onAccent": "#ffffff",
+    "red": "#c63442",
+    "orange": "#a9571b",
+    "yellow": "#86651b",
+    "green": "#237347",
+    "cyan": "#087580",
+    "blue": "#1f6ee7",
+    "purple": "#7550b8"
+  }
+}

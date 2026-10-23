@@ -62,8 +62,12 @@ removed `[colors]` section; integration migrates it to `[colors-dark]` once.
 Clipse GUI keeps a resident tray process. Its keybinding and local desktop entry
 use `dots/.scripts/Hyprland/clipse-gui.sh`, which enables the existing read-only
 colorreload GTK3 module only for Clipse. Primary surfaces, text and selections
-then follow the regular shared palette live. Its tray preferences and app-owned
-accent/pin colors are preserved. The existing resident process was restarted
+then follow the regular shared palette live. Its URL labels mistakenly use the
+GTK selection background as their foreground; the generated GTK3 palette
+corrects only `.main-window .url-link` to readable link/selected text colors,
+choosing link ink with at least 4.5:1 contrast on the profile surfaces.
+The correction reloads with the same palette in the resident process. Its tray
+preferences and app-owned accent/pin colors are preserved. The existing resident process was restarted
 once after this integration.
 
 Firefox and Zen cache native GTK colors independently of GTK. On Hyprland,

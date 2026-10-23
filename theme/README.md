@@ -13,6 +13,7 @@ derecho recorre las paletas. El selector también activa/desactiva el horario.
 ```bash
 ~/.config/hypr/dots/.scripts/Hyprland/theme-switcher.sh list
 ~/.config/hypr/dots/.scripts/Hyprland/theme-switcher.sh ocean
+~/.config/hypr/dots/.scripts/Hyprland/theme-switcher.sh bloody-carmine
 ~/.config/hypr/dots/.scripts/Hyprland/theme-switcher.sh light
 ~/.config/hypr/dots/.scripts/Hyprland/theme-switcher.sh dark
 ~/.config/hypr/dots/.scripts/Hyprland/theme-switcher.sh auto on
@@ -39,6 +40,50 @@ Para cambiar las paletas/horas automáticas:
 python3 ~/.config/hypr/theme/theme-manager.py schedule \
   --day-theme rose-dawn --night-theme ocean \
   --day-start 07:00 --night-start 17:00
+```
+
+## Paletas disponibles
+
+Rosa · medianoche (`rose-midnight`), Rosa · amanecer (`rose-dawn`), Océano ·
+aurora (`ocean`) y **Bloody Carmine** (`bloody-carmine`). Esta última integra
+la paleta grafito/carmín de AizenVisuals. Su procedencia y las adaptaciones
+para mantener el contraste están en [BLOODY-CARMINE.md](BLOODY-CARMINE.md).
+
+## Deepin/UOS
+
+**Deepin/UOS · claro** (`deepin-light`) combina el azul principal `#1F6EE7`
+con fondo gris frío `#F4F5F7`, vistas blancas y texto grafito.
+**Deepin/UOS · oscuro** (`deepin-dark`) parte del azul de referencia `#024CCA`
+y conserva el fondo `#16171A`, con superficies de grafito y texto claro.
+El acento se calibró a `#6FA8FF` para usarlo también en texto e iconos pequeños;
+el azul original tenía un contraste de solo 2,11:1 sobre `surface`. Son perfiles
+locales inspirados en Deepin/UOS con los colores de referencia indicados,
+no una importación de su tema oficial.
+
+Los contornos de las ventanas son neutros en ambos modos; el azul se reserva
+para los controles y acentos de la interfaz.
+
+El modo claro conserva el azul `#1F6EE7` y texto blanco en los botones. En
+oscuro, el acento calibrado ofrece contraste 6,36:1 sobre las tarjetas y
+7,44:1 sobre el fondo; los controles rellenos utilizan texto oscuro `#16171A`
+y el hover usa `#9DC5FF`. Las selecciones tienen un fondo azul separado para
+mantener legible el texto principal. Los bordes de ventana siguen neutros.
+El nombre del workspace mantiene la negrita y el contorno adaptativo, que
+con este acento pasa a oscuro y evita el halo blanco sobre letras azules.
+
+Se pueden elegir desde el selector de la barra o con:
+
+```bash
+~/.config/hypr/dots/.scripts/Hyprland/theme-switcher.sh deepin-light
+~/.config/hypr/dots/.scripts/Hyprland/theme-switcher.sh deepin-dark
+```
+
+Ambos perfiles participan en los adaptadores compartidos de GTK, Qt/Kvantum,
+Quickshell, Hyprland, terminales y Canon. Para asignarlos al horario existente:
+
+```bash
+python3 ~/.config/hypr/theme/theme-manager.py schedule \
+  --day-theme deepin-light --night-theme deepin-dark
 ```
 
 ## Añadir una paleta

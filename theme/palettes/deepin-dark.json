@@ -1,0 +1,26 @@
+{
+  "id": "deepin-dark",
+  "name": "Deepin/UOS · oscuro",
+  "mode": "dark",
+  "colors": {
+    "background": "#16171a",
+    "surface": "#23252b",
+    "surfaceAlt": "#1c1e23",
+    "selection": "#173c70",
+    "border": "#414651",
+    "activeBorder": "#414651",
+    "inactiveBorder": "#30343d",
+    "text": "#f1f3f6",
+    "muted": "#a5adba",
+    "accent": "#6fa8ff",
+    "accentHover": "#9dc5ff",
+    "onAccent": "#16171a",
+    "red": "#ff7d89",
+    "orange": "#eeb077",
+    "yellow": "#e5ca7e",
+    "green": "#7cd5a3",
+    "cyan": "#77cdd6",
+    "blue": "#79adff",
+    "purple": "#bca0ee"
+  }
+}
