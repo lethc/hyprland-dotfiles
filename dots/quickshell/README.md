@@ -26,6 +26,12 @@ que la barra, dentro del panel derecho. La vinculación Bluetooth sigue disponib
 en la flecha del botón Bluetooth. El desplegable de temas de la barra abre hacia
 la derecha y se ajusta al borde de cada monitor.
 
+Los seis controles principales ocupan la primera página; el módulo de idioma,
+del mismo tamaño, está en la segunda. La rueda, los gestos horizontales y el
+arrastre cambian entre páginas completas con una transición de 160 ms. Dos
+puntos pulsables indican la página activa. Tema e idioma incluyen una flecha
+para abrir su panel.
+
 El nuevo control de idioma alterna entre español e inglés británico. Los textos
 propios y el calendario de Quickshell cambian al instante. La preferencia se
 propaga a nuevas aplicaciones y servicios; algunas aplicaciones necesitan

@@ -115,7 +115,7 @@ PanelWindow {
         border.color: Appearance.hairline
         color: Appearance.panel
         focus: true
-        height: Math.min(panel.vpnOpen ? (vpnPane.adding ? 620 : 440) : panel.wifiOpen ? (wifiPane.selected ? 520 : 430) : panel.themeOpen ? 620 : panel.languageOpen ? 550 : 580, barWindow.screen.height - 80)
+        height: Math.min(panel.vpnOpen ? (vpnPane.adding ? 620 : 440) : panel.wifiOpen ? (wifiPane.selected ? 520 : 430) : panel.themeOpen ? 620 : panel.languageOpen ? 550 : 530, barWindow.screen.height - 80)
         radius: 14
         width: panel.wifiOpen || panel.vpnOpen ? 340 : 380
 
@@ -223,87 +223,98 @@ PanelWindow {
                         }
                     }
                 }
-                Grid {
-                    columns: 2
-                    spacing: 8
-
-                    Action {
-                        active: !!panel.adapter?.enabled
-                        enabled: !!panel.adapter
-                        subtitle: panel.adapter?.enabled ? Language.t("Activado") : Language.t("Desactivado")
-                        expandable: true
-                        onExpanded: { panel.visible = false; panel.run(["bluedevil-wizard"]); }
-                        symbol: "bluetooth"
-                        title: "Bluetooth"
-
-                        onClicked: panel.adapter.enabled = !panel.adapter.enabled
-                    }
-                    Action {
-                        active: panel.status.wifi === true
-                        enabled: !wifiPane.busy && panel.status.wifi !== null && panel.status.wifi !== undefined
-                        expandable: true
-                        subtitle: panel.status.wifi ? panel.status.network || Language.t("Sin conexión") : Language.t("Desactivado")
-                        symbol: "wifi"
-                        title: "Wi-Fi"
-
-                        onClicked: wifiPane.request("toggle", {
-                            enabled: !panel.status.wifi
-                        })
-                        onExpanded: panel.wifiOpen = true
-                    }
-                    Action {
-                        expandable: true
-                        subtitle: Language.t(Theme.displayName)
-                        symbol: "palette"
-                        title: Language.tr("Tema de la interfaz", "Interface theme")
-                        onClicked: panel.themeOpen = true
-                        onExpanded: panel.themeOpen = true
-                    }
-                    Action {
-                        active: panel.vpn.active
-                        enabled: !panel.vpn.busy
-                        expandable: true
-                        subtitle: panel.vpn.active ? (panel.vpn.state.location || panel.vpn.state.serverId) : "Proton VPN"
-                        symbol: panel.vpn.active ? "verified_user" : "shield"
-                        title: panel.vpn.busy && panel.vpn.operation !== "status" ? Language.t("Procesando VPN…") : panel.vpn.known ? panel.vpn.active ? Language.t("VPN activada") : Language.t("VPN desactivada") : Language.t("VPN · revisar")
-
-                        onClicked: {
-                            panel.vpnOpen = true;
-                            if (panel.vpn.active)
-                                panel.vpn.request("disconnect");
-                            else if (panel.vpn.known)
-                                panel.vpn.connect();
-                        }
-                        onExpanded: panel.vpnOpen = true
-                    }
-                    Action {
-                        active: !panel.hub.quiet
-                        subtitle: panel.hub.quiet ? Language.t("Ventanas silenciadas") : Language.t("Pulsa para silenciar")
-                        symbol: panel.hub.quiet ? "notifications_off" : "notifications"
-                        title: Language.t("Notificaciones")
-
-                        onClicked: {
-                            panel.hub.quiet = !panel.hub.quiet;
-                            if (panel.hub.quiet)
-                                panel.hub.toastIds = [];
-                        }
-                    }
-                    Action {
-                        active: panel.status.micMuted === false
-                        enabled: panel.status.micMuted !== null && panel.status.micMuted !== undefined
-                        subtitle: panel.status.micMuted ? Language.t("Silenciado") : Language.t("Activado")
-                        symbol: panel.status.micMuted ? "mic_off" : "mic"
-                        title: Language.t("Micrófono")
-
-                        onClicked: panel.run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])
-                    }
-                }
-                Action {
+                HorizontalModuleStrip {
+                    id: moduleStrip
                     width: content.width
-                    subtitle: Language.displayName
-                    symbol: "translate"
-                    title: Language.tr("Idioma de la interfaz", "Interface language")
-                    onClicked: { Language.refresh(); panel.languageOpen = true; }
+                    indicatorColor: Theme.muted
+                    modules: [
+                        Grid {
+                            columns: 2
+                            spacing: 8
+
+                            Action {
+                                active: !!panel.adapter?.enabled
+                                enabled: !!panel.adapter
+                                subtitle: panel.adapter?.enabled ? Language.t("Activado") : Language.t("Desactivado")
+                                expandable: true
+                                onExpanded: { panel.visible = false; panel.run(["bluedevil-wizard"]); }
+                                symbol: "bluetooth"
+                                title: "Bluetooth"
+
+                                onClicked: panel.adapter.enabled = !panel.adapter.enabled
+                            }
+                            Action {
+                                active: panel.status.wifi === true
+                                enabled: !wifiPane.busy && panel.status.wifi !== null && panel.status.wifi !== undefined
+                                expandable: true
+                                subtitle: panel.status.wifi ? panel.status.network || Language.t("Sin conexión") : Language.t("Desactivado")
+                                symbol: "wifi"
+                                title: "Wi-Fi"
+
+                                onClicked: wifiPane.request("toggle", {
+                                    enabled: !panel.status.wifi
+                                })
+                                onExpanded: panel.wifiOpen = true
+                            }
+                            Action {
+                                expandable: true
+                                subtitle: Language.t(Theme.displayName)
+                                symbol: "palette"
+                                title: Language.tr("Tema de la interfaz", "Interface theme")
+                                onClicked: panel.themeOpen = true
+                                onExpanded: panel.themeOpen = true
+                            }
+                            Action {
+                                active: panel.vpn.active
+                                enabled: !panel.vpn.busy
+                                expandable: true
+                                subtitle: panel.vpn.active ? (panel.vpn.state.location || panel.vpn.state.serverId) : "Proton VPN"
+                                symbol: panel.vpn.active ? "verified_user" : "shield"
+                                title: panel.vpn.busy && panel.vpn.operation !== "status" ? Language.t("Procesando VPN…") : panel.vpn.known ? panel.vpn.active ? Language.t("VPN activada") : Language.t("VPN desactivada") : Language.t("VPN · revisar")
+
+                                onClicked: {
+                                    panel.vpnOpen = true;
+                                    if (panel.vpn.active)
+                                        panel.vpn.request("disconnect");
+                                    else if (panel.vpn.known)
+                                        panel.vpn.connect();
+                                }
+                                onExpanded: panel.vpnOpen = true
+                            }
+                            Action {
+                                active: !panel.hub.quiet
+                                subtitle: panel.hub.quiet ? Language.t("Ventanas silenciadas") : Language.t("Pulsa para silenciar")
+                                symbol: panel.hub.quiet ? "notifications_off" : "notifications"
+                                title: Language.t("Notificaciones")
+
+                                onClicked: {
+                                    panel.hub.quiet = !panel.hub.quiet;
+                                    if (panel.hub.quiet)
+                                        panel.hub.toastIds = [];
+                                }
+                            }
+                            Action {
+                                active: panel.status.micMuted === false
+                                enabled: panel.status.micMuted !== null && panel.status.micMuted !== undefined
+                                subtitle: panel.status.micMuted ? Language.t("Silenciado") : Language.t("Activado")
+                                symbol: panel.status.micMuted ? "mic_off" : "mic"
+                                title: Language.t("Micrófono")
+
+                                onClicked: panel.run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])
+                            }
+                        },
+                        Item {
+                            implicitHeight: 52
+                            Action {
+                                expandable: true
+                                subtitle: Language.displayName
+                                symbol: "translate"
+                                title: Language.tr("Idioma de la interfaz", "Interface language")
+                                onClicked: { Language.refresh(); panel.languageOpen = true; }
+                                onExpanded: { Language.refresh(); panel.languageOpen = true; }
+                            }
+                        }
+                    ]
                 }
                 Column {
                     spacing: 2
