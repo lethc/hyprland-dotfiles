@@ -52,14 +52,30 @@ function placement.find(area, obstacles, width, height, min_width, min_height, g
 end
 function placement.grid(area, count, gap)
     if count == 0 then return {} end
+    -- Three fills the whole area: a main half on the left, two stacked
+    -- quarters on the right. Four always uses a symmetric 2x2 grid, regardless
+    -- of aspect ratio, resolution or monitor. Leave other counts adaptive.
+    if count == 3 then
+        local width=math.max(1,math.floor((area.width-gap)/2))
+        local height=math.max(1,math.floor((area.height-gap)/2))
+        return {
+            {x=area.x,y=area.y,width=width,height=area.height},
+            {x=area.x+width+gap,y=area.y,width=width,height=height},
+            {x=area.x+width+gap,y=area.y+height+gap,width=width,height=height},
+        }
+    end
     local columns,score=1,math.huge
-    for c=1,count do
-        local rows=math.ceil(count/c)
-        local w=(area.width-gap*(c-1))/c
-        local h=(area.height-gap*(rows-1))/rows
-        if w > 0 and h > 0 then
-            local candidate=math.abs(math.log((w/h)/1.5)) + (c*rows-count)*0.08
-            if candidate < score then columns,score=c,candidate end
+    if count == 4 then
+        columns=2
+    else
+        for c=1,count do
+            local rows=math.ceil(count/c)
+            local w=(area.width-gap*(c-1))/c
+            local h=(area.height-gap*(rows-1))/rows
+            if w > 0 and h > 0 then
+                local candidate=math.abs(math.log((w/h)/1.5)) + (c*rows-count)*0.08
+                if candidate < score then columns,score=c,candidate end
+            end
         end
     end
     local rows=math.ceil(count/columns)

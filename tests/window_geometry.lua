@@ -93,3 +93,36 @@ custom.modal=true;geometry.on_open(custom);same(custom,custom_frame);assert(#ope
 custom.modal=false
 local latest=make('31','normal-app',1200,700,500);geometry.on_open(latest);same(custom,custom_frame)
 print('PASS: explicit placement survives opening, auxiliary fallback and later normal reflow')
+-- Opening 3/4 normal windows must fill the monitor with the requested layout,
+-- including when free space could accommodate a small new window. Exercise
+-- both displays, scale/rotation and isolation from unrelated workspaces.
+local outputs={monitor,{id=0,width=1366,height=768,scale=1,transform=0,x=1920,y=515,reserved={left=0,top=24,right=0,bottom=0}},
+ {id=2,width=1920,height=1080,scale=1.5,transform=1,x=-800,y=0,reserved={left=0,top=24,right=0,bottom=0}}}
+for _,output in ipairs(outputs) do
+ windows={}
+ geometry=dofile('config/window_geometry.lua')
+ local function open(id)
+  local w=make(tostring(100+id),'normal-app',2000+id,300,200);w.monitor=output
+  geometry.on_open(w);return w
+ end
+ local a=open(1);local b=open(2)
+ local sentinel=make('200','normal-app',3000,400,300);sentinel.workspace={name='8'};local untouched=save(sentinel)
+ -- Small preexisting frames deliberately leave enough room for placement.find.
+ a.size={x=150,y=120};b.size={x=150,y=120}
+ local c=open(3);local area=geometry.area(output);local list={a,b,c};local big,small=0,0
+ for _,w in ipairs(list) do
+  if w.size.y==area.height then big=big+1;assert(w.at.x==area.x)
+  else small=small+1;assert(w.at.x>area.x and math.abs(w.size.y*2+12-area.height)<=1) end
+ end
+ assert(big==1 and small==2,'Three must use a main half plus two stacked quarters')
+ local d=open(4);list={a,b,c,d}
+ for _,w in ipairs(list) do
+  assert(math.abs(w.size.x*2+12-area.width)<=1 and math.abs(w.size.y*2+12-area.height)<=1,'Four must use symmetric quarters')
+  assert(w.at.x>=area.x and w.at.y>=area.y and w.at.x+w.size.x<=area.x+area.width and w.at.y+w.size.y<=area.y+area.height)
+  for _,other in ipairs(list) do if w~=other then
+   assert(w.at.x+w.size.x<=other.at.x or other.at.x+other.size.x<=w.at.x or w.at.y+w.size.y<=other.at.y or other.at.y+other.size.y<=w.at.y,'No overlap')
+  end end
+ end
+ same(sentinel,untouched)
+end
+print('PASS: third-window main/stack layout, fourth-window symmetric quarters, no free-space bypass; external/laptop/scaled portrait and workspace isolation')

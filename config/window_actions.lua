@@ -1,6 +1,7 @@
 -- Workspace actions shared by the keyboard shortcuts.
 local actions = {}
 local layout_rules = {}
+local layout_modes = {}
 local floating_geometry = {}
 
 local function current_workspace()
@@ -62,14 +63,9 @@ function actions.toggle_floating_all(workspace)
 	end
 end
 
-function actions.toggle_layout(workspace)
-	workspace = workspace or current_workspace()
-	if not workspace or workspace.name == "special:quickshell-dock" then
-		return
-	end
-	local target = workspace.tiled_layout == "scrolling" and "dwindle" or "scrolling"
+local function apply_native_layout(workspace, target)
 	-- Override only this workspace, including its existing layout rule. Reuse
-	-- two rule handles instead of registering another rule on every keypress.
+	-- rule handles instead of registering another rule on every selection.
 	local rules = layout_rules[workspace.name] or {}
 	layout_rules[workspace.name] = rules
 	for name, rule in pairs(rules) do
@@ -83,6 +79,45 @@ function actions.toggle_layout(workspace)
 		rules[target] = hl.workspace_rule({ workspace = selector(workspace), layout = target })
 	end
 	hl.exec_scheduled_prop_refresh_immediately()
+end
+
+function actions.workspace_layout(workspace)
+    return workspace and layout_modes[workspace.name] or "auto"
+end
+
+function actions.set_layout(workspace, mode)
+    local allowed={auto=true,dwindle=true,scrolling=true,master=true,monocle=true}
+    assert(allowed[mode], "Layout no disponible")
+    if not workspace or workspace.name=="special:quickshell-dock" or not workspace.monitor then return end
+    local geometry=require("config.window_geometry")
+    local monitor=workspace.monitor.id
+    layout_modes[workspace.name]=mode
+    if mode~="auto" then apply_native_layout(workspace,mode) end
+    local snapshots={}
+    for _,w in ipairs(hl.get_windows({workspace=selector(workspace),mapped=true})) do
+        if geometry.can_manage(w, true) and w.monitor.id==monitor then
+            snapshots[#snapshots+1]={address=w.address,pid=w.pid,stable_id=w.stable_id}
+        end
+    end
+    for _,saved in ipairs(snapshots) do
+        local address="address:"..saved.address
+        local w=hl.get_window(address)
+        if w and w.mapped and w.pid==saved.pid and w.stable_id==saved.stable_id
+            and w.monitor and w.monitor.id==monitor and w.workspace and w.workspace.name==workspace.name
+            and geometry.can_manage(w, true) then
+            geometry.cancel_pending(w)
+            geometry.on_snap(w)
+            hl.dispatch(hl.dsp.window.fullscreen_state({window=address,internal=0,client=0}))
+            hl.dispatch(hl.dsp.window.float({window=address,action=mode=="auto" and "enable" or "disable"}))
+        end
+    end
+    hl.exec_scheduled_prop_refresh_immediately()
+    if mode=="auto" then geometry.arrange_workspace(workspace) end
+end
+
+function actions.toggle_layout(workspace)
+    workspace=workspace or current_workspace()
+    if workspace then actions.set_layout(workspace,workspace.tiled_layout=="scrolling" and "dwindle" or "scrolling") end
 end
 
 return actions

@@ -116,6 +116,7 @@ local function place(window, rect, settle)
     local x = math.max(area.x, math.min(rect.x+math.floor((rect.width-size.x)/2), area.x+area.width-size.x))
     local y = math.max(area.y, math.min(rect.y+math.floor((rect.height-size.y-bar)/2), area.y+area.height-size.y-bar))
     hl.dispatch(hl.dsp.window.move({window=selector,x=math.floor(x),y=math.floor(y+bar),relative=false}))
+    if geometry.on_placed then geometry.on_placed(window) end
     if settle ~= false then
         local record = {pid=window.pid,stable_id=window.stable_id,monitor=window.monitor.id,workspace=window.workspace.name}
         pending[selector] = record
@@ -127,7 +128,7 @@ local function place(window, rect, settle)
             local current = hl.get_window(selector)
             if not live(current) or current.pid ~= record.pid or current.stable_id ~= record.stable_id
                 or current.monitor.id ~= record.monitor or current.workspace.name ~= record.workspace
-                or not current.floating or current.fullscreen ~= 0 then return end
+                or not current.floating or current.fullscreen ~= 0 or geometry.uses_native_layout(current.workspace) then return end
             local bounds = geometry.area(current.monitor)
             local titlebar = geometry.hyprbar_height(current)
             if current.size.x > width or current.size.y > height
@@ -267,6 +268,40 @@ function geometry.place_auxiliary(window, parent)
     hl.dispatch(hl.dsp.window.alter_zorder({window="address:"..window.address,mode="top"}))
 end
 
+-- Explicit native choices disable floating auto-placement for this workspace.
+function geometry.uses_native_layout(workspace)
+    return require("config.window_actions").workspace_layout(workspace) ~= "auto"
+end
+function geometry.can_manage(window, include_hidden)
+    return live(window) and (include_hidden or (not window.hidden and window.accepts_input ~= false)) and not window.pinned
+        and not geometry.has_explicit_placement(window) and not geometry.is_fullscreen(window)
+        and not geometry.auxiliary(window)
+end
+function geometry.arrange_workspace(workspace)
+    if not workspace or not workspace.monitor then return end
+    local windows,pinned={},{}
+    for _,w in ipairs(hl.get_windows({mapped=true})) do
+        if live(w) and w.monitor.id==workspace.monitor.id then
+            if w.pinned then pinned[#pinned+1]=frame(w)
+            elseif w.workspace.name==workspace.name and geometry.can_manage(w) and not geometry.is_detached(w) then
+                windows[#windows+1]=w
+            end
+        end
+    end
+    if #windows==0 then return end
+    table.sort(windows,function(a,b)
+        if a.at.y~=b.at.y then return a.at.y<b.at.y end
+        if a.at.x~=b.at.x then return a.at.x<b.at.x end
+        return a.address<b.address
+    end)
+    if #windows==1 then geometry.center(windows[1]);return end
+    local area=geometry.area(workspace.monitor)
+    local free=placement.free(area,pinned,gap)
+    if not free[1] then return end
+    local cells=placement.grid(free[1],#windows,gap)
+    for i,w in ipairs(windows) do place(w,cells[i]) end
+end
+
 local function remember_opening_role(window, auxiliary)
     opening_roles[window.address] = {pid=window.pid,stable_id=window.stable_id,
         monitor=window.monitor.id,workspace=window.workspace.name,primary=not auxiliary and not window.pinned and not geometry.has_explicit_placement(window)}
@@ -274,6 +309,7 @@ end
 
 -- Reloading the configuration must also cover windows already on the desktop.
 function geometry.remember_existing()
+    if geometry.seed_drag then geometry.seed_drag() end
     for _, window in ipairs(hl.get_windows({mapped=true})) do
         if live(window) then remember_opening_role(window,geometry.auxiliary(window)) end
     end
@@ -283,6 +319,8 @@ function geometry.on_close(window)
     if not window then return end
     local address = window.address
     local closed = opening_roles[address]
+    local detached = geometry.is_detached and geometry.is_detached(window)
+    if geometry.forget_drag then geometry.forget_drag(window) end
     opening_roles[address] = nil
     pending["address:"..address] = nil
     -- Kitty may disconnect before window.close, so its live PID is already -1.
@@ -291,10 +329,10 @@ function geometry.on_close(window)
     local closing_pid = tonumber(window.pid)
     if not closed or closed.stable_id ~= window.stable_id
         or (closing_pid and closing_pid > 0 and closed.pid ~= closing_pid)
-        or not closed.primary or window.pinned or geometry.has_explicit_placement(window) then return end
+        or not closed.primary or detached or window.pinned or geometry.has_explicit_placement(window) then return end
     local monitor = window.monitor and window.monitor.id or closed.monitor
     local workspace = window.workspace and window.workspace.name or closed.workspace
-    if workspace == "special:quickshell-dock" then return end
+    if workspace == "special:quickshell-dock" or (window.workspace and geometry.uses_native_layout(window.workspace)) then return end
     local key = tostring(monitor)..":"..workspace
     local check = solitary_checks[key]
     if check then check.closed[address] = closed;return end
@@ -319,7 +357,7 @@ function geometry.on_close(window)
                 and not candidate.hidden and candidate.accepts_input ~= false
                 and not (excluded and excluded.pid == candidate.pid and excluded.stable_id == candidate.stable_id) then
                 if geometry.is_fullscreen(candidate) then return end
-                if not candidate.pinned and not geometry.auxiliary(candidate) and not geometry.has_explicit_placement(candidate) then
+                if not candidate.pinned and not geometry.auxiliary(candidate) and not geometry.has_explicit_placement(candidate) and not geometry.is_detached(candidate) then
                     table.insert(remaining,candidate)
                 end
             end
@@ -348,6 +386,12 @@ function geometry.on_open(window)
         return
     end
     if auxiliary then geometry.place_auxiliary(window,parent);return end
+    if geometry.uses_native_layout(window.workspace) then
+        geometry.cancel_pending(window)
+        hl.dispatch(hl.dsp.window.float({window="address:"..window.address,action="disable"}))
+        hl.exec_scheduled_prop_refresh_immediately()
+        return
+    end
     local monitor, workspace = window.monitor, window.workspace
     local area = geometry.area(monitor)
     -- Refresh the title-bar rules after floating before measuring its frame.
@@ -356,7 +400,7 @@ function geometry.on_open(window)
     for _, other in ipairs(hl.get_windows({mapped=true})) do
         if other.monitor and other.monitor.id == monitor.id and other.workspace
             and not other.hidden and other.accepts_input ~= false
-            and not geometry.auxiliary(other) and not geometry.has_explicit_placement(other) and not geometry.is_fullscreen(other)
+            and not geometry.auxiliary(other) and not geometry.has_explicit_placement(other) and not geometry.is_detached(other) and not geometry.is_fullscreen(other)
             and (other.workspace.name == workspace.name or other.pinned) then
             if other.pinned then
                 if other.address ~= window.address then table.insert(obstacles,frame(other));table.insert(pinned,frame(other)) end
@@ -375,9 +419,13 @@ function geometry.on_open(window)
     if #windows <= 1 and #obstacles == 0 then geometry.center(window);return end
     local desired_width=math.min(math.floor(area.monitor_width*geometry.ratio),area.width)
     local desired_height=math.min(math.floor(area.monitor_height*geometry.ratio),area.height)
-    local rect=placement.find(area,obstacles,desired_width,desired_height,
-        math.min(420,math.floor(area.width*0.45)),math.min(260,math.floor(area.height*0.45)),gap)
-    if rect then place(window,rect);return end
+    -- Three/four normal windows always adopt their complete layout, even if
+    -- a small unused rectangle could fit the newcomer without rearranging.
+    if #windows ~= 3 and #windows ~= 4 then
+        local rect=placement.find(area,obstacles,desired_width,desired_height,
+            math.min(420,math.floor(area.width*0.45)),math.min(260,math.floor(area.height*0.45)),gap)
+        if rect then place(window,rect);return end
+    end
     -- The previous 80% frame leaves no useful gap for another normal app.
     -- Make room only on this monitor/workspace, preserving spatial order.
     table.sort(windows,function(a,b)
@@ -413,6 +461,7 @@ end
 -- Apply one validated Snap Layout cell after the compositor ends its drag.
 function geometry.snap(window, monitor, x, y, width, height)
     if not live(window) or not monitor or window.monitor.id ~= monitor.id then return end
+    if geometry.on_snap then geometry.on_snap(window) end
     local area = geometry.area(monitor)
     local left = x > 0 and gap/2 or 0
     local top = y > 0 and gap/2 or 0
@@ -427,4 +476,8 @@ function geometry.snap(window, monitor, x, y, width, height)
     hl.dispatch(hl.dsp.window.alter_zorder({window="address:"..window.address,mode="top"}))
 end
 
+function geometry.cancel_pending(window)
+    pending["address:"..window.address] = nil
+end
+require("config.window_drag_geometry").attach(geometry,{live=live,frame=frame,place=place})
 return geometry
