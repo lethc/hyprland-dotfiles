@@ -8,19 +8,26 @@ function hl.get_window(selector) return windows[selector:gsub('^address:','')] e
 function hl.get_windows() local result={};for _,w in pairs(windows) do if w.mapped then result[#result+1]=w end end;return result end
 function hl.exec_scheduled_prop_refresh_immediately() end
 function hl.timer(callback,options) local t={callback=callback,timeout=options.timeout};timers[#timers+1]=t;return t end
-for _,name in ipairs({'fullscreen_state','float','resize','move','set_prop','alter_zorder'}) do hl.dsp.window[name]=function(args) return {name=name,args=args} end end
+for _,name in ipairs({'fullscreen_state','float','resize','move','set_prop','alter_zorder','tag'}) do hl.dsp.window[name]=function(args) return {name=name,args=args} end end
 function hl.dispatch(op)
  operations[#operations+1]=op;local a=op.args;local w=hl.get_window(a.window);assert(w)
  if op.name=='resize' then w.size={x=a.x,y=a.y}
  elseif op.name=='move' then w.at={x=a.x,y=a.y}
  elseif op.name=='float' then w.floating=a.action=='enable'
- elseif op.name=='fullscreen_state' then w.fullscreen=a.internal;w.fullscreen_client=a.client end
+ elseif op.name=='fullscreen_state' then w.fullscreen=a.internal;w.fullscreen_client=a.client
+ elseif op.name=='tag' then
+  local tag=a.tag:sub(2);local tags={}
+  for _,existing in ipairs(w.tags) do if existing~=tag then tags[#tags+1]=existing end end
+  if a.tag:sub(1,1)=='+' then tags[#tags+1]=tag end
+  w.tags=tags
+ end
 end
 local geometry=dofile('config/window_geometry.lua')
 local function reset() windows={};timers={};operations={};geometry=dofile('config/window_geometry.lua') end
 local function make(id,workspace,output,class)
  local w={address=tostring(id),pid=id+100,stable_id=id,mapped=true,monitor=output or monitor,workspace={name=workspace or '2'},tags={},class=class or 'test-app',at={x=100,y=150},size={x=700,y=500},fullscreen=0,floating=true}
- windows[w.address]=w;return w
+ -- These fixtures represent windows previously arranged with Snap.
+ windows[w.address]=w;geometry.on_placed(w);return w
 end
 local function flush()
  local batch=timers;timers={}
@@ -98,3 +105,15 @@ for _,kind in ipairs({'auxiliary','explicit'}) do
  geometry.on_close(event);b.mapped=false;flush();unchanged(a)
 end
 print('PASS: disconnected Kitty PID, stable identity and positive-PID conflict guards, auxiliary/explicit exclusions')
+
+-- Ordinary cascaded windows keep their frame after another app closes.
+-- They must also stay free after the configuration is reloaded at an edge.
+for _,reload in ipairs({false,true}) do
+ reset();a=make(1);geometry.on_open(a);b=make(2);geometry.on_open(b)
+ local area=geometry.area(monitor)
+ a.at={x=area.x,y=area.y};local x,y,width,height=a.at.x,a.at.y,a.size.x,a.size.y
+ if reload then geometry=dofile('config/window_geometry.lua');geometry.remember_existing() end
+ close(b);flush()
+ assert(a.at.x==x and a.at.y==y and a.size.x==width and a.size.y==height,'Closing a free window must not expand its neighbour')
+end
+print('PASS: cascade survivors retain their position and size, including after reload at a monitor corner')

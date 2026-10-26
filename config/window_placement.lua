@@ -50,6 +50,56 @@ function placement.find(area, obstacles, width, height, min_width, min_height, g
         end
     end
 end
+-- Overlap is intentional: expose part of the previous frame instead of
+-- shrinking both applications into a tiling layout. Choose a nearby unused
+-- origin when the usual down/right step would run beyond the usable monitor.
+function placement.cascade(area, obstacles, width, height, anchor)
+    width=math.max(1,math.floor(math.min(width,area.width)))
+    height=math.max(1,math.floor(math.min(height,area.height)))
+    local step=math.max(32,math.min(48,math.floor(math.min(area.width,area.height)*.055)))
+    local center={x=area.x+math.floor((area.width-width)/2),y=area.y+math.floor((area.height-height)/2)}
+    local preferred=anchor and {x=anchor.x+step,y=anchor.y+step} or center
+    local best,score
+    local function consider(x,y)
+        x=math.floor(math.max(area.x,math.min(x,area.x+area.width-width)))
+        y=math.floor(math.max(area.y,math.min(y,area.y+area.height-height)))
+        local cost=((x-preferred.x)^2+(y-preferred.y)^2)/(step*step)
+        for _,other in ipairs(obstacles) do
+            local dx,dy=math.abs(x-other.x),math.abs(y-other.y)
+            if dx<step*.75 and dy<step*.75 then
+                cost=cost+10000*(1+(1-dx/(step*.75))*(1-dy/(step*.75)))
+            end
+        end
+        if not score or cost<score then best={x=x,y=y,width=width,height=height};score=cost end
+    end
+    consider(preferred.x,preferred.y)
+    if anchor then
+        for n=1,math.min(#obstacles+1,12) do
+            for _,direction in ipairs({{1,1},{-1,1},{1,-1},{-1,-1}}) do
+                consider(anchor.x+direction[1]*step*n,anchor.y+direction[2]*step*n)
+            end
+        end
+    end
+    consider(center.x,center.y)
+    consider(area.x,area.y)
+    consider(area.x+area.width-width,area.y)
+    consider(area.x,area.y+area.height-height)
+    consider(area.x+area.width-width,area.y+area.height-height)
+    -- A small manually resized owner near the centre could otherwise be
+    -- entirely covered by every 80% frame. Reduce only the newcomer enough
+    -- to expose the owner, while retaining a useful monitor-proportional size.
+    if anchor and contains(best,anchor) then
+        local scale=math.min(1,math.max(
+            (right(area)-anchor.x-step)/width,(right(anchor)-step-area.x)/width,
+            (bottom(area)-anchor.y-step)/height,(bottom(anchor)-step-area.y)/height))
+        if scale>0 and scale<1 and width*scale>=math.min(420,area.width*.4)
+            and height*scale>=math.min(260,area.height*.4) then
+            return placement.cascade(area,obstacles,math.floor(width*scale),math.floor(height*scale),anchor)
+        end
+    end
+    return best
+end
+
 function placement.grid(area, count, gap)
     if count == 0 then return {} end
     -- Three fills the whole area: a main half on the left, two stacked

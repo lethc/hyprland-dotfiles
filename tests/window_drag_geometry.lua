@@ -8,13 +8,19 @@ function hl.get_windows() local list={};for _,w in pairs(windows) do if w.mapped
 function hl.get_config(k) return k=='general:border_size' and 1 or 0 end
 function hl.exec_scheduled_prop_refresh_immediately() end
 function hl.timer(f,o) timers[#timers+1]={callback=f,options=o};return timers[#timers] end
-for _,name in ipairs({'fullscreen_state','float','resize','move','set_prop','alter_zorder'}) do hl.dsp.window[name]=function(a) return {name=name,args=a} end end
+for _,name in ipairs({'fullscreen_state','float','resize','move','set_prop','alter_zorder','tag'}) do hl.dsp.window[name]=function(a) return {name=name,args=a} end end
 function hl.dispatch(op)
  operations[#operations+1]=op;local a=op.args;local w=hl.get_window(a.window);assert(w)
  if op.name=='resize' then w.size={x=a.x,y=a.y}
  elseif op.name=='move' then w.at={x=a.x,y=a.y}
  elseif op.name=='float' then w.floating=a.action=='enable'
- elseif op.name=='fullscreen_state' then w.fullscreen=a.internal;w.fullscreen_client=a.client end
+ elseif op.name=='fullscreen_state' then w.fullscreen=a.internal;w.fullscreen_client=a.client
+ elseif op.name=='tag' then
+  local tag=a.tag:sub(2);local tags={}
+  for _,existing in ipairs(w.tags) do if existing~=tag then tags[#tags+1]=existing end end
+  if a.tag:sub(1,1)=='+' then tags[#tags+1]=tag end
+  w.tags=tags
+ end
 end
 local g
 local function reset() windows={};timers={};operations={};g=dofile('config/window_geometry.lua') end
@@ -28,10 +34,15 @@ local rebases=0
 local bridge={rebase_drag=function(address,pid,id) local w=windows[address];assert(w.pid==pid and w.stable_id==id);rebases=rebases+1 end}
 local function snapshot(w,moved,dx) return {address=w.address,pid=w.pid,stable_id=w.stable_id,x=w.at.x+math.min(100,w.size.x/2)+(dx or 0),y=w.at.y+12,moved=moved} end
 local function detach(w)
+ local first=#operations+1
  g.update_drag(snapshot(w,false),bridge);g.update_drag(snapshot(w,true,30),bridge)
+ for i=first,#operations do assert(operations[i].name~='alter_zorder','Automatic reflow must not raise survivors above dialogs') end
 end
 local function full(w) local a=g.area(w.monitor);assert(w.at.x==a.x and w.at.y==a.y and w.size.x==a.width and w.size.y==a.height) end
-reset();local a,b=make(1),make(2);g.on_open(a);g.on_open(b)
+local function snap_pair(a,b)
+ g.snap(a,monitor,0,0,.5,1);g.snap(b,monitor,.5,0,.5,1)
+end
+reset();local a,b=make(1),make(2);g.on_open(a);g.on_open(b);snap_pair(a,b)
 local initial_a,initial_b=save(a),save(b);local count=#operations
 -- Press without motion and a tiny jitter never resize or rearrange anything.
 g.update_drag(snapshot(b,false),bridge);g.update_drag(snapshot(b,true,2),bridge);g.update_drag(nil,bridge)
@@ -41,9 +52,10 @@ detach(b);assert(g.is_detached(b));assert(b.size.x==math.floor(monitor.width*.8)
 local free_b=save(b);local c=make(3);g.on_open(c);same(b,free_b)
 g.update_drag(nil,bridge);same(b,free_b)
 -- Snap can explicitly rejoin the layout; late drag-end must not overwrite it.
-g.snap(b,monitor,0,0,.5,1);assert(not g.is_detached(b));detach(b);g.snap(b,monitor,.5,0,.5,1);local snapped=save(b);g.update_drag(nil,bridge);same(b,snapped)
+local free_c=save(c)
+g.snap(b,monitor,0,0,.5,1);assert(not g.is_detached(b));detach(b);same(c,free_c);g.snap(b,monitor,.5,0,.5,1);local snapped=save(b);g.update_drag(nil,bridge);same(b,snapped)
 -- Three -> two uses a new two-cell layout; fourth window on another output stays.
-reset();a=make(1);b=make(2);c=make(3);g.on_open(a);g.on_open(b);g.on_open(c)
+reset();a=make(1);b=make(2);c=make(3);g.on_open(a);g.on_open(b);snap_pair(a,b);g.on_open(c);g.snap(b,monitor,.5,0,.5,.5);g.snap(c,monitor,.5,.5,.5,.5)
 local remote=make(4);remote.monitor={id=1,width=1920,height=1080,scale=1,transform=0,x=0,y=0,reserved={left=0,top=24,right=0,bottom=0}}
 local remote_before=save(remote);detach(c)
 assert(a.at.x+a.size.x<=b.at.x or b.at.x+b.size.x<=a.at.x or a.at.y+a.size.y<=b.at.y or b.at.y+b.size.y<=a.at.y)
@@ -54,7 +66,7 @@ assert(c.size.x==1536 and c.size.y==864)
 g.update_drag(nil,bridge);assert(c.at.x>=g.area(c.monitor).x)
 -- Protected windows and manual sizes never become automatic drag participants.
 for _,kind in ipairs({'dialog','explicit','pinned','fullscreen','tiled','manual','identity'}) do
- reset();a=make(1);b=make(2);g.on_open(a);g.on_open(b)
+ reset();a=make(1);b=make(2);g.on_open(a);g.on_open(b);snap_pair(a,b)
  if kind=='dialog' then b.class='org.freedesktop.impl.portal.desktop.kde'
  elseif kind=='explicit' then local tag;hl.window_rule=function(s) if s.tag then tag=s.tag end end;g.window_rule({match={class='test'},float=true});b.tags={tag..'*'}
  elseif kind=='pinned' then b.pinned=true
@@ -66,7 +78,13 @@ for _,kind in ipairs({'dialog','explicit','pinned','fullscreen','tiled','manual'
  g.update_drag(nil,bridge);same(a,before_a);same(b,before_b)
 end
 -- Reload detection seeds only layout-aligned cells and starts a single watcher.
-reset();a=make(1);b=make(2);g.on_open(a);g.on_open(b);g=dofile('config/window_geometry.lua');g.remember_existing();g.remember_existing();local repeats=0
+reset();a=make(1);b=make(2);g.on_open(a);g.on_open(b);snap_pair(a,b);g=dofile('config/window_geometry.lua');g.remember_existing();g.remember_existing();local repeats=0
 for _,t in ipairs(timers) do if t.options.type=='repeat' then repeats=repeats+1 end end;assert(repeats==1);detach(b);full(a)
-for _,op in ipairs(operations) do assert(op.name~='alter_zorder','Automatic reflow must not raise survivors above dialogs') end
 print('PASS: drag threshold, 80% restoration, 2->1/3->2 reflow, detached/free state, Snap precedence, monitor changes, protected/manual/stale windows and reload lifecycle')
+
+-- Moving a free cascaded app never changes its size or its neighbour's frame.
+reset();a=make(1);b=make(2);g.on_open(a);g.on_open(b)
+local before_a,before_b=save(a),save(b);local count=#operations
+detach(b);g.update_drag(nil,bridge)
+same(a,before_a);same(b,before_b);assert(#operations==count and not g.is_detached(b))
+print('PASS: dragging free cascaded windows does not invoke Snap restoration or neighbour reflow')

@@ -18,8 +18,20 @@ function tracker.attach(g,ops)
             and not w.pinned and not g.uses_native_layout(w.workspace) and not g.has_explicit_placement(w)
             and not g.is_fullscreen(w) and not g.auxiliary(w)
     end
-    function g.on_placed(w)
-        if eligible(w) and not g.is_detached(w) then placed[w.address]=record(w) end
+    local free_tag='geometry-free-floating'
+    local function is_free(w)
+        for _,tag in ipairs(w.tags or {}) do if tag:gsub('%*$','')==free_tag then return true end end
+        return false
+    end
+    function g.is_arranged(w) return w and not is_free(w) and identity(w,placed[w.address]) or false end
+    function g.on_placed(w,arranged)
+        if arranged==false then
+            placed[w.address]=nil
+            if not is_free(w) then hl.dispatch(hl.dsp.window.tag({window='address:'..w.address,tag='+'..free_tag})) end
+        elseif eligible(w) and not g.is_detached(w) then
+            if is_free(w) then hl.dispatch(hl.dsp.window.tag({window='address:'..w.address,tag='-'..free_tag})) end
+            placed[w.address]=record(w)
+        end
     end
     function g.forget_drag(w)
         if identity(w,placed[w.address]) then placed[w.address]=nil end
@@ -38,12 +50,16 @@ function tracker.attach(g,ops)
     -- Seed edge-aligned layout cells on reload without resizing existing apps.
     function g.seed_drag()
         for _,w in ipairs(hl.get_windows({mapped=true})) do
-            if eligible(w) and not g.is_detached(w) then
+            if eligible(w) and not g.is_detached(w) and not is_free(w) then
                 local r,a=ops.frame(w),g.area(w.monitor)
                 local horizontal=math.abs(r.x-a.x)<=3 or math.abs(r.x+r.width-a.x-a.width)<=3
                 local vertical=math.abs(r.y-a.y)<=3 or math.abs(r.y+r.height-a.y-a.height)<=3
-                if (horizontal and (vertical or r.width<a.width*.7))
-                    or (vertical and r.height<a.height*.7) then placed[w.address]=record(w) end
+                -- A normal 80% frame may reach a corner in a cascade; it
+                -- is still free, not a Snap cell to restore/reflow on drag.
+                local free_size=math.abs(r.width-math.min(math.floor(a.monitor_width*g.ratio),a.width))<=3
+                    and math.abs(r.height-math.min(math.floor(a.monitor_height*g.ratio),a.height))<=3
+                if not free_size and ((horizontal and (vertical or r.width<a.width*.7))
+                    or (vertical and r.height<a.height*.7)) then placed[w.address]=record(w) end
             end
         end
         if not timer then timer=hl.timer(g.poll_drag,{timeout=40,type='repeat'}) end
@@ -55,7 +71,7 @@ function tracker.attach(g,ops)
             if ops.live(w) and w.monitor.id==source.monitor and w.workspace.name==source.workspace and not w.hidden then
                 if g.is_fullscreen(w) then return end
                 if w.pinned then obstacles[#obstacles+1]=ops.frame(w)
-                elseif eligible(w) and not g.is_detached(w) then
+                elseif eligible(w) and not g.is_detached(w) and g.is_arranged(w) then
                     local r=placed[w.address]
                     -- A manual resize or a different identity is never claimed.
                     if not identity(w,r) or not size_matches(w,r.rect) then return end

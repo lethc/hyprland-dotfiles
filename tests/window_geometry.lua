@@ -11,7 +11,7 @@ function hl.get_windows() local result={};for _,w in pairs(windows) do result[#r
 function hl.get_config(key) return key=='general:border_size' and 1 or 0 end
 function hl.exec_scheduled_prop_refresh_immediately() end
 function hl.timer() return {} end
-for _,name in ipairs({'fullscreen_state','float','resize','move','set_prop','alter_zorder'}) do
+for _,name in ipairs({'fullscreen_state','float','resize','move','set_prop','alter_zorder','tag'}) do
  hl.dsp.window[name]=function(args) return {name=name,args=args} end
 end
 function hl.dispatch(op)
@@ -20,7 +20,13 @@ function hl.dispatch(op)
  if op.name=='resize' then w.size={x=a.x,y=a.y}
  elseif op.name=='move' then w.at={x=a.x,y=a.y}
  elseif op.name=='float' then w.floating=a.action=='enable'
- elseif op.name=='fullscreen_state' then w.fullscreen=a.internal;w.fullscreen_client=a.client end
+ elseif op.name=='fullscreen_state' then w.fullscreen=a.internal;w.fullscreen_client=a.client
+ elseif op.name=='tag' then
+  local tag=a.tag:sub(2);local tags={}
+  for _,existing in ipairs(w.tags) do if existing~=tag then tags[#tags+1]=existing end end
+  if a.tag:sub(1,1)=='+' then tags[#tags+1]=tag end
+  w.tags=tags
+ end
 end
 local geometry=dofile('config/window_geometry.lua')
 local function make(address,class,pid,width,height)
@@ -40,7 +46,10 @@ local viewer=make('4','org.gnome.Loupe',300,900,600);geometry.on_open(viewer);sa
 local childPos,viewerPos,popupPos=save(dialog),save(viewer),save(popup)
 local second=make('5','org.kde.dolphin',100,900,700);assert(not geometry.auxiliary(second));geometry.on_open(second)
 same(dialog,childPos);same(viewer,viewerPos);same(popup,popupPos)
-assert(main.at.x+main.size.x<=second.at.x or second.at.x+second.size.x<=main.at.x or main.at.y+main.size.y<=second.at.y or second.at.y+second.size.y<=main.at.y)
+same(main,original)
+assert(second.size.x==1536 and second.size.y==864)
+assert(second.at.x~=main.at.x or second.at.y~=main.at.y,'New apps must expose the previous frame')
+assert(second.at.x<main.at.x+main.size.x and main.at.x<second.at.x+second.size.x,'Normal windows should overlap instead of tiling')
 -- Fullscreen requests must survive opening, including transient video viewers.
 local full=make('7','mpv',500,1920,1080);full.fullscreen=2;full.fullscreen_client=2;full.parent_address='1'
 local full_geometry=save(full);local before_ops=#operations
@@ -93,36 +102,63 @@ custom.modal=true;geometry.on_open(custom);same(custom,custom_frame);assert(#ope
 custom.modal=false
 local latest=make('31','normal-app',1200,700,500);geometry.on_open(latest);same(custom,custom_frame)
 print('PASS: explicit placement survives opening, auxiliary fallback and later normal reflow')
--- Opening 3/4 normal windows must fill the monitor with the requested layout,
--- including when free space could accommodate a small new window. Exercise
--- both displays, scale/rotation and isolation from unrelated workspaces.
+-- Normal openings never resize existing windows, even at three/four and
+-- beyond the bottom/right cascade boundary. Cover both screens and rotation.
 local outputs={monitor,{id=0,width=1366,height=768,scale=1,transform=0,x=1920,y=515,reserved={left=0,top=24,right=0,bottom=0}},
  {id=2,width=1920,height=1080,scale=1.5,transform=1,x=-800,y=0,reserved={left=0,top=24,right=0,bottom=0}}}
 for _,output in ipairs(outputs) do
- windows={}
- geometry=dofile('config/window_geometry.lua')
- local function open(id)
-  local w=make(tostring(100+id),'normal-app',2000+id,300,200);w.monitor=output
-  geometry.on_open(w);return w
- end
- local a=open(1);local b=open(2)
+ windows={};geometry=dofile('config/window_geometry.lua')
+ local area=geometry.area(output)
  local sentinel=make('200','normal-app',3000,400,300);sentinel.workspace={name='8'};local untouched=save(sentinel)
- -- Small preexisting frames deliberately leave enough room for placement.find.
- a.size={x=150,y=120};b.size={x=150,y=120}
- local c=open(3);local area=geometry.area(output);local list={a,b,c};local big,small=0,0
- for _,w in ipairs(list) do
-  if w.size.y==area.height then big=big+1;assert(w.at.x==area.x)
-  else small=small+1;assert(w.at.x>area.x and math.abs(w.size.y*2+12-area.height)<=1) end
- end
- assert(big==1 and small==2,'Three must use a main half plus two stacked quarters')
- local d=open(4);list={a,b,c,d}
- for _,w in ipairs(list) do
-  assert(math.abs(w.size.x*2+12-area.width)<=1 and math.abs(w.size.y*2+12-area.height)<=1,'Four must use symmetric quarters')
+ local list={}
+ hl.get_last_window=function() return list[#list] end
+ for i=1,9 do
+  local saved={};for _,w in ipairs(list) do saved[w.address]=save(w) end
+  local w=make(tostring(100+i),'normal-app',2000+i,6000,4000);w.monitor=output
+  local before=#operations
+  geometry.on_open(w)
+  for j=before+1,#operations do assert(operations[j].address==w.address,'Opening may only dispatch to the newcomer') end
+  for _,other in ipairs(list) do same(other,saved[other.address]) end
+  assert(w.floating and w.size.x==math.min(math.floor(area.monitor_width*.8),area.width)
+   and w.size.y==math.min(math.floor(area.monitor_height*.8),area.height))
   assert(w.at.x>=area.x and w.at.y>=area.y and w.at.x+w.size.x<=area.x+area.width and w.at.y+w.size.y<=area.y+area.height)
-  for _,other in ipairs(list) do if w~=other then
-   assert(w.at.x+w.size.x<=other.at.x or other.at.x+other.size.x<=w.at.x or w.at.y+w.size.y<=other.at.y or other.at.y+other.size.y<=w.at.y,'No overlap')
-  end end
+  if #list>0 then
+   local previous=list[#list]
+   assert(w.at.x~=previous.at.x or w.at.y~=previous.at.y,'Cascade must not repeat the previous origin at monitor edges')
+  else
+   assert(w.at.x==area.x+math.floor((area.width-w.size.x)/2) and w.at.y==area.y+math.floor((area.height-w.size.y)/2))
+  end
+  assert(not geometry.is_arranged(w),'Opening is free floating, not a Snap arrangement')
+  list[#list+1]=w
+  same(sentinel,untouched)
  end
- same(sentinel,untouched)
+ -- A manual frame and an existing Snap cell are both left exactly as chosen.
+ list[1].size={x=320,y=240};list[1].at={x=area.x+30,y=area.y+50}
+ geometry.snap(list[2],output,0,0,.5,1)
+ local manual,snapped=save(list[1]),save(list[2])
+ local newer=make('150','normal-app',4000,700,500);newer.monitor=output;geometry.on_open(newer)
+ same(list[1],manual);same(list[2],snapped)
 end
-print('PASS: third-window main/stack layout, fourth-window symmetric quarters, no free-space bypass; external/laptop/scaled portrait and workspace isolation')
+-- Explicit Snap layouts still provide the requested three/four window cells.
+local placement=require('config.window_placement')
+local area=geometry.area(monitor)
+local cells=placement.grid(area,3,12)
+assert(cells[1].height==area.height and cells[2].height==cells[3].height)
+cells=placement.grid(area,4,12)
+for _,cell in ipairs(cells) do assert(math.abs(cell.width*2+12-area.width)<=1 and math.abs(cell.height*2+12-area.height)<=1) end
+print('PASS: proportional cascades, 2/3/4/9 openings preserve existing frames, monitor edges/scale/rotation, explicit Snap cells and workspace isolation')
+
+-- Even a small owner in the centre must not disappear behind the newcomer.
+windows={};geometry=dofile('config/window_geometry.lua')
+local small=make('301','normal-app',5001,300,200);geometry.on_open(small)
+small.at={x=800,y=450};small.size={x=300,y=200};local small_before=save(small)
+hl.get_last_window=function() return small end
+local overlapping=make('302','normal-app',5002,6000,4000);geometry.on_open(overlapping)
+same(small,small_before)
+assert(not (overlapping.at.x<=small.at.x and overlapping.at.y<=small.at.y
+ and overlapping.at.x+overlapping.size.x>=small.at.x+small.size.x
+ and overlapping.at.y+overlapping.size.y>=small.at.y+small.size.y),'Small owner must remain accessible')
+assert(overlapping.size.x>=420 and overlapping.size.y>=260)
+geometry=dofile('config/window_geometry.lua');geometry.remember_existing()
+assert(not geometry.is_arranged(overlapping),'Cascades retain their free role after a reload')
+print('PASS: small manually resized owners stay accessible; proportional cascade role survives configuration reload')

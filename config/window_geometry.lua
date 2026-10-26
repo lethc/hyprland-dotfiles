@@ -5,6 +5,7 @@ local gap, margin = 12, 8
 local hyprbar_rules = {}
 local pending = {}
 local opening_roles, solitary_checks = {}, {}
+local opening_sequence = 0
 
 -- Explicit geometry in window_rule.lua wins over automatic placement. Mirror
 -- matching through native dynamic tags: Hyprland remains responsible for RE2,
@@ -97,7 +98,7 @@ local function prepare(window)
     hl.exec_scheduled_prop_refresh_immediately()
 end
 
-local function place(window, rect, settle)
+local function place(window, rect, settle, arranged)
     if not live(window) then return end
     prepare(window)
     local selector = "address:" .. window.address
@@ -116,7 +117,7 @@ local function place(window, rect, settle)
     local x = math.max(area.x, math.min(rect.x+math.floor((rect.width-size.x)/2), area.x+area.width-size.x))
     local y = math.max(area.y, math.min(rect.y+math.floor((rect.height-size.y-bar)/2), area.y+area.height-size.y-bar))
     hl.dispatch(hl.dsp.window.move({window=selector,x=math.floor(x),y=math.floor(y+bar),relative=false}))
-    if geometry.on_placed then geometry.on_placed(window) end
+    if geometry.on_placed then geometry.on_placed(window,arranged) end
     if settle ~= false then
         local record = {pid=window.pid,stable_id=window.stable_id,monitor=window.monitor.id,workspace=window.workspace.name}
         pending[selector] = record
@@ -135,7 +136,7 @@ local function place(window, rect, settle)
                 or current.at.x < bounds.x or current.at.y-titlebar < bounds.y
                 or current.at.x+current.size.x > bounds.x+bounds.width
                 or current.at.y+current.size.y > bounds.y+bounds.height then
-                place(current,rect,false)
+                place(current,rect,false,arranged)
             end
         end,{timeout=180,type="oneshot"})
     end
@@ -151,7 +152,7 @@ function geometry.center(window)
     local area = geometry.area(window.monitor)
     local width = math.min(math.floor(area.monitor_width*geometry.ratio),area.width)
     local height = math.min(math.floor(area.monitor_height*geometry.ratio),area.height)
-    place(window,{x=area.x+math.floor((area.width-width)/2),y=area.y+math.floor((area.height-height)/2),width=width,height=height})
+    place(window,{x=area.x+math.floor((area.width-width)/2),y=area.y+math.floor((area.height-height)/2),width=width,height=height},nil,false)
 end
 
 -- At window.open the newly mapped window is already counted. Static w[1]
@@ -277,33 +278,58 @@ function geometry.can_manage(window, include_hidden)
         and not geometry.has_explicit_placement(window) and not geometry.is_fullscreen(window)
         and not geometry.auxiliary(window)
 end
-function geometry.arrange_workspace(workspace)
-    if not workspace or not workspace.monitor then return end
-    local windows,pinned={},{}
-    for _,w in ipairs(hl.get_windows({mapped=true})) do
-        if live(w) and w.monitor.id==workspace.monitor.id then
-            if w.pinned then pinned[#pinned+1]=frame(w)
-            elseif w.workspace.name==workspace.name and geometry.can_manage(w) and not geometry.is_detached(w) then
-                windows[#windows+1]=w
-            end
+-- Only the newcomer is resized and moved. Existing frames are read-only,
+-- including free windows dragged out of Snap Layouts.
+function geometry.cascade(window)
+    if not live(window) then return end
+    local obstacles,candidates={},{}
+    for _,other in ipairs(hl.get_windows({mapped=true})) do
+        if live(other) and other.address~=window.address and other.monitor.id==window.monitor.id
+            and not other.hidden and other.accepts_input~=false
+            and (other.workspace.name==window.workspace.name or other.pinned)
+            and not geometry.auxiliary(other) and not geometry.has_explicit_placement(other)
+            and not geometry.is_fullscreen(other) then
+            obstacles[#obstacles+1]=frame(other)
+            if not other.pinned then candidates[#candidates+1]=other end
         end
     end
-    if #windows==0 then return end
-    table.sort(windows,function(a,b)
-        if a.at.y~=b.at.y then return a.at.y<b.at.y end
-        if a.at.x~=b.at.x then return a.at.x<b.at.x end
+    table.sort(candidates,function(a,b)
+        local ar,br=opening_roles[a.address],opening_roles[b.address]
+        local ao,bo=ar and ar.sequence or 0,br and br.sequence or 0
+        if ao~=bo then return ao>bo end
+        local af,bf=a.focus_history_id or math.huge,b.focus_history_id or math.huge
+        if af<0 then af=math.huge end
+        if bf<0 then bf=math.huge end
+        if af~=bf then return af<bf end
         return a.address<b.address
     end)
-    if #windows==1 then geometry.center(windows[1]);return end
-    local area=geometry.area(workspace.monitor)
-    local free=placement.free(area,pinned,gap)
-    if not free[1] then return end
-    local cells=placement.grid(free[1],#windows,gap)
-    for i,w in ipairs(windows) do place(w,cells[i]) end
+    local anchor=candidates[1]
+    local last=hl.get_last_window and hl.get_last_window()
+    for _,other in ipairs(candidates) do
+        if last and other.address==last.address then anchor=other;break end
+    end
+    local area=geometry.area(window.monitor)
+    local rect=placement.cascade(area,obstacles,area.monitor_width*geometry.ratio,
+        area.monitor_height*geometry.ratio,anchor and frame(anchor))
+    place(window,rect,nil,false)
+end
+
+function geometry.arrange_workspace(workspace)
+    if not workspace or not workspace.monitor then return end
+    local windows={}
+    for _,w in ipairs(hl.get_windows({mapped=true})) do
+        if live(w) and w.monitor.id==workspace.monitor.id and w.workspace.name==workspace.name
+            and geometry.can_manage(w) and not geometry.is_detached(w) then windows[#windows+1]=w end
+    end
+    table.sort(windows,function(a,b) return a.address<b.address end)
+    -- Returning from a native layout is an explicit workspace action. Its
+    -- floating mode uses the same proportional cascade as future openings.
+    for _,w in ipairs(windows) do geometry.cascade(w) end
 end
 
 local function remember_opening_role(window, auxiliary)
-    opening_roles[window.address] = {pid=window.pid,stable_id=window.stable_id,
+    opening_sequence=opening_sequence+1
+    opening_roles[window.address] = {pid=window.pid,stable_id=window.stable_id,sequence=opening_sequence,
         monitor=window.monitor.id,workspace=window.workspace.name,primary=not auxiliary and not window.pinned and not geometry.has_explicit_placement(window)}
 end
 
@@ -365,7 +391,7 @@ function geometry.on_close(window)
         if #remaining ~= 1 then return end
         local survivor = remaining[1]
         local original = check.candidates[survivor.address]
-        if not survivor.floating or not original or original.pid ~= survivor.pid or original.stable_id ~= survivor.stable_id
+        if not geometry.is_arranged(survivor) or not survivor.floating or not original or original.pid ~= survivor.pid or original.stable_id ~= survivor.stable_id
             or math.abs(survivor.at.x-original.x)>2 or math.abs(survivor.at.y-original.y)>2
             or math.abs(survivor.size.x-original.width)>2 or math.abs(survivor.size.y-original.height)>2 then return end
         -- Identical to Snap Layout's complete zone, without raising the parent
@@ -392,52 +418,13 @@ function geometry.on_open(window)
         hl.exec_scheduled_prop_refresh_immediately()
         return
     end
-    local monitor, workspace = window.monitor, window.workspace
-    local area = geometry.area(monitor)
-    -- Refresh the title-bar rules after floating before measuring its frame.
-    prepare(window)
-    local windows, obstacles, pinned = {}, {}, {}
-    for _, other in ipairs(hl.get_windows({mapped=true})) do
-        if other.monitor and other.monitor.id == monitor.id and other.workspace
-            and not other.hidden and other.accepts_input ~= false
-            and not geometry.auxiliary(other) and not geometry.has_explicit_placement(other) and not geometry.is_detached(other) and not geometry.is_fullscreen(other)
-            and (other.workspace.name == workspace.name or other.pinned) then
-            if other.pinned then
-                if other.address ~= window.address then table.insert(obstacles,frame(other));table.insert(pinned,frame(other)) end
-            else
-                table.insert(windows,other)
-                if other.address ~= window.address then table.insert(obstacles,frame(other)) end
-            end
-        end
-    end
     if window.pinned then
         -- Keep small pinned utilities at their requested position, but on screen.
-        local rect=frame(window);rect.width=math.min(rect.width,area.width);rect.height=math.min(rect.height,area.height)
-        place(window,rect)
+        local rect=frame(window)
+        place(window,rect,nil,false)
         return
     end
-    if #windows <= 1 and #obstacles == 0 then geometry.center(window);return end
-    local desired_width=math.min(math.floor(area.monitor_width*geometry.ratio),area.width)
-    local desired_height=math.min(math.floor(area.monitor_height*geometry.ratio),area.height)
-    -- Three/four normal windows always adopt their complete layout, even if
-    -- a small unused rectangle could fit the newcomer without rearranging.
-    if #windows ~= 3 and #windows ~= 4 then
-        local rect=placement.find(area,obstacles,desired_width,desired_height,
-            math.min(420,math.floor(area.width*0.45)),math.min(260,math.floor(area.height*0.45)),gap)
-        if rect then place(window,rect);return end
-    end
-    -- The previous 80% frame leaves no useful gap for another normal app.
-    -- Make room only on this monitor/workspace, preserving spatial order.
-    table.sort(windows,function(a,b)
-        if a.address == window.address then return false end
-        if b.address == window.address then return true end
-        if a.at.y ~= b.at.y then return a.at.y < b.at.y end
-        if a.at.x ~= b.at.x then return a.at.x < b.at.x end
-        return a.address < b.address
-    end)
-    local free=placement.free(area,pinned,gap)
-    local cells=placement.grid(free[1] or area,#windows,gap)
-    for i,other in ipairs(windows) do place(other,cells[i]) end
+    geometry.cascade(window)
 end
 
 -- Keep the new Float shortcut consistent with automatic opening geometry.
