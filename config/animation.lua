@@ -6,11 +6,14 @@ hl.curve("liner",             { type = "bezier", points = { {1, 1}, {1, 1} } })
 -- hl.curve("snappyReturn",      { type = "bezier", points = { {0.4, 0.9}, {0.6, 1.0} } })
 -- hl.curve("slideInFromRight",  { type = "bezier", points = { {0.5, 0.0}, {0.5, 1.0} } })
 
+-- Quick, smooth geometry changes without overshooting the target Snap zone.
+hl.curve("geometryEase", { type = "bezier", points = { {0.16, 1}, {0.3, 1} } })
+
 hl.config({ animations = { enabled = true } })
 
 -- hl.animation({ leaf = "windows",     enabled = true, speed = 6,  bezier = "snappyReturn", style = "slidevert" })
 hl.animation({ leaf = "windows",     enabled = true, speed = 6,  bezier = "wind", style = "slide" })
-hl.animation({ leaf = "windowsMove", enabled = true, speed = 5,  bezier = "wind",       style = "slide" })
+hl.animation({ leaf = "windowsMove", enabled = true, speed = 2.4, bezier = "geometryEase",       style = "slide" })
 hl.animation({ leaf = "fade",      enabled = true, speed = 10, bezier = "default" })
 -- Popup snapshots have their own fade branch: layer no_anim does not cover
 -- them. Avoid the blurred wallpaper ghost left by a closing xdg_popup.

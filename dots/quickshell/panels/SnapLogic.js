@@ -26,6 +26,31 @@ function hit(layouts, width, x, y) {
     }
     return null;
 }
+// Resolve the complete zone by geometry, independent of ordering or labels.
+function complete(layouts) {
+    for (let i=0;i<layouts.length;++i) {
+        const zones=layouts[i].zones || [];
+        for (let j=0;j<zones.length;++j) {
+            const z=zones[j];
+            if (z.length===4 && z[0]===0 && z[1]===0 && z[2]===1 && z[3]===1)
+                return {layout:i,zone:j};
+        }
+    }
+    return null;
+}
+function drop(layouts,width,x,y,active) {
+    if (!active || !Number.isFinite(width) || width<=0 || !Number.isFinite(x)
+        || !Number.isFinite(y) || x<0 || x>=width || y<0) return null;
+    const selected=hit(layouts,width,x,y);
+    if (selected) return selected;
+    // Only the top strip maximises implicitly. Passing through it and then
+    // dropping elsewhere must still let the user abandon the Snap gesture.
+    return y<=24 ? complete(layouts) : null;
+}
+function sameDrag(a,b) {
+    return !!a && !!b && a.address===b.address && a.expectedPid===b.expectedPid
+        && a.stableId===b.stableId && a.monitor===b.monitor;
+}
 function area(m) {
     if (!m) return {x:0,y:0,width:1,height:1};
     let w=m.width/m.scale, h=m.height/m.scale;

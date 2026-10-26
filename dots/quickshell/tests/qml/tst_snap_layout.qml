@@ -22,6 +22,34 @@ TestCase {
         compare(Logic.hit(layouts,1366,p.x+16+p.cardWidth/2,p.y+59),null);
         compare(Logic.hit(layouts,1366,p.x+16,p.y+110),null);
     }
+    function test_top_drop_defaults_to_complete_and_explicit_zones_win() {
+        const options=layouts.concat([{name:"Any translated label",zones:[[0,0,1,1]]}]);
+        for (const width of [800,1366,1920]) {
+            for (const x of [0,width/2,width-1]) {
+                for (const y of [0,12,24]) {
+                    compare(Logic.drop(options,width,x,y,true),{layout:2,zone:0});
+                    compare(Logic.drop(options,width,x,y,false),null);
+                }
+            }
+            const p=Logic.picker(width,options.length);
+            const x=p.x+16+4+(p.cardWidth-8)*.25;
+            const y=p.y+30+4+25;
+            compare(Logic.drop(options,width,x,y,true),{layout:0,zone:0});
+            for (const y of [25,180,240,400]) compare(Logic.drop(options,width,0,y,true),null);
+            for (const x of [-1,width,width+1]) compare(Logic.drop(options,width,x,0,true),null);
+        }
+        compare(Logic.complete([{zones:[[0,0,1,1]]},...layouts]),{layout:0,zone:0});
+        compare(Logic.drop(layouts,1366,0,0,true),null);
+        compare(Logic.drop(options,1366,NaN,0,true),null);
+        compare(Logic.drop(options,1366,0,-1,true),null);
+    }
+    function test_drag_identity_is_required_before_applying_default() {
+        const drag={address:"0xabc",expectedPid:123,stableId:456,monitor:"HDMI-A-1"};
+        verify(Logic.sameDrag(drag,Object.assign({},drag)));
+        compare(Logic.sameDrag(null,drag),false);
+        for (const changed of [{address:"0xdef"},{expectedPid:124},{stableId:457},{monitor:"eDP-1"}])
+            compare(Logic.sameDrag(drag,Object.assign({},drag,changed)),false);
+    }
     function test_scaled_rotated_monitor_and_reservations() {
         const a=Logic.area({width:1920,height:1080,scale:1.5,transform:1,reserved:[10,24,20,60]});
         compare(a,{x:19,y:33,width:672,height:1178});

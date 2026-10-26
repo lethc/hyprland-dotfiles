@@ -87,8 +87,8 @@ Scope {
         if (values[1] === "end") {
             const m = monitorData;
             const width = m ? (m.transform % 2 ? m.height : m.width) / m.scale : 0;
-            const dropped = m ? Logic.hit(layouts, width, Number(values[6]) - m.x, Number(values[7]) - m.y) : null;
-            if (shown && dropped && drag?.address === next.address && monitorName === next.monitor && !worker.running) {
+            const dropped = m ? Logic.drop(layouts, width, Number(values[6]) - m.x, Number(values[7]) - m.y, shown) : null;
+            if (shown && dropped && Logic.sameDrag(drag, next) && monitorName === next.monitor && !worker.running) {
                 pending = Object.assign({}, next, dropped, {
                     serial: serial
                 });
@@ -101,12 +101,13 @@ Scope {
         }
         if (values[1] !== "move" || !available)
             return;
-        if (!drag || drag.address !== next.address) {
+        const newGesture = !drag || drag.address !== next.address || drag.expectedPid !== next.expectedPid || drag.stableId !== next.stableId;
+        if (newGesture) {
             ++serial;
             if (assist)
                 dismissAssist();
         }
-        if (drag?.address !== next.address || monitorName !== next.monitor) {
+        if (newGesture || monitorName !== next.monitor) {
             shown = false;
             selection = null;
         }
@@ -121,7 +122,7 @@ Scope {
         if (cursor.y > 208)
             shown = false;
         const width = (m.transform % 2 ? m.height : m.width) / m.scale;
-        selection = shown ? Logic.hit(layouts, width, cursor.x, cursor.y) : null;
+        selection = Logic.drop(layouts, width, cursor.x, cursor.y, shown);
         watchdog.restart();
     }
     FileView {

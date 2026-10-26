@@ -35,3 +35,11 @@ Volver a Flotante recupera la colocación escalonada. Diálogos, visores, ventan
 fijadas y reglas particulares quedan excluidos. La elección es independiente
 por workspace y dura hasta recargar Hyprland. `Super+Ctrl+L` utiliza el mismo
 motor al alternar Dwindle/Scrolling.
+
+Al arrastrar una ventana hasta los primeros 24 píxeles del borde superior se
+muestra el selector de Snap y se previsualiza **Completa**. Soltar en ese borde
+sin elegir otra zona ocupa el área útil del monitor, respetando barra, dock,
+márgenes y Hyprbars; no activa fullscreen. Soltar sobre una zona del selector
+aplica esa zona. Alejarse del borde y soltar fuera de las zonas cancela el ajuste.
+La previsualización cambia con una transición de 180 ms y el movimiento y
+redimensionado de ventanas usan una curva suave de 240 ms sin rebote.

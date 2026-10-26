@@ -16,6 +16,8 @@ PanelWindow {
     readonly property var area: Logic.area(monitor?.lastIpcObject)
     readonly property var zone: state.selection ? state.layouts[state.selection.layout]?.zones[state.selection.zone] : null
     readonly property var preview: zone ? Logic.zoneBox(zone, area.width, area.height, 12) : null
+    property var lastPreview: null
+    onPreviewChanged: if (preview) lastPreview = preview
     WlrLayershell.namespace: "quickshell-snap"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
@@ -31,26 +33,42 @@ PanelWindow {
     visible: state.shown && state.monitorName === outputName
 
     Rectangle {
-        visible: panel.preview !== null
-        x: panel.area.x + (panel.preview?.x || 0)
-        y: panel.area.y + (panel.preview?.y || 0)
-        width: Math.max(1, panel.preview?.width || 1)
-        height: Math.max(1, panel.preview?.height || 1)
+        visible: opacity > 0
+        opacity: panel.preview ? 1 : 0
+        x: panel.area.x + (panel.lastPreview?.x || 0)
+        y: panel.area.y + (panel.lastPreview?.y || 0)
+        width: Math.max(1, panel.lastPreview?.width || panel.area.width)
+        height: Math.max(1, panel.lastPreview?.height || panel.area.height)
+        scale: panel.preview ? 1 : 0.96
         radius: 10
         color: Theme.alpha(Theme.accent, 0.17)
         border.width: 2
         border.color: Theme.alpha(Theme.accent, 0.85)
+        Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on y { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
     }
     GlassSurface {
         x: panel.picker.x
-        y: panel.picker.y
+        y: panel.picker.y + (panel.state.shown ? 0 : -12)
+        opacity: panel.state.shown ? 1 : 0
+        scale: panel.state.shown ? 1 : 0.97
+        transformOrigin: Item.Top
+        Behavior on y { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: 120 } }
+        Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
         width: panel.picker.width
         height: panel.picker.height
         radius: 12
         Text {
             x: 16
             y: 9
-            text: Language.t("Distribuir ventana · Suelta sobre una zona")
+            width: parent.width - 32
+            elide: Text.ElideRight
+            text: Language.tr("Suelta arriba para usar Completa · O elige una zona", "Release at the top to fill the screen · Or choose a zone")
             color: Theme.text
             font.family: "Google Sans Flex"
             font.pixelSize: 12
