@@ -56,7 +56,7 @@ if hl.plugin and hl.plugin.hyprbars then
 		fg_color = "rgb(" .. config.hyprbar_color2 .. ")",
 		size = 28,
 		icon = "󰹟",
-		action = "hyprctl dispatch 'hl.dsp.window.float({ action = \"toggle\" })'",
+		action = "hyprctl eval 'require(\"config.window_geometry\").maximize(hl.get_window(\"activewindow\"))'",
 	})
 
 	hl.plugin.hyprbars.add_button({

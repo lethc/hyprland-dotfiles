@@ -9,8 +9,8 @@
 #include <format>
 #include <utility>
 
-// Observe actual client minimise requests, not click coordinates or focus.
-// Policy, animation and restore metadata remain in the existing dock queue.
+// Observe native minimise/maximise requests, not click coordinates or focus.
+// Dock and Snap retain their own policy, animation and restore metadata.
 class DockMinimizeBridge {
   public:
     void start() {
@@ -29,12 +29,22 @@ class DockMinimizeBridge {
     CHyprSignalListener opened, closed;
     std::unordered_map<uint64_t, Watch> watches;
 
-    static void request(const PHLWINDOWREF& reference, uint64_t stable) {
+    static void request(const PHLWINDOWREF& reference, uint64_t stable, const std::string& action = "minimize") {
         const auto window = reference.lock();
         if (!window || !window->m_isMapped || window->m_stableID != stable || window->getPID() <= 0
             || !window->m_workspace || window->m_workspace->m_name == "special:quickshell-dock") return;
-        g_pEventManager->postEvent({"custom",std::format("quickshell-dock,minimize,0x{:x},{},{}",
+        g_pEventManager->postEvent({"custom",std::format("{},{},0x{:x},{},{}",action == "minimize" ? "quickshell-dock" : "quickshell-snap",action,
             reinterpret_cast<uintptr_t>(window.get()),window->getPID(),window->m_stableID)});
+    }
+    static void maximizeRequest(const PHLWINDOWREF& reference, uint64_t stable, bool maximize, bool toggle = false) {
+        const auto window = reference.lock();
+        if (!window || window->m_stableID != stable) return;
+        // Preserve Hyprland's suppression of the maximise echo on fullscreen exit.
+        if (maximize && window->m_suppressNextMaximize) {
+            window->m_suppressNextMaximize = false;
+            return;
+        }
+        request(reference,stable,toggle ? "toggle-maximize" : (maximize ? "maximize" : "unmaximize"));
     }
     void watch(const PHLWINDOW& window) {
         if (!window || !window->m_isMapped || watches.contains(window->m_stableID)) return;
@@ -45,6 +55,8 @@ class DockMinimizeBridge {
             watches[stable].state = top->m_events.stateChanged.listen([reference,stable,top] {
                 if (!top) return;
                 if (top->m_state.requestsMinimize.value_or(false)) request(reference,stable);
+                const auto maximize = std::exchange(top->m_state.requestsMaximize,std::nullopt);
+                if (maximize.has_value()) maximizeRequest(reference,stable,*maximize);
             });
         } else if (const auto surface = window->m_xwaylandSurface.lock(); surface && !surface->m_overrideRedirect) {
             const WP<CXWaylandSurface> weak = surface;
@@ -55,6 +67,10 @@ class DockMinimizeBridge {
                 // fullscreen/metadata event cannot replay an old action.
                 const auto minimize = std::exchange(weak->m_state.requestsMinimize,std::nullopt);
                 if (minimize.value_or(false)) request(reference,stable);
+                const auto maximize = std::exchange(weak->m_state.requestsMaximize,std::nullopt);
+                // XWM converts both explicit and toggle EWMH actions to one bool.
+                // Match Hyprland's native toggle semantics for that protocol.
+                if (maximize.has_value()) maximizeRequest(reference,stable,*maximize,true);
             });
         }
     }

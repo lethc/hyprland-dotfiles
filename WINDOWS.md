@@ -1,6 +1,6 @@
 # Apertura y tamaño de ventanas
 
-La primera ventana de un espacio vacío se abre flotante y centrada, con un 80% del ancho y alto del monitor. Se respeta el espacio reservado por la barra y el dock; la altura de Hyprbars se incluye en ese tamaño. Las solicitudes de maximización de las aplicaciones se ignoran; la maximización elegida con el teclado sigue disponible. Las ventanas normales siguientes se abren también flotantes, con un tamaño de hasta el 80% y un desplazamiento escalonado de unos 32–48 píxeles respecto a la ventana anterior del mismo monitor y workspace. La ventana existente conserva exactamente su tamaño y posición; no se divide la pantalla al abrir la segunda, tercera o cuarta aplicación. Al llegar a los bordes se busca otra posición dentro del área útil. Si la nueva ventana taparía por completo una ventana pequeña, se reduce únicamente la nueva para dejar parte de la anterior accesible. Las reglas particulares mantienen su prioridad. El espacio interno `special:quickshell-dock` queda excluido.
+La primera ventana de un espacio vacío se abre flotante y centrada, con un 80% del ancho y alto del monitor. Se respeta el espacio reservado por la barra y el dock; la altura de Hyprbars se incluye en ese tamaño. Los botones nativos de maximizar utilizan la zona flotante **Completa** de Snap; la maximización elegida con el teclado sigue disponible. Las ventanas normales siguientes se abren también flotantes, con un tamaño de hasta el 80% y un desplazamiento escalonado de unos 32–48 píxeles respecto a la ventana anterior del mismo monitor y workspace. La ventana existente conserva exactamente su tamaño y posición; no se divide la pantalla al abrir la segunda, tercera o cuarta aplicación. Al llegar a los bordes se busca otra posición dentro del área útil. Si la nueva ventana taparía por completo una ventana pequeña, se reduce únicamente la nueva para dejar parte de la anterior accesible. Las reglas particulares mantienen su prioridad. El espacio interno `special:quickshell-dock` queda excluido.
 
 - `Super+F`: alternar flotante. Al activarlo para la única ventana del espacio, normaliza su tamaño y posición al 80%.
 - `Super+Ctrl+C`: salir de maximizada/pantalla completa y recuperar el 80% centrado manualmente.
@@ -49,3 +49,17 @@ El arrastre desde la barra termina al soltar el mismo botón que lo inició
 aplica con esa única suelta, sin que la ventana siga al cursor ni requiera otro
 clic. El puente conserva el evento original para la aplicación y Hyprland;
 solo cierra un MOVE flotante propio que todavía siga activo.
+
+## Botones de maximizar
+
+Los botones nativos Wayland y XWayland y el botón de Hyprbar amplían la ventana
+al mismo rectángulo **Completa** usado al soltar en el borde superior. Conservan
+el modo flotante, los márgenes, la barra y la reserva del dock, con la animación
+de movimiento existente. Se comunica el estado de maximizada a la aplicación, sin activar el fullscreen
+interno del compositor. Las peticiones de restaurar y las de XWayland alternan
+según la geometría real, incluso si el estado de las decoraciones difiere.
+Una segunda pulsación recupera su geometría anterior; si esta ya no está
+disponible o la ventana cambió de monitor/workspace, vuelve al 80% centrado.
+Las solicitudes nativas se validan por dirección, PID e identidad estable y se
+aplican al monitor de esa ventana, sin cambiar el foco ni mover sus vecinas.
+El fullscreen de vídeo y los atajos de maximización nativa siguen disponibles.

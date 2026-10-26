@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import QtQuick
 import "../core"
 import "../panels/SnapLogic.js" as Logic
+import "NativeMaximize.js" as NativeMaximize
 import "../panels/SnapAssistLogic.js" as Assist
 
 Scope {
@@ -16,12 +17,14 @@ Scope {
     property var drag: null
     property var selection: null
     property var pending: null
+    property var nativeQueue: []
+    property var nativeRequest: null
     property string error: ""
     property var assist: null
     property int activeSlot: 0
     property int serial: 0
     property var inspectRequest: null
-    readonly property bool busy: worker.running
+    readonly property bool busy: worker.running || nativeWorker.running || nativeQueue.length > 0
     readonly property var candidates: assist?.candidates || []
     readonly property var zones: assist ? Assist.remaining(assist.anchorRect, assist.baseZones, assist.fixed) : []
     property point cursor: Qt.point(0, 0)
@@ -74,7 +77,25 @@ Scope {
         worker.running = true;
     }
 
+    function startNativeRequest() {
+        if (nativeWorker.running || worker.running || !nativeQueue.length)
+            return;
+        nativeRequest = nativeQueue[0];
+        nativeQueue = nativeQueue.slice(1);
+        nativeWorker.running = true;
+    }
     function consume(data) {
+        const native = NativeMaximize.request(data);
+        if (native) {
+            ++serial;
+            shown = false;
+            selection = null;
+            drag = null;
+            dismissAssist();
+            nativeQueue = nativeQueue.concat([native]);
+            startNativeRequest();
+            return;
+        }
         const values = data.split(",");
         if (values[0] !== "quickshell-snap" || values.length !== 8)
             return;
@@ -88,7 +109,7 @@ Scope {
             const m = monitorData;
             const width = m ? (m.transform % 2 ? m.height : m.width) / m.scale : 0;
             const dropped = m ? Logic.drop(layouts, width, Number(values[6]) - m.x, Number(values[7]) - m.y, shown) : null;
-            if (shown && dropped && Logic.sameDrag(drag, next) && monitorName === next.monitor && !worker.running) {
+            if (shown && dropped && Logic.sameDrag(drag, next) && monitorName === next.monitor && !state.busy) {
                 pending = Object.assign({}, next, dropped, {
                     serial: serial
                 });
@@ -196,6 +217,7 @@ Scope {
     Process {
         id: worker
         command: ["python3", Paths.script("snap-window.py")]
+        onExited: Qt.callLater(state.startNativeRequest)
         stdinEnabled: true
         onStarted: write(JSON.stringify(state.pending) + "\n")
         stdout: StdioCollector {
@@ -214,6 +236,26 @@ Scope {
                     }
                     Hyprland.refreshToplevels();
                     Hyprland.refreshMonitors();
+                } catch (e) {
+                    state.error = "No se pudo ajustar la ventana.";
+                }
+                if (state.error)
+                    console.warn(state.error);
+            }
+        }
+    }
+    Process {
+        id: nativeWorker
+        command: ["python3", Paths.script("snap-window.py")]
+        stdinEnabled: true
+        onStarted: write(JSON.stringify(state.nativeRequest) + "\n")
+        onExited: Qt.callLater(state.startNativeRequest)
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const result = JSON.parse(text);
+                    state.error = result.error || "";
+                    Hyprland.refreshToplevels();
                 } catch (e) {
                     state.error = "No se pudo ajustar la ventana.";
                 }

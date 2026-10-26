@@ -175,8 +175,31 @@ def complete(request):
     return {'ok':True,'placed':len(chosen),'context':dict(context,fixed=filled,candidates=remaining)}
 
 
+def native_maximize(request):
+    target=request.get('address','')
+    if not isinstance(target,str) or not re.fullmatch(r'0x[0-9a-fA-F]+',target):
+        raise ValueError('Dirección de ventana inválida.')
+    window=next((w for w in query('clients') if w['address'].lower()==target.lower()),None)
+    if not matches_identity(window,request) or not window.get('mapped') or window.get('hidden') or window.get('workspace',{}).get('name')=='special:quickshell-dock':
+        raise ValueError('La ventana cambió o ya no está disponible.')
+    selected=json.dumps('address:'+target.lower())
+    workspace=json.dumps(window['workspace']['name'])
+    # This compositor can advertise MAXIMIZED to suppress client decorations
+    # while the real floating frame is still small. A restore-button request
+    # must toggle the real Complete zone, rather than silently doing nothing.
+    wanted=',true' if request['action']=='maximize' else ''
+    code=(f'local w=hl.get_window({selected}); '
+          f'if w and w.mapped and w.pid=={request["expectedPid"]} and w.stable_id=={request["stableId"]} '
+          f'and w.monitor and w.monitor.id=={window["monitor"]} and w.workspace and w.workspace.name=={workspace} then '
+          f'require("config.window_geometry").maximize(w{wanted}) end')
+    result=subprocess.check_output(['hyprctl','eval',code],text=True,timeout=5).strip()
+    if result!='ok':raise RuntimeError(result)
+    return {'ok':True}
+
+
 def apply(request):
     action=request.get('action','snap')
+    if action in ('maximize','unmaximize','toggle-maximize'):return native_maximize(request)
     if action=='snap':return single_snap(request)
     if action=='inspect':return inspect(request)
     if action=='assist':return complete(request)

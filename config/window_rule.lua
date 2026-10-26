@@ -7,7 +7,8 @@ hl.window_rule({
 		class = "^(.*)$",
 	},
 	float = true,
-    -- Ignore client maximize requests; compositor keybinds still work.
+    -- Snap handles native maximise requests as Complete floating geometry.
+    -- Suppress the compositor default; keyboard maximise remains available.
     -- Keep fullscreen requests enabled for video players and browsers.
     suppress_event = "maximize",
 })

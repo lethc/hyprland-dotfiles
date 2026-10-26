@@ -6,6 +6,7 @@ local hyprbar_rules = {}
 local pending = {}
 local opening_roles, solitary_checks = {}, {}
 local opening_sequence = 0
+local maximized_frames = {}
 
 -- Explicit geometry in window_rule.lua wins over automatic placement. Mirror
 -- matching through native dynamic tags: Hyprland remains responsible for RE2,
@@ -343,6 +344,7 @@ end
 
 function geometry.on_close(window)
     if not window then return end
+    maximized_frames[window.stable_id] = nil
     local address = window.address
     local closed = opening_roles[address]
     local detached = geometry.is_detached and geometry.is_detached(window)
@@ -460,6 +462,40 @@ function geometry.snap(window, monitor, x, y, width, height)
         width=math.floor(area.width*width-left-right),
         height=math.floor(area.height*height-top-bottom),
     })
+    hl.dispatch(hl.dsp.window.alter_zorder({window="address:"..window.address,mode="top"}))
+end
+
+-- Native title-bar maximise uses the same floating full zone as a top drop.
+-- Client-only maximised state updates CSD restore icons without native tiling.
+function geometry.maximize(window, requested)
+    if not live(window) or geometry.is_fullscreen(window) then return end
+    local area, rect = geometry.area(window.monitor), frame(window)
+    local complete = window.floating and math.abs(rect.x-area.x)<=2 and math.abs(rect.y-area.y)<=2
+        and math.abs(rect.width-area.width)<=2 and math.abs(rect.height-area.height)<=2
+    local saved = maximized_frames[window.stable_id]
+    local restore = requested == false or (requested == nil and complete)
+        or (requested == true and complete and (tonumber(window.fullscreen_client) or 0) == 0)
+    if restore then
+        maximized_frames[window.stable_id] = nil
+        if not complete then
+            hl.dispatch(hl.dsp.window.fullscreen_state({window="address:"..window.address,internal=0,client=0}))
+            return
+        end
+        if not saved or saved.pid~=window.pid or saved.monitor~=window.monitor.id
+            or saved.workspace~=window.workspace.name then
+            local width=math.min(area.width,math.floor(area.monitor_width*geometry.ratio))
+            local height=math.min(area.height,math.floor(area.monitor_height*geometry.ratio))
+            saved={rect={x=area.x+math.floor((area.width-width)/2),y=area.y+math.floor((area.height-height)/2),width=width,height=height}}
+        end
+        if geometry.on_snap then geometry.on_snap(window) end
+        place(window,saved.rect,true,false)
+    else
+        if not complete then
+            maximized_frames[window.stable_id]={pid=window.pid,monitor=window.monitor.id,workspace=window.workspace.name,rect=rect}
+            geometry.snap(window,window.monitor,0,0,1,1)
+        end
+        hl.dispatch(hl.dsp.window.fullscreen_state({window="address:"..window.address,internal=0,client=1}))
+    end
     hl.dispatch(hl.dsp.window.alter_zorder({window="address:"..window.address,mode="top"}))
 end
 

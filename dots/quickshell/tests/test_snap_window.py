@@ -38,3 +38,23 @@ class SnapWindowTests(unittest.TestCase):
         self.window['hidden']=True
         with self.assertRaises(ValueError):snap.apply(self.request)
         self.execute.assert_not_called()
+
+class NativeMaximizeTests(unittest.TestCase):
+    setUp = SnapWindowTests.setUp
+    def test_native_maximize_uses_own_monitor_and_guarded_identity(self):
+        for action,wanted in [('maximize',',true'),('unmaximize',''),('toggle-maximize','')]:
+            self.assertTrue(snap.apply(dict(self.request, action=action))['ok'])
+            code=self.execute.call_args.args[0][-1]
+            for text in ['address:0xabc','w.pid==123','w.stable_id==427','w.monitor.id==1','w.workspace.name=="1"',f'.maximize(w{wanted})']:
+                self.assertIn(text,code)
+            self.assertNotIn('hl.dsp.focus',code)
+            self.assertNotIn('monitor="eDP-1"',code)
+
+    def test_native_maximize_rejects_stale_or_parked_windows(self):
+        for change in [{'pid':124},{'stableId':'1ac'},{'mapped':False},{'hidden':True},{'workspace':{'name':'special:quickshell-dock'}}]:
+            saved=dict(self.window)
+            self.window.update(change)
+            with self.subTest(change=change),self.assertRaises(ValueError):
+                snap.apply(dict(self.request, action='maximize'))
+            self.execute.assert_not_called()
+            self.window.clear();self.window.update(saved)

@@ -181,7 +181,7 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         schedule();
     });
     dockMinimize.start();
-    return {"quickshell-snap", "Drag/release and native dock minimize bridge", "Local configuration", "1.4"};
+    return {"quickshell-snap", "Drag/release and native window controls", "Local configuration", "1.5"};
 }
 APICALL EXPORT void PLUGIN_EXIT() {
     dockMinimize.stop();
