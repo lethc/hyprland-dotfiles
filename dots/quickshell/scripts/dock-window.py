@@ -52,6 +52,13 @@ def guarded(window, operation):
     hypr("eval", command)
 
 
+def focus_and_raise(selector):
+    # Focus can be a no-op for an already active window below another floater.
+    # Raise the explicitly selected window, never whichever window has focus.
+    return (f'hl.dispatch(hl.dsp.focus({{ window = {selector} }})); '
+            f'if w.floating then hl.dispatch(hl.dsp.window.alter_zorder({{ window = {selector}, mode = "top" }})) end')
+
+
 def wait_workspace(target, expected, expected_pid=None):
     for _ in range(15):
         current = next((w for w in query("clients") if address(w["address"]) == target), None)
@@ -136,13 +143,13 @@ def act(request):
             move = f'hl.dispatch(hl.dsp.window.move({{ window = {selector}, workspace = {selected}, follow = true }})); '
             pin = f'hl.dispatch(hl.dsp.window.pin({{ window = {selector}, action = "set" }})); ' if original.get("pinned") else ""
             clear_effect = f'hl.dispatch(hl.dsp.window.tag({{window={selector},tag="-quickshell-dock-genie"}})); '
-            return clear_effect + move + pin + f'hl.dispatch(hl.dsp.focus({{ window = {selector} }}))'
+            return clear_effect + move + pin + focus_and_raise(selector)
         guarded(window, restore)
         wait_workspace(target, destination)
     elif action == "activate":
         if source == PARKING_WORKSPACE:
             raise ValueError("La ventana está minimizada; utiliza restaurar.")
-        guarded(window, lambda selector: f'hl.dispatch(hl.dsp.focus({{ window = {selector} }}))')
+        guarded(window, focus_and_raise)
     else:
         guarded(window, lambda selector: f'hl.dispatch(hl.dsp.window.close({{ window = {selector} }}))')
     return {"ok": True, "action": action, "address": target, "record": record if action == "minimize" else None}

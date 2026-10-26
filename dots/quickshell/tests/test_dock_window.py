@@ -69,6 +69,27 @@ class DockWindowTests(unittest.TestCase):
             self.assertIn('workspace = "name:K:extra", follow = true', command)
             self.assertIn('action = "set"', command)
             self.assertIn('hl.dsp.focus', command)
+            self.assertIn('hl.dsp.window.alter_zorder({ window = "address:0xabc", mode = "top" })', command)
+            self.assertLess(command.index('hl.dsp.window.move'), command.index('hl.dsp.focus'))
+
+    def test_activation_focuses_then_raises_the_explicit_floating_window(self):
+        for floating in (True, False):
+            with self.subTest(floating=floating), patch.object(dock, "query", return_value=[self.window(floating=floating, stableId="1ab")]), patch.object(dock, "hypr") as run:
+                dock.act({"action": "activate", "address": "abc", "expectedPid": 123})
+                code = run.call_args.args[1]
+                self.assertIn('w.pid == 123 and w.stable_id == 427', code)
+                self.assertIn('hl.dsp.focus({ window = "address:0xabc" })', code)
+                self.assertIn('if w.floating then hl.dispatch(hl.dsp.window.alter_zorder({ window = "address:0xabc", mode = "top" })) end', code)
+                self.assertLess(code.index('hl.dsp.focus'), code.index('hl.dsp.window.alter_zorder'))
+                self.assertNotIn('hl.dsp.window.move', code)
+                self.assertNotIn('hl.dsp.window.resize', code)
+
+    def test_activation_rejects_stale_and_minimized_targets_without_raising(self):
+        for window in (self.window(pid=999), self.window(workspace={"name": dock.PARKING_WORKSPACE})):
+            with self.subTest(window=window), patch.object(dock, "query", return_value=[window]), patch.object(dock, "hypr") as run:
+                with self.assertRaises(ValueError):
+                    dock.act({"action": "activate", "address": "abc", "expectedPid": 123})
+                run.assert_not_called()
 
     def test_double_minimize_does_not_overwrite_saved_origin(self):
         with patch.object(dock, "query", return_value=[self.window(workspace={"name": dock.PARKING_WORKSPACE})]), patch.object(dock, "guarded") as move:

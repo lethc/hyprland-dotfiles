@@ -10,12 +10,12 @@ Dock integrado con la paleta del escritorio, disponible por defecto en ambas pan
 
 | Acción | Resultado |
 | --- | --- |
-| Clic en una aplicación | La abre si está cerrada o recupera su última ventana utilizada. Clics sucesivos recorren sus ventanas; en Telegram, un visor multimedia abierto conserva la prioridad sobre la ventana principal de su mismo proceso y workspace. |
+| Clic en una aplicación | La abre si está cerrada o recupera su última ventana utilizada y la trae al frente si es flotante, conservando su tamaño y posición. Clics sucesivos recorren sus ventanas; en Telegram, un visor multimedia abierto conserva la prioridad sobre la ventana principal de su mismo proceso y workspace. |
 | Mayús + clic | Solicita otra ventana/instancia a la aplicación mediante su entrada de escritorio. Cada aplicación decide si permite otra instancia. |
 | Clic derecho | Abre el menú para fijar/quitar, activar o minimizar sus ventanas. |
 | Clic central en una aplicación abierta | Minimiza su ventana activa o una de sus ventanas visibles. |
 | Arrastrar una aplicación fijada sobre otra | La coloca antes de la aplicación de destino y guarda el orden. |
-| Clic en una ventana minimizada | La restaura a su workspace de origen y la enfoca. |
+| Clic en una ventana minimizada | La restaura a su workspace de origen, la enfoca y la trae al frente si es flotante. |
 | Clic en Descargas/Papelera | Abre esa ubicación en el gestor de archivos. No elimina archivos. |
 
 Las aplicaciones sin entrada `.desktop` también aparecen mientras están abiertas, con un icono genérico cuando no se puede resolver otro. Para fijarlas o lanzarlas de nuevo necesitan una entrada de escritorio.
