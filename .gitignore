@@ -53,6 +53,7 @@ __pycache__/
 /.aws/
 /.codex/
 /.agents/
+/.atuin/
 .pytest_cache/
 *.log
 *.tmp
