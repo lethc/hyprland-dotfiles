@@ -204,12 +204,12 @@ run(
 	"Capturar toda la pantalla",
 	config.scripts .. "utils/screenshot fullScreenshot"
 )
-run(
-	capture,
-	"SUPER + CTRL + A",
-	"Guardar captura de región (alternativa)",
-	config.scripts .. "utils/screenshot saveScreenshot"
-)
+-- run(
+-- 	capture,
+-- 	"SUPER + CTRL + A",
+-- 	"Guardar captura de región (alternativa)",
+-- 	config.scripts .. "utils/screenshot saveScreenshot"
+-- )
 run(
 	capture,
 	"CTRL + ALT + S",
