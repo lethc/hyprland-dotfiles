@@ -313,7 +313,7 @@ Las ventanas minimizadas en `special:quickshell-dock` quedan fuera; se restauran
 
 Arrastra una ventana por Hyprbar, por su barra propia o con Super y el botón izquierdo hasta los primeros 24 px del monitor. Baja al selector, elige una zona y suelta el botón: mitades, proporciones 1/3–2/3, tercios, cuadrantes, área completa y dos variantes para tres ventanas (una mitad completa a la izquierda o a la derecha y dos cuartos apilados al lado contrario). La vista previa respeta la barra, el dock y la barra de título; alejarse hacia abajo o soltar fuera de las zonas cancela. Cada monitor usa sus propias coordenadas, sin nombres de pantalla fijos.
 
-`SnapState` escucha un puente nativo que consulta los arrastres reales de Hyprland; no captura los clics ni crea atajos globales. El módulo `config/window_drag_geometry.lua` de Hyprland recupera el tamaño libre al extraer una ventana y redistribuye las restantes. El puente permite reanclar únicamente el arrastre MOVE flotante actual, con dirección/PID/identidad estable validados, tras ese cambio de tamaño; usa la API pública del controlador sin iniciar ni finalizar gestos. El selector no recibe entrada ni toma el foco. El puente se compila en la caché con GCC y los headers de `pkg-config hyprland`, comprueba el ABI antes de cargar y se recompila si cambian el código o la versión instalada. `qs ipc call snap status` muestra disponibilidad y errores. Los movimientos finales validan dirección, PID, identidad estable y monitor.
+`SnapState` escucha un puente nativo que consulta los arrastres reales de Hyprland; no captura los clics ni crea atajos globales. El módulo `config/window_drag_geometry.lua` de Hyprland recupera el tamaño libre al extraer una ventana y redistribuye las restantes. El puente permite reanclar únicamente el arrastre MOVE flotante actual, con dirección/PID/identidad estable validados, tras ese cambio de tamaño; usa la API pública del controlador sin iniciar gestos. También asocia cada MOVE flotante al botón físico que lo inició: al soltar ese mismo botón, finaliza únicamente el arrastre verificado si Hyprland todavía lo mantiene activo y entrega a Snap la posición exacta de la suelta. Así no hace falta un segundo clic sobre el selector. Los clics sin superar el umbral de arrastre, las sueltas de otros botones y las identidades reutilizadas no provocan un Snap. El selector no recibe entrada ni toma el foco. El puente se compila en la caché con GCC y los headers de `pkg-config hyprland`, comprueba el ABI antes de cargar y se recompila si cambian el código o la versión instalada. `qs ipc call snap status` muestra disponibilidad y errores. Los movimientos finales validan dirección, PID, identidad estable y monitor.
 
 Tras colocar una ventana, las zonas libres del diseño elegido muestran un asistente al estilo de Windows 11. En la zona activa aparecen miniaturas reales con el título de las ventanas del mismo espacio y monitor: un clic coloca la ventana de inmediato y pasa a la siguiente zona libre. Puedes hacer clic en otra zona para elegirla primero. No hay formularios ni botón de aplicar; las ventanas ya colocadas conservan su posición. Tab o las flechas recorren las miniaturas y Enter coloca la seleccionada. Esc o un clic fuera descartan las sugerencias restantes sin deshacer las elecciones anteriores. Si hay muchas ventanas, la zona permite desplazarse; si una aplicación no permite la captura, aparece su icono.
 
@@ -327,7 +327,7 @@ Puedes cruzar el pequeño margen hasta el menú sin que se cierre; al alejarte
 se oculta. No toma el foco del teclado ni cambia de monitor. Se puede mover
 con la edición de la barra, igual que el resto de módulos.
 
-**Automático (Snap)** recupera el reparto flotante configurado. Los otros
+**Flotante (cascada)** recupera la colocación escalonada; las zonas de Snap se eligen manualmente. Los otros
 cuatro usan los layouts nativos de Hyprland y pasan a mosaico únicamente las
 ventanas principales del espacio visible en ese monitor. Las ventanas nuevas
 siguen la elección; los diálogos, visores, ventanas fijadas y reglas
@@ -345,3 +345,10 @@ En este equipo Hyprland usa `debug.damage_tracking = 1` en `~/.config/hypr/hyprl
 `core/BarDefaults.js` define el orden de la captura de referencia: logo, espacios, nombre del espacio, tareas, notas, layout, separador `|`, aplicaciones y menú global. El separador es un módulo independiente y se arrastra con la edición de la barra habilitada. A la derecha, disco y CPU siguen a RAM. «Restablecer orden» usa estos valores; los cambios manuales siguen guardándose en `state/bar-layout.json`.
 
 `DesktopState` comparte un único `scripts/system-metrics.py` entre monitores: uso de CPU por diferencia de contadores de `/proc/stat` cada 2 segundos y espacio del sistema de archivos de la carpeta personal cada 30 segundos. El disco muestra porcentaje ocupado; su tooltip detalla espacio utilizado, total y libre. Ambos indicadores abren el resumen del sistema al hacer clic. Una lectura ausente se muestra como `—`.
+
+La prueba del propietario del botón se ejecuta sin modificar ventanas reales:
+
+```bash
+g++ -std=c++20 tests/snap_drag_release.cpp -o /tmp/snap-drag-release-test
+/tmp/snap-drag-release-test
+```

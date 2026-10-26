@@ -12,11 +12,13 @@
 #include <chrono>
 #include <format>
 #include <stdexcept>
+#include "snap-drag-release.hpp"
 
 static CHyprSignalListener motion, button, configReload;
 static UP<SEventLoopDoLaterLock> idle;
 static SP<CEventLoopTimer> poll;
-static std::string last;
+static std::string last, releasePacket;
+static SnapDragRelease releaseTracker;
 static auto previous = std::chrono::steady_clock::now();
 
 static std::string packet(const std::string& identity) {
@@ -30,29 +32,75 @@ static std::string packet(const std::string& identity) {
     return {};
 }
 
+static std::string identityOf(const PHLWINDOW& window) {
+    return std::format("0x{:x},{},{}",reinterpret_cast<uintptr_t>(window.get()),window->getPID(),window->m_stableID);
+}
+
+static bool floatingMove(const PHLWINDOW& window) {
+    const auto& drag = g_layoutManager->dragController();
+    return window && window->m_isMapped && window->m_isFloating && drag->mode() == MBIND_MOVE
+        && !Fullscreen::controller()->isFullscreen(window)
+        && (!window->m_workspace || window->m_workspace->m_name != "special:quickshell-dock");
+}
+
+static void finish() {
+    poll->updateTimeout(std::nullopt);
+    if (!releasePacket.empty()) {
+        // Keep the exact release position, even if the cursor moves before
+        // the idle callback runs. Also cover a quick press/move/release.
+        last = releasePacket;
+        g_pEventManager->postEvent({"custom", "quickshell-snap,move," + last});
+    }
+    if (!last.empty()) {
+        const auto third = last.find(',',last.find(',',last.find(',')+1)+1);
+        const auto ending = releasePacket.empty() ? packet(last.substr(0,third)) : releasePacket;
+        g_pEventManager->postEvent({"custom", "quickshell-snap,end," + (ending.empty() ? last : ending)});
+    }
+    last.clear(); releasePacket.clear(); releaseTracker.clearMove();
+}
+
 static void sample() {
     const auto& drag = g_layoutManager->dragController();
     const auto target = drag->target();
     const auto window = target ? target->window() : nullptr;
     const bool moving = window && window->m_isMapped && drag->mode() == MBIND_MOVE;
-    if (!moving) {
-        poll->updateTimeout(std::nullopt);
-        if (!last.empty()) {
-            const auto third = last.find(',',last.find(',',last.find(',')+1)+1);
-            const auto ending = packet(last.substr(0,third));
-            g_pEventManager->postEvent({"custom", "quickshell-snap,end," + (ending.empty() ? last : ending)});
-            last.clear();
+    if (!moving) { finish(); return; }
+    const auto identity = identityOf(window);
+    if (releaseTracker.pending() && !releaseTracker.pendingFor(identity)) releasePacket.clear();
+    if (floatingMove(window)) {
+        releaseTracker.observe(identity);
+        if (releaseTracker.pendingFor(identity)) {
+            // Hyprbars/CSD may leave a MOVE active when release occurs over
+            // another surface. End only our verified floating gesture, after
+            // normal input handlers have seen the original button release.
+            g_layoutManager->endDragTarget();
+            finish();
+            return;
         }
-        return;
     }
     if (window->m_workspace && window->m_workspace->m_name == "special:quickshell-dock") return;
     poll->updateTimeout(std::chrono::milliseconds(32));
+    if (!drag->dragThresholdReached()) return;
     const auto now = std::chrono::steady_clock::now();
     if (now - previous < std::chrono::milliseconds(30)) return;
     previous = now;
-    last = packet(std::format("0x{:x},{},{}",reinterpret_cast<uintptr_t>(window.get()),window->getPID(),window->m_stableID));
+    last = packet(identityOf(window));
     if (last.empty()) return;
     g_pEventManager->postEvent({"custom", "quickshell-snap,move," + last});
+}
+
+static void observeButton(const IPointer::SButtonEvent& event) {
+    if (event.state == WL_POINTER_BUTTON_STATE_PRESSED) {
+        releaseTracker.press(event.button);
+        return;
+    }
+    const auto& drag = g_layoutManager->dragController();
+    const auto target = drag->target();
+    const auto window = target ? target->window() : nullptr;
+    if (floatingMove(window)) releaseTracker.observe(identityOf(window));
+    releaseTracker.release(event.button);
+    if (floatingMove(window) && releaseTracker.pendingFor(identityOf(window)) && drag->dragThresholdReached())
+        releasePacket = packet(identityOf(window));
 }
 // Read-only role lookup: Lua's window wrapper does not expose protocol parents.
 static int windowRole(lua_State* L) {
@@ -126,11 +174,14 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     g_pEventLoopManager->addTimer(poll);
     auto schedule = [] { idle = g_pEventLoopManager->doLaterLock([] { sample(); }); };
     motion = Event::bus()->m_events.input.mouse.move.listen([schedule](Vector2D, Event::SCallbackInfo&) { schedule(); });
-    button = Event::bus()->m_events.input.mouse.button.listen([schedule](IPointer::SButtonEvent, Event::SCallbackInfo&) { schedule(); });
-    return {"quickshell-snap", "Move gesture bridge and guarded floating drag anchoring", "Local configuration", "1.2"};
+    button = Event::bus()->m_events.input.mouse.button.listen([schedule](IPointer::SButtonEvent event, Event::SCallbackInfo&) {
+        observeButton(event);
+        schedule();
+    });
+    return {"quickshell-snap", "Move gesture bridge and guarded floating drag anchoring", "Local configuration", "1.3"};
 }
 APICALL EXPORT void PLUGIN_EXIT() {
     motion.reset(); button.reset(); configReload.reset(); idle.reset();
     if (poll) { poll->cancel(); g_pEventLoopManager->removeTimer(poll); poll.reset(); }
-    last.clear();
+    last.clear(); releasePacket.clear(); releaseTracker.reset();
 }

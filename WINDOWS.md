@@ -43,3 +43,9 @@ márgenes y Hyprbars; no activa fullscreen. Soltar sobre una zona del selector
 aplica esa zona. Alejarse del borde y soltar fuera de las zonas cancela el ajuste.
 La previsualización cambia con una transición de 180 ms y el movimiento y
 redimensionado de ventanas usan una curva suave de 240 ms sin rebote.
+
+El arrastre desde la barra termina al soltar el mismo botón que lo inició
+(normalmente el izquierdo). Si se suelta en el borde superior, Completa se
+aplica con esa única suelta, sin que la ventana siga al cursor ni requiera otro
+clic. El puente conserva el evento original para la aplicación y Hyprland;
+solo cierra un MOVE flotante propio que todavía siga activo.
