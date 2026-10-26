@@ -46,6 +46,21 @@ class DockWindowTests(unittest.TestCase):
             self.assertIn('if not ok then cleanup();error(err)', code)
             self.assertNotIn('set_prop', code)
 
+    def test_native_minimize_checks_stable_identity_again_in_lua(self):
+        window = self.window(stableId="1ab")
+        with patch.object(dock, "query", return_value=[window]), patch.object(dock, "hypr") as run, patch.object(dock, "wait_workspace"):
+            result = dock.act({"action": "minimize", "address": "0xabc", "expectedPid": 123, "expectedStableId": 427})
+        self.assertEqual(result["record"]["workspace"], "2")
+        self.assertIn("w.stable_id == 427", run.call_args.args[1])
+        self.assertIn('workspace = "special:quickshell-dock", follow = false', run.call_args.args[1])
+
+    def test_native_minimize_rejects_recycled_same_process_address(self):
+        with patch.object(dock, "query", return_value=[self.window(stableId="1ac")]), patch.object(dock, "guarded") as move:
+            for invalid in [427, True, "428", -1]:
+                with self.subTest(stable=invalid), self.assertRaises(ValueError):
+                    dock.act({"action": "minimize", "address": "0xabc", "expectedPid": 123, "expectedStableId": invalid})
+        move.assert_not_called()
+
     def test_restores_to_named_workspace_and_restores_pin(self):
         window = self.window(workspace={"name": dock.PARKING_WORKSPACE})
         with patch.object(dock, "query", return_value=[window]), patch.object(dock, "hypr") as run, patch.object(dock, "wait_workspace"):

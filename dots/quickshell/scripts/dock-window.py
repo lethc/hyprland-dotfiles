@@ -45,8 +45,10 @@ def guarded(window, operation):
     pid = int(window["pid"])
     if pid <= 0:
         raise ValueError("La ventana no tiene un proceso válido.")
+    stable = window.get("stableId")
+    stable_guard = f" and w.stable_id == {int(stable, 16)}" if stable else ""
     command = (f"local w = hl.get_window({selector}); "
-               f"if w ~= nil and w.pid == {pid} then {operation(selector)} end")
+               f"if w ~= nil and w.pid == {pid}{stable_guard} then {operation(selector)} end")
     hypr("eval", command)
 
 
@@ -76,6 +78,10 @@ def act(request):
         raise ValueError("La ventana ya no está disponible.")
     if request.get("expectedPid") is not None and int(request["expectedPid"]) != int(window["pid"]):
         raise ValueError("La dirección ahora pertenece a otra ventana.")
+    expected_stable = request.get("expectedStableId")
+    if expected_stable is not None and (type(expected_stable) is not int or expected_stable <= 0
+            or int(window.get("stableId", "0"), 16) != expected_stable):
+        raise ValueError("La identidad de la ventana cambió durante la solicitud de minimizar.")
     source = window.get("workspace", {}).get("name", "")
     record = {"address": target, "pid": int(window["pid"]),
               "appClass": window.get("class", ""), "workspace": source,

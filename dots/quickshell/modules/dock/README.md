@@ -68,7 +68,7 @@ Evita listas fijadas excesivamente largas, especialmente en pantallas pequeñas 
 
 ## Animación de lámpara
 
-Al minimizar desde el dock, Super+M o Hyprbar, una captura de la ventana se estrecha y se absorbe hacia su icono durante aproximadamente medio segundo. El dock se muestra durante el efecto; se adapta a su posición inferior, izquierda o derecha y al monitor de origen. La captura vive solo en la GPU y se libera al terminar. No intercepta el ratón ni el teclado. Si no hay captura, el dock está desactivado o hay fullscreen, se minimiza normalmente. La cola serializada y un límite de espera evitan bloquear las acciones si la captura falla. Restaurar conserva su comportamiento actual.
+Al minimizar desde el dock, Super+M, Hyprbar o un botón nativo de la aplicación, una captura de la ventana se estrecha y se absorbe hacia su icono durante aproximadamente medio segundo. El dock se muestra durante el efecto; se adapta a su posición inferior, izquierda o derecha y al monitor de origen. La captura vive solo en la GPU y se libera al terminar. No intercepta el ratón ni el teclado. Si no hay captura, el dock está desactivado o hay fullscreen, se minimiza normalmente. La cola serializada y un límite de espera evitan bloquear las acciones si la captura falla. Restaurar conserva su comportamiento actual.
 
 El efecto usa `assets/shaders/dock-genie.vert.qsb` y `.frag.qsb`; sus fuentes GLSL están al lado. Si se editan, recompila con `/usr/lib/qt6/bin/qsb --qt6 -o archivo.qsb archivo`.
 
@@ -80,7 +80,9 @@ Las miniaturas usan `ScreencopyView` y el protocolo nativo `hyprland-toplevel-ex
 
 El dock recuerda el workspace de origen y si la ventana estaba fijada. La operación comprueba la dirección y el PID de la ventana, y utiliza el selector explícito `address:` con la API Lua de Hyprland. Restaurar devuelve la ventana al workspace guardado; si se encuentra una ventana en el workspace reservado sin registro de origen, vuelve al workspace normal actual.
 
-Usa el menú del dock, la nueva acción **«Minimizar en el dock»** del menú de tareas superior o el comando IPC. Los botones de minimizar propios de cada aplicación no se interceptan de forma universal: esta implementación usa el workspace especial de Hyprland.
+Usa el menú del dock, la nueva acción **«Minimizar en el dock»** del menú de tareas superior o el comando IPC. Los botones de minimizar propios de las aplicaciones también utilizan este mecanismo cuando envían una solicitud nativa de Wayland (`xdg_toplevel.set_minimized`) o XWayland (`WM_CHANGE_STATE` / `_NET_WM_STATE_HIDDEN`). El puente nativo observa la petición de esa ventana y la entrega a la misma cola del dock, con su animación y registro de origen; no busca iconos ni depende del idioma, tema o posición del botón. Las direcciones se validan junto con PID e identidad estable, tanto al recibir la petición como antes de ejecutar el movimiento. Las peticiones repetidas se agrupan y una ventana recién abierta no se descarta por datos de interfaz pendientes de actualizar.
+
+Las aplicaciones que se ocultan directamente en su bandeja o se cierran sin solicitar minimizar mantienen ese comportamiento propio. El puente comparte el SDK y el compilador ya usados por Snap; no necesita paquetes nuevos.
 
 ```bash
 qs ipc call dock status
@@ -106,6 +108,8 @@ La creación del dock no modifica tus atajos existentes.
 | --- | --- |
 | `core/DockConfig.qml` | Preferencias, validación, seguimiento y guardado del JSON; conserva opciones ajenas y no guarda una configuración ilegible. |
 | `services/DockState.qml` | Aplicaciones, orden persistido, recientes, ventanas minimizadas y cola de acciones. Una instancia para todo el escritorio. |
+| `services/NativeMinimize.js` | Validación de solicitudes nativas, identidades y detección de duplicados. |
+| `scripts/dock-minimize-bridge.hpp` | Observa las solicitudes reales Wayland/XWayland; se compila dentro del puente de Snap. |
 | `modules/dock/DockWindow.qml` | Una ventana por pantalla, distribución, orientación, sensor del borde, regiones de entrada y ocultamiento. |
 | `modules/dock/DockReservation.qml` | Reserva de espacio nativa sin entrada de ratón, solo para el modo fijo y fuera de fullscreen. |
 | `modules/dock/DockItem.qml` | Icono o miniatura, ampliación, indicador, tooltip y arrastre. |

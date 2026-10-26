@@ -13,12 +13,14 @@
 #include <format>
 #include <stdexcept>
 #include "snap-drag-release.hpp"
+#include "dock-minimize-bridge.hpp"
 
 static CHyprSignalListener motion, button, configReload;
 static UP<SEventLoopDoLaterLock> idle;
 static SP<CEventLoopTimer> poll;
 static std::string last, releasePacket;
 static SnapDragRelease releaseTracker;
+static DockMinimizeBridge dockMinimize;
 static auto previous = std::chrono::steady_clock::now();
 
 static std::string packet(const std::string& identity) {
@@ -178,9 +180,11 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         observeButton(event);
         schedule();
     });
-    return {"quickshell-snap", "Move gesture bridge and guarded floating drag anchoring", "Local configuration", "1.3"};
+    dockMinimize.start();
+    return {"quickshell-snap", "Drag/release and native dock minimize bridge", "Local configuration", "1.4"};
 }
 APICALL EXPORT void PLUGIN_EXIT() {
+    dockMinimize.stop();
     motion.reset(); button.reset(); configReload.reset(); idle.reset();
     if (poll) { poll->cancel(); g_pEventLoopManager->removeTimer(poll); poll.reset(); }
     last.clear(); releasePacket.clear(); releaseTracker.reset();

@@ -5,6 +5,7 @@ import Quickshell.Hyprland
 import QtQuick
 import "../core"
 import "DockFocus.js" as DockFocus
+import "NativeMinimize.js" as NativeMinimize
 
 // One shared model for every monitor. No visual objects or focus-based moves.
 Scope {
@@ -167,6 +168,21 @@ Scope {
                 expectedPid: Number(w.lastIpcObject.pid)
             });
     }
+    function nativeMinimize(data) {
+        const value = NativeMinimize.request(data);
+        if (!value)
+            return;
+        const window = windows.find(w => windowAddress(w) === value.address);
+        if (window && NativeMinimize.matches(window.lastIpcObject, value) && isMinimized(window))
+            return;
+        // Toplevel snapshots may lag a close/open with a reused address.
+        // The worker validates the request against fresh IPC and Lua state;
+        // stale UI metadata must not discard a legitimate native request.
+        const duplicate = request => NativeMinimize.sameRequest(request, value);
+        if ((busy && duplicate(currentRequest)) || queue.some(duplicate))
+            return;
+        request(value);
+    }
     function movePin(id, beforeId) {
         if (id === beforeId || !pins.includes(id) || !pins.includes(beforeId))
             return;
@@ -240,7 +256,8 @@ Scope {
         queue = queue.slice(1);
         if (currentRequest.action === "minimize") {
             const w = currentRequest.active ? Hyprland.activeToplevel : windows.find(w => windowAddress(w) === currentRequest.address);
-            if (w && !isMinimized(w) && w.wayland && (!currentRequest.expectedPid || currentRequest.expectedPid === Number(w.lastIpcObject.pid))) {
+            if (w && !isMinimized(w) && w.wayland && (!currentRequest.expectedPid || currentRequest.expectedPid === Number(w.lastIpcObject.pid))
+                && (currentRequest.expectedStableId === undefined || NativeMinimize.matches(w.lastIpcObject, currentRequest))) {
                 currentRequest = Object.assign({}, currentRequest, {active: false, address: windowAddress(w), expectedPid: Number(w.lastIpcObject.pid)});
                 preparing = true;
                 ++minimizeSerial;
@@ -316,6 +333,8 @@ Scope {
             recentTimer.restart();
         }
         function onRawEvent(event) {
+            if (event.name === "custom")
+                dock.nativeMinimize(event.data);
             // Fullscreen changes do not necessarily change the active window.
             if (event.name === "fullscreen")
                 Hyprland.refreshToplevels();
