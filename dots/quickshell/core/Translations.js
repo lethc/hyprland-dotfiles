@@ -1,5 +1,23 @@
 // UI strings only. Never translate application names, window titles or menu payloads.
 var english = {
+    "No hay actualizaciones en las fuentes comprobadas": "No updates in the checked sources",
+    "Falta checkupdates (pacman-contrib)": "checkupdates is missing (pacman-contrib)",
+    "Respuesta de paquetes no válida": "Invalid package response",
+    "La consulta terminó con un error": "The check returned an error",
+    "Hay otra comprobación en curso": "Another check is already running",
+    "Actualizaciones de Arch Linux": "Arch Linux updates",
+    "Actualizaciones": "Updates",
+    "Repositorios": "Repositories",
+    "No se pudo completar la comprobación": "Could not complete the check",
+    "Clic: ver paquetes · Clic derecho: comprobar ahora": "Click: view packages · Right-click: check now",
+    "No se pudo leer la lista de actualizaciones": "Could not read the update list",
+    "No se pudo ejecutar la comprobación": "Could not run the update check",
+    "Se conserva la última lista disponible": "Showing the last available list",
+    "Esperando la primera comprobación": "Waiting for the first check",
+    "El sistema está actualizado": "Your system is up to date",
+    "Última consulta": "Last checked",
+    "Comprobar ahora": "Check now",
+
     "Ajustes rápidos": "Quick settings",
     "Tema de la interfaz": "Interface theme",
     "Idioma de la interfaz": "Interface language",

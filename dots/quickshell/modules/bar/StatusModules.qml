@@ -14,12 +14,14 @@ GridLayout {
     required property var desktop
     required property var hub
     required property var network
+    required property var updates
     required property var sunset
     required property var vpn
     signal detailsRequested(bool battery, var item)
     signal notificationsRequested
     signal powerRequested
     signal settingsRequested
+    signal updatesRequested(var item)
     signal themeRequested(var item)
     signal trayRequested(var item, real positionX)
     signal wifiRequested
@@ -203,6 +205,24 @@ GridLayout {
             Accessible.name: tooltipText
             value: status.desktop.cpu === "—" ? 0 : Number(status.desktop.cpu) / 100
             onClicked: status.detailsRequested(false, cpuTile)
+        }
+    }
+    BarReorderItem {
+        reorderKey: "updates"
+        column: status.columnFor(reorderKey)
+        reorderSurface: status
+        onDropped: (key, positionX) => status.drop(key, positionX)
+        control: StatusTile {
+            id: updatesTile
+            anchors.verticalCenter: parent.verticalCenter
+            icon: status.updates.busy ? "hourglass_empty" : status.updates.error ? "warning" : "system_update"
+            label: status.updates.known ? String(status.updates.count) : "—"
+            ink: status.updates.error ? Theme.red : Theme.text
+            tooltipText: status.updates.tooltip
+            interactive: true
+            secondaryClick: true
+            onClicked: status.updatesRequested(updatesTile)
+            onRightClicked: status.updates.refresh(true)
         }
     }
     BarReorderItem {

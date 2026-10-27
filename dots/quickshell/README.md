@@ -352,3 +352,18 @@ La prueba del propietario del botón se ejecuta sin modificar ventanas reales:
 g++ -std=c++20 tests/snap_drag_release.cpp -o /tmp/snap-drag-release-test
 /tmp/snap-drag-release-test
 ```
+
+## Actualizaciones de Arch Linux
+
+El módulo de actualizaciones aparece junto a CPU y antes del selector de tema; se puede mover como los demás módulos sin restablecer el orden guardado. Muestra el total de paquetes pendientes de los repositorios y AUR. Clic abre la lista con versiones actual/nueva y fuente; clic derecho o «Comprobar ahora» fuerza una consulta. Se traduce con el idioma de la interfaz.
+
+`services/UpdatesState.qml` comparte una sola comprobación entre monitores. `scripts/arch-updates.py` usa `checkupdates --nocolor` (`pacman-contrib`, incluido en `dots/install-script`) con una base independiente bajo `$XDG_CACHE_HOME/quickshell/arch-updates/`. Para AUR consulta `yay -Qua` o `paru -Qua` si existe alguno; no instala paquetes ni ejecuta una actualización del sistema. Comprueba cada 30 minutos, reutiliza la caché al recargar la barra y detecta cambios de la base local después de instalar o actualizar paquetes. La salida vacía con código 1 de `yay -Qua` indica que no quedan actualizaciones de AUR y limpia los resultados anteriores. Ante un error real conserva la última lista disponible y muestra el fallo; no presenta un fallo de red como cero actualizaciones. AUR figura como no disponible si no hay helper.
+
+La lista se presenta en `panels/UpdatesPopup.qml`. La caché y las bases temporales quedan fuera del repositorio. Consultas IPC:
+
+```bash
+qs ipc call updates status
+qs ipc call updates refresh
+```
+
+Referencia: [checkupdates de pacman-contrib](https://man.archlinux.org/man/checkupdates.8.en).

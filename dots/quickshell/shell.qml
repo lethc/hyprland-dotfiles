@@ -52,6 +52,9 @@ ShellRoot {
     SunsetState {
         id: sunsetState
     }
+    UpdatesState {
+        id: updatesState
+    }
     NotificationHub {
         id: notifications
     }
@@ -139,6 +142,7 @@ ShellRoot {
             network: networkState
             screen: modelData
             sunset: sunsetState
+            updates: updatesState
             vpn: vpnState
         }
     }

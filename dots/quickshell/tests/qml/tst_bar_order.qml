@@ -9,11 +9,15 @@ TestCase {
     }
     function test_reference_right_order_and_new_tray() {
         const chat = Defaults.tray[0];
-        compare(Defaults.right(["tray:new", chat]), [chat, "tray:new"].concat(["sunset", "vpn", "battery", "ram", "disk", "cpu", "theme", "power", "volume", "notifications", "network", "settings", "clock"]));
+        compare(Defaults.right(["tray:new", chat]), [chat, "tray:new"].concat(["sunset", "vpn", "battery", "ram", "disk", "cpu", "updates", "theme", "power", "volume", "notifications", "network", "settings", "clock"]));
     }
     function test_new_metrics_join_existing_saved_order() {
-        compare(Order.arrange(["battery", "ram", "theme"], ["battery", "ram", "disk", "cpu", "theme"]), ["battery", "ram", "disk", "cpu", "theme"]);
+        compare(Order.arrange(["battery", "ram", "theme"], ["battery", "ram", "disk", "cpu", "updates", "theme"]), ["battery", "ram", "disk", "cpu", "updates", "theme"]);
         compare(Order.arrange(["left:layout", "left:applications"], ["left:layout", "left:separator", "left:applications"]), ["left:layout", "left:separator", "left:applications"]);
+    }
+    function test_updates_join_saved_order_without_resetting_custom_modules() {
+        compare(Order.arrange(["clock", "cpu", "theme", "volume"], ["cpu", "updates", "theme", "volume", "clock"]),
+            ["clock", "cpu", "updates", "theme", "volume"]);
     }
     function test_default_order() {
         compare(Order.arrange([], ["tray:a", "vpn", "network", "clock"]), ["tray:a", "vpn", "network", "clock"]);

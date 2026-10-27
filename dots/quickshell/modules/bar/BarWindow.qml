@@ -22,6 +22,7 @@ PanelWindow {
     required property var launcherState
     readonly property var monitor: Hyprland.monitorFor(screen)
     required property var network
+    required property var updates
     required property var sunset
     // Named workspaces have no numeric ID; a visible special workspace wins.
     readonly property string taskWorkspaceName: {
@@ -53,6 +54,7 @@ PanelWindow {
         dockState: bar.dockState
         hub: bar.hub
         launcherState: bar.launcherState
+        updates: bar.updates
         vpn: bar.vpn
     }
     NotificationToasts {
@@ -121,6 +123,7 @@ PanelWindow {
         hub: bar.hub
         network: bar.network
         sunset: bar.sunset
+        updates: bar.updates
         vpn: bar.vpn
 
         onCalendarRequested: item => popups.toggleCalendar(item)
@@ -128,6 +131,7 @@ PanelWindow {
         onNotificationsRequested: popups.toggleNotifications()
         onPowerRequested: popups.togglePower()
         onSettingsRequested: popups.toggleSettingsPanel()
+        onUpdatesRequested: item => popups.toggleUpdates(item)
         onThemeRequested: item => popups.toggleTheme(item)
         onTrayRequested: (item, positionX) => popups.openTray(item, positionX)
         onVpnRequested: popups.openVpn()
