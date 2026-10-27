@@ -1,0 +1,116 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtTest
+import "../../services/AudioMixerLogic.js" as Mixer
+
+TestCase {
+    name: "AudioMixer"
+    function stream(id, name, volume) {
+        return {id:id,isStream:true,isSink:true,ready:true,
+            properties:{"application.id":name,"application.name":name},audio:{volume:volume,muted:false}};
+    }
+    function test_playback_filter_never_exposes_recording_or_device_controls() {
+        const playback=stream(1,"app",1);
+        const microphone=Object.assign({},playback,{isSink:false});
+        const device=Object.assign({},playback,{isStream:false});
+        const video=Object.assign({},playback,{audio:null});
+        compare(Mixer.groups([playback,microphone,device,video,null]).length,1);
+        verify(Mixer.isPlayback(playback));
+        verify(!Mixer.isPlayback(microphone)); verify(!Mixer.isPlayback(device)); verify(!Mixer.isPlayback(video));
+        Mixer.setPercentage([microphone,device],20);
+        compare(playback.audio.volume,1);
+    }
+    function test_same_app_groups_multiple_streams_and_fallbacks_are_stable() {
+        const a=stream(1,"Editor",1), b=stream(2,"Editor",.5), c=stream(3,"Browser",1);
+        const grouped=Mixer.groups([a,b,c]);
+        compare(grouped.map(item=>item.appName),["Browser","Editor"]);
+        compare(Mixer.appId(a),Mixer.appId(b));
+        compare(Mixer.appId({id:4,properties:{"application.process.binary":"player"}}),"binary:player");
+        compare(Mixer.appId({id:4,properties:{"application.name":"Player"}}),"name:Player");
+        compare(Mixer.appId({id:4,properties:{"object.serial":"23"}}),"node:23");
+    }
+    function test_app_volume_only_changes_selected_streams_with_bounds() {
+        const a=stream(1,"A",1), a2=stream(2,"A",.5), b=stream(3,"B",.8);
+        Mixer.setPercentage([a,a2],35);
+        fuzzyCompare(a.audio.volume,.35,.001); fuzzyCompare(a2.audio.volume,.35,.001);
+        fuzzyCompare(b.audio.volume,.8,.001);
+        compare(Mixer.percentage([a,a2]),35);
+        Mixer.setPercentage([a],200);compare(a.audio.volume,1);
+        Mixer.setPercentage([a],-1);compare(a.audio.volume,0);
+        Mixer.setPercentage([b],NaN);fuzzyCompare(b.audio.volume,.8,.001);
+    }
+    function test_mute_applies_to_the_app_and_keeps_its_volume() {
+        const a=stream(1,"A",.35), a2=stream(2,"A",.7), b=stream(3,"B",1);
+        Mixer.toggleMute([a,a2]);verify(Mixer.allMuted([a,a2]));verify(!b.audio.muted);
+        fuzzyCompare(a.audio.volume,.35,.001); fuzzyCompare(a2.audio.volume,.7,.001);
+        Mixer.toggleMute([a,a2]);verify(!a.audio.muted);verify(!a2.audio.muted);
+        a.audio.muted=true;Mixer.toggleMute([a,a2]);verify(Mixer.allMuted([a,a2]));
+    }
+    function test_disappearing_or_unbound_streams_are_not_modified() {
+        const a=stream(1,"A",.4);a.ready=false;
+        Mixer.setPercentage([a,null],80);Mixer.toggleMute([a,null]);
+        fuzzyCompare(a.audio.volume,.4,.001);verify(!a.audio.muted);
+        compare(Mixer.percentage([a,null]),0);verify(!Mixer.allMuted([a,null]));
+    }
+    function test_browser_detection_supports_native_and_flatpak_ids() {
+        for (const name of ["Zen", "zen-bin", "org.mozilla.firefox", "com.brave.Browser", "chromium", "google-chrome-stable", "microsoft-edge", "io.gitlab.librewolf-community"])
+            verify(Mixer.isBrowser([stream(1,name,1)]), name);
+        verify(!Mixer.isBrowser([stream(1,"Telegram",1)]));
+        verify(!Mixer.isBrowser([stream(1,"zenith-player",1)]));
+    }
+    function test_duplicate_titles_are_independent_and_renaming_keeps_identity() {
+        const a=stream(1,"Zen",1), b=stream(2,"Zen",.8);
+        a.properties["media.name"]="Same video"; b.properties["media.name"]="Same video";
+        a.properties["object.serial"]="100"; b.properties["object.serial"]="101";
+        let entries=Mixer.streamEntries([a,b]);
+        compare(entries.length,2);verify(entries[0].appId!==entries[1].appId);
+        const key=entries[0].appId;
+        Mixer.setPercentage(Mixer.nodesForStream([a,b],key),25);
+        fuzzyCompare(a.audio.volume,.25,.001);fuzzyCompare(b.audio.volume,.8,.001);
+        Mixer.toggleMute(Mixer.nodesForStream([a,b],key));verify(a.audio.muted);verify(!b.audio.muted);
+        a.properties["media.name"]="New title";
+        entries=Mixer.streamEntries([b,a]);compare(entries[0].appId,key);compare(entries[0].appName,"New title");
+        // PipeWire can reuse a node ID after a stream closes. Its serial changes.
+        const replacement=stream(1,"Zen",1);replacement.properties["object.serial"]="102";
+        compare(Mixer.nodesForStream([replacement,b],key).length,0);
+    }
+    function test_stream_list_handles_capture_unbound_missing_titles_and_closed_tabs() {
+        const a=stream(10,"Zen",1), b=stream(2,"Zen",1), capture=stream(3,"Zen",1), pending=stream(4,"Zen",1);
+        capture.isSink=false;pending.ready=false;b.properties["media.title"]="Fallback title";
+        const entries=Mixer.streamEntries([a,b,capture,pending]);
+        compare(entries.length,2);compare(entries[0].appId,"stream:2");compare(entries[0].appName,"Fallback title");
+        compare(entries[1].appName,"");compare(Mixer.nodesForStream([b],Mixer.streamId(a)).length,0);
+        compare(Mixer.groups([a,b]).length,1);
+    }
+    ListModel { id: streamModel }
+    Repeater {
+        id: streamRows
+        model: streamModel
+        Item { required property string appId }
+    }
+    function test_stream_slider_survives_title_changes_and_other_tabs_closing() {
+        const a=stream(1,"Zen",1), b=stream(2,"Zen",1);
+        Mixer.reconcile(streamModel,Mixer.streamEntries([a,b]));
+        const row=streamRows.itemAt(0);verify(row);
+        a.properties["media.name"]="Changed";
+        Mixer.reconcile(streamModel,Mixer.streamEntries([a,b]));compare(streamRows.itemAt(0),row);
+        Mixer.reconcile(streamModel,Mixer.streamEntries([a]));compare(streamRows.itemAt(0),row);
+        Mixer.reconcile(streamModel,[]);compare(streamRows.count,0);
+    }
+    ListModel { id: model }
+    Repeater {
+        id: rows
+        model: model
+        Item { required property string appId }
+    }
+    function test_stream_updates_preserve_existing_slider_delegates() {
+        const a=stream(1,"A",1), a2=stream(2,"A",.5), b=stream(3,"B",1);
+        Mixer.reconcile(model,Mixer.groups([a,b]));
+        compare(rows.count,2);const row=rows.itemAt(0);verify(row);
+        Mixer.reconcile(model,Mixer.groups([a,a2,b]));compare(rows.itemAt(0),row);
+        Mixer.setPercentage([a,a2],30);
+        Mixer.reconcile(model,Mixer.groups([a,a2,b]));compare(rows.itemAt(0),row);
+        Mixer.reconcile(model,Mixer.groups([a]));compare(rows.itemAt(0),row);
+        Mixer.reconcile(model,[]);compare(rows.count,0);
+    }
+}

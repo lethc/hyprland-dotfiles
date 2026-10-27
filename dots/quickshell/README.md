@@ -367,3 +367,15 @@ qs ipc call updates refresh
 ```
 
 Referencia: [checkupdates de pacman-contrib](https://man.archlinux.org/man/checkupdates.8.en).
+
+## Volumen por aplicación
+
+El botón de mezclador situado a la derecha del volumen en Ajustes rápidos despliega u oculta los controles por aplicación. La vista comienza plegada y se vuelve a plegar al cerrar el panel; Escape pliega primero el mezclador. El panel se adapta a la altura disponible y permite desplazarse cuando hay varias aplicaciones.
+
+`panels/AudioMixer.qml` usa el módulo nativo `Quickshell.Services.Pipewire`: solo enlaza los flujos de reproducción mientras el mezclador está visible. Cada aplicación ocupa una fila, con icono, porcentaje, deslizador de 0–100% y silencio. Las conexiones de una misma aplicación se controlan juntas, incluidas las de reproducción pausada que la aplicación conserva en la sesión. Los flujos desaparecen al cerrarlos y los cambios externos de volumen se reflejan en los controles. El volumen general y los micrófonos conservan sus controles independientes.
+
+`services/AudioMixerLogic.js` agrupa y valida los destinos. El modelo conserva cada deslizador al cambiar otras conexiones para evitar perder un arrastre. No se guardan nombres de aplicaciones ni niveles en disco. El módulo PipeWire ya forma parte de las dependencias existentes de Quickshell; no se requieren paquetes nuevos.
+
+Los navegadores reconocidos (Zen, Firefox, Chromium/Chrome, Brave, Edge, Opera, Vivaldi y derivados) muestran una flecha en su fila. Al desplegarla aparecen los flujos de audio individuales con el título que publica el navegador, cada uno con volumen y silencio independientes; el control de la aplicación sigue actuando sobre todos sus flujos. Se conservan por identidad de PipeWire, incluso cuando cambia el título o dos pestañas tienen el mismo nombre. Cerrar el mezclador vuelve a plegar las pestañas.
+
+PipeWire no ofrece un inventario de pestañas: solo se muestran las que mantienen un flujo de reproducción. Si un navegador mezcla varias pestañas en un solo flujo, el sistema no puede separarlas; una pestaña con varios flujos puede aparecer más de una vez. Si no publica un título, se muestra «Audio» y un número. No se instalan extensiones ni se accede al historial del navegador.

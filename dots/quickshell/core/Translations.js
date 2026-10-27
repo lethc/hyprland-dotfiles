@@ -1,5 +1,19 @@
 // UI strings only. Never translate application names, window titles or menu payloads.
 var english = {
+    "Mostrar pestañas y audio": "Show tabs and audio",
+    "Ocultar pestañas y audio": "Hide tabs and audio",
+    "Silenciar este audio": "Mute this audio",
+    "Activar este audio": "Unmute this audio",
+    "Audio": "Audio",
+    "Volumen por aplicación": "Application volume",
+    "No hay aplicaciones con audio en esta sesión": "No applications have audio in this session",
+    "Conectando al audio…": "Connecting to audio…",
+    "Activar audio de esta aplicación": "Unmute this application",
+    "Silenciar esta aplicación": "Mute this application",
+    "Volumen de ": "Volume for ",
+    "Ocultar volumen por aplicación": "Hide application volume",
+    "Mostrar volumen por aplicación": "Show application volume",
+
     "No hay actualizaciones en las fuentes comprobadas": "No updates in the checked sources",
     "Falta checkupdates (pacman-contrib)": "checkupdates is missing (pacman-contrib)",
     "Respuesta de paquetes no válida": "Invalid package response",

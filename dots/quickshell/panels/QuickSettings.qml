@@ -30,6 +30,7 @@ PanelWindow {
     property bool wifiOpen: false
     property bool themeOpen: false
     property bool languageOpen: false
+    property bool mixerOpen: false
 
     signal powerRequested
 
@@ -58,6 +59,7 @@ PanelWindow {
         if (visible)
             refresh();
         else {
+            mixerOpen = false;
             wifiOpen = false;
             vpnOpen = false;
             themeOpen = false;
@@ -115,7 +117,7 @@ PanelWindow {
         border.color: Appearance.hairline
         color: Appearance.panel
         focus: true
-        height: Math.min(panel.vpnOpen ? (vpnPane.adding ? 620 : 440) : panel.wifiOpen ? (wifiPane.selected ? 520 : 430) : panel.themeOpen ? 620 : panel.languageOpen ? 550 : 530, barWindow.screen.height - 80)
+        height: Math.min(panel.vpnOpen ? (vpnPane.adding ? 620 : 440) : panel.wifiOpen ? (wifiPane.selected ? 520 : 430) : panel.themeOpen ? 620 : panel.languageOpen ? 550 : 530 + (panel.mixerOpen ? Math.min(240, appMixer.implicitHeight + 12) : 0), barWindow.screen.height - 80)
         radius: 14
         width: panel.wifiOpen || panel.vpnOpen ? 340 : 380
 
@@ -126,6 +128,8 @@ PanelWindow {
                     panel.vpnOpen = false;
                     panel.themeOpen = false;
                     panel.languageOpen = false;
+                } else if (panel.mixerOpen) {
+                    panel.mixerOpen = false;
                 } else
                     panel.visible = false;
                 event.accepted = true;
@@ -190,6 +194,7 @@ PanelWindow {
             anchors.margins: 16
             clip: true
             contentHeight: content.height
+            ScrollBar.vertical: ScrollBar { policy: panel.mixerOpen ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
             visible: !panel.wifiOpen && !panel.vpnOpen && !panel.themeOpen && !panel.languageOpen
 
             Column {
@@ -318,9 +323,11 @@ PanelWindow {
                 }
                 Column {
                     spacing: 2
+                    width: content.width
 
                     Row {
                         spacing: 8
+                        width: parent.width
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -332,6 +339,7 @@ PanelWindow {
                         }
                         Level {
                             id: volume
+                            width: parent.width - 22 - mixerToggle.width - 16
 
                             property real chosen: 0
 
@@ -362,6 +370,29 @@ PanelWindow {
                                 when: !volume.pressed
                             }
                         }
+                        StatusTile {
+                            id: mixerToggle
+                            anchors.verticalCenter: parent.verticalCenter
+                            implicitWidth: 28
+                            icon: panel.mixerOpen ? "expand_less" : "tune"
+                            ink: panel.mixerOpen ? Theme.accent : Theme.muted
+                            interactive: true
+                            tooltipText: panel.mixerOpen ? Language.t("Ocultar volumen por aplicación") : Language.t("Mostrar volumen por aplicación")
+                            Accessible.name: tooltipText
+                            Accessible.checkable: true
+                            Accessible.checked: panel.mixerOpen
+                            activeFocusOnTab: true
+                            outline: activeFocus ? Theme.accent : "transparent"
+                            Keys.onSpacePressed: mixerToggle.clicked()
+                            Keys.onReturnPressed: mixerToggle.clicked()
+                            onClicked: panel.mixerOpen = !panel.mixerOpen
+                        }
+                    }
+                    AudioMixer {
+                        id: appMixer
+                        width: parent.width
+                        visible: panel.mixerOpen
+                        active: panel.visible && panel.mixerOpen && !panel.wifiOpen && !panel.vpnOpen && !panel.themeOpen && !panel.languageOpen
                     }
                     Row {
                         spacing: 8
