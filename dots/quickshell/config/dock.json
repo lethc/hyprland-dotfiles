@@ -10,7 +10,7 @@
   "radius": 22,
   "autoHide": true,
   "edgeSize": 2,
-  "showDelay": 500,
+  "showDelay": 100,
   "hideDelay": 650,
   "animationDuration": 180,
   "recentLimit": 5,
