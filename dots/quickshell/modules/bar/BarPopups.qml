@@ -299,6 +299,7 @@ Scope {
         barWindow: popups.barWindow
         hub: popups.hub
         memory: popups.desktop.memory
+        sunset: popups.barWindow.sunset
         vpn: popups.vpn
 
         onPowerRequested: {

@@ -379,3 +379,11 @@ El botón de mezclador situado a la derecha del volumen en Ajustes rápidos desp
 Los navegadores reconocidos (Zen, Firefox, Chromium/Chrome, Brave, Edge, Opera, Vivaldi y derivados) muestran una flecha en su fila. Al desplegarla aparecen los flujos de audio individuales con el título que publica el navegador, cada uno con volumen y silencio independientes; el control de la aplicación sigue actuando sobre todos sus flujos. Se conservan por identidad de PipeWire, incluso cuando cambia el título o dos pestañas tienen el mismo nombre. Cerrar el mezclador vuelve a plegar las pestañas.
 
 PipeWire no ofrece un inventario de pestañas: solo se muestran las que mantienen un flujo de reproducción. Si un navegador mezcla varias pestañas en un solo flujo, el sistema no puede separarlas; una pestaña con varios flujos puede aparecer más de una vez. Si no publica un título, se muestra «Audio» y un número. No se instalan extensiones ni se accede al historial del navegador.
+
+## Brillo sincronizado con hyprsunset
+
+La barra de brillo de Ajustes rápidos controla el gamma global de **hyprsunset**: ajusta simultáneamente todas las pantallas conectadas, independientemente del monitor desde el que se abra el panel. Es un ajuste visual de 10–100%; no modifica la retroiluminación del hardware. Conserva la temperatura de color y el estado del filtro de luz azul. El porcentaje también se actualiza al usar la rueda sobre el icono del filtro o cambiar el gamma externamente.
+
+El panel comparte la única instancia de `services/SunsetState.qml` que ya utiliza la barra superior. Sus peticiones se serializan con los toggles y ajustes relativos; los cambios absolutos consecutivos pendientes se agrupan conservando el último valor. `scripts/sunset-control.py brightness --percent N` inicia hyprsunset si hace falta, conserva la preferencia del filtro y usa la misma exclusión mutua que las otras acciones. Las lecturas de estado no inician el daemon. Se puede consultar con `qs ipc call sunset status` y ajustar con `qs ipc call sunset brightness 80`. Cerrar el panel no restablece el brillo.
+
+No hay dependencias nuevas: `hyprsunset` ya figura en `dots/install-script`. La barra no utiliza DDC/CI, `brightnessctl` ni permisos I2C. Referencia: [control de gamma de hyprsunset](https://wiki.hypr.land/hypr-ecosystem/user/hyprsunset/).

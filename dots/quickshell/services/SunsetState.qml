@@ -8,6 +8,7 @@ Scope {
     id: sunset
 
     readonly property bool busy: process.running && operation !== "status"
+    readonly property int brightness: state.available ? Math.round(state.gamma) : 100
     readonly property bool enabled: state.available && state.enabled
     property string error: ""
     property string operation: "status"
@@ -26,16 +27,29 @@ Scope {
         return title + brightness + "\nClic: activar/desactivar · Scroll: brillo ±10%";
     }
 
-    function request(action) {
+    function setBrightness(value) {
+        if (!Number.isFinite(value)) return;
+        request("brightness", Math.max(10, Math.min(100, Math.round(value))));
+    }
+    function request(action, value) {
+        const command = { action: action, value: value };
         if (process.running) {
-            if (action !== "status")
-                pending = pending.concat([action]);
+            if (action !== "status") {
+                // Coalesce consecutive absolute slider requests while preserving
+                // the order of filter toggles and relative wheel adjustments.
+                if (action === "brightness" && pending.length && pending[pending.length - 1].action === "brightness")
+                    pending = pending.slice(0, -1).concat([command]);
+                else
+                    pending = pending.concat([command]);
+            }
             return;
         }
         operation = action;
         if (action !== "status")
             error = "";
-        process.command = ["python3", Paths.script("sunset-control.py"), action];
+        const args = ["python3", Paths.script("sunset-control.py"), action];
+        if (action === "brightness") args.push("--percent", String(value));
+        process.command = args;
         process.running = true;
     }
 
@@ -71,11 +85,14 @@ Scope {
                 if (sunset.pending.length) {
                     const next = sunset.pending[0];
                     sunset.pending = sunset.pending.slice(1);
-                    sunset.request(next);
+                    sunset.request(next.action, next.value);
                 }
             })
     }
     IpcHandler {
+        function brightness(percent: int): void {
+            sunset.setBrightness(percent);
+        }
         function decrease(): void {
             sunset.request("decrease");
         }

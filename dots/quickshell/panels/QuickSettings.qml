@@ -22,6 +22,7 @@ PanelWindow {
     required property var audioStatus
     required property var barWindow
     required property var hub
+    required property var sunset
     required property string memory
     readonly property var player: Mpris.players.values.find(p => p.isPlaying) || Mpris.players.values[0] || null
     property var status: ({})
@@ -56,9 +57,10 @@ PanelWindow {
     visible: false
 
     onVisibleChanged: {
-        if (visible)
+        if (visible) {
             refresh();
-        else {
+            sunset.request("status");
+        } else {
             mixerOpen = false;
             wifiOpen = false;
             vpnOpen = false;
@@ -117,7 +119,7 @@ PanelWindow {
         border.color: Appearance.hairline
         color: Appearance.panel
         focus: true
-        height: Math.min(panel.vpnOpen ? (vpnPane.adding ? 620 : 440) : panel.wifiOpen ? (wifiPane.selected ? 520 : 430) : panel.themeOpen ? 620 : panel.languageOpen ? 550 : 530 + (panel.mixerOpen ? Math.min(240, appMixer.implicitHeight + 12) : 0), barWindow.screen.height - 80)
+        height: Math.min(panel.vpnOpen ? (vpnPane.adding ? 620 : 440) : panel.wifiOpen ? (wifiPane.selected ? 520 : 430) : panel.themeOpen ? 620 : panel.languageOpen ? 550 : 530 + (panel.sunset.error ? 36 : 0) + (panel.mixerOpen ? Math.min(240, appMixer.implicitHeight + 12) : 0), barWindow.screen.height - 80)
         radius: 14
         width: panel.wifiOpen || panel.vpnOpen ? 340 : 380
 
@@ -404,19 +406,23 @@ PanelWindow {
                             font.pixelSize: 19
                             text: "brightness_6"
                             width: 22
+                            HoverHandler { id: brightnessHover }
+                            ToolTip.visible: brightnessHover.hovered
+                            ToolTip.text: Language.t("Brillo de todas las pantallas")
                         }
                         Level {
                             id: brightness
 
-                            property real chosen: 1
+                            property real chosen: 10
 
                             function commit() {
                                 if (enabled)
-                                    panel.run(["brightnessctl", "set", Math.round(chosen) + "%"]);
+                                    panel.sunset.setBrightness(chosen);
                             }
 
-                            enabled: panel.status.brightness !== null && panel.status.brightness !== undefined
-                            from: 1
+                            enabled: true
+                            Accessible.name: Language.t("Brillo de todas las pantallas")
+                            from: 10
 
                             onMoved: {
                                 chosen = value;
@@ -433,7 +439,7 @@ PanelWindow {
                             Binding {
                                 property: "value"
                                 target: brightness
-                                value: panel.status.brightness || 1
+                                value: panel.sunset.brightness
                                 when: !brightness.pressed
                             }
                         }
@@ -441,7 +447,17 @@ PanelWindow {
                     Label {
                         color: Theme.muted
                         font.pixelSize: 11
-                        text: Language.t("Volumen ") + (panel.audioStatus?.percentage ?? "—") + Language.t("%  ·  Brillo ") + (panel.status.brightness ?? "—") + "%"
+                        text: Language.t("Volumen ") + (panel.audioStatus?.percentage ?? "—") + Language.t("%  ·  Brillo ") + panel.sunset.brightness + "%"
+                    }
+                    Text {
+                        width: parent.width
+                        visible: panel.sunset.error.length > 0
+                        text: Language.t(panel.sunset.error)
+                        textFormat: Text.PlainText
+                        wrapMode: Text.Wrap
+                        color: Theme.muted
+                        font.family: "Google Sans Flex"
+                        font.pixelSize: 11
                     }
                 }
                 Rectangle {

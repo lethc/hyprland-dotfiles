@@ -83,7 +83,11 @@ def save_preference(enabled):
             os.unlink(temporary)
 
 
-def control(action):
+def control(action, percent=None):
+    if action not in ("status", "toggle", "increase", "decrease", "brightness"):
+        raise ValueError("Unknown hyprsunset action")
+    if action == "brightness" and (not isinstance(percent, int) or isinstance(percent, bool) or not 10 <= percent <= 100):
+        raise ValueError("Brightness must be between 10 and 100")
     if not shutil.which("hyprctl") or not shutil.which("hyprsunset"):
         raise RuntimeError("Falta hyprctl o hyprsunset")
     if action == "status":
@@ -103,17 +107,20 @@ def control(action):
                 ipc("temperature", str(TEMPERATURE))
             _, gamma = current()
             # Retain the current temperature; scrolling only adjusts brightness.
-            value = min(100, max(10, gamma + (10 if action == "increase" else -10)))
+            value = percent if action == "brightness" else min(100, max(10, gamma + (10 if action == "increase" else -10)))
             ipc("gamma", f"{value:g}")
         return status()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("status", "toggle", "increase", "decrease"), default="status", nargs="?")
+    parser.add_argument("action", choices=("status", "toggle", "increase", "decrease", "brightness"), default="status", nargs="?")
+    parser.add_argument("--percent", type=int, choices=range(10, 101), metavar="10..100")
     args = parser.parse_args()
+    if (args.action == "brightness") != (args.percent is not None):
+        parser.error("brightness requires --percent; other actions do not accept it")
     try:
-        result = control(args.action)
+        result = control(args.action, args.percent)
     except (RuntimeError, ValueError, OSError, subprocess.TimeoutExpired) as error:
         print(json.dumps({"ok": False, "error": str(error)}, ensure_ascii=False))
         return 1

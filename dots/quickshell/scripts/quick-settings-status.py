@@ -20,16 +20,9 @@ for device in (devices or '').splitlines():
         if name and name != '--':
             network = name
             break
-brightness = read('brightnessctl', '-m')
-level = None
-if brightness:
-    for part in brightness.splitlines()[0].split(','):
-        if part.endswith('%'):
-            try: level = int(part[:-1])
-            except ValueError: pass
 mic = read('wpctl', 'get-volume', '@DEFAULT_AUDIO_SOURCE@')
 uptime = read('cut', '-d', ' ', '-f', '1', '/proc/uptime')
 print(json.dumps({'wifi': None if wifi is None else wifi == 'enabled',
                   'network': (network or 'Not connected').splitlines()[0],
-                  'brightness': level, 'micMuted': None if mic is None else '[MUTED]' in mic,
+                  'micMuted': None if mic is None else '[MUTED]' in mic,
                   'uptime': int(float(uptime or 0))}))

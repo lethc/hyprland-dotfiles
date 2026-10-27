@@ -1,5 +1,11 @@
 // UI strings only. Never translate application names, window titles or menu payloads.
 var english = {
+    "Brillo de todas las pantallas": "Brightness for all displays",
+    "Falta hyprctl o hyprsunset": "hyprctl or hyprsunset is missing",
+    "No se pudo conectar con hyprsunset": "Could not connect to hyprsunset",
+    "No se pudo cambiar el filtro.": "Could not change the filter.",
+    "No se pudo leer el estado de hyprsunset.": "Could not read the hyprsunset status.",
+    "No se pudo ejecutar el control de hyprsunset.": "Could not run the hyprsunset control.",
     "Mostrar pestañas y audio": "Show tabs and audio",
     "Ocultar pestañas y audio": "Hide tabs and audio",
     "Silenciar este audio": "Mute this audio",
