@@ -4,6 +4,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import QtQuick
 import "../../core"
+import "../../services/DockAnimation.js" as DockAnimation
 
 // A transparent edge surface. Its input region contains only the sensor and
 // the revealed dock, so hidden space never intercepts application clicks.
@@ -19,6 +20,7 @@ PanelWindow {
     required property var desktop
     property bool dragging: false
     property var entries: []
+    property var pendingThumbnail: null
     readonly property real extent: thickness + iconSize * (DockConfig.magnification - 1) + 38 + DockConfig.margin
     // Hyprland's fullscreen bit is 2; bit 1 is only maximized.
     // Ignore fullscreen windows parked on another workspace or monitor.
@@ -53,8 +55,9 @@ PanelWindow {
     readonly property real iconSize: Math.max(16, Math.min(DockConfig.iconSize, Math.floor((availableAlong - DockConfig.padding * 2 - DockConfig.separatorWidth * 2) / Math.max(1, iconCount)) - DockConfig.spacing))
     readonly property bool menuOpen: dockMenu.visible || settingsMenu.visible
     readonly property var modelEntries: {
-        const minimized = state.minimizedItems.slice(0, DockConfig.maxMinimized);
-        const extra = state.minimizedItems.length - minimized.length;
+        const minimized = DockAnimation.visibleThumbnails(state.minimizedItems, pendingThumbnail, DockConfig.maxMinimized);
+        const total = state.minimizedItems.length + (pendingThumbnail && !state.minimizedItems.some(item => item.id === pendingThumbnail.id) ? 1 : 0);
+        const extra = total - minimized.length;
         return state.pinnedItems.concat([
             {
                 kind: "separator",
@@ -89,7 +92,7 @@ PanelWindow {
             }
         ]);
     }
-    readonly property var monitor: Hyprland.monitorFor(screen)
+    readonly property var monitor: Hyprland.monitors.values.find(m => m.name === screen.name)
     readonly property bool pointerInside: dockHover.hovered
     readonly property real pointerX: dockHover.point.position.x
     readonly property real pointerY: dockHover.point.position.y
@@ -107,11 +110,12 @@ PanelWindow {
     property var tooltipSource: null
     property string tooltipText: ""
 
-    function minimizeTarget(window) {
-        const appId = state.windowAppId(window);
-        let index = entries.findIndex(e => e.kind === "app" && e.appId === appId);
-        if (index < 0)
-            index = entries.findIndex(e => e.kind === "downloads");
+    function minimizeTarget(window, anchor, restoring) {
+        // The new thumbnail changes the dock's width and possibly its icon size.
+        // Resolve the final grid positions before measuring its destination.
+        icons.forceLayout();
+        const index = DockAnimation.targetIndex(entries, "window:" + state.windowAddress(window),
+            state.windowAppId(window), anchor?.output === screen.name ? anchor.id : "", restoring);
         const slot = slots.itemAt(index);
         if (!slot)
             return null;
@@ -126,6 +130,11 @@ PanelWindow {
         const y = monitorInfo.y + originY + bodyY + icons.y + slot.y + slot.height / 2;
         return Qt.rect(x - iconSize / 2, y - iconSize / 2, iconSize, iconSize);
     }
+    ListModel {
+        id: slotModel
+        dynamicRoles: true
+    }
+    onEntriesChanged: DockAnimation.reconcileEntries(slotModel, entries)
     function closeMenusForMinimize() {
         dockMenu.visible = false;
         settingsMenu.visible = false;
@@ -141,9 +150,9 @@ PanelWindow {
 
     function activate(entry, modifiers, source) {
         if (entry.kind === "app")
-            state.activateApp(entry.appId, !!(modifiers & Qt.ShiftModifier));
+            state.activateApp(entry.appId, !!(modifiers & Qt.ShiftModifier), {output: screen.name, id: entry.id});
         else if (entry.kind === "minimized")
-            state.restoreAddress(entry.address);
+            state.restoreAddress(entry.address, {output: screen.name, id: entry.id});
         else if (entry.kind === "more")
             openAppMenu(entry, source);
         else
@@ -343,12 +352,13 @@ PanelWindow {
 
                 Repeater {
                     id: slots
-                    model: dock.entries
+                    model: slotModel
 
                     Item {
                         id: slot
 
-                        required property var modelData
+                        required property var model
+                        readonly property var modelData: DockAnimation.entrySnapshot(model)
 
                         height: dock.horizontal ? dock.thickness : (modelData.kind === "separator" ? DockConfig.separatorWidth : dock.cellSize)
                         objectName: "dock-slot-" + (modelData.id || "")

@@ -499,6 +499,23 @@ function geometry.maximize(window, requested)
     hl.dispatch(hl.dsp.window.alter_zorder({window="address:"..window.address,mode="top"}))
 end
 
+-- Dock moves can rebase floating coordinates onto the parking workspace.
+-- Restore the saved client rectangle relative to the destination monitor,
+-- clamping only when its usable bounds changed (unplug, scale or reserved bar).
+function geometry.restore_dock(window,x,y,width,height,origin_x,origin_y,floating,free)
+    if not live(window) then return end
+    geometry.cancel_pending(window)
+    if not floating then
+        hl.dispatch(hl.dsp.window.float({window="address:"..window.address,action="disable"}))
+        return
+    end
+    if geometry.on_snap then geometry.on_snap(window) end
+    local bar=geometry.hyprbar_height(window)
+    local arranged
+    if free then arranged=false end
+    place(window,{x=window.monitor.x+x-origin_x,y=window.monitor.y+y-origin_y-bar,width=width,height=height+bar},false,arranged)
+end
+
 function geometry.cancel_pending(window)
     pending["address:"..window.address] = nil
 end

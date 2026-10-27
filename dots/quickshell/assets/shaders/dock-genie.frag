@@ -8,8 +8,9 @@ layout(std140, binding = 0) uniform buf {
     float edge;
     vec4 sourceRect;
     vec4 targetRect;
+    float contentOpacity;
 };
 layout(binding = 1) uniform sampler2D source;
 void main() {
-    fragColor = texture(source, qt_TexCoord0) * qt_Opacity * (1.0 - smoothstep(0.88, 1.0, progress));
+    fragColor = texture(source, qt_TexCoord0) * qt_Opacity * contentOpacity * (1.0 - smoothstep(0.88, 1.0, progress));
 }

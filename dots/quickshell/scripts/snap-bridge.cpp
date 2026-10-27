@@ -8,14 +8,24 @@
 #include <hyprland/src/managers/eventLoop/EventLoopManager.hpp>
 #include <hyprland/src/desktop/state/WindowState.hpp>
 #include <lua.hpp>
+#include <hyprland/src/desktop/state/LayerState.hpp>
+#include <hyprland/src/desktop/view/LayerSurface.hpp>
 #include <hyprland/src/managers/fullscreen/FullscreenController.hpp>
 #include <chrono>
 #include <format>
 #include <stdexcept>
+#include <unordered_map>
 #include "snap-drag-release.hpp"
 #include "dock-minimize-bridge.hpp"
+#include "dock-decoration-capture.hpp"
 
-static CHyprSignalListener motion, button, configReload;
+static CHyprSignalListener motion, button, configReload, dockPreRender;
+struct DockVisualMask {
+    PHLWINDOWREF window;
+    float fadeGoal;
+    PHLLSREF layer;
+};
+static std::unordered_map<uint64_t, DockVisualMask> dockMasks;
 static UP<SEventLoopDoLaterLock> idle;
 static SP<CEventLoopTimer> poll;
 static std::string last, releasePacket;
@@ -155,6 +165,103 @@ static int rebaseDrag(lua_State* L) {
     }
     lua_pushboolean(L,!drag->updateDragWindow()); return 1;
 }
+// Only these per-output effect surfaces participate in the atomic replacement.
+// Keep a prepared Qt buffer invisible until its real window is hidden; cleanup
+// reverses both opacities in the same compositor transaction, with no overlap.
+static void dockLayerOpacity(const PHLLS& layer, float opacity) {
+    if (!layer || !layer->m_mapped) return;
+    auto& alpha = layer->alpha()[Desktop::View::LS_ALPHA_FADE];
+    if (alpha->value() == opacity && alpha->goal() == opacity) return;
+    alpha->setValueAndWarp(opacity);
+    if (const auto monitor = layer->m_monitor.lock()) g_pHyprRenderer->damageMonitor(monitor);
+}
+static PHLLS dockLayer(const std::string& output) {
+    if (output.empty()) return nullptr;
+    for (const auto& layer : Desktop::layerState()->layers()) {
+        const auto monitor = layer->m_monitor.lock();
+        if (layer->m_mapped && monitor && monitor->m_name == output
+            && layer->m_namespace == "quickshell-dock-genie-"+output) return layer;
+    }
+    return nullptr;
+}
+// Settle only the explicitly validated dock window's current decoration goals.
+// Rules preserve the user's opacity; no global animation setting is changed.
+static int syncDockVisuals(lua_State* L) {
+    const std::string address = luaL_checkstring(L,1);
+    const auto pid = luaL_checkinteger(L,2), stable = luaL_checkinteger(L,3);
+    for (const auto& window : Desktop::windowState()->windows()) {
+        if (!window->m_isMapped || window->getPID()!=pid || window->m_stableID!=stable
+            || std::format("0x{:x}",reinterpret_cast<uintptr_t>(window.get()))!=address) continue;
+        const bool inspectOnly = lua_gettop(L)>=4 && lua_toboolean(L,4);
+        if (!inspectOnly) {
+            const std::string output = lua_gettop(L)>=5 ? luaL_checkstring(L,5) : "";
+            window->updateDecorationValues();
+            const bool held = window->m_ruleApplicator->m_tagKeeper.isTagged("quickshell-dock-genie");
+            if (held) {
+                auto [mask, inserted] = dockMasks.try_emplace(window->m_stableID,
+                    DockVisualMask{window,window->alphaGoal(Desktop::View::WINDOW_ALPHA_FADE),dockLayer(output)});
+                if (!output.empty() && mask->second.layer.expired()) mask->second.layer = dockLayer(output);
+                dockLayerOpacity(mask->second.layer.lock(), 1.f);
+                window->alpha(Desktop::View::WINDOW_ALPHA_ACTIVE)->setValueAndWarp(0.f);
+                window->alpha(Desktop::View::WINDOW_ALPHA_FADE)->setValueAndWarp(0.f);
+            } else {
+                const auto mask=dockMasks.find(window->m_stableID);
+                if (mask!=dockMasks.end()) {
+                    window->alpha(Desktop::View::WINDOW_ALPHA_FADE)->setValueAndWarp(mask->second.fadeGoal);
+                    dockLayerOpacity(mask->second.layer.lock(), 0.f);
+                    dockMasks.erase(mask);
+                }
+                window->alpha(Desktop::View::WINDOW_ALPHA_ACTIVE)->warp(false);
+            }
+            // Complete the per-window workspace fades, including their end
+            // callback which removes the old-workspace rendering branch.
+            window->alpha(Desktop::View::WINDOW_ALPHA_MOVE_TO_WORKSPACE)->warp();
+            window->alpha(Desktop::View::WINDOW_ALPHA_MOVE_FROM_WORKSPACE)->warp();
+            window->positionAnimation()->warp(false);
+            window->sizeAnimation()->warp(false);
+        }
+        lua_pushboolean(L,true);
+        lua_pushnumber(L,window->alphaValue(Desktop::View::WINDOW_ALPHA_ACTIVE));
+        lua_pushnumber(L,window->alphaGoal(Desktop::View::WINDOW_ALPHA_ACTIVE));
+        lua_pushnumber(L,window->alphaValue(Desktop::View::WINDOW_ALPHA_FADE));
+        lua_pushnumber(L,window->alphaGoal(Desktop::View::WINDOW_ALPHA_FADE));
+        return 5;
+    }
+    lua_pushboolean(L,false);
+    return 1;
+}
+// Focus/decoration refreshes may retarget opacity during a workspace switch.
+// Keep only the weak, explicitly masked windows at zero until their tag is gone.
+static void holdDockMasks() {
+    for (auto it=dockMasks.begin(); it!=dockMasks.end();) {
+        const auto window=it->second.window.lock();
+        if (!window || !window->m_isMapped || window->m_stableID!=it->first) {
+            dockLayerOpacity(it->second.layer.lock(), 0.f);
+            it=dockMasks.erase(it);
+            continue;
+        }
+        if (!window->m_ruleApplicator->m_tagKeeper.isTagged("quickshell-dock-genie")) {
+            window->updateDecorationValues();
+            window->alpha(Desktop::View::WINDOW_ALPHA_FADE)->setValueAndWarp(it->second.fadeGoal);
+            window->alpha(Desktop::View::WINDOW_ALPHA_ACTIVE)->warp(false);
+            dockLayerOpacity(it->second.layer.lock(), 0.f);
+            it=dockMasks.erase(it);
+            continue;
+        }
+        auto& alpha=window->alpha(Desktop::View::WINDOW_ALPHA_ACTIVE);
+        if (alpha->value()!=0.f || alpha->goal()!=0.f) alpha->setValueAndWarp(0.f);
+        auto& fade=window->alpha(Desktop::View::WINDOW_ALPHA_FADE);
+        if (fade->value()!=0.f || fade->goal()!=0.f) fade->setValueAndWarp(0.f);
+        ++it;
+    }
+    for (const auto& layer : Desktop::layerState()->layers()) {
+        if (!layer->m_mapped || !layer->m_namespace.starts_with("quickshell-dock-genie-")) continue;
+        const bool held = std::ranges::any_of(dockMasks, [&](const auto& mask) {
+            return mask.second.layer.lock() == layer;
+        });
+        dockLayerOpacity(layer, held ? 1.f : 0.f);
+    }
+}
 APICALL EXPORT std::string PLUGIN_API_VERSION() { return HYPRLAND_API_VERSION; }
 APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     if (std::string(__hyprland_api_get_hash()) != __hyprland_api_get_client_hash())
@@ -164,7 +271,15 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
     if (!HyprlandAPI::addLuaFunction(handle,"quickshell_snap","drag_state",dragState)
         || !HyprlandAPI::addLuaFunction(handle,"quickshell_snap","rebase_drag",rebaseDrag))
         throw std::runtime_error("quickshell-snap: could not register drag geometry helpers");
+    if (!HyprlandAPI::addLuaFunction(handle,"quickshell_snap","sync_dock_visuals",syncDockVisuals))
+        throw std::runtime_error("quickshell-snap: could not register dock visual synchronization");
+    if (!HyprlandAPI::addLuaFunction(handle,"quickshell_snap","dock_decoration",dockDecoration))
+        throw std::runtime_error("quickshell-snap: could not register dock decoration capture");
     configReload = Event::bus()->m_events.config.reloaded.listen([handle] {
+        HyprlandAPI::removeLuaFunction(handle,"quickshell_snap","dock_decoration");
+        HyprlandAPI::addLuaFunction(handle,"quickshell_snap","dock_decoration",dockDecoration);
+        HyprlandAPI::removeLuaFunction(handle,"quickshell_snap","sync_dock_visuals");
+        HyprlandAPI::addLuaFunction(handle,"quickshell_snap","sync_dock_visuals",syncDockVisuals);
         HyprlandAPI::removeLuaFunction(handle, "quickshell_snap", "window_role");
         HyprlandAPI::addLuaFunction(handle, "quickshell_snap", "window_role", windowRole);
         HyprlandAPI::removeLuaFunction(handle,"quickshell_snap","drag_state");
@@ -180,11 +295,20 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         observeButton(event);
         schedule();
     });
+    dockPreRender = Event::bus()->m_events.render.preChecks.listen([](PHLMONITOR) { holdDockMasks(); });
     dockMinimize.start();
-    return {"quickshell-snap", "Drag/release and native window controls", "Local configuration", "1.5"};
+    return {"quickshell-snap", "Drag/release and native window controls", "Local configuration", "1.8"};
 }
 APICALL EXPORT void PLUGIN_EXIT() {
     dockMinimize.stop();
+    dockPreRender.reset();
+    for (const auto& [stable,mask] : dockMasks) {
+        dockLayerOpacity(mask.layer.lock(), 0.f);
+        const auto window=mask.window.lock();
+        if (window && window->m_isMapped && window->m_stableID==stable)
+            window->alpha(Desktop::View::WINDOW_ALPHA_FADE)->setValueAndWarp(mask.fadeGoal);
+    }
+    dockMasks.clear();
     motion.reset(); button.reset(); configReload.reset(); idle.reset();
     if (poll) { poll->cancel(); g_pEventLoopManager->removeTimer(poll); poll.reset(); }
     last.clear(); releasePacket.clear(); releaseTracker.reset();

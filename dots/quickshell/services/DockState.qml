@@ -6,6 +6,7 @@ import QtQuick
 import "../core"
 import "DockFocus.js" as DockFocus
 import "NativeMinimize.js" as NativeMinimize
+import "DockAnimation.js" as DockAnimation
 
 // One shared model for every monitor. No visual objects or focus-based moves.
 Scope {
@@ -15,6 +16,9 @@ Scope {
     property int minimizeSerial: 0
     property bool preparing: false
     property int animationToken: 0
+    property string animationOutput: ""
+    property string effectId: ""
+    property bool finishRequested: false
     property var currentRequest: null
     property string error: ""
     property var excludedRecents: []
@@ -23,17 +27,8 @@ Scope {
             trashCount: 0
         })
     required property var launcher
-    readonly property var minimizedItems: windows.filter(w => isMinimized(w)).map(w => ({
-                kind: "minimized",
-                id: "window:" + windowAddress(w),
-                appId: desktopEntry(w)?.id || "",
-                name: w.title || desktopEntry(w)?.name || "Ventana minimizada",
-                icon: desktopEntry(w)?.icon || w.lastIpcObject.class || "application-x-executable",
-                captureSource: w.wayland || null,
-                address: windowAddress(w),
-                pid: Number(w.lastIpcObject.pid),
-                running: true
-            }))
+    readonly property var minimizedItems: DockAnimation.orderedThumbnails(
+        windows.filter(w => isMinimized(w)).map(w => minimizedItem(w)), Object.keys(origins))
     property bool needsDefaults: false
     property var origins: ({})
     property string payload: ""
@@ -51,6 +46,8 @@ Scope {
 
     signal prepareMinimize(var window, int token)
     signal minimizeCommitted(int token, bool success)
+    signal prepareRestore(var window, var record, int token, var anchor)
+    signal restoreCommitted(int token, bool success, var geometry)
     signal hideRequested
     signal revealRequested
 
@@ -60,8 +57,10 @@ Scope {
             return;
         }
         const next = Object.assign({}, origins);
-        if (result.action === "minimize" && result.record)
+        if (result.action === "minimize" && result.record) {
+            delete next[result.address];
             next[result.address] = result.record;
+        }
         if (["restore", "close"].includes(result.action))
             delete next[result.address];
         origins = next;
@@ -70,11 +69,11 @@ Scope {
         Hyprland.refreshWorkspaces();
         Hyprland.refreshMonitors();
     }
-    function activate(w) {
+    function activate(w, anchor) {
         if (!w || !windows.includes(w))
             return;
         if (isMinimized(w)) {
-            restore(w);
+            restore(w, anchor);
             return;
         }
         request({
@@ -83,13 +82,13 @@ Scope {
             expectedPid: Number(w.lastIpcObject.pid)
         });
     }
-    function activateApp(id, newWindow) {
+    function activateApp(id, newWindow, anchor) {
         const matches = windowsFor(id);
         if (newWindow || !matches.length) {
             launch(id);
             return;
         }
-        activate(DockFocus.choose(matches, Hyprland.activeToplevel, DockConfig.minimizedWorkspace, windowFocusOrder));
+        activate(DockFocus.choose(matches, Hyprland.activeToplevel, DockConfig.minimizedWorkspace, windowFocusOrder), anchor);
         remember(id);
     }
     function trackWindowFocus(window) {
@@ -159,6 +158,19 @@ Scope {
             remember(app.id);
             launcher.launch(app);
         }
+    }
+    function minimizedItem(w) {
+        return {
+            kind: "minimized",
+            id: "window:" + windowAddress(w),
+            appId: desktopEntry(w)?.id || "",
+            name: w.title || desktopEntry(w)?.name || "Ventana minimizada",
+            icon: desktopEntry(w)?.icon || w.lastIpcObject.class || "application-x-executable",
+            captureSource: w.wayland || null,
+            address: windowAddress(w),
+            pid: Number(w.lastIpcObject.pid),
+            running: true
+        };
     }
     function minimize(w) {
         if (w && windows.includes(w) && !isMinimized(w))
@@ -231,7 +243,7 @@ Scope {
         queue = queue.concat([value]);
         startNext();
     }
-    function restore(w) {
+    function restore(w, anchor) {
         if (!w || !windows.includes(w) || !isMinimized(w))
             return;
         const address = windowAddress(w);
@@ -241,17 +253,21 @@ Scope {
             action: "restore",
             address: address,
             expectedPid: Number(w.lastIpcObject.pid),
-            record: record
+            record: record,
+            anchor: anchor || null
         });
     }
-    function restoreAddress(address) {
+    function restoreAddress(address, anchor) {
         const w = windows.find(value => windowAddress(value) === address || value.address === address);
         if (w)
-            restore(w);
+            restore(w, anchor);
     }
     function startNext() {
         if (busy || !queue.length)
             return;
+        animationOutput = "";
+        effectId = "";
+        finishRequested = false;
         currentRequest = queue[0];
         queue = queue.slice(1);
         if (currentRequest.action === "minimize") {
@@ -266,7 +282,23 @@ Scope {
                 return;
             }
         }
+        if (currentRequest.action === "restore") {
+            const w = windows.find(w => windowAddress(w) === currentRequest.address);
+            if (w && isMinimized(w) && w.wayland && currentRequest.expectedPid === Number(w.lastIpcObject.pid)) {
+                preparing = true;
+                ++minimizeSerial;
+                preparationFallback.restart();
+                prepareRestore(w, currentRequest.record, minimizeSerial, currentRequest.anchor);
+                return;
+            }
+        }
         runWorker();
+    }
+    function claimAnimation(token, output) {
+        if (!preparing || token !== minimizeSerial || animationOutput)
+            return false;
+        animationOutput = output;
+        return true;
     }
     function runWorker() {
         payload = JSON.stringify(currentRequest) + "\n";
@@ -278,7 +310,9 @@ Scope {
             return;
         preparationFallback.stop();
         animationToken = animate ? token : 0;
-        currentRequest = Object.assign({}, currentRequest, {animated: animate});
+        if (!animate)
+            animationOutput = "";
+        currentRequest = Object.assign({}, currentRequest, {animated: animate, animationOutput: animate ? animationOutput : ""});
         preparing = false;
         if (animate)
             animationWatchdog.restart();
@@ -287,8 +321,22 @@ Scope {
     function finishAnimation(token) {
         if (animationToken !== token)
             return;
-        animationToken = 0;
+        finishRequested = true;
+        completeAnimation();
+    }
+    function completeAnimation() {
+        if (!finishRequested || worker.running)
+            return;
+        if (effectId && currentRequest.action !== "finishAnimation") {
+            currentRequest = Object.assign({}, currentRequest, {action: "finishAnimation", effectId: effectId});
+            runWorker();
+            return;
+        }
         animationWatchdog.stop();
+        finishRequested = false;
+        effectId = "";
+        animationOutput = "";
+        animationToken = 0;
         Qt.callLater(startNext);
     }
     Timer {
@@ -298,7 +346,7 @@ Scope {
     }
     Timer {
         id: animationWatchdog
-        interval: 1500
+        interval: 1600
         onTriggered: dock.finishAnimation(dock.animationToken)
     }
     function unpin(id) {
@@ -411,12 +459,22 @@ Scope {
                 try {
                     const result = JSON.parse(text);
                     dock.acceptResult(result);
-                    if (dock.animationToken)
-                        dock.minimizeCommitted(dock.animationToken, !!result.ok && !!result.record);
+                    if (dock.animationToken) {
+                        if (dock.currentRequest.action === "finishAnimation") {
+                            dock.effectId = "";
+                            dock.finishRequested = true;
+                        } else {
+                            dock.effectId = result.effectId || "";
+                            if (dock.currentRequest.action === "restore")
+                                dock.restoreCommitted(dock.animationToken, !!result.ok, result.geometry || null);
+                            else
+                                dock.minimizeCommitted(dock.animationToken, !!result.ok && !!result.record);
+                        }
+                    }
                 } catch (e) {
                     dock.error = Language.t("Respuesta inválida del control de ventanas.");
                     if (dock.animationToken)
-                        dock.minimizeCommitted(dock.animationToken, false);
+                        dock.finishAnimation(dock.animationToken);
                 }
             }
         }
@@ -425,8 +483,11 @@ Scope {
             if ((code !== 0 || status !== 0) && !dock.error)
                 dock.error = "El control de ventanas no pudo ejecutarse.";
             if ((code !== 0 || status !== 0) && dock.animationToken)
-                dock.minimizeCommitted(dock.animationToken, false);
-            Qt.callLater(() => dock.startNext());
+                dock.finishAnimation(dock.animationToken);
+            Qt.callLater(() => {
+                dock.completeAnimation();
+                dock.startNext();
+            });
         }
         onStarted: write(dock.payload)
     }
@@ -474,6 +535,8 @@ Scope {
                 error: dock.error || DockConfig.error,
                 busy: dock.busy,
                 minimizing: dock.animationToken !== 0,
+                animationOutput: dock.animationOutput,
+                animationAction: dock.animationToken ? dock.currentRequest?.action || "" : "",
                 preparing: dock.preparing,
                 position: DockConfig.position,
                 autoHide: DockConfig.autoHide,

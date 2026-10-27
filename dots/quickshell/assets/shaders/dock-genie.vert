@@ -9,6 +9,7 @@ layout(std140, binding = 0) uniform buf {
     float edge;
     vec4 sourceRect;
     vec4 targetRect;
+    float contentOpacity;
 };
 void main() {
     vec2 uv = qt_MultiTexCoord0;

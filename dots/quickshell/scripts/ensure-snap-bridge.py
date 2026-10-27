@@ -19,7 +19,7 @@ def main():
     with (cache/'build.lock').open('w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         flags = ['-fno-gnu-unique', *shlex.split(run('pkg-config', '--cflags', 'hyprland'))]
-        sources = [source, source.with_name('snap-drag-release.hpp'), source.with_name('dock-minimize-bridge.hpp')]
+        sources = [source, source.with_name('snap-drag-release.hpp'), source.with_name('dock-minimize-bridge.hpp'), source.with_name('dock-decoration-capture.hpp')]
         fingerprint = hashlib.sha256(b''.join(path.read_bytes() for path in sources) + run('hyprctl', 'version').encode() + repr(flags).encode()).hexdigest()
         library = cache/('snap-bridge-' + fingerprint[:16] + '.so')
         loaded_path = cache/'loaded-path'

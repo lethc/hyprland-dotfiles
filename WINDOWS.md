@@ -63,3 +63,9 @@ disponible o la ventana cambió de monitor/workspace, vuelve al 80% centrado.
 Las solicitudes nativas se validan por dirección, PID e identidad estable y se
 aplican al monitor de esa ventana, sin cambiar el foco ni mover sus vecinas.
 El fullscreen de vídeo y los atajos de maximización nativa siguen disponibles.
+
+Al minimizar al dock se guardan también las coordenadas y dimensiones del cliente,
+su estado flotante/mosaico y su monitor. Restaurar desde un icono de aplicación o
+una miniatura recupera ese rectángulo; solo se ajusta para caber en los límites
+actuales si cambió el área disponible. La animación inversa queda confinada al
+monitor de destino y no redimensiona ni recoloca las demás ventanas.

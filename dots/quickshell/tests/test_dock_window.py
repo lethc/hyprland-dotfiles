@@ -42,7 +42,7 @@ class DockWindowTests(unittest.TestCase):
             self.assertIn('tag="+quickshell-dock-genie"', code)
             self.assertIn('tag="-quickshell-dock-genie"', code)
             self.assertIn('target.pid==123', code)
-            self.assertIn('pcall(hl.timer,cleanup,{timeout=1200,type="oneshot"})', code)
+            self.assertIn('pcall(hl.timer,cleanup,{timeout=1800,type="oneshot"})', code)
             self.assertIn('if not ok then cleanup();error(err)', code)
             self.assertNotIn('set_prop', code)
 
@@ -90,6 +90,72 @@ class DockWindowTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     dock.act({"action": "activate", "address": "abc", "expectedPid": 123})
                 run.assert_not_called()
+
+    def test_minimize_saves_exact_geometry_and_monitor_origin(self):
+        window=self.window(at=[2070,640],size=[900,540],floating=True,monitor=0,stableId="1ab",tags=["geometry-free-floating"],fullscreenClient=1)
+        def query(name):
+            return [window] if name=="clients" else [{"id":0,"name":"eDP-1","x":1920,"y":515}]
+        with patch.object(dock,"query",side_effect=query),patch.object(dock,"hypr"),patch.object(dock,"wait_workspace"):
+            record=dock.act({"action":"minimize","address":"abc"})["record"]
+        self.assertEqual(record["stableId"],"1ab")
+        self.assertEqual(record["geometry"],{"at":[2070,640],"size":[900,540],"floating":True,"freeFloating":True,"fullscreen":0,"fullscreenClient":1,"monitorName":"eDP-1","monitorOrigin":[1920,515]})
+
+    def test_restore_applies_saved_geometry_after_move_before_focus(self):
+        window=self.window(workspace={"name":dock.PARKING_WORKSPACE},stableId="1ab")
+        record={"pid":123,"stableId":"1ab","workspace":"2","geometry":{"at":[2070,640],"size":[900,540],"monitorOrigin":[1920,515],"floating":True,"freeFloating":True,"fullscreen":0,"fullscreenClient":1}}
+        with patch.object(dock,"query",return_value=[window]),patch.object(dock,"hypr") as run,patch.object(dock,"wait_workspace"):
+            dock.act({"action":"restore","address":"abc","record":record})
+        code=run.call_args.args[1]
+        self.assertIn('restore_dock(w,2070,640,900,540,1920,515,true,true)',code)
+        self.assertLess(code.index('hl.dsp.window.move'),code.index('restore_dock'))
+        self.assertLess(code.index('restore_dock'),code.index('hl.dsp.focus'))
+        self.assertIn('internal=0,client=1',code)
+
+    def test_animated_restore_hides_every_opacity_state_before_moving(self):
+        window=self.window(workspace={"name":dock.PARKING_WORKSPACE},stableId="1ab",at=[30,60],size=[600,400],monitor=0,floating=True)
+        with patch.object(dock,"query",return_value=[window]),patch.object(dock,"hypr") as run,patch.object(dock,"wait_workspace"):
+            dock.act({"action":"restore","address":"abc","expectedPid":123,"animated":True,"record":{"pid":123,"workspace":"2"}})
+        code=run.call_args.args[1]
+        sync='hl.plugin.quickshell_snap.sync_dock_visuals("0xabc",123,427)'
+        self.assertIn('opacity="0 override 0 override 0 override"',code)
+        self.assertIn('no_blur=true,no_shadow=true',code)
+        before_cleanup=code[:code.index('local function cleanup')]
+        self.assertIn(sync,before_cleanup)
+        operation=code[code.index('local ok,err=pcall(function()'):]
+        self.assertLess(operation.index('hl.dsp.focus'),operation.index(sync))
+        self.assertNotIn('set_prop',code)
+        self.assertNotIn('hl.config',code)
+
+    def test_animation_handoff_uses_only_the_claimed_monitor(self):
+        window = self.window(stableId="1ab")
+        with patch.object(dock, "query", return_value=[window]), patch.object(dock, "hypr") as run, patch.object(dock, "wait_workspace"):
+            dock.act({"action":"minimize", "address":"abc", "expectedPid":123,
+                      "animated":True, "animationOutput":"HDMI-A-1"})
+        code = run.call_args.args[1]
+        self.assertIn('sync_dock_visuals("0xabc",123,427,false,"HDMI-A-1")', code)
+        self.assertNotIn('eDP-1', code)
+        for output in [None, 123, "bad\noutput"]:
+            with self.assertRaises(ValueError):
+                dock.effect_operation(window, "", "abc", output)
+
+    def test_restore_rejects_bad_geometry_or_reused_identity(self):
+        window=self.window(workspace={"name":dock.PARKING_WORKSPACE},stableId="1ab")
+        geometry={"at":[10,20],"size":[600,400],"monitorOrigin":[0,0],"floating":True,"freeFloating":False}
+        for change in [{"stableId":"1ac"},{"geometry":dict(geometry,size=[-1,20])},{"geometry":dict(geometry,at=[float("nan"),20])},{"geometry":dict(geometry,fullscreen=8)}]:
+            record=dict({"pid":123,"stableId":"1ab","workspace":"2","geometry":geometry},**change)
+            with self.subTest(change=change),patch.object(dock,"query",return_value=[window]),patch.object(dock,"hypr") as run:
+                with self.assertRaises(ValueError):dock.act({"action":"restore","address":"abc","record":record})
+                run.assert_not_called()
+
+    def test_animation_cleanup_checks_the_generation_and_stable_identity(self):
+        with patch.object(dock,"query",return_value=[self.window(stableId="1ab")]),patch.object(dock,"hypr") as run:
+            dock.act({"action":"finishAnimation","address":"abc","expectedPid":123,"expectedStableId":427,"effectId":"123abc"})
+        code=run.call_args.args[1]
+        self.assertIn('w.pid == 123 and w.stable_id == 427',code)
+        self.assertIn('effect.id=="123abc"',code)
+        self.assertIn('tag="-quickshell-dock-genie"',code)
+        self.assertLess(code.index('tag="-quickshell-dock-genie"'),code.index('sync_dock_visuals'))
+        self.assertNotIn('window.move',code)
 
     def test_double_minimize_does_not_overwrite_saved_origin(self):
         with patch.object(dock, "query", return_value=[self.window(workspace={"name": dock.PARKING_WORKSPACE})]), patch.object(dock, "guarded") as move:
