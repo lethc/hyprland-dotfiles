@@ -67,11 +67,12 @@ la acción «Portapapeles completo» abre Clipse si se necesita su interfaz.
 - Divisas: `56 euro`, `$70`, `100 USD to PEN`, con fecha y fuente del cambio.
 - Hora: `time in Paris`, `hora en Londres` o una zona IANA como `hora en Asia/Tokyo`.
 - Clima: `weather in London`, `clima en Lima`.
-- Diccionario inglés: `meaning superfluous` / `meaning of hello`.
-- Diccionario español: `significado niño` / `significado de papá`.
+- Diccionario inglés: `meaning superfluous`, `meaning of hello` o `hello meaning`.
+- Diccionario español: `significado niño`, `significado de papá` o `"niño" significado`.
 
 El keyword elige el idioma del diccionario independientemente del idioma de la
-interfaz. Se conservan tildes y ñ; `papa` y `papá` son consultas diferentes.
+interfaz. Puede ir antes o después de la palabra o expresión; las comillas son
+opcionales. Se conservan tildes y ñ; `papa` y `papá` son consultas diferentes.
 Solo `meaning` y `significado` activan definiciones; una palabra sola o los
 keywords anteriores (`define`, `definir`, etc.) siguen la búsqueda normal.
 

@@ -73,6 +73,7 @@ Scope {
     }
     Process {
         id: worker
+        // Definitions accept keywords before or after the headword.
         command: ["python3", "-u", Paths.script("universal-search.py")]
         stdinEnabled: true
         stdout: SplitParser {

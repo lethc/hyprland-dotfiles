@@ -12,13 +12,23 @@ class DefinitionNotFound(LookupError):
 
 def dictionary_intent(query):
     match = re.fullmatch(r'\s*(meaning|significado)[ \t]+(.+?)\s*', query, re.I)
-    if not match:
-        return None
-    language = 'en' if match[1].casefold() == 'meaning' else 'es'
-    word = re.sub(r'[ \t]+', ' ', unicodedata.normalize('NFC', match[2]).casefold())
+    if match:
+        keyword, word = match[1], match[2]
+        leading_keyword = True
+    else:
+        match = re.fullmatch(r'\s*(.+?)[ \t]+(meaning|significado)\s*', query, re.I)
+        if not match:
+            return None
+        word, keyword = match[1], match[2]
+        leading_keyword = False
+    language = 'en' if keyword.casefold() == 'meaning' else 'es'
+    word = re.sub(r'[ \t]+', ' ', unicodedata.normalize('NFC', word).casefold())
     prefix = 'of ' if language == 'en' else 'de '
-    if word.startswith(prefix):
+    if leading_keyword and word.startswith(prefix):
         word = word[len(prefix):].strip()
+    quotes = {'"': '"', "'": "'", '“': '”', '‘': '’'}
+    if len(word) >= 2 and word[0] in quotes and word[-1] == quotes[word[0]]:
+        word = word[1:-1].strip()
     # Headwords may contain spaces, hyphens or apostrophes, but no URL syntax,
     # numbers, newlines or arbitrary search text. Never strip accents or ñ.
     letter = r'[^\W\d_]'

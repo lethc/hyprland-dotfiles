@@ -27,6 +27,29 @@ class DictionaryTests(unittest.TestCase):
         self.assertEqual(dictionary_intent('significado papá'),('es','papá'))
         self.assertEqual(dictionary_intent('significado papa\u0301'),('es','papá'))
         self.assertNotEqual(dictionary_intent('significado papa'),dictionary_intent('significado papá'))
+    def test_trailing_keywords_match_leading_keywords(self):
+        for before, after in [('meaning hello', 'hello meaning'),
+                              ('significado papá', 'papá significado'),
+                              ('meaning ice cream', 'ice cream MEANING'),
+                              ('significado niño', '  niño  significado  ')]:
+            with self.subTest(query=after):
+                self.assertEqual(dictionary_intent(before),dictionary_intent(after))
+        self.assertEqual(dictionary_intent('de nada significado'),('es','de nada'))
+        for query in ['hello meaningful','palabra significados','word meaning more','meaning foo\nbar','foo\nbar meaning']:
+            self.assertIsNone(dictionary_intent(query),query)
+    def test_quoted_headwords_preserve_accents_and_apostrophes(self):
+        for query in ['"niño" significado', "'niño' significado", '“niño” significado', 'significado "niño"']:
+            self.assertEqual(dictionary_intent(query),('es','niño'))
+        self.assertEqual(dictionary_intent('"ice cream" meaning'),('en','ice cream'))
+        self.assertEqual(dictionary_intent("l'amour significado"),('es',"l'amour"))
+    def test_trailing_keyword_reaches_correct_dictionary(self):
+        a=Answers()
+        with patch.object(a,'fetch',return_value=SPANISH) as fetch:
+            self.assertEqual(a.answer('"niño" significado',english=True)['copy'],'Definición española con ñ & tildes.')
+            fetch.assert_called_once_with('https://es.wiktionary.org/wiki/ni%C3%B1o',86400,as_text=True)
+        with patch.object(a,'fetch',return_value=[dict(word='hello',meanings=[dict(partOfSpeech='noun',definitions=[dict(definition='English definition.')])])]) as fetch:
+            self.assertEqual(a.answer('hello meaning',english=False)['copy'],'English definition.')
+            fetch.assert_called_once_with('https://api.dictionaryapi.dev/api/v2/entries/en/hello',86400)
     def test_spanish_parser_selects_numbered_sense_and_removes_notes(self):
         p=SpanishDefinition();p.feed(SPANISH);p.close()
         self.assertEqual(p.result,('Sustantivo masculino','Definición española con ñ & tildes.'))
