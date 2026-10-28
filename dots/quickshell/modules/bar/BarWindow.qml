@@ -67,11 +67,18 @@ PanelWindow {
         color: Appearance.bar
 
         Rectangle {
+            anchors.fill: parent
+            color: Theme.accent
+            opacity: BarLayout.unlocked ? 0.07 : 0
+            Behavior on opacity { NumberAnimation { duration: 150 } }
+        }
+        Rectangle {
             anchors.bottom: parent.bottom
             anchors.left: parent.left
             anchors.right: parent.right
-            color: Appearance.divider
+            color: BarLayout.unlocked ? Theme.alpha(Theme.accent, 0.8) : Appearance.divider
             height: 1
+            Behavior on color { ColorAnimation { duration: 150 } }
         }
     }
     // Behind controls: their right-click actions retain precedence.

@@ -11,6 +11,12 @@ Item {
     required property Item control
     property bool moved: false
     readonly property bool dragging: handle.drag.active
+    // Bound the movement of long labels and offset neighbours so edit mode
+    // resembles icon rearrangement without changing layout or pointer targets.
+    readonly property bool editingMotion: BarLayout.unlocked && visible && !handle.pressed
+    readonly property int motionSeed: Array.from(reorderKey).reduce((sum, ch) => sum + ch.charCodeAt(0), 0)
+    readonly property real wiggleAngle: Math.min(2.5, 75 / Math.max(1, width))
+    readonly property int wiggleDirection: motionSeed % 2 ? -1 : 1
     signal dropped(string key, real positionX)
 
     Layout.column: column
@@ -23,6 +29,23 @@ Item {
 
     Item {
         id: visual
+        property real editRotation: 0
+        rotation: slot.editingMotion ? editRotation : 0
+        transformOrigin: Item.Center
+        SequentialAnimation on editRotation {
+            running: slot.editingMotion
+            loops: Animation.Infinite
+            NumberAnimation {
+                to: slot.wiggleDirection * slot.wiggleAngle
+                duration: 150 + slot.motionSeed % 45
+                easing.type: Easing.InOutSine
+            }
+            NumberAnimation {
+                to: -slot.wiggleDirection * slot.wiggleAngle
+                duration: 150 + slot.motionSeed % 45
+                easing.type: Easing.InOutSine
+            }
+        }
         width: slot.width
         height: slot.height
         enabled: !BarLayout.unlocked
@@ -30,11 +53,13 @@ Item {
     }
     Rectangle {
         anchors.fill: parent
-        color: "transparent"
+        color: Theme.alpha(Theme.accent, handle.containsMouse ? 0.12 : 0.04)
         border.width: 1
-        border.color: Appearance.hairline
+        border.color: Theme.alpha(Theme.accent, handle.containsMouse ? 0.75 : 0.30)
         radius: 4
-        visible: BarLayout.unlocked && handle.containsMouse
+        opacity: BarLayout.unlocked ? 1 : 0
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 150 } }
     }
     MouseArea {
         id: handle

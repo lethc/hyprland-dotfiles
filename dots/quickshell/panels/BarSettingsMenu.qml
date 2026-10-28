@@ -30,7 +30,7 @@ PopupWindow {
                 height: 24
                 leftPadding: 8
                 verticalAlignment: Text.AlignVCenter
-                text: Language.t("Barra superior")
+                text: Language.t(BarLayout.unlocked ? "Barra superior · edición" : "Barra superior · bloqueada")
                 color: Theme.muted
                 font.family: "Google Sans Flex"
                 font.pixelSize: 11
@@ -39,12 +39,12 @@ PopupWindow {
                 model: [
                     {
                         icon: BarLayout.unlocked ? "lock" : "drag_indicator",
-                        name: BarLayout.unlocked ? Language.t("Bloquear posición de los elementos") : "Permitir mover los elementos",
+                        name: Language.t(BarLayout.unlocked ? "Bloquear posición de los elementos" : "Permitir mover los elementos"),
                         action: "lock"
                     },
                     {
                         icon: "restart_alt",
-                        name: "Restablecer el orden",
+                        name: Language.t("Restablecer el orden"),
                         action: "reset"
                     }
                 ]

@@ -1,5 +1,9 @@
 // UI strings only. Never translate application names, window titles or menu payloads.
 var english = {
+    "Permitir mover los elementos": "Allow moving items",
+    "Restablecer el orden": "Reset order",
+    "Barra superior · edición": "Top bar · editing",
+    "Barra superior · bloqueada": "Top bar · locked",
     "Contador de actualizaciones": "Update counter",
     "Un solo contador (total)": "Single counter (total)",
     "Separar Arch y AUR": "Separate Arch and AUR",
