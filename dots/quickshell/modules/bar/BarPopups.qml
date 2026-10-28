@@ -35,8 +35,12 @@ Scope {
         barSettingsMenu.visible = false;
         workspaceNameMenu.visible = false;
         workspaceLayoutMenu.visible = false;
-        for (const panel of panels)
-            panel.visible = false;
+        for (const panel of panels) {
+            if (panel === appLauncher)
+                appLauncher.opened = false;
+            else
+                panel.visible = false;
+        }
     }
     // Called after the desktop menu closes, retaining the bar as popup anchor.
     function openDesktopAction(action, item) {
@@ -49,7 +53,7 @@ Scope {
             toggleLauncher();
             break;
         case "windows":
-            appLauncher.visible = false;
+            appLauncher.opened = false;
             windowSwitcher.visible = !windowSwitcher.visible;
             break;
         case "settings":
@@ -117,7 +121,7 @@ Scope {
         updatesPopup.visible = false;
         updatesMenu.visible = false;
         shortcutGuide.visible = false;
-        appLauncher.visible = !appLauncher.visible;
+        appLauncher.opened = !appLauncher.opened;
     }
     function setLayoutTriggerHovered(inside) { workspaceLayoutMenu.triggerHovered = inside; }
     function openWorkspaceLayoutMenu(item) {
@@ -267,9 +271,9 @@ Scope {
             shortcutGuide.visible = false;
             windowSwitcher.visible = false;
             if (popups.barWindow.isFocused)
-                appLauncher.visible = !appLauncher.visible;
+                appLauncher.opened = !appLauncher.opened;
             else
-                appLauncher.visible = false;
+                appLauncher.opened = false;
         }
         function onOpenSettings(page) {
             if (!popups.barWindow.isFocused) return;
@@ -291,7 +295,7 @@ Scope {
             updatesPopup.visible = false;
             updatesMenu.visible = false;
             shortcutGuide.visible = false;
-            appLauncher.visible = false;
+            appLauncher.opened = false;
             if (popups.barWindow.isFocused)
                 windowSwitcher.visible = !windowSwitcher.visible;
             else

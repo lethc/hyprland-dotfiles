@@ -247,6 +247,8 @@ Consulta [compatibilidad, arquitectura y diagnóstico](modules/bar/GLOBAL_MENU.m
 
 Haz clic derecho en una aplicación de la fila superior o de los resultados para abrir su menú: **Fijar/Quitar del launcher** y **Fijar/Quitar del dock** son acciones independientes. El botón de chincheta y `Ctrl+P` siguen modificando las fijadas del launcher. El menú contextual vive dentro de la superficie del launcher y conserva el foco del buscador.
 
+El buscador aparece con un desvanecimiento de 210 ms, una escala de 97–100% y un desplazamiento vertical de 10 px; al cerrarlo invierte el efecto en 140 ms. La superficie se conserva solo hasta terminar la salida, pero el teclado y la zona de entrada se liberan inmediatamente. Las aperturas y cierres rápidos invierten la transición desde su posición actual. La búsqueda se prepara al abrir, sin borrar los resultados durante el cierre. Los accesos por barra e IPC conservan su comportamiento.
+
 La fila superior muestra siete aplicaciones. Cuando contiene más de siete, aparece una barra horizontal que se puede arrastrar; al volver a siete o menos desaparece y la fila vuelve al principio. La selección por teclado desplaza la vista para mantener visible la aplicación elegida.
 
 `Tab` baja a la siguiente aplicación y `Mayús+Tab` sube a la anterior, conservando el foco en la búsqueda. Las flechas mantienen su comportamiento. `Enter` abre la selección y `Escape` cierra primero el menú contextual, si está abierto.

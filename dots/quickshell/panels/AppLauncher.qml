@@ -14,6 +14,7 @@ import "../widgets"
 PanelWindow {
     id: launcher
 
+    property bool opened: false
     property bool allApps: false
     required property var barWindow
     required property var dockState
@@ -46,27 +47,35 @@ PanelWindow {
         search.forceActiveFocus();
     }
     function launch(app) {
-        visible = false;
+        opened = false;
         state.launch(app);
     }
 
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: opened ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-launcher"
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     screen: barWindow.screen
-    visible: false
+    visible: reveal.retained
+    mask: Region {
+        width: launcher.opened ? launcher.width : 0
+        height: launcher.opened ? launcher.height : 0
+    }
+    OverlayReveal {
+        id: reveal
+        shown: launcher.opened
+    }
 
     onMatchesChanged: selected = 0
-    onVisibleChanged: {
+    onOpenedChanged: {
         appMenu.visible = false;
-        if (visible) {
+        if (opened) {
             search.text = "";
             allApps = false;
             selected = 0;
             pins.contentX = 0;
-            search.forceActiveFocus();
+            Qt.callLater(() => { if (launcher.opened) search.forceActiveFocus(); });
         }
     }
 
@@ -79,13 +88,19 @@ PanelWindow {
     // Click-outside-to-close (replaces grabFocus auto-dismiss).
     MouseArea {
         anchors.fill: parent
+        enabled: launcher.opened
 
-        onClicked: launcher.visible = false
+        onClicked: launcher.opened = false
     }
     GlassSurface {
         id: dialog
 
         anchors.centerIn: parent
+        anchors.verticalCenterOffset: -10 * (1 - reveal.progress)
+        opacity: reveal.progress
+        scale: 0.97 + 0.03 * reveal.progress
+        transformOrigin: Item.Center
+        enabled: launcher.opened
         border.color: Appearance.hairline
         color: Appearance.panel
         height: 160 + (launcher.searching ? Math.min(launcher.matches.length, 6) * 46 + (launcher.matches.length ? 8 : 48) : 0)
@@ -134,7 +149,7 @@ PanelWindow {
                             if (appMenu.visible)
                                 appMenu.visible = false;
                             else
-                                launcher.visible = false;
+                                launcher.opened = false;
                             event.accepted = true;
                         } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
                             const backwards = event.key === Qt.Key_Backtab || !!(event.modifiers & Qt.ShiftModifier);

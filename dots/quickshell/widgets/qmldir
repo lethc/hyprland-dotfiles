@@ -12,3 +12,4 @@ BatteryGlyph 1.0 BatteryGlyph.qml
 ControlCenterGlyph 1.0 ControlCenterGlyph.qml
 BarTooltip 1.0 BarTooltip.qml
 HorizontalModuleStrip 1.0 HorizontalModuleStrip.qml
+OverlayReveal 1.0 OverlayReveal.qml
