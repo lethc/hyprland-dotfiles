@@ -7,14 +7,18 @@ Item {
 
     property color ink: Theme.text
     property string label: ""
+    property string metricKey: "ram"
+    property string title: "RAM"
+    readonly property bool compact: AppearanceSettings.systemStatsMode === "compact"
     property string symbol: "memory"
     property string tooltipText: ""
     property real value: 0
 
+    signal rightClicked
     signal clicked
 
     implicitHeight: Appearance.barControlHeight
-    implicitWidth: content.implicitWidth + 6
+    implicitWidth: (compact ? Math.max(compactTitle.implicitWidth, compactValue.implicitWidth) : content.implicitWidth) + 8
 
     onValueChanged: ring.requestPaint()
     onInkChanged: ring.requestPaint()
@@ -35,6 +39,7 @@ Item {
 
         anchors.centerIn: parent
         spacing: 4
+        visible: !metric.compact
 
         Item {
             height: 18
@@ -79,6 +84,29 @@ Item {
             text: metric.label
         }
     }
+    Column {
+        anchors.centerIn: parent
+        visible: metric.compact
+        spacing: -1
+        Text {
+            id: compactTitle
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: metric.title
+            color: Theme.muted
+            font.family: "Google Sans Flex"
+            font.pixelSize: 8
+            font.bold: true
+        }
+        Text {
+            id: compactValue
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: metric.label
+            color: Theme.text
+            font.family: "Google Sans Flex"
+            font.pixelSize: 11
+            font.bold: true
+        }
+    }
     BarTooltip {
         target: metric
         text: metric.tooltipText
@@ -97,7 +125,10 @@ Item {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         hoverEnabled: true
-
-        onClicked: metric.clicked()
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: event => {
+            if (event.button === Qt.RightButton) metric.rightClicked();
+            else metric.clicked();
+        }
     }
 }

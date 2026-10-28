@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Services.Mpris
 import QtQuick
 import "../core"
+import "MetricHistory.js" as History
 
 // Shared desktop data. Keep polling here so each monitor reuses the same values.
 Scope {
@@ -29,6 +30,8 @@ Scope {
     property string memory: "—"
     property string cpu: "—"
     property var disk: null
+    // Two minutes in memory only, shared by both monitors and all popup opens.
+    property var metricHistory: ({cpu: [], ram: [], disk: []})
     readonly property var player: Mpris.players.values.find(p => p.isPlaying) || Mpris.players.values[0] || null
 
     function appIcon(name) {
@@ -83,6 +86,11 @@ Scope {
                     const readings = JSON.parse(data);
                     desktop.cpu = typeof readings.cpu === "number" ? String(readings.cpu) : "—";
                     desktop.disk = readings.disk || null;
+                    desktop.metricHistory = {
+                        cpu: History.append(desktop.metricHistory.cpu, readings.cpu),
+                        ram: History.append(desktop.metricHistory.ram, desktop.memory === "—" ? null : Number(desktop.memory)),
+                        disk: History.append(desktop.metricHistory.disk, readings.disk?.percentage)
+                    };
                 } catch (error) {
                     desktop.cpu = "—";
                     desktop.disk = null;

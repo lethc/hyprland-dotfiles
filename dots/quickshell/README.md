@@ -104,7 +104,7 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | `modules/bar/DesktopMenuModel.qml` | Menús del escritorio cuando no hay una ventana enfocada; acciones y carpetas XDG. |
 | `modules/bar/StatusModules.qml` | VPN, filtro de luz azul, volumen, batería, RAM, notificaciones, Wi-Fi, ajustes rápidos, temas y energía. |
 | `modules/bar/TrayCapsule.qml` | Iconos de la bandeja y activación de sus menús. |
-| `widgets/RingMetric.qml` | Indicador circular de RAM, con tinta neutra del tema. |
+| `widgets/RingMetric.qml` | Indicadores de CPU/RAM/disco: nombre y porcentaje o anillos, con menú de presentación. |
 | `widgets/BatteryGlyph.qml` | Batería horizontal sin porcentaje en la barra; carga restante, aviso crítico y rayo de carga. |
 | `widgets/ControlCenterGlyph.qml` | Símbolo de dos deslizadores para abrir ajustes rápidos. |
 
@@ -112,7 +112,7 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 
 | Archivo | Responsabilidad |
 | --- | --- |
-| `services/DesktopState.qml` | Una consulta de audio por segundo y una de RAM cada cinco segundos, reproductor MPRIS e iconos. Todas las pantallas reutilizan estas lecturas. |
+| `services/DesktopState.qml` | Audio, RAM, CPU y disco compartidos, historial de uso en memoria, reproductor MPRIS e iconos. |
 | `core/Theme.qml` | Singleton de paleta y comunicación con el gestor de temas del escritorio. |
 | `services/LauncherState.qml` | Aplicaciones fijadas y estadísticas de uso del launcher. |
 | `services/NetworkState.qml` | Estado resumido de la red. |
@@ -127,7 +127,8 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | `panels/WindowSwitcher.qml` | Selector de ventanas abiertas. |
 | `panels/QuickSettings.qml` | Ajustes rápidos; integra `panels/WifiPane.qml` y `panels/VpnPane.qml`. |
 | `panels/CalendarPopup.qml` | Navegación de fechas, sin backend de eventos. |
-| `panels/SystemDetailsPopup.qml` | Detalles del sistema o batería. |
+| `panels/SystemDetailsPopup.qml` | Resumen gráfico con historial y detalles del sistema o batería. |
+| `panels/SystemStatsMenu.qml` | Clic derecho en CPU/RAM/disco para elegir su presentación en la barra. |
 | `panels/TaskMenu.qml` | Acciones sobre una ventana concreta. |
 | `panels/ThemePopup.qml` | Temas separados en claros/oscuros y elección del tema para cada tramo del horario. |
 | `panels/TrayMenu.qml` | Menús D-Bus de aplicaciones de la bandeja. |
@@ -434,3 +435,21 @@ acciones del menú activo, Clipse, Herdr, marcadores, configuraciones, fondos y
 buscadores web, además de cálculos y respuestas rápidas. Consulta
 [la guía de búsqueda universal](docs/UNIVERSAL_SEARCH.md) para modos, filtros,
 preview, teclado, fuentes y límites de indexación.
+
+### Resumen del sistema e indicadores
+
+CPU, RAM y disco muestran por defecto el nombre sobre el porcentaje, en dos
+líneas dentro de los 20 px de la barra. Un clic derecho en cualquiera permite
+alternar entre **Nombre y porcentaje** y **Anillos e iconos** (la presentación
+anterior). La preferencia se comparte entre monitores y se conserva en
+`state/appearance.json`, junto a las demás preferencias, sin reemplazarlas.
+Los módulos siguen siendo movibles de manera independiente.
+
+Un clic izquierdo abre **Resumen del sistema**, con las superficies suaves,
+controles sin bordes y espaciado del buscador universal. Selecciona CPU, RAM o
+disco para ver su indicador circular e historial; los detalles se recorren con
+scroll. El historial guarda hasta 60 muestras cada 2 segundos (2 minutos), solo
+en memoria y usando el servicio compartido `DesktopState`. Las lecturas ausentes
+se dibujan como huecos. El disco muestra **capacidad ocupada**, no actividad de
+lectura/escritura; su medición se actualiza cada 30 segundos. El panel de batería
+conserva sus datos con el mismo nuevo estilo. No requiere paquetes adicionales.

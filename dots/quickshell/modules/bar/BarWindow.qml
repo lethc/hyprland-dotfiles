@@ -136,6 +136,7 @@ PanelWindow {
         vpn: bar.vpn
 
         onCalendarRequested: item => popups.toggleCalendar(item)
+        onStatsMenuRequested: item => popups.toggleStatsMenu(item)
         onDetailsRequested: (battery, item) => popups.showDetails(battery, item)
         onNotificationsRequested: popups.toggleNotifications()
         onPowerRequested: popups.togglePower()

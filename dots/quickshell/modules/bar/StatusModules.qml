@@ -18,6 +18,7 @@ GridLayout {
     required property var sunset
     required property var vpn
     signal detailsRequested(bool battery, var item)
+    signal statsMenuRequested(var item)
     signal notificationsRequested
     signal powerRequested
     signal settingsRequested
@@ -166,14 +167,17 @@ GridLayout {
         onDropped: (key, positionX) => status.drop(key, positionX)
         control: RingMetric {
             id: ramTile
+            metricKey: "ram"
+            title: "RAM"
 
             anchors.verticalCenter: parent.verticalCenter
-            label: status.desktop.memory + "%"
+            label: status.desktop.memory === "—" ? "—" : status.desktop.memory + "%"
             symbol: "memory"
             tooltipText: Language.t("Uso de RAM · ") + label + Language.t(" · Abrir resumen del sistema")
             value: Number(status.desktop.memory) / 100
 
             onClicked: status.detailsRequested(false, ramTile)
+            onRightClicked: status.statsMenuRequested(ramTile)
         }
     }
     BarReorderItem {
@@ -183,6 +187,8 @@ GridLayout {
         onDropped: (key, positionX) => status.drop(key, positionX)
         control: RingMetric {
             id: diskTile
+            metricKey: "disk"
+            title: Language.tr("DISCO", "DISK")
             anchors.verticalCenter: parent.verticalCenter
             label: status.desktop.disk ? status.desktop.disk.percentage + "%" : "—"
             symbol: "storage"
@@ -190,6 +196,7 @@ GridLayout {
             Accessible.name: tooltipText
             value: status.desktop.disk ? status.desktop.disk.percentage / 100 : 0
             onClicked: status.detailsRequested(false, diskTile)
+            onRightClicked: status.statsMenuRequested(diskTile)
         }
     }
     BarReorderItem {
@@ -199,6 +206,8 @@ GridLayout {
         onDropped: (key, positionX) => status.drop(key, positionX)
         control: RingMetric {
             id: cpuTile
+            metricKey: "cpu"
+            title: "CPU"
             anchors.verticalCenter: parent.verticalCenter
             label: status.desktop.cpu + (status.desktop.cpu === "—" ? "" : "%")
             symbol: "speed"
@@ -206,6 +215,7 @@ GridLayout {
             Accessible.name: tooltipText
             value: status.desktop.cpu === "—" ? 0 : Number(status.desktop.cpu) / 100
             onClicked: status.detailsRequested(false, cpuTile)
+            onRightClicked: status.statsMenuRequested(cpuTile)
         }
     }
     BarReorderItem {

@@ -8,204 +8,189 @@ import "../widgets"
 
 PopupWindow {
     id: popup
-
     required property var barWindow
+    required property var desktop
     property bool battery: false
+    property string selectedMetric: "cpu"
     property real positionX: 0
-    property var readings: ({
-            subtitle: Language.t("Cargando…"),
-            rows: []
-        })
+    property var readings: ({subtitle: Language.t("Cargando…"), rows: []})
+    readonly property var summaries: [
+        {key: "cpu", label: "CPU", percentage: desktop.cpu === "—" ? -1 : Number(desktop.cpu)},
+        {key: "ram", label: "RAM", percentage: desktop.memory === "—" ? -1 : Number(desktop.memory)},
+        {key: "disk", label: Language.tr("Disco", "Disk"), percentage: desktop.disk?.percentage ?? -1}
+    ]
+    readonly property var activeMetric: summaries.find(item => item.key === selectedMetric) || summaries[0]
 
-    function refresh() {
-        if (!probe.running)
-            probe.running = true;
-    }
-
+    function refresh() { if (!probe.running) probe.running = true; }
     anchor.rect.x: Math.max(8, Math.min(positionX, barWindow.width - implicitWidth - 8))
     anchor.rect.y: barWindow.height + 8
     anchor.window: barWindow
     color: "transparent"
     grabFocus: true
-    implicitHeight: Math.min(battery ? 360 : 440, barWindow.screen.height - 80)
-    implicitWidth: 320
+    implicitHeight: Math.min(battery ? 390 : 640, barWindow.screen.height - 140)
+    implicitWidth: Math.min(battery ? 380 : 420, barWindow.screen.width - 24)
     visible: false
-
-    onVisibleChanged: if (visible)
-        refresh()
-
+    onVisibleChanged: if (visible) refresh()
     Process {
         id: probe
-
         command: ["python3", Paths.script("system-details.py"), popup.battery ? "battery" : "system"]
-
         stdout: StdioCollector {
             onStreamFinished: {
-                try {
-                    popup.readings = JSON.parse(text);
-                } catch (e) {
-                    popup.readings = {
-                        subtitle: Language.t("No se pudo leer la información del sistema"),
-                        rows: []
-                    };
-                }
+                try { popup.readings = JSON.parse(text); }
+                catch (e) { popup.readings = {subtitle: Language.t("No se pudo leer la información del sistema"), rows: []}; }
             }
         }
     }
-    Timer {
-        interval: 2000
-        repeat: true
-        running: popup.visible
-
-        onTriggered: popup.refresh()
-    }
+    Timer { interval: 2000; repeat: true; running: popup.visible; onTriggered: popup.refresh() }
     GlassSurface {
         anchors.fill: parent
-        border.color: Appearance.hairline
-        color: Appearance.panel
+        border.width: 0
+        radius: 20
         focus: true
-        radius: 12
-
         Keys.onEscapePressed: popup.visible = false
-
         Text {
-            color: Theme.text
-            font.family: "Google Sans Flex"
-            font.pixelSize: 14
-            font.weight: Font.DemiBold
+            x: 20; y: 19; width: parent.width - 78
             text: popup.battery ? Language.t("Batería") : Language.t("Resumen del sistema")
-            x: 14
-            y: 14
+            color: Theme.text
+            font.family: "Google Sans Flex"; font.pixelSize: 18; font.bold: true
+            elide: Text.ElideRight
         }
-        Rectangle {
-            anchors.right: parent.right
-            anchors.rightMargin: 12
-            color: closeMouse.pressed ? Appearance.pressed : closeMouse.containsMouse ? Appearance.hover : "transparent"
-            height: 22
-            radius: 7
-            width: 22
-            y: 12
-
-            Text {
-                anchors.centerIn: parent
-                color: Theme.muted
-                font.family: "Material Symbols Rounded"
-                font.pixelSize: 16
-                text: "close"
-            }
-            MouseArea {
-                id: closeMouse
-
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                hoverEnabled: true
-
-                onClicked: popup.visible = false
-            }
+        ChoiceChip {
+            x: parent.width - 48; y: 15; width: 28; text: "×"
+            onClicked: popup.visible = false
         }
         Text {
-            id: subtitle
-
+            x: 20; y: 50; width: parent.width - 40; height: 32
+            text: Language.systemText(popup.readings.subtitle)
             color: Theme.muted
-            font.family: "Google Sans Flex"
-            font.pixelSize: 11
-            text: popup.readings.subtitle
+            font.family: "Google Sans Flex"; font.pixelSize: 11
             textFormat: Text.PlainText
-            width: parent.width - 36
-            wrapMode: Text.Wrap
-            x: 14
-            y: 40
+            wrapMode: Text.Wrap; elide: Text.ElideRight; maximumLineCount: 2
         }
-        ListView {
-            id: metrics
-
+        Rectangle { x: 20; y: 88; width: parent.width - 40; height: 1; color: Appearance.divider }
+        Flickable {
+            id: scrollArea
+            x: 16; y: 101; width: parent.width - 32; height: parent.height - y - 16
             clip: true
-            model: popup.readings.rows
-            spacing: 0
-
+            contentHeight: content.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ScrollBar {
-                id: scroll
-
-                policy: ScrollBar.AsNeeded
-                width: 6
-
-                contentItem: Rectangle {
-                    color: scroll.pressed ? Theme.muted : Appearance.hairline
-                    implicitWidth: 6
-                    radius: 3
-                }
+                width: 4; policy: ScrollBar.AsNeeded
+                contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Theme.muted; opacity: parent.active ? .45 : 0 }
+                background: Item {}
             }
-            delegate: Rectangle {
-                id: metric
-
-                required property var modelData
-
-                color: "transparent"
-                height: details.implicitHeight + 16
-                radius: 0
-                width: metrics.width - 12
-
-                Rectangle {
-                    anchors.bottom: parent.bottom
-                    color: Appearance.divider
-                    height: 1
-                    width: parent.width
+            Column {
+                id: content
+                width: scrollArea.width - 8
+                spacing: 14
+                Row {
+                    width: parent.width; height: visible ? 118 : 0; spacing: 8
+                    visible: !popup.battery
+                    Repeater {
+                        model: popup.summaries
+                        Rectangle {
+                            id: summary
+                            required property var modelData
+                            width: (content.width - 16) / 3; height: 118; radius: 12
+                            color: popup.selectedMetric === modelData.key ? Appearance.selection : summaryMouse.containsMouse ? Appearance.hover : Appearance.control
+                            Accessible.role: Accessible.RadioButton
+                            Accessible.name: modelData.label
+                            Accessible.checked: popup.selectedMetric === modelData.key
+                            Accessible.onPressAction: popup.selectedMetric = modelData.key
+                            activeFocusOnTab: true
+                            Keys.onReturnPressed: popup.selectedMetric = modelData.key
+                            Keys.onSpacePressed: popup.selectedMetric = modelData.key
+                            MetricGauge {
+                                anchors.horizontalCenter: parent.horizontalCenter; y: 12
+                                width: 70; height: 70
+                                percentage: summary.modelData.percentage
+                            }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter; y: 92
+                                text: summary.modelData.label
+                                color: Theme.text
+                                font.family: "Google Sans Flex"; font.pixelSize: 12; font.bold: true
+                            }
+                            MouseArea {
+                                id: summaryMouse
+                                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: popup.selectedMetric = summary.modelData.key
+                            }
+                        }
+                    }
                 }
                 Column {
-                    id: details
-
-                    spacing: 3
-                    width: parent.width - 8
-                    x: 4
-                    y: 8
-
+                    width: parent.width; height: visible ? implicitHeight : 0; spacing: 8
+                    visible: !popup.battery
+                    Row {
+                        width: parent.width
+                        Text {
+                            width: parent.width - 100
+                            text: popup.activeMetric.label + " · " + (popup.selectedMetric === "disk" ? Language.tr("Espacio ocupado", "Space used") : Language.tr("Historial de uso", "Usage history"))
+                            color: Theme.text
+                            font.family: "Google Sans Flex"; font.pixelSize: 12; font.bold: true
+                        }
+                        Text {
+                            width: 100; horizontalAlignment: Text.AlignRight
+                            text: Language.tr("Últimos 2 min", "Last 2 min")
+                            color: Theme.muted
+                            font.family: "Google Sans Flex"; font.pixelSize: 10
+                        }
+                    }
+                    UsageChart {
+                        width: parent.width; height: 104
+                        samples: popup.desktop.metricHistory[popup.selectedMetric] || []
+                    }
                     Text {
+                        width: parent.width
+                        text: popup.selectedMetric === "disk" ? Language.tr("Capacidad utilizada · no actividad de lectura/escritura", "Used capacity · not read/write activity") : Language.tr("Muestras cada 2 s", "Sampled every 2 s")
                         color: Theme.muted
-                        font.family: "Google Sans Flex"
-                        font.pixelSize: 11
-                        text: Language.systemText(metric.modelData.label)
+                        font.family: "Google Sans Flex"; font.pixelSize: 10
                     }
-                    Text {
-                        color: Theme.text
-                        font.family: "Google Sans Flex"
-                        font.pixelSize: 12
-                        text: Language.systemText(metric.modelData.value)
-                        textFormat: Text.PlainText
-                        width: parent.width
-                        wrapMode: Text.Wrap
-                    }
+                }
+                Text {
+                    visible: !popup.battery
+                    text: Language.tr("Detalles", "Details")
+                    color: Theme.text
+                    font.family: "Google Sans Flex"; font.pixelSize: 13; font.bold: true
+                }
+                Repeater {
+                    model: popup.readings.rows
                     Rectangle {
-                        color: Appearance.divider
-                        height: visible ? 3 : 0
-                        radius: 2
-                        visible: metric.modelData.progress >= 0
-                        width: parent.width
-
-                        Rectangle {
-                            color: Theme.accent
-                            height: 3
-                            radius: 2
-                            width: parent.width * Math.max(0, Math.min(1, metric.modelData.progress))
-
-                            Behavior on width {
-                                NumberAnimation {
-                                    duration: 180
+                        id: detail
+                        required property var modelData
+                        width: content.width
+                        height: detailColumn.implicitHeight + 20
+                        radius: 10
+                        color: Appearance.control
+                        Column {
+                            id: detailColumn
+                            x: 12; y: 10; width: parent.width - 24; spacing: 5
+                            Text {
+                                text: Language.systemText(detail.modelData.label)
+                                color: Theme.muted
+                                font.family: "Google Sans Flex"; font.pixelSize: 11
+                            }
+                            Text {
+                                width: parent.width
+                                text: Language.systemText(detail.modelData.value)
+                                textFormat: Text.PlainText; wrapMode: Text.Wrap
+                                color: Theme.text
+                                font.family: "Google Sans Flex"; font.pixelSize: 13
+                            }
+                            Rectangle {
+                                width: parent.width; height: visible ? 3 : 0; radius: 2
+                                visible: detail.modelData.progress >= 0
+                                color: Appearance.hover
+                                Rectangle {
+                                    width: parent.width * Math.max(0, Math.min(1, detail.modelData.progress))
+                                    height: 3; radius: 2; color: Theme.accent
+                                    Behavior on width { NumberAnimation { duration: 180 } }
                                 }
                             }
                         }
                     }
                 }
-            }
-
-            anchors {
-                bottom: parent.bottom
-                bottomMargin: 14
-                left: parent.left
-                leftMargin: 14
-                right: parent.right
-                rightMargin: 14
-                top: subtitle.bottom
-                topMargin: 8
             }
         }
     }

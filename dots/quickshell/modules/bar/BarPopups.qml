@@ -35,6 +35,7 @@ Scope {
             scriptMenu.cancel();
         updatesPopup.visible = false;
         updatesMenu.visible = false;
+        statsMenu.visible = false;
         barSettingsMenu.visible = false;
         workspaceNameMenu.visible = false;
         workspaceLayoutMenu.visible = false;
@@ -79,6 +80,7 @@ Scope {
     function openTray(item, positionX) {
         updatesPopup.visible = false;
         updatesMenu.visible = false;
+        statsMenu.visible = false;
         trayMenu.open(item, positionX);
     }
     function openWifi() {
@@ -99,7 +101,14 @@ Scope {
         quickSettings.wifiOpen = false;
         quickSettings.vpnOpen = true;
     }
+    function toggleStatsMenu(item) {
+        const wasVisible = statsMenu.visible;
+        hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, calendar, themePopup, trayMenu, archLogoMenu, systemPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
+        statsMenu.positionX = item.mapToItem(barWindow.contentItem, 0, 0).x;
+        statsMenu.visible = !wasVisible;
+    }
     function showDetails(battery, item) {
+        if (!battery) systemPopup.selectedMetric = item.metricKey || "cpu";
         toggleDetails(battery ? batteryPopup : systemPopup, item);
     }
     function toggleCalendar(item) {
@@ -124,6 +133,7 @@ Scope {
         if (scriptMenu.opened) scriptMenu.cancel();
         updatesPopup.visible = false;
         updatesMenu.visible = false;
+        statsMenu.visible = false;
         shortcutGuide.visible = false;
         appLauncher.requestedMode = "all";
         appLauncher.opened = !appLauncher.opened;
@@ -171,6 +181,7 @@ Scope {
     function toggleTaskMenu(target, positionX) {
         updatesPopup.visible = false;
         updatesMenu.visible = false;
+        statsMenu.visible = false;
         if (taskMenu.visible && taskMenu.target === target) {
             taskMenu.visible = false;
             return;
@@ -219,6 +230,7 @@ Scope {
         function onTaskWorkspaceNameChanged() {
             updatesPopup.visible = false;
             updatesMenu.visible = false;
+            statsMenu.visible = false;
             workspaceLayoutMenu.visible = false;
             workspaceNameMenu.visible = false;
             taskMenu.visible = false;
@@ -298,6 +310,7 @@ Scope {
             if (scriptMenu.opened) scriptMenu.cancel();
             updatesPopup.visible = false;
             updatesMenu.visible = false;
+            statsMenu.visible = false;
             shortcutGuide.visible = false;
             windowSwitcher.visible = false;
             if (popups.barWindow.isFocused) {
@@ -327,6 +340,7 @@ Scope {
             if (scriptMenu.opened) scriptMenu.cancel();
             updatesPopup.visible = false;
             updatesMenu.visible = false;
+            statsMenu.visible = false;
             shortcutGuide.visible = false;
             appLauncher.opened = false;
             if (popups.barWindow.isFocused)
@@ -337,14 +351,18 @@ Scope {
 
         target: popups.commands
     }
+    SystemStatsMenu {
+        id: statsMenu
+        barWindow: popups.barWindow
+    }
     SystemDetailsPopup {
         id: systemPopup
-
+        desktop: popups.desktop
         barWindow: popups.barWindow
     }
     SystemDetailsPopup {
         id: batteryPopup
-
+        desktop: popups.desktop
         barWindow: popups.barWindow
         battery: true
     }
