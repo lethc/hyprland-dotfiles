@@ -20,22 +20,18 @@ Rectangle {
     property var hub: null // Set for history records; toasts still use live Notifications.
     required property var notification
 
-    border.width: embedded ? 0 : 1
-    border.color: Appearance.hairline
-    // History groups own the material; standalone toasts own their glass card.
-    color: embedded ? (cardHover.hovered ? Appearance.control : "transparent") : Appearance.panel
-    implicitHeight: content.implicitHeight + 24
-    radius: 12
+    border.width: 0
+    // Collapsed stacks own the material; expanded rows and toasts paint a card.
+    color: embedded ? "transparent" : Appearance.panel
+    implicitHeight: content.implicitHeight + 32
+    radius: 16
 
-    Behavior on border.color {
-        ColorAnimation {
-            duration: 160
-        }
-    }
-    Behavior on color {
-        ColorAnimation {
-            duration: 160
-        }
+    Rectangle {
+        anchors.fill: parent
+        radius: parent.radius
+        color: Appearance.hover
+        opacity: !card.embedded && cardHover.hovered ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 120 } }
     }
 
     HoverHandler {
@@ -44,11 +40,11 @@ Rectangle {
     Column {
         id: content
 
-        spacing: 6
+        spacing: 8
 
         anchors {
             left: parent.left
-            margins: 12
+            margins: 16
             right: parent.right
             top: parent.top
         }
@@ -79,8 +75,8 @@ Rectangle {
             }
             Rectangle {
                 color: dismissMouse.pressed ? Appearance.pressed : dismissMouse.containsMouse ? Appearance.hover : "transparent"
-                height: 20
-                radius: 5
+                height: 24
+                radius: 8
                 width: 28
 
                 Behavior on color {
@@ -98,6 +94,7 @@ Rectangle {
                 }
                 MouseArea {
                     id: dismissMouse
+                    objectName: "notification-dismiss"
 
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
@@ -124,14 +121,14 @@ Rectangle {
                     color: Theme.text
                     font.bold: true
                     font.family: "Google Sans Flex"
-                    font.pixelSize: 13
+                    font.pixelSize: 14
                     text: card.notification.summary
                     textFormat: Text.PlainText
                     width: parent.width
                     wrapMode: Text.Wrap
                 }
                 Text {
-                    color: cardHover.hovered ? Theme.text : Theme.muted
+                    color: Theme.muted
                     elide: Text.ElideRight
                     font.family: "Google Sans Flex"
                     font.pixelSize: 13
@@ -168,9 +165,9 @@ Rectangle {
                 Rectangle {
                     required property var modelData
 
-                    color: actionMouse.pressed ? Theme.pressed : actionMouse.containsMouse ? Theme.accent : Appearance.control
-                    height: 26
-                    radius: 6
+                    color: actionMouse.pressed ? Appearance.pressed : actionMouse.containsMouse ? Appearance.selection : Appearance.control
+                    height: 28
+                    radius: 8
                     width: Math.min(actionText.implicitWidth + 20, content.width)
 
                     Behavior on color {
@@ -183,7 +180,7 @@ Rectangle {
                         id: actionText
 
                         anchors.centerIn: parent
-                        color: actionMouse.containsMouse || actionMouse.pressed ? Theme.onAccent : Theme.text
+                        color: actionMouse.containsMouse || actionMouse.pressed ? Theme.accent : Theme.text
                         elide: Text.ElideRight
                         font.family: "Google Sans Flex"
                         font.pixelSize: 12
@@ -193,6 +190,7 @@ Rectangle {
                     }
                     MouseArea {
                         id: actionMouse
+                        objectName: "notification-action"
 
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor

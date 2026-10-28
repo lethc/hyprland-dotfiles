@@ -139,7 +139,7 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | --- | --- |
 | `modules/notifications/NotificationHub.qml` | Servidor único de notificaciones, historial y avisos temporales. |
 | `modules/notifications/NotificationToasts.qml` | Ventana de avisos temporales de cada pantalla, visible solo en la enfocada. |
-| `modules/notifications/NotificationCenter.qml` | Historial y acciones generales. |
+| `modules/notifications/NotificationCenter.qml` | Historial de altura completa junto al borde derecho, con fondo transparente y controles separados. |
 | `modules/notifications/NotificationGroup.qml` / `modules/notifications/NotificationGrouping.js` | Agrupación y expansión por aplicación/clase. |
 | `modules/notifications/NotificationCard.qml` | Tarjeta compartida por el historial y los avisos. |
 | `modules/notifications/NotificationSounds.qml` / `modules/notifications/NotificationSoundRules.js` | Reproducción y reglas de sonidos. |
@@ -259,7 +259,7 @@ La fila superior muestra siete aplicaciones. Cuando contiene más de siete, apar
 
 `core/Appearance.qml` concentra los materiales translúcidos, bordes neutros y medidas del estilo inspirado en macOS Sequoia. Sus colores derivan de `Theme`; cambiar la paleta o los temas claro/oscuro del horario sigue funcionando igual. `widgets/GlassSurface.qml` aporta la superficie y el fino reflejo superior de los paneles.
 
-La barra mide 24 px, con controles de 20 px. Launcher, ajustes, menús, notificaciones y dock comparten superficies translúcidas; los acentos se reservan para estados y selecciones. Los grupos de notificaciones dibujan un único contorno neutro, sin bordes de acento anidados.
+La barra mide 24 px, con controles de 20 px. Launcher, ajustes, menús, notificaciones y dock comparten superficies translúcidas; los acentos se reservan para estados y selecciones. Las notificaciones usan tarjetas sin contornos y controles tipo chip. El historial ocupa la altura disponible junto al borde derecho, dejando transparente el espacio entre tarjetas. Un grupo contraído tiene un único resaltado: pulsar su encabezado o su cuerpo despliega la misma lista; las acciones y los botones de cierre conservan sus funciones independientes.
 
 El blur lo realiza Hyprland, no un filtro QML sobre el contenido: `config/layer_rule.lua` del repositorio hypr aplica `blur`, `blur_popups` e `ignore_alpha = 0.2` al patrón `^quickshell(-.*)?$`. El umbral deja transparentes y sin blur las zonas vacías de las ventanas superpuestas. Debe conservarse esa regla al trasladar la configuración a otra máquina.
 

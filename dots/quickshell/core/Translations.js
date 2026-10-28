@@ -1,5 +1,8 @@
 // UI strings only. Never translate application names, window titles or menu payloads.
 var english = {
+    "No molestar: desactivado": "Do Not Disturb: off",
+    "No molestar: activado": "Do Not Disturb: on",
+    "Mostrar ": "Show ",
     "Búsqueda universal": "Universal search",
     "Buscar en el portapapeles": "Search clipboard",
     "Buscar en la web": "Search the web",
