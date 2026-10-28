@@ -117,6 +117,14 @@ class AnswerTests(unittest.TestCase):
             self.assertIn('no disponible',a.answer('clima en Londres')['title'])
 
 class SourceTests(unittest.TestCase):
+    def test_files_use_gio_mime_detection_and_reveal_keeps_dolphin(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/'requirements with spaces.md';p.write_text('plain text body')
+            source=Sources({});item=dict(source='file',id=str(p),path=str(p))
+            with patch('universal_sources.launch') as launch:
+                source.activate(item);launch.assert_called_once_with(['gio','open',str(p)])
+            with patch('universal_sources.launch') as launch:
+                source.activate(item,'reveal');launch.assert_called_once_with(['dolphin','--select',str(p)])
     def test_bookmark_argv_is_literal_and_unknown_source_rejected(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'bookmarks';url='https://example.invalid/?x=$(bad)&a=2'

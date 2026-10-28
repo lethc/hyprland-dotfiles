@@ -120,7 +120,10 @@ class Sources:
             if path.startswith('/'):
                 p=Path(path)
                 if not p.exists():raise ValueError('File no longer exists')
-                return launch(['dolphin','--select',str(p)] if verb=='reveal' else ['xdg-open',str(p)])
+                # xdg-open's generic backend may use libmagic's text/plain for
+                # Markdown. GIO recognises the extension and respects its MIME
+                # association instead of the unrelated plain-text default.
+                return launch(['dolphin','--select',str(p)] if verb=='reveal' else ['gio','open',str(p)])
             if source=='bookmark' and urlparse(path).scheme in {'http','https','mailto','ftp'}:
                 return launch(['xdg-open',path])
         raise ValueError('Unsupported result')

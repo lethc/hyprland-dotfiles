@@ -73,7 +73,7 @@ Scope {
     }
     Process {
         id: worker
-        // Definitions accept keywords before or after the headword.
+        // The worker uses GIO to respect Markdown and other file associations.
         command: ["python3", "-u", Paths.script("universal-search.py")]
         stdinEnabled: true
         stdout: SplitParser {

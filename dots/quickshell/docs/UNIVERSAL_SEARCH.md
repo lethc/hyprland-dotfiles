@@ -53,8 +53,9 @@ Busca por nombre, ruta, contenido, extensión o etiquetas de Dolphin
   y carpetas. Sin consulta, Archivos y Fondos muestran una cuadrícula reciente.
 
 La vista previa admite imágenes, texto, primera página de PDF, carpetas,
-reproducción de audio y vídeo. Los archivos se abren en su aplicación
-predeterminada; las configuraciones conservan Kitty + Neovim. Los marcadores
+reproducción de audio y vídeo. Los archivos se abren mediante GIO en su aplicación predeterminada, respetando
+la asociación de Markdown con ZenNotes incluso si el contenido es texto plano.
+Las configuraciones conservan Kitty + Neovim. Los marcadores
 conservan Zen y las sesiones conservan el comando `herdr session attach`.
 El portapapeles reutiliza el historial de Clipse: Enter copia el elemento;
 la acción «Portapapeles completo» abre Clipse si se necesita su interfaz.
