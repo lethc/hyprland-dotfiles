@@ -31,7 +31,11 @@ sudo pacman -S --noconfirm foot foot-terminfo cliphist wl-clip-persist rofi-wayl
 # the native Snap bridge is compiled against that exact installed SDK.
 sudo pacman -S --needed --noconfirm python-gobject plasma-integration upower \
     wireplumber bluedevil qt6-declarative qt6-shadertools qt6-imageformats \
-    meson ninja pkgconf glib2-devel gtk2 gtk3 curl fontconfig pacman-contrib
+    meson ninja pkgconf glib2-devel gtk2 gtk3 curl fontconfig pacman-contrib \
+    poppler qt6-multimedia
+
+# Universal search: Python provides SQLite/FTS5; poppler previews/indexes PDFs,
+# qt6-multimedia plays Quick Look media. ffmpeg/wl-clipboard are declared below.
 
 # Shared palette: GTK live color reload (Clipse/Firefox/Zen), GNOME appearance
 # schemas and KDE color-scheme application. KWin/qdbus refresh stays optional

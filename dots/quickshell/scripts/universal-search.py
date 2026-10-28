@@ -1,0 +1,119 @@
+#!/usr/bin/env python3
+"""One JSON-lines worker shared by every monitor; latest search wins."""
+import argparse
+import json
+import os
+from pathlib import Path
+import queue
+import sys
+import threading
+import time
+from universal_index import FileIndex
+from universal_sources import Sources
+from universal_answers import Answers
+from universal_preview import preview
+from universal_watch import FileWatcher
+
+DEFAULTS=dict(roots=['~'],exclude=[],wallpaperRoots=['~/Pictures/wallpapers/Wallpapers'],
+              bookmarkFiles=['~/Home/Scripts/my_bookmarks','~/.config/bookmenu/bookmarks'],
+              configFiles=['~/.config/bookmenu/configs'],terminal='kitty')
+class Backend:
+    def __init__(self,config,cache):
+        self.config={**DEFAULTS,**config};self.cache=cache
+        self.index=FileIndex(cache,self.config['roots'],self.config['exclude'])
+        self.sources=Sources(self.config);self.answers=Answers();self.stop=threading.Event()
+        self.output_lock=threading.Lock();self.queries=queue.Queue(maxsize=1);self.previews=queue.Queue(maxsize=1);self.online=queue.Queue(maxsize=1)
+        self.watcher=FileWatcher(self.index,self.changed,self.stop);self.index.watch_directory=self.watcher.add
+        self.latest=0;self.preview_id=0;self.index_thread=None;self.last_notify=0
+    def emit(self,type,**data):
+        with self.output_lock:
+            try:print(json.dumps(dict(type=type,**data),ensure_ascii=False),flush=True)
+            except (BrokenPipeError,OSError):self.stop.set()
+    def status(self,force=False):
+        if not force and time.monotonic()-self.last_notify<1:return
+        self.last_notify=time.monotonic();self.emit('index',indexing=self.index.indexing,count=self.index.count,error=self.index.error)
+    def changed(self):
+        self.status(True);self.emit("changed")
+    def reindex(self):
+        if self.index_thread and self.index_thread.is_alive():return
+        def scan():
+            self.index.scan(self.stop,self.status)
+            self.status(True)
+            self.emit('changed')
+        self.index_thread=threading.Thread(target=scan,daemon=True);self.index_thread.start()
+    @staticmethod
+    def replace(q,item):
+        try:q.get_nowait()
+        except queue.Empty:pass
+        q.put_nowait(item)
+    def query(self,request):
+        ident=request['id'];mode=request.get('mode','all');text=str(request.get('query',''))[:1000]
+        enabled=request.get('enabled',[]);items=[]
+        if mode in ('all','files','folders','places','wallpaper') and 'files' in enabled:
+            kind='folders' if mode in ('folders','places') else request.get('kind','')
+            if mode=='wallpaper':
+                for root in self.config['wallpaperRoots']:
+                    items+=self.index.search(text,str(Path(root).expanduser()),'images',40)
+                for item in items:item['source']='wallpaper'
+            else:items+=self.index.search(text,request.get('scope',''),kind,36)
+        if ident!=self.latest:return
+        items=self.sources.get(mode,text,request.get('english',False),enabled)+items
+        self.emit('results',id=ident,items=items[:60]);self.status()
+        if mode in ('all','web','actions') and text.strip():self.replace(self.online,request)
+    def query_loop(self):
+        while not self.stop.is_set():
+            try:r=self.queries.get(timeout=.5)
+            except queue.Empty:continue
+            try:self.query(r)
+            except Exception as error:
+                self.emit('results',id=r['id'],items=[],error=type(error).__name__+': '+str(error))
+    def answer_loop(self):
+        while not self.stop.is_set():
+            try:r=self.online.get(timeout=.5)
+            except queue.Empty:continue
+            if r['id']!=self.latest:continue
+            result=self.answers.answer(r.get('query',''),r.get('english',False),'online' in r.get('enabled',[]))
+            if r['id']==self.latest:self.emit('answer',id=r['id'],answer=result)
+    def preview_loop(self):
+        while not self.stop.is_set():
+            try:r=self.previews.get(timeout=.5)
+            except queue.Empty:continue
+            try:result=preview(r.get('item',{}),self.cache)
+            except Exception as error:result=dict(error=str(error))
+            if r['id']==self.preview_id:self.emit('preview',id=r['id'],preview=result)
+    def run(self):
+        for target in (self.query_loop,self.preview_loop,self.answer_loop,self.watcher.run):threading.Thread(target=target,daemon=True).start()
+        self.emit('ready');self.status(True);self.reindex()
+        for line in sys.stdin:
+            if len(line)>1_000_000:continue
+            try:
+                r=json.loads(line);action=r.get('action')
+                if action=='search':
+                    self.latest=int(r['id']);self.replace(self.queries,r)
+                    if time.time()-self.index.last_scan>60:self.reindex()
+                elif action=='preview':self.preview_id=int(r['id']);self.replace(self.previews,r)
+                elif action=='reindex':self.reindex()
+                elif action=='activate':
+                    try:
+                        for key,value in r.get('environment',{}).items():
+                            if key in ('LANG','LANGUAGE') or key.startswith('LC_'):os.environ[key]=str(value)
+                        self.sources.activate(r.get('item',{}),r.get('verb','open'));self.emit('activated',id=r.get('id',0))
+                    except Exception as error:self.emit('actionError',error=str(error))
+                elif action=='close':
+                    self.latest+=1;self.preview_id+=1
+                    for q in (self.queries,self.previews,self.online):
+                        try:q.get_nowait()
+                        except queue.Empty:pass
+            except (ValueError,KeyError,TypeError):continue
+        self.stop.set()
+
+def main():
+    os.umask(0o077)
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--config',default=str(Path(__file__).resolve().parents[1]/'config/universal-search.json'))
+    parser.add_argument('--cache',default=str(Path(os.environ.get('XDG_CACHE_HOME',str(Path.home()/'.cache')))/'quickshell/search'))
+    args=parser.parse_args()
+    try:config=json.loads(Path(args.config).read_text())
+    except (OSError,ValueError):config={}
+    Backend(config,args.cache).run()
+if __name__=='__main__':main()

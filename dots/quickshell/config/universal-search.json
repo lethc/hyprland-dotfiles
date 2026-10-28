@@ -1,0 +1,28 @@
+{
+  "roots": [
+    "~"
+  ],
+  "exclude": [
+    "~/Android/Sdk"
+  ],
+  "wallpaperRoots": [
+    "~/Pictures/wallpapers/Wallpapers"
+  ],
+  "bookmarkFiles": [
+    "~/Home/Scripts/my_bookmarks",
+    "~/.config/bookmenu/bookmarks"
+  ],
+  "configFiles": [
+    "~/.config/bookmenu/configs"
+  ],
+  "terminal": "kitty",
+  "bookmarkCommand": [
+    "zen-browser"
+  ],
+  "configCommand": [
+    "kitty",
+    "--title=MyConfigs",
+    "-e",
+    "nvim"
+  ]
+}
