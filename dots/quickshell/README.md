@@ -453,3 +453,11 @@ en memoria y usando el servicio compartido `DesktopState`. Las lecturas ausentes
 se dibujan como huecos. El disco muestra **capacidad ocupada**, no actividad de
 lectura/escritura; su medición se actualiza cada 30 segundos. El panel de batería
 conserva sus datos con el mismo nuevo estilo. No requiere paquetes adicionales.
+
+### Calendario
+
+El calendario comparte el estilo del buscador universal: superficie sin borde,
+esquinas de 20 px, pestañas tipo chip y selección suave de fechas. Conserva las
+vistas Año/Mes/Semana/Día, la navegación y el botón Hoy. La vista anual agrupa
+los meses en tarjetas con scroll; los encabezados de los días siguen el idioma
+de la interfaz. Sigue siendo un navegador de fechas sin calendarios conectados.

@@ -1,7 +1,7 @@
 pragma ComponentBehavior: Bound
 import Quickshell
-import Quickshell.Hyprland
 import QtQuick
+import QtQuick.Controls
 import "../core"
 import "../widgets"
 
@@ -9,7 +9,7 @@ PopupWindow {
     id: cal
 
     required property var barWindow
-    readonly property real contentWidth: implicitWidth - 28
+    readonly property real contentWidth: implicitWidth - 40
     readonly property color gold: Theme.accent
     readonly property color ink: Theme.text
     property real positionX: 0
@@ -52,8 +52,8 @@ PopupWindow {
     anchor.window: barWindow
     color: "transparent"
     grabFocus: true
-    implicitHeight: 386
-    implicitWidth: 336
+    implicitHeight: 452
+    implicitWidth: 376
     visible: false
 
     SystemClock {
@@ -63,89 +63,64 @@ PopupWindow {
     }
     GlassSurface {
         anchors.fill: parent
-        radius: 11
+        radius: 20
+        border.width: 0
+        focus: true
+        Keys.onEscapePressed: cal.visible = false
 
         Column {
-            spacing: 10
+            spacing: 14
             width: cal.contentWidth
-            x: 14
-            y: 12
+            x: 20
+            y: 20
 
             Row {
                 spacing: 6
                 width: parent.width
-
+                height: 32
                 Label {
-                    font.weight: Font.DemiBold
-                    height: 24
-                    text: "Calendario"
+                    font.bold: true
+                    font.pixelSize: 18
+                    height: 32
+                    text: Language.t("Calendario")
                     verticalAlignment: Text.AlignVCenter
-                    width: parent.width - 82
+                    width: parent.width - 88
                 }
-                DesktopButton {
-                    implicitWidth: 46
+                ChoiceChip {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 48
                     text: Language.t("Hoy")
-
                     onClicked: cal.selected = new Date()
                 }
-                DesktopButton {
-                    flat: true
-                    implicitWidth: 24
+                ChoiceChip {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 28
                     text: "×"
-
                     onClicked: cal.visible = false
                 }
             }
-            Rectangle {
-                color: Appearance.control
-                height: 25
-                radius: 5
+            Row {
                 width: parent.width
-
-                Row {
-                    anchors.fill: parent
-                    anchors.margins: 2
-
-                    Repeater {
-                        model: ["Year", "Month", "Week", "Day"]
-
-                        Rectangle {
-                            id: segment
-
-                            required property string modelData
-
-                            border.color: Appearance.hairline
-                            border.width: cal.view === modelData ? 1 : 0
-                            color: cal.view === modelData ? Appearance.panel : segmentHover.containsMouse ? Appearance.hover : "transparent"
-                            height: 21
-                            radius: 4
-                            width: (cal.contentWidth - 4) / 4
-
-                            Label {
-                                anchors.centerIn: parent
-                                font.pixelSize: 11
-                                font.weight: cal.view === segment.modelData ? Font.DemiBold : Font.Normal
-                                text: cal.viewName(segment.modelData)
-                            }
-                            MouseArea {
-                                id: segmentHover
-
-                                anchors.fill: parent
-                                hoverEnabled: true
-
-                                onClicked: cal.view = segment.modelData
-                            }
-                        }
+                height: 28
+                spacing: 6
+                Repeater {
+                    model: ["Year", "Month", "Week", "Day"]
+                    ChoiceChip {
+                        required property string modelData
+                        width: (cal.contentWidth - 18) / 4
+                        text: cal.viewName(modelData)
+                        chosen: cal.view === modelData
+                        onClicked: cal.view = modelData
                     }
                 }
             }
             Row {
-                spacing: 4
+                spacing: 8
                 width: parent.width
+                height: 28
 
-                DesktopButton {
-                    flat: true
-                    implicitWidth: 24
+                ChoiceChip {
+                    width: 28
                     text: "‹"
 
                     onClicked: cal.shift(-1)
@@ -153,22 +128,21 @@ PopupWindow {
                 Label {
                     elide: Text.ElideRight
                     font.weight: Font.DemiBold
-                    height: 24
+                    height: 28
                     horizontalAlignment: Text.AlignHCenter
                     text: cal.view === "Year" ? String(cal.selected.getFullYear()) : cal.view === "Month" ? cal.selected.toLocaleDateString(cal.interfaceLocale, "MMMM yyyy") : cal.view === "Week" ? Language.t("Semana del ") + cal.weekStart(cal.selected).toLocaleDateString(cal.interfaceLocale, "dd MMM") : cal.selected.toLocaleDateString(cal.interfaceLocale, "dd MMM yyyy")
                     verticalAlignment: Text.AlignVCenter
-                    width: parent.width - 56
+                    width: parent.width - 72
                 }
-                DesktopButton {
-                    flat: true
-                    implicitWidth: 24
+                ChoiceChip {
+                    width: 28
                     text: "›"
 
                     onClicked: cal.shift(1)
                 }
             }
             Item {
-                height: 226
+                height: 240
                 width: parent.width
 
                 Flickable {
@@ -177,6 +151,12 @@ PopupWindow {
                     clip: true
                     contentHeight: months.height
                     visible: cal.view === "Year"
+                    ScrollBar.vertical: ScrollBar {
+                        width: 4
+                        policy: ScrollBar.AsNeeded
+                        contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Theme.muted; opacity: parent.active ? 0.45 : 0 }
+                        background: Item {}
+                    }
 
                     Grid {
                         id: months
@@ -188,21 +168,25 @@ PopupWindow {
                         Repeater {
                             model: 12
 
-                            Column {
+                            Rectangle {
+                                id: monthCard
                                 required property int index
-
-                                spacing: 4
                                 width: (cal.contentWidth - 12) / 2
-
+                                height: miniMonth.height + 46
+                                radius: 12
+                                color: Appearance.control
                                 Label {
+                                    x: 10; y: 10
                                     font.pixelSize: 11
-                                    font.weight: Font.DemiBold
-                                    text: cal.dateAt(cal.selected.getFullYear(), parent.index, 1).toLocaleDateString(cal.interfaceLocale, "MMMM")
+                                    font.bold: true
+                                    text: cal.dateAt(cal.selected.getFullYear(), monthCard.index, 1).toLocaleDateString(cal.interfaceLocale, "MMMM")
                                 }
                                 MonthGrid {
-                                    cell: parent.width / 7
+                                    id: miniMonth
+                                    x: 6; y: 34
+                                    cell: (monthCard.width - 12) / 7
                                     compact: true
-                                    month: parent.index
+                                    month: monthCard.index
                                 }
                             }
                         }
@@ -238,15 +222,15 @@ PopupWindow {
                                 }
                                 Rectangle {
                                     anchors.horizontalCenter: parent.horizontalCenter
-                                    color: cal.same(weekDay.date, cal.selected) ? Theme.accent : weekHover.containsMouse ? Appearance.hover : "transparent"
-                                    height: 28
-                                    radius: 14
-                                    width: 28
+                                    color: cal.same(weekDay.date, cal.selected) ? Appearance.selection : weekHover.containsMouse ? Appearance.hover : Appearance.control
+                                    height: 34
+                                    radius: 11
+                                    width: 34
                                     y: 25
 
                                     Label {
                                         anchors.centerIn: parent
-                                        color: cal.same(weekDay.date, cal.selected) ? Theme.onAccent : Theme.text
+                                        color: cal.same(weekDay.date, cal.selected) ? Theme.accent : Theme.text
                                         text: weekDay.date.getDate()
                                     }
                                 }
@@ -255,6 +239,7 @@ PopupWindow {
 
                                     anchors.fill: parent
                                     hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
 
                                     onClicked: {
                                         cal.selected = weekDay.date;
@@ -282,7 +267,8 @@ PopupWindow {
                     }
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        font.pixelSize: 56
+                        font.pixelSize: 64
+                        font.bold: true
                         text: cal.selected.getDate()
                     }
                     Label {
@@ -327,7 +313,7 @@ PopupWindow {
 
         Row {
             Repeater {
-                model: ["L", "M", "X", "J", "V", "S", "D"]
+                model: Language.english ? ["M", "T", "W", "T", "F", "S", "S"] : ["L", "M", "X", "J", "V", "S", "D"]
 
                 Label {
                     required property string modelData
@@ -355,21 +341,21 @@ PopupWindow {
                     required property int index
                     readonly property bool selected: current && cal.same(date, cal.selected)
 
-                    height: grid.compact ? 18 : 31
+                    height: grid.compact ? 18 : 34
                     width: grid.cell
 
                     Rectangle {
                         anchors.centerIn: parent
-                        color: day.selected ? Theme.accent : hover.containsMouse ? Appearance.hover : "transparent"
+                        color: day.selected ? Appearance.selection : hover.containsMouse ? Appearance.hover : "transparent"
                         height: width
-                        radius: width / 2
-                        width: grid.compact ? 16 : 26
+                        radius: grid.compact ? 5 : 10
+                        width: grid.compact ? 18 : 32
 
                         Label {
                             anchors.centerIn: parent
-                            color: day.selected ? Theme.onAccent : !day.current ? Theme.alpha(Theme.text, 0.35) : cal.same(day.date, today.date) ? Theme.accent : Theme.text
+                            color: day.selected ? Theme.accent : !day.current ? Theme.alpha(Theme.text, 0.35) : cal.same(day.date, today.date) ? Theme.accent : Theme.text
                             font.pixelSize: grid.compact ? 9 : 12
-                            font.weight: cal.same(day.date, today.date) ? Font.DemiBold : Font.Normal
+                            font.weight: day.selected || cal.same(day.date, today.date) ? Font.DemiBold : Font.Normal
                             text: day.date.getDate()
                         }
                     }
@@ -378,6 +364,7 @@ PopupWindow {
 
                         anchors.fill: parent
                         hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
 
                         onClicked: {
                             cal.selected = day.date;
