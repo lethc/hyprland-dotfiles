@@ -1,15 +1,3 @@
-#!/bin/bash
-source $HOME/.config/hypr/dots/.scripts/variables
-
-# Get the list of Herdr sessions and extract just the names
-session=$(herdr session list | \
-          awk 'NR>1 {print $1}' | \
-          rofi -dmenu -i -p "󱊄 $(hypr_text session.herdr)" -theme $LAUNCHER_THEME)
-
-# Check if a session was selected
-if [ -n "$session" ]; then
-    # Open a new terminal and attach to the selected session
-    $TERMINAL --title=CodeSession -e herdr session attach "$session" &> /dev/null &
-fi
-
-exit 0
+#!/usr/bin/env bash
+# Keep existing callers working; the interface is rendered by Quickshell.
+exec "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/dots/.scripts/quickshell/herdr_session" "$@"

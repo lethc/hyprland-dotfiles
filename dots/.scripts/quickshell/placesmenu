@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+source "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/dots/.scripts/variables"
+menu="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/scripts/menu-client.py"
+case "$1" in
+    open_with_terminal) opener=terminal ;;
+    open_with_filemager|open_with_filemanager) opener=filemanager ;;
+    *) exit 2 ;;
+esac
+selected=$(find "$HOME" -maxdepth 6 -type d -print 2>/dev/null | "$menu" -p "$(hypr_text file.path)" --relative-to "$HOME") || exit $?
+[[ -d "$selected" ]] || exit 1
+if [[ "$opener" == terminal ]]; then
+    exec "$TERMINAL" --directory "$selected"
+else
+    exec dolphin "$selected"
+fi

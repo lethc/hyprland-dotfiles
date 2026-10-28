@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Keep the selected interface language in the opener's environment too.
+source "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/dots/.scripts/variables"
+exec python3 "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/scripts/bookmarks-menu.py" "$@"

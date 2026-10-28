@@ -31,18 +31,18 @@ run(apps, super .. " + V", "Abrir portapapeles", config.hypr_scripts .. "clipse-
 run(apps, super .. " + period", "Elegir emoji", config.emoji_picker)
 run(apps, "XF86Calculator", "Abrir calculadora", "qalculate-gtk")
 run(apps, shift .. " + I", "Abrir monitor del sistema", config.terminal .. " --title=Float -e btop")
-run(apps, super .. " + I", "Abrir sesiones", config.scripts .. "rofi/herdr_session")
-run(apps, super .. " + S", "Buscar en Google", config.scripts .. "rofi/simple-websearch google")
-run(apps, shift .. " + S", "Elegir buscador web", config.scripts .. "rofi/websearch")
-run(apps, super .. " + Y", "Buscar en Yandex", config.scripts .. "rofi/simple-websearch yandex")
-run(apps, super .. " + U", "Buscar en Bing", config.scripts .. "rofi/simple-websearch bing")
-run(apps, shift .. " + U", "Buscar en Brave", config.scripts .. "rofi/simple-websearch brave")
+run(apps, super .. " + I", "Abrir sesiones", config.scripts .. "quickshell/herdr_session")
+run(apps, super .. " + S", "Buscar en Google", config.scripts .. "quickshell/simple-websearch google")
+run(apps, shift .. " + S", "Elegir buscador web", config.scripts .. "quickshell/websearch")
+run(apps, super .. " + Y", "Buscar en Yandex", config.scripts .. "quickshell/simple-websearch yandex")
+run(apps, super .. " + U", "Buscar en Bing", config.scripts .. "quickshell/simple-websearch bing")
+run(apps, shift .. " + U", "Buscar en Brave", config.scripts .. "quickshell/simple-websearch brave")
 run(
 	apps,
 	super .. " + B",
 	"Buscar marcadores",
 	config.scripts
-		.. 'rofi/bookmenu -p "Select a bookmark" -b '
+		.. 'quickshell/bookmenu -p "Select a bookmark" -b '
 		.. config.personal_files
 		.. "my_bookmarks -co "
 		.. config.browser2
@@ -56,7 +56,7 @@ run(
 	"Automatizar prompt de pestaña",
 	config.personal_files .. "Rofi/tabs_prompt_automation.sh"
 )
-run(apps, "SUPER + ALT + P", "Abrir lugares", config.scripts .. "rofi/placesmenu open_with_filemager")
+run(apps, "SUPER + ALT + P", "Abrir lugares", config.scripts .. "quickshell/placesmenu open_with_filemager")
 
 local windows = "02 Ventanas y dock"
 bind(windows, super .. " + Q", "Cerrar ventana (Quit)", hl.dsp.window.close())
@@ -264,13 +264,13 @@ run(
 	shift .. " + O",
 	"Editar configuraciones",
 	config.scripts
-		.. 'rofi/bookmenu -p "Select a config" -b '
+		.. 'quickshell/bookmenu -p "Select a config" -b '
 		.. config.dots
 		.. 'bookmenu/configs -co "'
 		.. config.terminal
 		.. ' --title=MyConfigs -e nvim"'
 )
-run(system, ctrl .. " + P", "Elegir fondo de pantalla", config.scripts .. "rofi/wallpaper_picker")
+run(system, ctrl .. " + P", "Elegir fondo de pantalla", config.scripts .. "quickshell/wallpaper_picker")
 run(system, super .. " + Z", "Aplicar fondo aleatorio", config.scripts .. "utils/wallpaper/random_wall all")
 run(system, "SUPER + ALT + C", "Mostrar fecha y hora", config.scripts .. "utils/notifySend date")
 run(system, "SUPER + ALT + B", "Mostrar estado de batería", config.scripts .. "utils/notifySend battery")

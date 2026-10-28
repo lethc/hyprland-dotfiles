@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+source "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/dots/.scripts/variables"
+menu="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/scripts/menu-client.py"
+session=$(herdr session list | awk 'NR>1 {print $1}' | "$menu" -p "$(hypr_text session.herdr)") || exit $?
+[[ -n "$session" ]] && "$TERMINAL" --title=CodeSession -e herdr session attach "$session"

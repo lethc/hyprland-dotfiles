@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+source "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/dots/.scripts/variables"
+menu="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/scripts/menu-client.py"
+declare -A engines=(
+ [g]='https://www.google.com/search?q=' [google]='https://www.google.com/search?q='
+ [b]='https://www.bing.com/search?q=' [bing]='https://www.bing.com/search?q='
+ [br]='https://search.brave.com/search?q=' [brave]='https://search.brave.com/search?q='
+ [y]='https://yandex.com/search/?text=' [yandex]='https://yandex.com/search/?text='
+ [im]='https://yandex.com/images/?text=' [d]='https://duckduckgo.com/?q='
+ [rd]='https://www.reddit.com/search?q=' [sp]='https://www.startpage.com/do/search?query='
+ [we]='https://en.wikipedia.org/wiki/' [ws]='https://es.wikipedia.org/wiki/'
+ [so]='https://stackoverflow.com/search?q=' [dl]='https://www.deepl.com/translator#en/pt/'
+ [gt]='https://translate.google.com/?sl=auto&tl=es&text='
+ [gteng]='https://translate.google.com/?sl=auto&tl=en&text='
+ [aw]='https://wiki.archlinux.org/index.php?search=' [gh]='https://github.com/search?q='
+ [yt]='https://www.youtube.com/results?search_query='
+)
+engine=${1:-}
+if [[ -z "$engine" ]]; then
+    choice=$(printf '%s\n' \
+        "g   $(hypr_text search.google)" 'b   Bing' 'br  Brave' 'y   Yandex' \
+        "im  $(hypr_text search.yandex_images)" 'd   DuckDuckGo' "rd  $(hypr_text search.reddit)" \
+        'sp  StartPage' 'we  Wikipedia (en)' 'ws  Wikipedia (es)' 'so  Stack Overflow' \
+        "dl  $(hypr_text search.deepl)" "gt  $(hypr_text search.translate) (es)" \
+        "gteng  $(hypr_text search.translate) (en)" 'aw  Arch Wiki' "gh  $(hypr_text search.github)" \
+        'yt  YouTube' | "$menu" -p "$(hypr_text search.engine)") || exit $?
+    engine=${choice%% *}
+fi
+[[ -n "$engine" && -n "${engines[$engine]:-}" ]] || exit 2
+case "$engine" in
+    g|google) label=Google ;; b|bing) label=Bing ;; br|brave) label=Brave ;; y|yandex) label=Yandex ;;
+    *) label="$engine" ;;
+esac
+query=$("$menu" --input -p "$label · $(hypr_text search.query)") || exit $?
+[[ -n "$query" ]] || exit 1
+encoded=$(printf '%s' "$query" | python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.stdin.read(), safe=""))') || exit $?
+exec xdg-open "${engines[$engine]}$encoded"

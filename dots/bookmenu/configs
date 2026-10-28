@@ -1,6 +1,6 @@
 hyprland                ::~/.config/hypr/hyprland.lua
 hyprland_exec, autostart::~/.config/hypr/config/autostart.lua
-hyprland_keybinds       ::~/.config/hypr/config/keybinds.lua
+hyprland_keybinds       ::~/.config/hypr/config/keybind.lua
 hyprland_windowrules   ::~/.config/hypr/config/window_rule.lua
 hyprland_env            ::~/.config/hypr/config/env.lua
 hyprland_install        ::~/.config/hypr/dots/install-script

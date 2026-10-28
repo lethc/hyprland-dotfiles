@@ -396,6 +396,27 @@ No hay dependencias nuevas: `hyprsunset` ya figura en `dots/install-script`. La 
 
 ## Selectores de scripts con Quickshell
 
-`scripts/menu-client.py` reemplaza los menús de listas y consultas de texto de los atajos: recibe líneas por stdin, abre un `ScriptMenu` en el monitor enfocado y devuelve la elección por stdout (código 0), o nada al cancelar (código 1). `--input` permite escribir texto libre, `-p` define el título y `--relative-to` conserva rutas absolutas con etiquetas relativas; `--images` añade miniaturas locales. Ejemplo: `printf 'Primero\nSegundo\n' | ~/.config/quickshell/scripts/menu-client.py -p Elegir`.
+`scripts/menu-client.py` reemplaza los menús de listas y consultas de texto de los atajos: recibe líneas por stdin, abre un `ScriptMenu` en el monitor enfocado y devuelve la elección por stdout (código 0), o nada al cancelar (código 1). `--input` permite escribir texto libre, `-p` define el título y `--relative-to` conserva rutas absolutas con etiquetas relativas; `--images` añade miniaturas locales y `--index` devuelve el índice original de la línea. Ejemplo: `printf 'Primero\nSegundo\n' | ~/.config/quickshell/scripts/menu-client.py -p Elegir`.
 
 `services/MenuState.qml` comparte la petición entre monitores y devuelve la respuesta sin ejecutar acciones: los scripts conservan sus comandos. Las peticiones/respuestas privadas viven temporalmente en `$XDG_RUNTIME_DIR/quickshell-menus`, fuera del repo, y se eliminan al terminar. Un nuevo menú cancela el anterior; Escape, clic fuera, cambiar de panel o perder la petición al reiniciar Quickshell también permiten terminar el cliente. El panel usa la misma animación y liberación inmediata del teclado que el buscador. No requiere paquetes nuevos ni inicia una segunda instancia de Quickshell.
+
+### Atajos migrados desde rofi
+
+Las combinaciones de `config/keybind.lua` se conservan; sus scripts ahora están en `dots/.scripts/quickshell/`:
+
+| Atajo | Selector de Quickshell |
+| --- | --- |
+| Super + I | Sesiones de Herdr |
+| Super + S | Consulta en Google |
+| Super + Shift + S | Motor de búsqueda y consulta |
+| Super + Y | Consulta en Yandex |
+| Super + U | Consulta en Bing |
+| Super + Shift + U | Consulta en Brave |
+| Super + B | Marcadores personales |
+| Super + Shift + O | Archivos de configuración |
+| Super + Alt + P | Carpetas/lugares |
+| Super + Ctrl + P | Fondos con miniaturas |
+
+Los archivos originales bajo `.scripts/rofi/` redirigen a estos scripts para conservar otros enlaces existentes; ya no ejecutan rofi. El selector de marcadores devuelve el índice original para distinguir etiquetas repetidas, pasa URL/rutas como argumentos literales y respeta el comando de apertura. Las carpetas conservan su ruta absoluta y los fondos admiten espacios en los nombres. Los datos personales de marcadores y preferencias se leen de sus ubicaciones existentes, sin copiarlos al repo.
+
+`tv-lovely`, `tv-rg`, `zen_tabs.sh` y `tabs_prompt_automation.sh` permanecen como estaban: estar bajo `~/Home/Scripts/Rofi/` no implica que usen rofi (usan Television/terminal y automatización del navegador). Smile también conserva su atajo. No se añaden dependencias: Python 3, Quickshell y las aplicaciones que ejecutaban estos atajos ya forman parte del entorno.

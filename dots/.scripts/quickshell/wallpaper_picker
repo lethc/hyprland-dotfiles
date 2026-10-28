@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+source "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/dots/.scripts/variables"
+source "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/dots/.scripts/utils/wallpaper/variables/vars"
+menu="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/scripts/menu-client.py"
+[[ -d "$WALL_DIRECTORY" ]] || exit 1
+selected=$(find "$WALL_DIRECTORY" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) -print |
+    "$menu" -p "$(hypr_text wallpaper.select)" --relative-to "$WALL_DIRECTORY" --images) || exit $?
+[[ -f "$selected" ]] || exit 1
+"$set_env" background "$selected" || exit $?
+exec "$wallpaper_scripts/wallpaper"

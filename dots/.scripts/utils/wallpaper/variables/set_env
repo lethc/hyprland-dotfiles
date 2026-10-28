@@ -4,7 +4,7 @@ source $HOME/.config/hypr/dots/.scripts/utils/wallpaper/variables/vars
 
 function setVar() {
     checkENVDir $2
-    echo $1 >"$save_location/$2"
+    printf '%s\n' "$1" >"$save_location/$2"
 }
 
 function checkENVDir() {
