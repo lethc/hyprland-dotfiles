@@ -18,7 +18,8 @@ Scope {
             const data = JSON.parse(reader.text());
             if (data.id !== token || !["input", "select", "web"].includes(data.mode) || typeof data.monitor !== "string"
                 || typeof data.prompt !== "string" || typeof data.initial !== "string" || !Array.isArray(data.items)
-                || !data.items.every(item => typeof item.label === "string" && typeof item.value === "string" && typeof item.icon === "string"))
+                || !data.items.every(item => typeof item.label === "string" && typeof item.value === "string" && typeof item.icon === "string"
+                    && (item.aliases === undefined || (Array.isArray(item.aliases) && item.aliases.every(alias => typeof alias === "string")))))
                 throw new Error("Invalid menu request");
             if (data.mode === "web" && (typeof data.engine !== "string" || (data.engine && !data.items.some(item => item.value === data.engine))))
                 throw new Error("Invalid initial search engine");

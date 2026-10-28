@@ -26,7 +26,9 @@ def main():
     if initial and not any(item['id']==initial for item in engines):
         raise ValueError('Unknown search engine')
     english = (os.environ.get('LANGUAGE') or os.environ.get('LC_ALL') or os.environ.get('LC_MESSAGES') or os.environ.get('LANG') or '').startswith('en')
-    items = [dict(label=item['label'] if english else item.get('label_es',item['label']),value=item['id'],icon='') for item in engines]
+    items = [dict(label=item['label'] if english else item.get('label_es',item['label']),
+                  value=item['id'],icon='',aliases=list(dict.fromkeys([item['label'],item.get('label_es',item['label']),*item.get('aliases',[])])))
+             for item in engines]
     result = subprocess.run([str(ROOT/'scripts/menu-client.py'),'--web','--engine',initial],
                             input=json.dumps(items),capture_output=True,text=True)
     if result.returncode:

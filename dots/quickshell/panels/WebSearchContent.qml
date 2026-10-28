@@ -14,10 +14,12 @@ GlassSurface {
     property string savedQuery: ""
     property int selected: -1
     readonly property var defaultEngine: WebSearch.engine(entries, AppearanceSettings.webSearchEngine)
-    readonly property var activeEngine: WebSearch.engine(entries, chosenEngine || AppearanceSettings.webSearchEngine)
+    readonly property var searchIntent: WebSearch.intent(entries, AppearanceSettings.webSearchEngine, chosenEngine, query.text)
+    readonly property var activeEngine: WebSearch.engine(entries, !chosenEngine && !choosingDefault && selected >= 0 && matches[selected]
+        ? matches[selected].value : searchIntent.engine)
     readonly property var matches: WebSearch.filter(entries, query.text)
     readonly property bool showList: !chosenEngine || choosingDefault
-    readonly property bool canSearch: !choosingDefault && query.text.trim().length > 0
+    readonly property bool canSearch: !choosingDefault && searchIntent.kind === "search"
     signal searched(string engine, string query)
     signal cancelled()
 
@@ -56,6 +58,15 @@ GlassSurface {
         selected = -1;
         focusSearch();
     }
+    function consumeKeyword() {
+        if (choosingDefault || chosenEngine) return;
+        const prefix = WebSearch.keywordPrefix(entries, query.text);
+        if (!prefix) return;
+        chosenEngine = prefix.engine;
+        query.text = prefix.query;
+        query.cursorPosition = query.text.length;
+        selected = -1;
+    }
     function submit() {
         const value = WebSearch.submission(entries, AppearanceSettings.webSearchEngine, chosenEngine, query.text);
         if (value) searched(value.engine, value.query);
@@ -75,12 +86,13 @@ GlassSurface {
         + (choosingDefault && !matches.length ? 36 : 0) + (AppearanceSettings.error ? 32 : 0)
     radius: 14
     Component.onCompleted: reset(initialEngine)
-    onMatchesChanged: selected = choosingDefault ? 0 : -1
+    onMatchesChanged: selected = choosingDefault || (!chosenEngine && query.text.trim() && matches.length) ? 0 : -1
 
     Text {
         x: 18; y: 16; width: parent.width - defaultButton.width - 42
         text: web.choosingDefault ? Language.tr("Buscador predeterminado", "Default search engine")
             : web.chosenEngine ? Language.tr("Buscar con ", "Search with ") + (web.activeEngine?.label || "")
+            : web.searchIntent.kind === "engine" ? Language.tr("Buscador: ", "Search engine: ") + (web.activeEngine?.label || "")
             : Language.tr("Buscar en la web", "Search the web")
         textFormat: Text.PlainText; elide: Text.ElideRight
         font.family: "Google Sans Flex"; font.pixelSize: 12; color: Theme.muted
@@ -115,6 +127,7 @@ GlassSurface {
         font.family: "Google Sans Flex"; font.pixelSize: 16
         clip: true; selectByMouse: true
         verticalAlignment: TextInput.AlignVCenter
+        onTextEdited: web.consumeKeyword()
         Keys.priority: Keys.BeforeItem
         Keys.onPressed: event => {
             if (event.key === Qt.Key_Escape) {
@@ -130,6 +143,7 @@ GlassSurface {
         x: 50; y: 54
         visible: !query.text
         text: web.choosingDefault ? Language.tr("Filtrar buscadores…", "Filter search engines…")
+            : web.chosenEngine ? Language.tr("Escribe una consulta…", "Type a query…")
             : Language.tr("Escribe una consulta o elige un buscador…", "Type a query or choose a search engine…")
         font.family: "Google Sans Flex"; font.pixelSize: 14; color: Theme.muted
     }
@@ -141,7 +155,7 @@ GlassSurface {
         color: actionMouse.containsMouse ? Appearance.hover : Appearance.selection
         Text {
             x: 12; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 24
-            text: Language.tr("Buscar con ", "Search with ") + (web.activeEngine?.label || "") + ": " + query.text
+            text: Language.tr("Buscar con ", "Search with ") + (web.activeEngine?.label || "") + ": " + web.searchIntent.query
             textFormat: Text.PlainText; elide: Text.ElideRight
             font.family: "Google Sans Flex"; font.pixelSize: 13; color: Theme.text
         }
@@ -165,8 +179,16 @@ GlassSurface {
             required property var modelData
             width: results.width; height: 44; radius: 7
             color: rowMouse.containsMouse || web.selected === index ? Appearance.selection : "transparent"
+            Accessible.role: Accessible.Button
+            Accessible.name: row.modelData.value + " · " + row.modelData.label
             Text {
-                x: 12; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 48
+                x: 12; anchors.verticalCenter: parent.verticalCenter; width: 64
+                text: "[" + row.modelData.value + "]"
+                font.family: "Google Sans Flex"; font.pixelSize: 12; font.bold: true
+                color: Theme.accent
+            }
+            Text {
+                x: 84; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 120
                 text: row.modelData.label; textFormat: Text.PlainText
                 font.family: "Google Sans Flex"; font.pixelSize: 13; color: Theme.text
             }
@@ -196,7 +218,8 @@ GlassSurface {
     Text {
         x: 18; anchors.bottom: parent.bottom; anchors.bottomMargin: 12
         text: web.choosingDefault ? Language.tr("Elige el buscador que se usará por defecto", "Choose the default search engine")
-            : Language.tr("Enter: buscar · ↑ ↓: elegir motor · Esc: cancelar", "Enter: search · ↑ ↓: choose engine · Esc: cancel")
+            : web.chosenEngine ? Language.tr("Enter: buscar · Esc: cancelar", "Enter: search · Esc: cancel")
+            : Language.tr("Código + espacio: elegir motor · Enter: continuar · Esc: cancelar", "Code + space: choose engine · Enter: continue · Esc: cancel")
         font.family: "Google Sans Flex"; font.pixelSize: 11; color: Theme.muted
     }
 }

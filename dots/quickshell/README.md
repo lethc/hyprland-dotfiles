@@ -419,7 +419,9 @@ Los archivos originales bajo `.scripts/rofi/` redirigen a estos scripts para con
 
 ### Búsqueda web unificada
 
-**Super + S** abre el selector y acepta directamente una consulta: Enter usa el buscador predeterminado aunque no coincida ningún nombre de motor. Ninguna fila queda seleccionada de forma implícita; clic o ↑/↓ y Enter eligen un motor para esa consulta y después permiten escribirla. La fila «Buscar con…» confirma qué motor se utilizará y también se puede pulsar. La flecha junto al campo permite volver a la lista de motores.
+**Super + S** abre el selector. Cada motor vuelve a mostrar su código (`[g] Google`, `[rd] Reddit`, `[gteng] Google Translate (en)`, etc.). Escribir un código o un nombre parecido selecciona automáticamente la mejor coincidencia; Enter la activa para escribir la consulta. Los códigos exactos tienen prioridad sobre los prefijos y nombres parciales. Si hay coincidencias de motores, no se antepone una fila de búsqueda con el predeterminado.
+
+Un código o nombre completo seguido de espacio activa directamente ese motor: `rd ` permite escribir una consulta para Reddit; también se reconoce `rd consulta`, `reddit consulta` y texto pegado. Solo se retira el prefijo reconocido, conservando la consulta. Una vez elegido un motor, las palabras de la consulta no lo cambian. Las frases sin un prefijo reconocido ni coincidencias de motores mantienen la búsqueda con el predeterminado, confirmada por la fila «Buscar con…». La flecha junto al campo permite volver a elegir motor.
 
 El botón **Predeterminado: …** abre la elección del motor habitual dentro de la misma interfaz. La selección se guarda en `state/appearance.json` (`webSearchEngine`), se comparte entre monitores y se conserva al reiniciar Quickshell; Google es el valor inicial. Elegir un motor solo para una consulta no cambia esa preferencia. El panel conserva la consulta al entrar y salir del ajuste. No guarda consultas ni historial. Los antiguos atajos Super + Shift + S, Super + Y, Super + U y Super + Shift + U quedan libres.
 
