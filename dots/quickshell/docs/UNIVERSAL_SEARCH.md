@@ -5,6 +5,12 @@ el idioma y la animación del launcher, además de sus aplicaciones fijadas y us
 El menú de una aplicación (clic derecho) sigue permitiendo fijarla en el launcher
 o en el dock.
 
+El panel se centra en el espacio libre entre la barra superior y el dock,
+incluso cuando este se oculta automáticamente. Su altura se adapta a cada
+monitor: en pantallas pequeñas muestra menos resultados simultáneos y permite
+recorrer el resto con scroll o las flechas. La vista previa y las opciones
+respetan el mismo límite, sin reducir el tamaño del texto.
+
 ## Modos y teclado
 
 | Acción | Teclas |

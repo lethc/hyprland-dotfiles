@@ -8,6 +8,7 @@ import "../core"
 import "../widgets"
 import "../services/WebSearchLogic.js" as WebSearch
 import "../services/UniversalSearchLogic.js" as SearchLogic
+import "../services/LauncherGeometry.js" as LauncherGeometry
 
 PanelWindow {
     id: launcher
@@ -17,6 +18,14 @@ PanelWindow {
     required property var resolveIcon
     required property var state
     readonly property var universal: state.universal
+    readonly property var searchArea: LauncherGeometry.bounds(width, height, barWindow.height, {
+        enabled: DockConfig.enabled && (DockConfig.monitor === "all" || DockConfig.monitor === "focused" || DockConfig.monitor === screen.name),
+        position: DockConfig.position,
+        iconSize: DockConfig.iconSize,
+        magnification: DockConfig.magnification,
+        padding: DockConfig.padding,
+        margin: DockConfig.margin
+    })
     property string requestedMode: "all"
     property string mode: "all"
     property string scopePath: ""
@@ -198,12 +207,12 @@ PanelWindow {
         id:dialog
         Keys.onPressed:event=>launcher.key(event)
         Keys.onReleased:event=>{if(event.key===Qt.Key_Control)launcher.showPath=false;}
-        anchors.centerIn:parent
-        anchors.verticalCenterOffset:-10*(1-reveal.progress)
+        x:launcher.searchArea.x+(launcher.searchArea.width-width)/2
+        y:launcher.searchArea.y+(launcher.searchArea.height-height)/2-10*(1-reveal.progress)
         opacity:reveal.progress;scale:.97+.03*reveal.progress
         enabled:launcher.opened
-        width:Math.min(launcher.previewOpen ? 1120 : 760,launcher.barWindow.screen.width-48)
-        height:Math.min(launcher.previewOpen || launcher.preferencesOpen ? 650 : launcher.grid ? 550 : Math.max(260,205+(launcher.scopePath || launcher.chosenEngine ? 25 : 0)+(launcher.universal.answer ? 108 : 0)+Math.min(launcher.matches.length,7)*61),launcher.barWindow.screen.height-90)
+        width:Math.min(launcher.previewOpen ? 1120 : 760,launcher.searchArea.width)
+        height:LauncherGeometry.height(launcher.previewOpen || launcher.preferencesOpen ? 650 : launcher.grid ? 550 : Math.max(260,205+(launcher.scopePath || launcher.chosenEngine ? 25 : 0)+(launcher.universal.answer ? 108 : 0)+Math.min(launcher.matches.length,7)*61),launcher.searchArea)
         Behavior on height { NumberAnimation {duration:120;easing.type:Easing.OutCubic} }
         radius:20
         MouseArea { anchors.fill:parent; onClicked:query.forceActiveFocus() }
