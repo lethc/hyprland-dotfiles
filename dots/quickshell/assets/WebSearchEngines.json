@@ -22,7 +22,7 @@
   {
     "id": "im",
     "label": "Yandex Images",
-    "url": "https://yandex.com/images/?text=",
+    "url": "https://yandex.com/images/search?text=",
     "label_es": "Imágenes de Yandex"
   },
   {
