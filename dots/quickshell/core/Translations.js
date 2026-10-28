@@ -1,5 +1,7 @@
 // UI strings only. Never translate application names, window titles or menu payloads.
 var english = {
+    "Búsqueda universal": "Universal search",
+    "Buscar en el portapapeles": "Search clipboard",
     "Buscar en la web": "Search the web",
     "Permitir mover los elementos": "Allow moving items",
     "Restablecer el orden": "Reset order",

@@ -23,26 +23,17 @@ run(apps, super .. " + RETURN", "Abrir terminal", config.terminal)
 run(apps, "CTRL + ALT + T", "Abrir terminal (alternativa)", config.terminal)
 run(apps, "ALT + RETURN", "Abrir terminal flotante", config.terminal .. " --title=Float")
 run(apps, shift .. " + RETURN", "Abrir terminal con gtt", config.terminal .. " --title=Float -e gtt")
-run(apps, super .. " + SPACE", "Buscar aplicaciones", ipc .. "launcher toggle")
+run(apps, super .. " + SPACE", "Búsqueda universal", ipc .. "launcher toggle")
 run(apps, super .. " + E", "Abrir explorador de archivos", "dolphin")
 run(apps, shift .. " + E", "Abrir Yazi", config.terminal .. " -e yazi")
 -- run(apps, super .. " + B", "Abrir navegador", config.browser)
-run(apps, super .. " + V", "Abrir portapapeles", config.hypr_scripts .. "clipse-gui.sh")
+run(apps, super .. " + V", "Buscar en el portapapeles", ipc .. "search open clipboard")
 run(apps, super .. " + period", "Elegir emoji", config.emoji_picker)
 run(apps, "XF86Calculator", "Abrir calculadora", "qalculate-gtk")
 run(apps, shift .. " + I", "Abrir monitor del sistema", config.terminal .. " --title=Float -e btop")
-run(apps, super .. " + I", "Abrir sesiones", config.scripts .. "quickshell/herdr_session")
-run(apps, super .. " + S", "Buscar en la web", config.scripts .. "quickshell/websearch")
-run(
-	apps,
-	super .. " + B",
-	"Buscar marcadores",
-	config.scripts
-		.. 'quickshell/bookmenu -p "Select a bookmark" -b '
-		.. config.personal_files
-		.. "my_bookmarks -co "
-		.. config.browser2
-)
+run(apps, super .. " + I", "Abrir sesiones", ipc .. "search open herdr")
+run(apps, super .. " + S", "Buscar en la web", ipc .. "search open web")
+run(apps, super .. " + B", "Buscar marcadores", ipc .. "search open bookmarks")
 run(apps, super .. " + C", "Abrir notas (tv-lovely)", config.personal_files .. "Rofi/tv-lovely")
 run(apps, shift .. " + C", "Buscar notas (tv-rg)", config.personal_files .. "Rofi/tv-rg")
 run(apps, super .. " + code:61", "Buscar pestañas de Zen", config.personal_files .. "Rofi/zen_tabs.sh")
@@ -52,7 +43,7 @@ run(
 	"Automatizar prompt de pestaña",
 	config.personal_files .. "Rofi/tabs_prompt_automation.sh"
 )
-run(apps, "SUPER + ALT + P", "Abrir lugares", config.scripts .. "quickshell/placesmenu open_with_filemager")
+run(apps, "SUPER + ALT + P", "Abrir lugares", ipc .. "search open places")
 
 local windows = "02 Ventanas y dock"
 bind(windows, super .. " + Q", "Cerrar ventana (Quit)", hl.dsp.window.close())
@@ -255,18 +246,8 @@ run(system, super .. " + L", "Bloquear sesión (Lock)", "hyprlock")
 run(system, "SUPER + CTRL + SPACE", "Abrir ajustes rápidos", ipc .. "settings toggle")
 run(system, super .. " + F1", "Mostrar todos los atajos de Hyprland", ipc .. "shortcuts toggle")
 run(system, shift .. " + B", "Reiniciar Quickshell de forma segura", config.hypr_scripts .. "restartBar quickshell")
-run(
-	system,
-	shift .. " + O",
-	"Editar configuraciones",
-	config.scripts
-		.. 'quickshell/bookmenu -p "Select a config" -b '
-		.. config.dots
-		.. 'bookmenu/configs -co "'
-		.. config.terminal
-		.. ' --title=MyConfigs -e nvim"'
-)
-run(system, ctrl .. " + P", "Elegir fondo de pantalla", config.scripts .. "quickshell/wallpaper_picker")
+run(system, shift .. " + O", "Editar configuraciones", ipc .. "search open config")
+run(system, ctrl .. " + P", "Elegir fondo de pantalla", ipc .. "search open wallpaper")
 run(system, super .. " + Z", "Aplicar fondo aleatorio", config.scripts .. "utils/wallpaper/random_wall all")
 run(system, "SUPER + ALT + C", "Mostrar fecha y hora", config.scripts .. "utils/notifySend date")
 run(system, "SUPER + ALT + B", "Mostrar estado de batería", config.scripts .. "utils/notifySend battery")

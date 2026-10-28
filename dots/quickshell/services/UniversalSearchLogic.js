@@ -1,0 +1,46 @@
+.pragma library
+function modes(english) {
+    return [
+        {id: "all", label: english ? "All" : "Todo", icon: "search", key: "0"},
+        {id: "apps", label: english ? "Apps" : "Apps", icon: "apps", key: "1"},
+        {id: "files", label: english ? "Files" : "Archivos", icon: "folder_open", key: "2"},
+        {id: "actions", label: english ? "Actions" : "Acciones", icon: "bolt", key: "3"},
+        {id: "clipboard", label: english ? "Clipboard" : "Portapapeles", icon: "content_paste", key: "4"},
+        {id: "web", label: "Web", icon: "language", key: ""},
+        {id: "herdr", label: "Herdr", icon: "terminal", key: ""},
+        {id: "bookmarks", label: english ? "Bookmarks" : "Marcadores", icon: "bookmarks", key: ""},
+        {id: "wallpaper", label: english ? "Wallpapers" : "Fondos", icon: "wallpaper", key: ""},
+        {id: "config", label: english ? "Configs" : "Configuraciones", icon: "settings", key: ""},
+        {id: "places", label: english ? "Folders" : "Carpetas", icon: "folder", key: ""}
+    ];
+}
+function modePrefix(query) {
+    const match = /^@(apps|files|actions|clipboard|web|herdr|bookmarks|wallpaper|config|places)\s([\s\S]*)$/.exec(query);
+    return match ? {mode: match[1], query: match[2]} : null;
+}
+function category(source, english) {
+    const labels = {window: ["Ventanas", "Windows"], app: ["Aplicaciones", "Applications"], file: ["Archivos", "Files"], bookmark: ["Marcadores", "Bookmarks"], config: ["Configuraciones", "Configurations"], herdr: ["Sesiones Herdr", "Herdr sessions"], clipboard: ["Portapapeles", "Clipboard"], action: ["Acciones", "Actions"], menu: ["Menú de la aplicación", "Application menu"], wallpaper: ["Fondos", "Wallpapers"], web: ["Web", "Web"], engine: ["Buscadores", "Search engines"]};
+    return (labels[source] || [source, source])[english ? 1 : 0];
+}
+function flattenMenus(items, english, prefix) {
+    let result = [];
+    for (const item of items || []) {
+        if (item.separator || item.visible === false || item.enabled === false) continue;
+        const path = (prefix ? prefix + " › " : "") + item.label;
+        if (item.children?.length) result = result.concat(flattenMenus(item.children, english, path));
+        else if (!item.submenu) result.push({source: "menu", id: item.id, title: item.label, subtitle: path, icon: "menu_open", shortcut: item.shortcut || ""});
+    }
+    return result;
+}
+function filter(items, query) {
+    const words = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+    return items.filter(item => words.every(word => (item.title + " " + (item.subtitle || "")).toLocaleLowerCase().includes(word)));
+}
+function size(bytes) {
+    if (bytes === undefined) return "";
+    if (bytes < 1024) return bytes + " B";
+    const units = ["KB", "MB", "GB", "TB"];
+    let value = bytes / 1024, i = 0;
+    while (value >= 1024 && i < units.length - 1) { value /= 1024; i++; }
+    return value.toFixed(value >= 10 ? 0 : 1) + " " + units[i];
+}

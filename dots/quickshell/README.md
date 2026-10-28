@@ -426,3 +426,11 @@ Un código o nombre completo seguido de espacio activa directamente ese motor: `
 El botón **Predeterminado: …** abre la elección del motor habitual dentro de la misma interfaz. La selección se guarda en `state/appearance.json` (`webSearchEngine`), se comparte entre monitores y se conserva al reiniciar Quickshell; Google es el valor inicial. Elegir un motor solo para una consulta no cambia esa preferencia. El panel conserva la consulta al entrar y salir del ajuste. No guarda consultas ni historial. Los antiguos atajos Super + Shift + S, Super + Y, Super + U y Super + Shift + U quedan libres.
 
 `assets/WebSearchEngines.json` es el catálogo único de nombres y URL. `panels/WebSearchContent.qml` presenta el modo web del selector; `services/WebSearchLogic.js` resuelve el motor elegido o predeterminado y valida respuestas. `scripts/web-search.py` verifica el identificador y codifica el texto antes de abrir la URL con `xdg-open`, sin interpretar comandos. Los scripts antiguos que pasan un motor explícito siguen siendo compatibles.
+
+### Buscador universal
+
+Super + Espacio reúne aplicaciones, archivos/contenido/etiquetas, ventanas,
+acciones del menú activo, Clipse, Herdr, marcadores, configuraciones, fondos y
+buscadores web, además de cálculos y respuestas rápidas. Consulta
+[la guía de búsqueda universal](docs/UNIVERSAL_SEARCH.md) para modos, filtros,
+preview, teclado, fuentes y límites de indexación.

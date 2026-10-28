@@ -125,6 +125,7 @@ Scope {
         updatesPopup.visible = false;
         updatesMenu.visible = false;
         shortcutGuide.visible = false;
+        appLauncher.requestedMode = "all";
         appLauncher.opened = !appLauncher.opened;
     }
     function setLayoutTriggerHovered(inside) { workspaceLayoutMenu.triggerHovered = inside; }
@@ -261,6 +262,17 @@ Scope {
                 trayMenu, archLogoMenu, systemPopup, batteryPopup, notificationCenter, powerMenu, taskMenu], true);
         }
     }
+    Connections {
+        target: popups.launcherState.universal
+        function onOpenRequested(mode) {
+            if (!popups.barWindow.isFocused) return;
+            popups.launcherState.universal.pendingOpen = "";
+            popups.hidePanels([windowSwitcher, shortcutGuide, quickSettings, calendar, themePopup, trayMenu,
+                archLogoMenu, systemPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
+            if (appLauncher.opened) appLauncher.setMode(mode);
+            else { appLauncher.requestedMode = mode; appLauncher.opened = true; }
+        }
+    }
     AppLauncher {
         id: appLauncher
 
@@ -288,8 +300,10 @@ Scope {
             updatesMenu.visible = false;
             shortcutGuide.visible = false;
             windowSwitcher.visible = false;
-            if (popups.barWindow.isFocused)
+            if (popups.barWindow.isFocused) {
+                appLauncher.requestedMode = "all";
                 appLauncher.opened = !appLauncher.opened;
+            }
             else
                 appLauncher.opened = false;
         }

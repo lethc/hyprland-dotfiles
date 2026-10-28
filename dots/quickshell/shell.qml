@@ -33,6 +33,7 @@ ShellRoot {
         id: desktopState
     }
     MenuState { id: scriptMenus }
+    // Shared application preferences and universal search worker.
     LauncherState {
         id: launcherStore
     }

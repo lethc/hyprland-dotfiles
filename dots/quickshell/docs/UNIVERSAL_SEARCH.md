@@ -1,0 +1,140 @@
+# Búsqueda universal
+
+**Super + Espacio** abre el buscador en el monitor activo. Conserva el tema,
+el idioma y la animación del launcher, además de sus aplicaciones fijadas y uso.
+El menú de una aplicación (clic derecho) sigue permitiendo fijarla en el launcher
+o en el dock.
+
+## Modos y teclado
+
+| Acción | Teclas |
+| --- | --- |
+| Todo / Apps / Archivos / Acciones / Portapapeles | Ctrl + 0 / 1 / 2 / 3 / 4 |
+| Recorrer resultados | ↑ / ↓, Tab / Shift+Tab |
+| Abrir resultado | Enter; doble clic para archivos |
+| Vista previa | ↓ para seleccionar, luego Espacio; o Ctrl+Espacio directamente |
+| Mostrar en Dolphin | Ctrl+R |
+| Mostrar ruta completa | Mantener Ctrl |
+| Limitar búsqueda a una carpeta seleccionada | Tab |
+| Quitar carpeta o buscador seleccionado | Retroceso con la consulta vacía |
+| Copiar resultado de cálculo/conversión | Enter o Ctrl+C sin texto seleccionado |
+| Fijar o desfijar una app | Ctrl+P o clic derecho |
+| Volver / cerrar | Esc |
+
+Los botones superiores cambian de modo. La flecha y la rueda permiten llegar a
+los modos de la derecha. También se puede escribir `@files `, `@apps `, `@web `,
+`@herdr `, `@bookmarks `, `@wallpaper `, `@config `, `@places `,
+`@actions ` o `@clipboard ` antes de una consulta.
+
+Los atajos existentes conservan sus teclas y ahora abren estos modos:
+
+| Atajo | Modo |
+| --- | --- |
+| Super+S | Web |
+| Super+I | Herdr |
+| Super+B | Marcadores |
+| Super+V | Portapapeles |
+| Super+Alt+P | Carpetas |
+| Super+Shift+O | Configuraciones |
+| Super+Ctrl+P | Fondos de pantalla |
+
+Los scripts de `dots/.scripts/quickshell/` siguen disponibles para llamadas que
+necesitan una selección por stdin/stdout; no se rompe ese protocolo.
+
+## Archivos
+
+Busca por nombre, ruta, contenido, extensión o etiquetas de Dolphin
+(`user.xdg.tags`). Se pueden combinar filtros:
+
+- `ext:pdf informe`, `.png playa`, `type:images`, `kind:pdf`.
+- `#trabajo`, `tag:"en proceso" ext:md`.
+- `/Documents` busca carpetas; Enter selecciona una como ámbito de búsqueda.
+- Los filtros visuales permiten elegir PDF, documentos, imágenes, vídeo, audio
+  y carpetas. Sin consulta, Archivos y Fondos muestran una cuadrícula reciente.
+
+La vista previa admite imágenes, texto, primera página de PDF, carpetas,
+reproducción de audio y vídeo. Los archivos se abren en su aplicación
+predeterminada; las configuraciones conservan Kitty + Neovim. Los marcadores
+conservan Zen y las sesiones conservan el comando `herdr session attach`.
+El portapapeles reutiliza el historial de Clipse: Enter copia el elemento;
+la acción «Portapapeles completo» abre Clipse si se necesita su interfaz.
+
+## Respuestas rápidas
+
+- Cálculos: `6*(7+8)`, `sqrt(81)`, `2^8`, `20% of 150`.
+- Unidades: `56km`, `56 km to mi`, `20c`, `5 gal`, `60 mph`, `5 kg to lb`.
+  `gal` significa galón estadounidense; `uk gal` permite especificar imperial.
+- Divisas: `56 euro`, `$70`, `100 USD to PEN`, con fecha y fuente del cambio.
+- Hora: `time in Paris`, `hora en Londres` o una zona IANA como `hora en Asia/Tokyo`.
+- Clima: `weather in London`, `clima en Lima`.
+- Definiciones de palabras inglesas: `define superfluous` / `definir superfluous`.
+
+Cálculos, unidades y zonas horarias conocidas funcionan sin conexión. Las
+consultas explícitas de clima, divisas y definiciones usan, respectivamente,
+[Open-Meteo](https://open-meteo.com/en/docs),
+[Frankfurter](https://frankfurter.dev/) y
+[Free Dictionary API](https://dictionaryapi.dev/).
+No se envían búsquedas de archivos o su contenido a estos servicios.
+Clima y geocodificación tienen caché en memoria; divisas y diccionario también.
+No se sustituye un fallo de red por datos inventados: se muestra que el
+resultado no está disponible y se conserva la opción de buscar en la web.
+
+## Buscadores y acciones
+
+Se comparte `WebSearchEngines.json` y `WebSearchLogic.js` con el selector web
+anterior. `rd ` selecciona Reddit, `im ` Yandex Images, etc.; se mantienen los
+códigos visibles, los nombres y sus coincidencias parciales. Si no se elige un
+motor se usa la preferencia existente. En Web, «Cambiar» permite elegir el
+predeterminado sin perder la consulta.
+
+Acciones reúne ajustes, tema, idioma, bloqueo, ventanas, audio y red, junto a
+los elementos habilitados del menú exportado por la aplicación activa. También
+se pueden buscar las ventanas abiertas por su título en Todo. No se ejecuta
+texto de la consulta como código o comando de shell.
+
+## Configuración y almacenamiento
+
+`config/universal-search.json` define raíces, exclusiones, carpetas de fondos,
+archivos de marcadores y los comandos de apertura (como listas de argumentos).
+Por defecto se busca en Home sin directorios ocultos ni árboles generados como
+`node_modules`, `vendor`, `build` o `target`. El SDK de Android se excluye para
+reducir ruido. Se puede editar esta configuración y recargar Quickshell.
+
+El botón de opciones del buscador permite activar o desactivar fuentes y
+solicitar una actualización del índice. Las preferencias viven en el archivo
+ignorado `state/search.json` y no alteran el resto de ajustes de apariencia.
+
+El índice SQLite/FTS5 y las miniaturas viven en
+`${XDG_CACHE_HOME:-~/.cache}/quickshell/search`, con permisos privados. No se
+almacenan consultas, acciones realizadas ni copias del historial de Clipse.
+El índice sí contiene el texto local extraído para permitir buscar contenido.
+La primera construcción sucede en segundo plano; los nombres están disponibles
+antes de terminar la extracción. inotify mantiene los cambios en tiempo real,
+con revisión completa al abrir si la última revisión tiene más de un minuto.
+
+Se indexa contenido de texto UTF-8 de hasta 2 MB (primeros 256 KiB), PDF de
+hasta 15 MB (primeras 12 páginas) y DOCX/ODT/PPTX/XLSX/ODS/ODP de hasta 15 MB.
+Los archivos restantes siguen disponibles por nombre y metadatos. No hay OCR
+ni conectores de correo, contactos, calendarios privados o seguimiento de vuelos.
+
+## Implementación y comprobaciones
+
+`UniversalSearchState.qml` posee un único worker compartido por todos los
+monitores. El protocolo JSON lleva identificadores para descartar resultados
+antiguos; consultas, vistas previas y respuestas en línea usan colas independientes.
+`universal_index.py`, `universal_watch.py`, `universal_sources.py`,
+`universal_answers.py` y `universal_preview.py` separan las responsabilidades.
+El panel conserva la superficie nativa de pantalla completa y anima solo su
+contenido, sin recrear popups al cambiar de modo o previsualizar.
+
+Dependencias adicionales declaradas en `dots/install-script`: `poppler` y
+`qt6-multimedia`; FFmpeg y wl-clipboard ya estaban declarados. SQLite/FTS5,
+ZIP/XML, unidades y zonas horarias usan la biblioteca estándar de Python.
+
+```sh
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s dots/quickshell/tests -p test_universal_search.py
+QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input dots/quickshell/tests/qml/tst_universal_search.qml
+```
+
+IPC: `qs ipc call search open all` (o un modo de la tabla),
+`qs ipc call search status` (estado del worker e índice, sin consultas ni resultados).

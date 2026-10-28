@@ -10,3 +10,4 @@ SnapState 1.0 SnapState.qml
 WorkspaceLayoutState 1.0 WorkspaceLayoutState.qml
 UpdatesState 1.0 UpdatesState.qml
 MenuState 1.0 MenuState.qml
+UniversalSearchState 1.0 UniversalSearchState.qml

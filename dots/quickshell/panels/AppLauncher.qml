@@ -1,56 +1,171 @@
 pragma ComponentBehavior: Bound
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Wayland
 import QtQuick
 import QtQuick.Controls
 import "../core"
 import "../widgets"
+import "../services/WebSearchLogic.js" as WebSearch
+import "../services/UniversalSearchLogic.js" as SearchLogic
 
-// NOTE: this must stay a focusable PanelWindow, NOT a PopupWindow with
-// grabFocus. An xdg_popup grab needs an input serial from an event on the
-// parent bar, so opening via IPC keybind (no prior click/hover on the bar)
-// fails with "Failed to create grabbing popup". Layer-shell Exclusive
-// keyboard focus needs no input serial.
 PanelWindow {
     id: launcher
-
     property bool opened: false
-    property bool allApps: false
     required property var barWindow
     required property var dockState
-    readonly property var matches: searching ? state.results(search.text) : state.pinnedApps
     required property var resolveIcon
-    readonly property bool searching: search.text.trim().length > 0 || allApps
-    property int selected: 0
-    readonly property int pinnedColumns: 7
     required property var state
-
-    function icon(app) {
-        if (app.icon.startsWith("/"))
-            return "file://" + app.icon;
-        return resolveIcon(app.icon || app.id);
+    readonly property var universal: state.universal
+    property string requestedMode: "all"
+    property string mode: "all"
+    property string scopePath: ""
+    property string kind: ""
+    property string chosenEngine: ""
+    property bool choosingDefault: false
+    property string savedWebQuery: ""
+    property bool preferencesOpen: false
+    property bool previewOpen: false
+    property bool navigationActive: false
+    property bool showPath: false
+    property int selected: 0
+    property var previewItem: null
+    readonly property var modes: SearchLogic.modes(Language.english)
+    readonly property var currentMode: modes.find(m => m.id === mode) || modes[0]
+    readonly property bool fileMode: ["files", "places", "wallpaper"].includes(mode) || query.text.startsWith("/") || /(?:ext|type|kind|tag|tipo|etiqueta):/.test(query.text) || query.text.startsWith("#")
+    readonly property var defaultEngine: WebSearch.engine(universal.engines, AppearanceSettings.webSearchEngine)
+    readonly property var webIntent: WebSearch.intent(universal.engines, AppearanceSettings.webSearchEngine, chosenEngine, query.text)
+    readonly property var matches: buildResults()
+    readonly property bool grid: !query.text && !previewOpen && ["files", "wallpaper"].includes(mode)
+    readonly property var filters: [
+        {id:"",label:Language.tr("Todos", "All")}, {id:"pdf",label:"PDF"},
+        {id:"documents",label:Language.tr("Documentos", "Documents")},
+        {id:"images",label:Language.tr("Imágenes", "Images")}, {id:"video",label:Language.tr("Vídeo", "Video")},
+        {id:"audio",label:Language.tr("Audio", "Audio")}, {id:"folders",label:Language.tr("Carpetas", "Folders")}
+    ]
+    function icon(app) { return app.icon?.startsWith("/") ? "file://" + app.icon : resolveIcon(app.icon || app.id); }
+    function appResult(app) { return {source: "app", id: app.id, title: app.name, subtitle: app.genericName || app.id, app: app, icon: app.icon}; }
+    function buildResults() {
+        if (choosingDefault) return WebSearch.filter(universal.engines, query.text).map(e => ({source:"engine",id:e.value,title:"["+e.value+"]  "+e.label,subtitle:Language.tr("Usar como buscador predeterminado", "Use as default search engine"),icon:"language"}));
+        if (mode === "web") {
+            if (webIntent.kind === "engine" || (!chosenEngine && !query.text)) return WebSearch.filter(universal.engines,query.text).map(e => ({source:"engine",id:e.value,title:"["+e.value+"]  "+e.label,subtitle:Language.tr("Escribe el código y Espacio", "Type the code and Space"),icon:"language"}));
+            return query.text.trim() ? [{source:"web",id:webIntent.engine,title:Language.tr("Buscar con ", "Search with ")+(WebSearch.engine(universal.engines,webIntent.engine)?.label || "")+": "+webIntent.query,subtitle:"↵",icon:"language",query:webIntent.query}] : [];
+        }
+        let apps=[];
+        if (["all","apps"].includes(mode) && universal.enabledSources.includes("apps") && !query.text.startsWith("/") && !/(?:ext|type|tag|tipo|etiqueta):/.test(query.text) && !query.text.startsWith("#")) {
+            apps=(query.text || mode === "apps" ? state.results(query.text) : state.pinnedApps).slice(0,mode === "apps" ? 60 : 5).map(appResult);
+        }
+        let items = mode === "apps" ? [] : universal.items;
+        if (mode === "all" && query.text.trim() && !fileMode && universal.enabledSources.includes("apps")) {
+            const windows=Hyprland.toplevels.values.filter(w=>w?.workspace?.name && w.workspace.name!==DockConfig.minimizedWorkspace && w.lastIpcObject?.mapped!==false)
+                .map(w=>({source:"window",id:w.address,title:w.title,subtitle:w.lastIpcObject?.class || "",window:w,icon:"desktop_windows"}));
+            items=SearchLogic.filter(windows,query.text).slice(0,5).concat(items);
+        }
+        if (mode === "actions" || (mode === "all" && query.text.trim())) {
+            const menus=SearchLogic.filter(SearchLogic.flattenMenus(barWindow.globalMenus.items,Language.english,""),query.text);
+            if (universal.enabledSources.includes("actions")) items=menus.concat(items);
+        }
+        if (mode === "all" && query.text.trim() && universal.enabledSources.includes("web") && !fileMode) {
+            const engines=WebSearch.filter(universal.engines,query.text);
+            const recognized=engines.filter(e => WebSearch.matchScore(e,WebSearch.normalize(query.text)) <= 3);
+            if (recognized.length) return recognized.map(e=>({source:"engine",id:e.value,title:"["+e.value+"]  "+e.label,subtitle:Language.tr("Buscar en la web", "Search the web"),icon:"language"})).concat(apps,items);
+            items=items.concat([{source:"web",id:defaultEngine?.value || "g",title:Language.tr("Buscar en la web: ", "Search the web: ")+query.text.trim(),subtitle:defaultEngine?.label || "Google",query:query.text.trim(),icon:"language"}]);
+        }
+        return apps.concat(items);
     }
-    function moveSelection(delta) {
-        appMenu.visible = false;
-        const count = matches.length;
-        if (!count)
+    function refresh() {
+        if (!opened) return;
+        universal.search(mode, kind === "pdf" ? "ext:pdf " + query.text : query.text, scopePath, kind === "pdf" ? "" : kind);
+    }
+    function setMode(value, text = "") {
+        closeTimer.stop();universal.clear();
+        mode=value; kind=""; scopePath=""; chosenEngine=""; choosingDefault=false;
+        previewOpen=false; preferencesOpen=false; query.text=text; selected=0; navigationActive=false;
+        query.forceActiveFocus(); debounce.restart();
+    }
+    function toggleDefault() {
+        if (choosingDefault) { choosingDefault=false;query.text=savedWebQuery; }
+        else { savedWebQuery=query.text;choosingDefault=true;query.text=""; }
+        selected=0;query.forceActiveFocus();
+    }
+    function edited() {
+        navigationActive=false; selected=0; previewOpen=false;
+        if (!choosingDefault) {
+            const prefix=SearchLogic.modePrefix(query.text);
+            if (prefix) { setMode(prefix.mode,prefix.query); return; }
+            if (["all","web"].includes(mode) && !chosenEngine) {
+                const engine=WebSearch.keywordPrefix(universal.engines,query.text);
+                if (engine) { mode="web"; chosenEngine=engine.engine; query.text=engine.query; query.cursorPosition=query.text.length; }
+            }
+        }
+        debounce.restart();
+    }
+    function move(delta) {
+        if (!matches.length) return;
+        navigationActive=true; selected=(selected+delta+matches.length)%matches.length;
+        if (grid) suggestions.positionViewAtIndex(selected,GridView.Contain);
+        else results.positionViewAtIndex(selected,ListView.Contain);
+        if (previewOpen) look();
+    }
+    function look() {
+        const item=matches[selected];
+        if (!item || (!item.path && item.source !== "clipboard")) return;
+        previewItem=item; previewOpen=true; universal.look(item);
+    }
+    function enterFolder(item) {
+        scopePath=item.path; mode="files"; query.text=""; kind=""; selected=0; debounce.restart(); query.forceActiveFocus();
+    }
+    function accept(item = matches[selected], verb = "open") {
+        if (!item) {
+            if (universal.answer?.copy) copy(universal.answer.copy);
             return;
-        selected = (selected + delta + count) % count;
-        if (searching)
-            results.positionViewAtIndex(selected, ListView.Contain);
-        else
-            pins.positionViewAtIndex(selected, ListView.Contain);
+        }
+        if (item.source === "engine") {
+            if (choosingDefault) { AppearanceSettings.setWebSearchEngine(item.id); choosingDefault=false; query.text=savedWebQuery; }
+            else { mode="web"; chosenEngine=item.id; query.text=""; }
+            query.forceActiveFocus(); return;
+        }
+        if (item.kind === "folders" && verb === "open" && query.text.startsWith("/")) { enterFolder(item); return; }
+        if (item.source === "app") { state.launch(item.app); opened=false; }
+        else if (item.source === "web") {
+            const engine=WebSearch.engine(universal.engines,item.id);
+            if (engine && item.query) Language.execDetached(["xdg-open",engine.url+encodeURIComponent(item.query)]);
+            opened=false;
+        } else if (item.source === "window") { dockState.activate(item.window,null); opened=false; }
+        else if (item.source === "menu") { barWindow.globalMenus.request("trigger",item.id); opened=false; }
+        else { universal.activate(item,verb); opened=false; }
     }
-    function openAppMenu(app, source, x, y) {
-        const point = source.mapToItem(launcher.contentItem, x, y);
-        appMenu.open(app, point.x, point.y);
-        search.forceActiveFocus();
+    function copy(value) { Language.execDetached(["wl-copy","--",value]); }
+    function key(event) {
+        const ctrl=!!(event.modifiers & Qt.ControlModifier);
+        if (event.key === Qt.Key_Control) { showPath=true; return; }
+        if (ctrl && event.key >= Qt.Key_0 && event.key <= Qt.Key_4) setMode(["all","apps","files","actions","clipboard"][event.key-Qt.Key_0]);
+        else if (event.key === Qt.Key_Escape) {
+            if (appMenu.visible) appMenu.visible=false;
+            else if (previewOpen) previewOpen=false;
+            else if (preferencesOpen) preferencesOpen=false;
+            else if (choosingDefault) { choosingDefault=false; query.text=savedWebQuery; }
+            else if (scopePath || chosenEngine || mode !== "all") setMode("all");
+            else opened=false;
+        } else if (ctrl && event.key === Qt.Key_R) { const item=matches[selected]; if (item?.path) accept(item,"reveal"); }
+        else if (ctrl && event.key === Qt.Key_P && matches[selected]?.source === "app") state.togglePin(matches[selected].app);
+        else if (ctrl && event.key === Qt.Key_C && !query.selectedText && universal.answer?.copy) copy(universal.answer.copy);
+        else if (event.key === Qt.Key_Space && (ctrl || navigationActive || !query.text)) { if (previewOpen) previewOpen=false; else look(); }
+        else if (event.key === Qt.Key_Tab && matches[selected]?.kind === "folders") enterFolder(matches[selected]);
+        else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) move(event.key === Qt.Key_Backtab ? -1 : 1);
+        else if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) move(event.key === Qt.Key_Down ? 1 : -1);
+        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            if (universal.answer?.copy && !navigationActive) copy(universal.answer.copy);
+            else accept();
+        } else if (event.key === Qt.Key_Backspace && !query.text && (scopePath || chosenEngine)) { scopePath="";chosenEngine="";debounce.restart(); }
+        else return;
+        event.accepted=true;
     }
-    function launch(app) {
-        opened = false;
-        state.launch(app);
+    onMatchesChanged: selected=Math.min(selected,Math.max(0,matches.length-1))
+    onOpenedChanged: {
+        if (opened) { setMode(requestedMode); Qt.callLater(()=>query.forceActiveFocus()); }
+        else { debounce.stop();appMenu.visible=false;universal.cancel();closeTimer.token=universal.serial;closeTimer.restart(); }
     }
-
     WlrLayershell.keyboardFocus: opened ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-launcher"
@@ -58,377 +173,210 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     screen: barWindow.screen
     visible: reveal.retained
-    mask: Region {
-        width: launcher.opened ? launcher.width : 0
-        height: launcher.opened ? launcher.height : 0
-    }
-    OverlayReveal {
-        id: reveal
-        shown: launcher.opened
-    }
-
-    onMatchesChanged: selected = 0
-    onOpenedChanged: {
-        appMenu.visible = false;
-        if (opened) {
-            search.text = "";
-            allApps = false;
-            selected = 0;
-            pins.contentX = 0;
-            Qt.callLater(() => { if (launcher.opened) search.forceActiveFocus(); });
+    mask: Region { width: launcher.opened ? launcher.width : 0; height: launcher.opened ? launcher.height : 0 }
+    anchors { top:true; bottom:true; left:true; right:true }
+    OverlayReveal { id: reveal; shown: launcher.opened }
+    Timer {
+        id:closeTimer
+        property int token:0
+        interval:170
+        onTriggered: {
+            if (launcher.opened) return;
+            launcher.previewOpen=false;
+            if (token===launcher.universal.serial) launcher.universal.clear();
         }
     }
-
-    anchors {
-        bottom: true
-        left: true
-        right: true
-        top: true
+    Timer { id:debounce; interval:120; onTriggered:launcher.refresh() }
+    Connections {
+        target: launcher.universal
+        function onFilesChanged() { if (launcher.opened) indexRefresh.restart(); }
+        function onIndexedCountChanged() { if (launcher.opened && !launcher.universal.busy) indexRefresh.restart(); }
     }
-    // Click-outside-to-close (replaces grabFocus auto-dismiss).
-    MouseArea {
-        anchors.fill: parent
-        enabled: launcher.opened
-
-        onClicked: launcher.opened = false
-    }
+    Timer { id:indexRefresh; interval:1200; onTriggered:launcher.refresh() }
+    MouseArea { anchors.fill:parent; enabled:launcher.opened; onClicked:launcher.opened=false }
     GlassSurface {
-        id: dialog
-
-        anchors.centerIn: parent
-        anchors.verticalCenterOffset: -10 * (1 - reveal.progress)
-        opacity: reveal.progress
-        scale: 0.97 + 0.03 * reveal.progress
-        transformOrigin: Item.Center
-        enabled: launcher.opened
-        border.color: Appearance.hairline
-        color: Appearance.panel
-        height: 160 + (launcher.searching ? Math.min(launcher.matches.length, 6) * 46 + (launcher.matches.length ? 8 : 48) : 0)
-        radius: 14
-        width: Math.min(560, launcher.barWindow.screen.width - 32)
-
+        id:dialog
+        Keys.onPressed:event=>launcher.key(event)
+        Keys.onReleased:event=>{if(event.key===Qt.Key_Control)launcher.showPath=false;}
+        anchors.centerIn:parent
+        anchors.verticalCenterOffset:-10*(1-reveal.progress)
+        opacity:reveal.progress;scale:.97+.03*reveal.progress
+        enabled:launcher.opened
+        width:Math.min(launcher.previewOpen ? 1120 : 760,launcher.barWindow.screen.width-48)
+        height:Math.min(launcher.previewOpen || launcher.preferencesOpen ? 650 : launcher.grid ? 550 : Math.max(260,205+(launcher.scopePath || launcher.chosenEngine ? 25 : 0)+(launcher.universal.answer ? 108 : 0)+Math.min(launcher.matches.length,7)*61),launcher.barWindow.screen.height-90)
+        Behavior on height { NumberAnimation {duration:120;easing.type:Easing.OutCubic} }
+        radius:20
+        MouseArea { anchors.fill:parent; onClicked:query.forceActiveFocus() }
         Row {
-            spacing: 10
-            x: 18
-            y: 14
-
-            Text {
-                color: Theme.accent
-                font.family: "Material Symbols Rounded"
-                font.pixelSize: 22
-                text: "search"
-            }
+            x:20;y:18;spacing:12
+            Text { text:launcher.currentMode.icon;color:Theme.accent;font.family:"Material Symbols Rounded";font.pixelSize:28;anchors.verticalCenter:parent.verticalCenter }
             Item {
-                height: 26
-                width: dialog.width - 142
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: Theme.muted
-                    font.family: "Google Sans Flex"
-                    font.pixelSize: 14
-                    text: Language.t("Buscar aplicaciones…")
-                    visible: search.text.length === 0
-                }
+                width:dialog.width-200;height:36
+                Text { anchors.verticalCenter:parent.verticalCenter;visible:!query.text;text:launcher.chosenEngine ? WebSearch.engine(launcher.universal.engines,launcher.chosenEngine)?.label || "Web" : launcher.scopePath ? launcher.scopePath.split("/").pop() : Language.tr("Buscar en todas partes…", "Search everywhere…");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:21 }
                 TextInput {
-                    id: search
-                    objectName: "launcher-search"
-
-                    anchors.fill: parent
-                    clip: true
-                    color: Theme.text
-                    focus: true
-                    font.family: "Google Sans Flex"
-                    font.pixelSize: 14
-                    selectByMouse: true
-                    verticalAlignment: TextInput.AlignVCenter
-
-                    Keys.priority: Keys.BeforeItem
-                    Keys.onPressed: event => {
-                        if (event.key === Qt.Key_Escape) {
-                            if (appMenu.visible)
-                                appMenu.visible = false;
-                            else
-                                launcher.opened = false;
-                            event.accepted = true;
-                        } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
-                            const backwards = event.key === Qt.Key_Backtab || !!(event.modifiers & Qt.ShiftModifier);
-                            launcher.moveSelection(backwards ? -1 : 1);
-                            event.accepted = true;
-                        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                            launcher.launch(launcher.matches[launcher.selected]);
-                            event.accepted = true;
-                        } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Up || (!launcher.searching && (event.key === Qt.Key_Left || event.key === Qt.Key_Right))) {
-                            const delta = event.key === Qt.Key_Down || event.key === Qt.Key_Right ? 1 : -1;
-                            launcher.moveSelection(delta);
-                            event.accepted = true;
-                        } else if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_P) {
-                            const app = launcher.matches[launcher.selected];
-                            if (app)
-                                launcher.state.togglePin(app);
-                            event.accepted = true;
+                    id:query;objectName:"universal-search-query"
+                    anchors.fill:parent;color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:21
+                    verticalAlignment:TextInput.AlignVCenter;clip:true;selectByMouse:true
+                    Keys.priority:Keys.BeforeItem
+                    Keys.onPressed:event=>launcher.key(event)
+                    Keys.onReleased:event=>{ if(event.key===Qt.Key_Control)launcher.showPath=false; }
+                    onTextEdited:launcher.edited()
+                }
+            }
+            DesktopButton { text:launcher.preferencesOpen ? "×" : "☷";width:32;onClicked:launcher.preferencesOpen=!launcher.preferencesOpen }
+            DesktopButton { text:"×";width:32;onClicked:launcher.opened=false }
+        }
+        Rectangle {x:18;y:68;width:parent.width-36;height:1;color:Appearance.divider}
+        Flickable {
+            id:modeStrip;x:18;y:78;width:parent.width-68;height:34;contentWidth:modeRow.width;clip:true
+            flickableDirection:Flickable.HorizontalFlick
+            WheelHandler {
+                target:null
+                onWheel:event=>{modeStrip.contentX=Math.max(0,Math.min(modeStrip.contentWidth-modeStrip.width,modeStrip.contentX-(event.angleDelta.y || event.angleDelta.x)));event.accepted=true;}
+            }
+            Row {
+                id:modeRow;spacing:6
+                Repeater {
+                    model:launcher.modes
+                    Rectangle {
+                        id:modeChip;required property var modelData
+                        width:modeLabel.implicitWidth+22;height:28;radius:9
+                        color:launcher.mode===modelData.id ? Appearance.selection : modeMouse.containsMouse ? Appearance.hover : Appearance.control
+                        Text {id:modeLabel;anchors.centerIn:parent;text:modeChip.modelData.label;color:launcher.mode===modeChip.modelData.id ? Theme.accent : Theme.text;font.family:"Google Sans Flex";font.pixelSize:12;font.bold:launcher.mode===modeChip.modelData.id}
+                        MouseArea {id:modeMouse;anchors.fill:parent;hoverEnabled:true;cursorShape:Qt.PointingHandCursor;onClicked:launcher.setMode(modeChip.modelData.id)}
+                    }
+                }
+            }
+        }
+        DesktopButton {
+            x:parent.width-44;y:78;width:28;height:28;text:modeStrip.contentX>0 ? "‹" : "›"
+            onClicked:modeStrip.contentX=modeStrip.contentX>0 ? 0 : Math.max(0,modeStrip.contentWidth-modeStrip.width)
+        }
+        Flickable {
+            x:18;y:118;width:parent.width-36;height:32;contentWidth:filterRow.width;clip:true
+            visible:launcher.fileMode
+            Row {
+                id:filterRow;spacing:6
+                Repeater {
+                    model:launcher.filters
+                    Rectangle {
+                        id:filterChip;required property var modelData
+                        width:filterLabel.implicitWidth+20;height:26;radius:8
+                        color:launcher.kind===modelData.id ? Appearance.selection : Appearance.control
+                        Text {id:filterLabel;anchors.centerIn:parent;text:filterChip.modelData.label;color:launcher.kind===filterChip.modelData.id ? Theme.accent : Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11}
+                        MouseArea {anchors.fill:parent;onClicked:{launcher.kind=filterChip.modelData.id;launcher.refresh();query.forceActiveFocus();}}
+                    }
+                }
+            }
+        }
+        Row {
+            x:20;y:117;spacing:8;visible:!launcher.fileMode
+            Text {text:launcher.mode==="web" ? Language.tr("Predeterminado: ", "Default: ")+(launcher.defaultEngine?.label || "Google") : Language.tr("Ctrl + 1–4 · Cambiar de modo", "Ctrl + 1–4 · Switch modes");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11}
+            DesktopButton {visible:launcher.mode==="web";text:Language.tr("Cambiar", "Change");height:23;onClicked:launcher.toggleDefault()}
+        }
+        Row {
+            x:20;y:150;spacing:8
+            visible:!!launcher.scopePath || !!launcher.chosenEngine
+            Text {text:(launcher.scopePath || WebSearch.engine(launcher.universal.engines,launcher.chosenEngine)?.label || "")+"  ×";color:Theme.accent;font.family:"Google Sans Flex";font.pixelSize:12
+                MouseArea {anchors.fill:parent;onClicked:{launcher.scopePath="";launcher.chosenEngine="";launcher.refresh();query.forceActiveFocus();}}
+            }
+        }
+        Item {
+            id:body
+            x:14;y:launcher.scopePath || launcher.chosenEngine ? 178 : 153
+            width:parent.width-28;height:parent.height-y-52
+            Rectangle {
+                id:answerCard;x:4;y:0;width:launcher.previewOpen ? body.width*.50-12 : body.width-8
+                height:launcher.universal.answer && !launcher.preferencesOpen ? 100 : 0
+                visible:height>0;color:Appearance.selection;radius:12
+                Text {x:14;y:12;width:parent.width-58;text:launcher.universal.answer?.title || "";textFormat:Text.PlainText;color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:23;font.bold:true;elide:Text.ElideRight}
+                Text {x:14;y:44;width:parent.width-28;height:30;text:launcher.universal.answer?.subtitle || "";textFormat:Text.PlainText;color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11;wrapMode:Text.Wrap;elide:Text.ElideRight}
+                Text {x:14;y:80;width:parent.width-28;text:launcher.universal.answer?.provider || "";color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:10;elide:Text.ElideRight}
+                DesktopButton {x:parent.width-44;y:10;width:32;text:"⧉";onClicked:launcher.copy(launcher.universal.answer?.copy || "")}
+            }
+            ListView {
+                id:results;objectName:"universal-search-results"
+                x:0;y:answerCard.height+(answerCard.height ? 8 : 0)
+                width:launcher.previewOpen ? body.width*.50-12 : body.width
+                height:body.height-y;clip:true;spacing:3
+                visible:!launcher.grid && !launcher.preferencesOpen
+                model:launcher.matches
+                ScrollBar.vertical:ScrollBar {policy:ScrollBar.AsNeeded}
+                delegate:Rectangle {
+                    id:row;required property var modelData;required property int index
+                    width:results.width;height:58;radius:10
+                    color:launcher.selected===index ? Appearance.selection : rowMouse.containsMouse ? Appearance.hover : "transparent"
+                    AppIcon {x:12;y:12;width:34;height:34;visible:row.modelData.source==="app";iconSource:row.modelData.app ? launcher.icon(row.modelData.app) : ""}
+                    Image {x:8;y:5;width:48;height:48;source:row.modelData.kind==="images" ? row.modelData.uri || "file://"+row.modelData.path : "";visible:source.toString().length>0;asynchronous:true;fillMode:Image.PreserveAspectFit;sourceSize.width:96;sourceSize.height:96}
+                    Text {x:16;y:16;visible:row.modelData.source!=="app" && row.modelData.kind!=="images";text:row.modelData.icon || "description";font.family:"Material Symbols Rounded";font.pixelSize:27;color:Theme.accent}
+                    Text {x:64;y:9;width:parent.width-80;text:row.modelData.title;textFormat:Text.PlainText;color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:13;font.bold:launcher.selected===row.index;elide:Text.ElideRight}
+                    Text {x:64;y:32;width:parent.width-80;text:SearchLogic.category(row.modelData.source,Language.english)+" · "+(row.modelData.tags ? "#"+row.modelData.tags+" · " : "")+(row.modelData.source==="file" ? SearchLogic.size(row.modelData.size)+" · "+Qt.formatDateTime(new Date(row.modelData.mtime*1000),"dd/MM/yyyy")+" · " : "")+(row.modelData.subtitle || "");textFormat:Text.PlainText;color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:10;elide:Text.ElideMiddle}
+                    MouseArea {
+                        id:rowMouse;anchors.fill:parent;acceptedButtons:Qt.LeftButton|Qt.RightButton;hoverEnabled:true;cursorShape:Qt.PointingHandCursor
+                        onDoubleClicked:launcher.accept(row.modelData)
+                        onClicked:event=>{
+                            launcher.selected=row.index;
+                            if(event.button===Qt.RightButton && row.modelData.app) {
+                                const p=rowMouse.mapToItem(launcher.contentItem,event.x,event.y);appMenu.open(row.modelData.app,p.x,p.y);
+                            } else if (row.modelData.path && event.button===Qt.LeftButton) { launcher.navigationActive=true;if(launcher.previewOpen)launcher.look();query.forceActiveFocus(); }
+                            else if(event.button===Qt.LeftButton) launcher.accept(row.modelData);
                         }
                     }
-                    onTextChanged: launcher.selected = 0
-                }
-            }
-            Rectangle {
-                color: browse.containsMouse ? Appearance.hover : Appearance.control
-                height: 26
-                radius: 5
-                width: 64
-
-                Text {
-                    anchors.centerIn: parent
-                    color: browse.containsMouse ? Theme.selectionInk : Theme.accent
-                    font.family: "Google Sans Flex"
-                    font.pixelSize: 11
-                    text: launcher.allApps ? "Fijadas" : "Todas"
-                }
-                MouseArea {
-                    id: browse
-
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    hoverEnabled: true
-
-                    onClicked: {
-                        launcher.allApps = !launcher.allApps;
-                        search.forceActiveFocus();
+                    DesktopButton {
+                        x:parent.width-38;y:14;width:28;height:28;text:"⌕"
+                        visible:!!row.modelData.path || row.modelData.source==="clipboard"
+                        onClicked:{launcher.selected=row.index;launcher.look();query.forceActiveFocus();}
                     }
                 }
             }
-        }
-        Rectangle {
-            color: Appearance.divider
-            height: 1
-            width: parent.width - 32
-            x: 16
-            y: 51
-        }
-        ListView {
-            id: pins
-            objectName: "launcher-pins"
-
-            clip: true
-            height: 72
-            model: launcher.state.pinnedApps
-            orientation: ListView.Horizontal
-            spacing: 8
-            width: parent.width - 32
-            x: 16
-            y: 60
-            onCountChanged: if (count <= launcher.pinnedColumns)
-                contentX = 0
-
-            ScrollBar.horizontal: ScrollBar {
-                id: pinnedScroll
-                objectName: "launcher-pins-scrollbar"
-                policy: pins.count > launcher.pinnedColumns ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
-                height: 6
-                minimumSize: 0.1
-                padding: 0
-                contentItem: Rectangle {
-                    implicitHeight: 6
-                    radius: 3
-                    color: pinnedScroll.pressed || pinnedScroll.hovered ? Theme.accent : Theme.border
-                }
-                background: Rectangle {
-                    radius: 3
-                    color: Appearance.control
+            GridView {
+                id:suggestions;x:0;y:0;width:body.width;height:body.height;clip:true
+                visible:launcher.grid && !launcher.preferencesOpen
+                model:launcher.matches
+                cellWidth:width/4;cellHeight:124
+                ScrollBar.vertical:ScrollBar {policy:ScrollBar.AsNeeded}
+                delegate:Rectangle {
+                    id:tile;required property var modelData;required property int index
+                    width:suggestions.cellWidth-6;height:118;radius:12
+                    color:launcher.selected===index ? Appearance.selection : tileMouse.containsMouse ? Appearance.hover : "transparent"
+                    Image {anchors.horizontalCenter:parent.horizontalCenter;y:8;width:110;height:72;source:tile.modelData.kind==="images" ? tile.modelData.uri || "file://"+tile.modelData.path : "";visible:source.toString().length>0;asynchronous:true;fillMode:Image.PreserveAspectFit;sourceSize.width:200;sourceSize.height:150}
+                    Text {anchors.horizontalCenter:parent.horizontalCenter;y:20;text:tile.modelData.icon || "description";visible:tile.modelData.kind!=="images";color:Theme.accent;font.family:"Material Symbols Rounded";font.pixelSize:48}
+                    Text {x:8;y:86;width:parent.width-16;text:tile.modelData.title;textFormat:Text.PlainText;color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:11;elide:Text.ElideMiddle;horizontalAlignment:Text.AlignHCenter}
+                    MouseArea {id:tileMouse;anchors.fill:parent;hoverEnabled:true;cursorShape:Qt.PointingHandCursor;onClicked:{launcher.selected=tile.index;launcher.accept(tile.modelData);}}
                 }
             }
-
-            delegate: Rectangle {
-                id: pin
-
-                required property int index
-                required property var modelData
-
-                color: pinMouse.pressed ? Appearance.pressed : pinMouse.containsMouse || (!launcher.searching && launcher.selected === index) ? Appearance.selection : "transparent"
-                height: 68
-                radius: 8
-                width: Math.max(1, (pins.width - (launcher.pinnedColumns - 1) * pins.spacing) / launcher.pinnedColumns)
-
-                Behavior on color {
-                    ColorAnimation {
-                        duration: 100
+            SearchPreview {
+                x:body.width*.50+2;y:0;width:body.width*.50-2;height:body.height
+                visible:launcher.previewOpen;previewData:launcher.universal.preview
+                onCloseRequested:launcher.previewOpen=false
+                onOpenRequested:launcher.accept(launcher.previewItem)
+                onRevealRequested:launcher.accept(launcher.previewItem,"reveal")
+            }
+            ScrollView {
+                anchors.fill:parent;visible:launcher.preferencesOpen;clip:true
+                Column {
+                    width:body.width;spacing:7
+                    Text {text:Language.tr("Fuentes de búsqueda", "Search sources");color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:17;font.bold:true}
+                    Repeater {
+                        model:[{id:"apps",es:"Aplicaciones",en:"Applications"},{id:"files",es:"Archivos y contenido",en:"Files and contents"},{id:"actions",es:"Acciones y menú de la aplicación",en:"Actions and application menu"},{id:"clipboard",es:"Historial de Clipse",en:"Clipse history"},{id:"bookmarks",es:"Marcadores",en:"Bookmarks"},{id:"config",es:"Configuraciones",en:"Configurations"},{id:"herdr",es:"Sesiones Herdr",en:"Herdr sessions"},{id:"web",es:"Buscadores web",en:"Web search engines"},{id:"online",es:"Clima, divisas y diccionario en línea",en:"Online weather, currency and dictionary"}]
+                        DesktopButton {
+                            required property var modelData
+                            width:body.width-8;height:30
+                            text:(launcher.universal.enabledSources.includes(modelData.id) ? "✓  " : "○  ")+(Language.english ? modelData.en : modelData.es)
+                            onClicked:{launcher.universal.toggleSource(modelData.id);launcher.refresh();}
+                        }
                     }
-                }
-
-                AppIcon {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    fillMode: Image.PreserveAspectFit
-                    height: width
-                    iconSource: launcher.icon(pin.modelData)
-                    width: Math.min(36, pin.width - 8)
-                    y: 6
-                }
-                Text {
-                    color: Theme.text
-                    elide: Text.ElideRight
-                    font.family: "Google Sans Flex"
-                    font.pixelSize: 11
-                    horizontalAlignment: Text.AlignHCenter
-                    text: pin.modelData.name
-                    width: parent.width - 6
-                    x: 3
-                    y: 48
-                }
-                MouseArea {
-                    id: pinMouse
-
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    hoverEnabled: true
-
-                    onClicked: event => {
-                        if (event.button === Qt.RightButton)
-                            launcher.openAppMenu(pin.modelData, pinMouse, event.x, event.y);
-                        else
-                            launcher.launch(pin.modelData);
-                    }
+                    DesktopButton {text:Language.tr("Actualizar índice", "Refresh index");onClicked:launcher.universal.reindex()}
+                    Text {width:body.width-20;wrapMode:Text.Wrap;text:Language.tr("Raíces, exclusiones y fuentes: config/universal-search.json. Consultas locales privadas; solo las consultas explícitas de clima, divisas y definiciones usan Internet.", "Roots, exclusions and sources: config/universal-search.json. Local queries stay private; only explicit weather, currency and definition queries use the Internet.");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11}
                 }
             }
+            Text {anchors.centerIn:parent;visible:!launcher.matches.length && !launcher.universal.answer && !launcher.preferencesOpen;text:launcher.universal.busy ? Language.tr("Buscando…", "Searching…") : Language.tr("Sin resultados · prueba ext:pdf, #etiqueta o /carpeta", "No results · try ext:pdf, #tag or /folder");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:13}
         }
         Text {
-            color: Theme.muted
-            font.family: "Google Sans Flex"
-            font.pixelSize: 12
-            text: Language.t("Busca una aplicación y pulsa el botón para fijarla aquí.")
-            visible: launcher.state.pinnedApps.length === 0
-            x: 20
-            y: 86
-        }
-        ListView {
-            id: results
-            objectName: "launcher-results"
-
-            clip: true
-            height: Math.min(count, 6) * 46
-            model: launcher.searching ? launcher.matches : []
-            spacing: 2
-            visible: launcher.searching
-            width: parent.width - 32
-            x: 16
-            y: 132
-
-            delegate: Rectangle {
-                id: result
-
-                required property int index
-                required property var modelData
-
-                color: launchMouse.pressed ? Appearance.pressed : launchMouse.containsMouse || launcher.selected === index ? Appearance.selection : "transparent"
-                height: 44
-                radius: 7
-                width: ListView.view.width
-
-                Behavior on color {
-                    ColorAnimation {
-                        duration: 100
-                    }
-                }
-
-                AppIcon {
-                    fillMode: Image.PreserveAspectFit
-                    height: 32
-                    iconSource: launcher.icon(result.modelData)
-                    width: 32
-                    x: 10
-                    y: 6
-                }
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    color: Theme.text
-                    elide: Text.ElideRight
-                    font.family: "Google Sans Flex"
-                    font.pixelSize: 13
-                    text: result.modelData.name
-                    width: parent.width - 110
-                    x: 54
-                }
-                MouseArea {
-                    id: launchMouse
-
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    anchors.fill: parent
-                    anchors.rightMargin: 44
-                    cursorShape: Qt.PointingHandCursor
-                    hoverEnabled: true
-
-                    onClicked: event => {
-                        if (event.button === Qt.RightButton)
-                            launcher.openAppMenu(result.modelData, launchMouse, event.x, event.y);
-                        else
-                            launcher.launch(result.modelData);
-                    }
-                }
-                Rectangle {
-                    anchors.right: parent.right
-                    anchors.rightMargin: 6
-                    color: pinButton.pressed ? Theme.pressed : pinButton.containsMouse ? Theme.accent : "transparent"
-                    height: 28
-                    radius: 6
-                    width: 28
-                    y: 8
-
-                    Text {
-                        anchors.centerIn: parent
-                        color: pinButton.containsMouse || pinButton.pressed ? Theme.onAccent : Theme.accent
-                        font.family: "Material Symbols Rounded"
-                        font.pixelSize: 18
-                        font.variableAxes: ({
-                                "FILL": launcher.state.isPinned(result.modelData) ? 1 : 0
-                            })
-                        text: "keep"
-                    }
-                    MouseArea {
-                        id: pinButton
-
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        hoverEnabled: true
-
-                        onClicked: launcher.state.togglePin(result.modelData)
-                    }
-                }
-            }
-        }
-        Text {
-            color: Theme.muted
-            font.family: "Google Sans Flex"
-            font.pixelSize: 13
-            text: Language.t("No se encontraron aplicaciones")
-            visible: launcher.searching && launcher.matches.length === 0
-            x: 20
-            y: 155
-        }
-        Text {
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: 10
-            color: Theme.muted
-            font.family: "Google Sans Flex"
-            font.pixelSize: 11
-            text: launcher.state.error || Language.t("Enter: abrir · Tab/Mayús+Tab: mover · Clic derecho: fijar en launcher/dock")
-            x: 18
+            x:22;y:parent.height-36;width:parent.width-44;height:28
+            text:launcher.universal.error || (launcher.showPath && launcher.matches[launcher.selected]?.path ? launcher.matches[launcher.selected].path : launcher.universal.indexing ? Language.tr("Indexando ", "Indexing ")+launcher.universal.indexedCount+Language.tr(" archivos · ya puedes buscar", " files · search is available") : Language.tr("↵ Abrir · ↓ y Espacio: vista previa · Ctrl+R: mostrar · Esc: volver", "↵ Open · ↓ then Space: preview · Ctrl+R: reveal · Esc: back"))
+            textFormat:Text.PlainText;color:launcher.universal.error ? Theme.accent : Theme.muted;font.family:"Google Sans Flex";font.pixelSize:10;elide:Text.ElideMiddle;verticalAlignment:Text.AlignVCenter
         }
     }
-    MouseArea {
-        anchors.fill: parent
-        visible: appMenu.visible
-        z: 30
-        onClicked: {
-            appMenu.visible = false;
-            search.forceActiveFocus();
-        }
-    }
-    LauncherAppMenu {
-        id: appMenu
-        boundsItem: launcher.contentItem
-        launcherState: launcher.state
-        dockState: launcher.dockState
-        z: 31
-    }
+    LauncherAppMenu {id:appMenu;boundsItem:launcher.contentItem;dockState:launcher.dockState;launcherState:launcher.state}
 }

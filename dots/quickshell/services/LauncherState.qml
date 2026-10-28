@@ -6,6 +6,8 @@ import "../core"
 
 Scope {
     id: state
+    readonly property alias universal: universalStore
+    UniversalSearchState { id: universalStore }
 
     readonly property var apps: DesktopEntries.applications.values.filter(app => !app.noDisplay)
     property string error: ""
