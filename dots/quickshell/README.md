@@ -258,7 +258,7 @@ La fila superior muestra siete aplicaciones. Cuando contiene más de siete, apar
 
 ## Estilo visual
 
-`core/Appearance.qml` concentra los materiales translúcidos, bordes neutros y medidas del estilo inspirado en macOS Sequoia. Sus colores derivan de `Theme`; cambiar la paleta o los temas claro/oscuro del horario sigue funcionando igual. `widgets/GlassSurface.qml` aporta la superficie y el fino reflejo superior de los paneles.
+`core/Appearance.qml` concentra los materiales translúcidos, superficies sin contornos y medidas del estilo inspirado en macOS Sequoia. Sus colores derivan de `Theme`; cambiar la paleta o los temas claro/oscuro del horario sigue funcionando igual. `widgets/GlassSurface.qml` aporta la superficie y el fino reflejo superior de los paneles.
 
 La barra mide 24 px, con controles de 20 px. Launcher, ajustes, menús, notificaciones y dock comparten superficies translúcidas; los acentos se reservan para estados y selecciones. Las notificaciones usan tarjetas sin contornos y controles tipo chip. El historial ocupa la altura disponible junto al borde derecho, dejando transparente el espacio entre tarjetas. Un grupo contraído tiene un único resaltado: pulsar su encabezado o su cuerpo despliega la misma lista; las acciones y los botones de cierre conservan sus funciones independientes.
 
@@ -472,3 +472,12 @@ esquinas de 20 px, pestañas tipo chip y selección suave de fechas. Conserva la
 vistas Año/Mes/Semana/Día, la navegación y el botón Hoy. La vista anual agrupa
 los meses en tarjetas con scroll; los encabezados de los días siguen el idioma
 de la interfaz. Sigue siendo un navegador de fechas sin calendarios conectados.
+
+### Paneles y menús compartidos
+
+Actualizaciones, temas, atajos, selectores y Snap Assist siguen el mismo material
+del buscador. Los paneles usan esquinas de 20 px; los menús contextuales mantienen
+listas compactas con esquinas de 12 px, marcas de selección y hover neutro.
+Los botones reservan el contorno para el foco de teclado. Actualizaciones conserva
+los filtros Arch/AUR y su lista con scroll; energía conserva la confirmación con
+un segundo clic, y el selector de layouts conserva sus acciones y cierre por hover.

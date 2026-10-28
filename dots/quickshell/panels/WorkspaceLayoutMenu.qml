@@ -37,7 +37,7 @@ PopupWindow {
     }
     GlassSurface {
         anchors.fill: parent
-        radius: 9
+        radius: 12
         HoverHandler { id: pointer }
         Column {
             id: content
@@ -62,9 +62,9 @@ PopupWindow {
                     required property var modelData
                     readonly property bool selected: menu.state.mode === modelData.id
                     width: content.width
-                    height: 42
-                    radius: 5
-                    color: mouse.containsMouse ? Appearance.hover : "transparent"
+                    height: 46
+                    radius: 9
+                    color: mouse.containsMouse ? Appearance.hover : row.selected ? Appearance.selection : "transparent"
                     opacity: menu.state.busy ? 0.55 : 1
                     Accessible.name: modelData.name
                     Accessible.role: Accessible.RadioButton

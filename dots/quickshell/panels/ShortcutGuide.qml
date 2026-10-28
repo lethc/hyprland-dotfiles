@@ -71,8 +71,8 @@ PanelWindow {
         id: dialog
         anchors.centerIn: parent
         width: Math.min(880, guide.screen.width - 48)
-        height: Math.min(730, guide.screen.height - Appearance.barHeight - 64)
-        radius: 14
+        height: Math.min(730, guide.screen.height - Appearance.barHeight - 140)
+        radius: 20
         Keys.onEscapePressed: guide.visible = false
         MouseArea {
             anchors.fill: parent
@@ -85,7 +85,7 @@ PanelWindow {
             font.family: "Google Sans Flex"
             font.pixelSize: 20
         }
-        DesktopButton {
+        ChoiceChip {
             anchors.right: parent.right
             anchors.rightMargin: 16
             y: 17
@@ -107,9 +107,9 @@ PanelWindow {
             y: 76
             width: parent.width - 44
             height: 34
-            radius: 7
-            color: Appearance.hover
-            border.width: 1
+            radius: 12
+            color: Appearance.control
+            border.width: 0
             border.color: search.activeFocus ? Theme.accent : Appearance.hairline
             Text {
                 x: 10

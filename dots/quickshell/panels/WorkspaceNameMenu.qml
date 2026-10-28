@@ -19,7 +19,7 @@ PopupWindow {
 
     GlassSurface {
         anchors.fill: parent
-        radius: 9
+        radius: 12
         Column {
             id: content
             x: 6

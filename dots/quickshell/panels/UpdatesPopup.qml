@@ -19,8 +19,8 @@ PopupWindow {
     anchor.window: barWindow
     anchor.rect.x: Math.max(8, Math.min(positionX, barWindow.width - implicitWidth - 8))
     anchor.rect.y: barWindow.height + 6
-    implicitWidth: Math.min(410, barWindow.screen.width - 24)
-    implicitHeight: Math.min(530, barWindow.screen.height - barWindow.height - 24)
+    implicitWidth: Math.min(420, barWindow.screen.width - 24)
+    implicitHeight: Math.min(580, barWindow.screen.height - barWindow.height - 100)
     color: "transparent"
     grabFocus: true
     visible: false
@@ -28,51 +28,44 @@ PopupWindow {
         anchors.fill: parent
         color: Appearance.panel
         border.color: Appearance.hairline
-        radius: 12
+        radius: 20
         focus: true
         Keys.onEscapePressed: popup.visible = false
         Text {
-            x: 14; y: 14
+            x: 20; y: 20
             text: Language.t("Actualizaciones de Arch Linux")
-            font.family: "Google Sans Flex"; font.pixelSize: 16; font.bold: true
+            font.family: "Google Sans Flex"; font.pixelSize: 18; font.bold: true
             color: Theme.text
         }
-        StatusTile {
-            anchors.right: parent.right; anchors.rightMargin: 9; y: 10
-            icon: "close"; interactive: true
-            tooltipText: Language.t("Cerrar")
+        ChoiceChip {
+            anchors.right: parent.right; anchors.rightMargin: 20; y: 16
+            width: 28; text: "×"
             onClicked: popup.visible = false
         }
         Row {
             id: sourceFilters
-            x: 14; y: 42; width: parent.width - 28
+            x: 20; y: 60; width: parent.width - 40
             spacing: 8
             Repeater {
                 model: ["repo", "aur"]
-                StatusTile {
+                ChoiceChip {
                     id: sourceButton
                     required property string modelData
                     width: (sourceFilters.width - sourceFilters.spacing) / 2
-                    implicitHeight: 26
-                    label: popup.state.sourceTitle(modelData) + " · " + popup.state.countLabel(modelData)
-                    interactive: true
-                    fill: popup.sourceFilter === modelData ? Theme.alpha(Theme.accent, 0.20) : Appearance.card
-                    ink: Theme.text
-                    tooltipText: Language.t(popup.sourceFilter === modelData ? "Mostrar todas las fuentes" : "Mostrar solo esta fuente")
-                    Accessible.name: label + " · " + tooltipText
+                    implicitHeight: 28
+                    text: popup.state.sourceTitle(modelData) + " · " + popup.state.countLabel(modelData)
+                    chosen: popup.sourceFilter === modelData
+                    Accessible.name: text + " · " + Language.t(popup.sourceFilter === modelData ? "Mostrar todas las fuentes" : "Mostrar solo esta fuente")
                     Accessible.checkable: true
                     Accessible.checked: popup.sourceFilter === modelData
                     activeFocusOnTab: true
-                    outline: activeFocus ? Theme.accent : "transparent"
-                    Keys.onSpacePressed: sourceButton.clicked()
-                    Keys.onReturnPressed: sourceButton.clicked()
                     onClicked: popup.sourceFilter = popup.sourceFilter === modelData ? "" : modelData
                 }
             }
         }
         Text {
             id: message
-            x: 14; y: 79; width: parent.width - 28
+            x: 20; y: 102; width: parent.width - 40
             text: popup.state.error ? Language.t(popup.state.known || popup.state.count ? "Se conserva la última lista disponible" : "No se pudo completar la comprobación") + "\n" + popup.state.error
                 : popup.state.busy ? Language.t("Comprobando…")
                 : !popup.state.known ? Language.t("Esperando la primera comprobación")
@@ -85,20 +78,24 @@ PopupWindow {
         }
         ListView {
             id: packages
-            x: 10; y: message.visible ? message.y + message.implicitHeight + 12 : 79
-            width: parent.width - 20; height: Math.max(0, parent.height - y - 85)
-            clip: true; spacing: 3
+            x: 20; y: message.visible ? message.y + message.implicitHeight + 12 : 102
+            width: parent.width - 40; height: Math.max(0, parent.height - y - 92)
+            clip: true; spacing: 8
             model: popup.packageRows
-            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+            ScrollBar.vertical: ScrollBar {
+                width: 4; policy: ScrollBar.AsNeeded
+                contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Theme.muted; opacity: parent.active ? .45 : 0 }
+                background: Item {}
+            }
             delegate: Rectangle {
                 id: row
                 required property var modelData
                 readonly property bool header: !!modelData.header
                 readonly property bool emptySource: popup.state.countFor(modelData.source) === 0
-                width: packages.width
+                width: packages.width - 6
                 height: header ? (emptySource ? 60 : 34) : 58
-                radius: 7
-                color: header ? Theme.alpha(Theme.accent, 0.10) : index % 2 ? "transparent" : Theme.alpha(Theme.text, 0.035)
+                radius: 12
+                color: header ? Appearance.selection : Appearance.control
                 required property int index
                 Text {
                     x: 9; y: row.header ? 9 : 7; width: parent.width - 75
@@ -126,17 +123,16 @@ PopupWindow {
             }
         }
         Text {
-            x: 14; anchors.bottom: parent.bottom; anchors.bottomMargin: 49
-            width: parent.width - 28
+            x: 20; anchors.bottom: parent.bottom; anchors.bottomMargin: 58
+            width: parent.width - 40
             text: popup.state.snapshot.checkedAt ? Language.t("Última consulta") + ": "
                 + Qt.formatDateTime(new Date(popup.state.snapshot.checkedAt * 1000), "dd/MM HH:mm") : ""
             font.family: "Google Sans Flex"; font.pixelSize: 11; color: Theme.muted
         }
-        StatusTile {
-            x: 10; anchors.bottom: parent.bottom; anchors.bottomMargin: 12
-            icon: popup.state.busy ? "hourglass_empty" : "refresh"
-            label: popup.state.busy ? Language.t("Comprobando…") : Language.t("Comprobar ahora")
-            interactive: !popup.state.busy
+        ChoiceChip {
+            x: 20; anchors.bottom: parent.bottom; anchors.bottomMargin: 16
+            text: popup.state.busy ? Language.t("Comprobando…") : "↻ " + Language.t("Comprobar ahora")
+            enabled: !popup.state.busy
             onClicked: popup.state.refresh(true)
         }
     }

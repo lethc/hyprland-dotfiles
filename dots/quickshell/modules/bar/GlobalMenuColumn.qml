@@ -17,11 +17,12 @@ Rectangle {
     signal hovered(var item, real rowY)
     signal scrolled
 
+    border.width: 0
     border.color: Appearance.hairline
     color: Appearance.panel
     height: Math.min(implicitHeight, maximumHeight)
     implicitHeight: content.implicitHeight + 16
-    radius: 10
+    radius: 12
 
     Flickable {
         id: scroll

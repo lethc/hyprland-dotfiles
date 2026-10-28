@@ -20,9 +20,9 @@ Button {
 
     background: Rectangle {
         border.color: control.activeFocus ? Theme.accent : Appearance.hairline
-        border.width: control.flat ? 0 : 1
+        border.width: control.activeFocus ? 1 : 0
         color: control.primary ? (control.down ? Theme.pressed : control.hovered ? Theme.accentHover : Theme.accent) : control.down ? Appearance.pressed : control.hovered ? Appearance.hover : control.flat ? "transparent" : Appearance.control
-        radius: 5
+        radius: Appearance.controlRadius
 
         Behavior on color {
             ColorAnimation {

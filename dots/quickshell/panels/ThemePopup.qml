@@ -13,18 +13,18 @@ PopupWindow {
     anchor.window: barWindow
     color: "transparent"
     grabFocus: true
-    implicitHeight: Math.min(content.implicitHeight + 28, Math.max(160, barWindow.screen.height - barWindow.height - 24))
-    implicitWidth: 314
+    implicitHeight: Math.min(content.implicitHeight + 40, Math.max(160, barWindow.screen.height - barWindow.height - 24))
+    implicitWidth: 340
     visible: false
     GlassSurface {
         anchors.fill: parent
         border.color: Appearance.hairline
         color: Appearance.panel
-        radius: 12
+        radius: 20
         ThemeContent {
             id: content
             anchors.fill: parent
-            anchors.margins: 14
+            anchors.margins: 20
         }
     }
 }

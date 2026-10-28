@@ -84,7 +84,7 @@ GlassSurface {
     }
     height: 142 + (canSearch ? 48 : 0) + (showList ? Math.min(6, matches.length) * 46 : 0)
         + (choosingDefault && !matches.length ? 36 : 0) + (AppearanceSettings.error ? 32 : 0)
-    radius: 14
+    radius: 20
     Component.onCompleted: reset(initialEngine)
     onMatchesChanged: selected = choosingDefault || (!chosenEngine && query.text.trim() && matches.length) ? 0 : -1
 

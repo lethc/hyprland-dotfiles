@@ -24,11 +24,12 @@ Rectangle {
         visible = true;
     }
 
+    border.width: 0
     border.color: Appearance.hairline
     color: Appearance.panel
     height: content.implicitHeight + 12
     objectName: "launcher-app-menu"
-    radius: 9
+    radius: 12
     visible: false
     width: Math.min(260, boundsItem.width - 16)
     x: Math.max(8, Math.min(positionX, boundsItem.width - width - 8))

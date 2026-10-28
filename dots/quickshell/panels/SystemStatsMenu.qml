@@ -18,7 +18,7 @@ PopupWindow {
     visible: false
     GlassSurface {
         anchors.fill: parent
-        radius: 9
+        radius: 12
         focus: true
         Keys.onEscapePressed: menu.visible = false
         Column {

@@ -3,12 +3,12 @@ import QtQuick
 import "../core"
 
 // Native layer/popup blur comes from Hyprland. Keep the surface translucent and
-// the rim neutral; accent colors belong to selected controls, never every edge.
+// surfaces borderless; accent colors belong to selected controls, never every edge.
 Rectangle {
     id: surface
     color: Appearance.panel
     radius: Appearance.panelRadius
-    border.width: 1
+    border.width: 0
     border.color: Appearance.hairline
 
     Rectangle {

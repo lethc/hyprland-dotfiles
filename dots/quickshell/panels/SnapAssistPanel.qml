@@ -70,7 +70,7 @@ PanelWindow {
             y: panel.availableArea.y + box.y
             width: box.width
             height: box.height
-            radius: 12
+            radius: 20
             color: Theme.alpha(Theme.surface, chosen ? 0.76 : 0.48)
             border.color: chosen ? Theme.alpha(Theme.text, 0.3) : Appearance.hairline
             MouseArea {
@@ -103,8 +103,8 @@ PanelWindow {
                             width: box.width
                             height: box.height
                             radius: 8
-                            color: tile.selected ? Appearance.hover : Appearance.card
-                            border.width: tile.selected ? 2 : 1
+                            color: tile.selected ? Appearance.selection : Appearance.control
+                            border.width: 0
                             border.color: tile.selected ? Theme.accent : Appearance.hairline
                             opacity: panel.state.busy ? 0.65 : 1
                             Accessible.role: Accessible.Button

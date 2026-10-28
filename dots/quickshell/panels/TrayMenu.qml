@@ -82,7 +82,7 @@ PopupWindow {
         anchors.fill: parent
         border.color: Appearance.hairline
         color: Appearance.panel
-        radius: 10
+        radius: 12
 
         Flickable {
             anchors.fill: parent

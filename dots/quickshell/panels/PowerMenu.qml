@@ -34,8 +34,8 @@ PopupWindow {
     anchor.window: barWindow
     color: "transparent"
     grabFocus: true
-    implicitHeight: 88
-    implicitWidth: 220
+    implicitHeight: 110
+    implicitWidth: 246
     visible: false
 
     onVisibleChanged: {
@@ -47,12 +47,13 @@ PopupWindow {
         anchors.fill: parent
         border.color: Appearance.hairline
         color: Appearance.panel
-        radius: 9
+        radius: 12
 
         Column {
             spacing: 2
-            x: 6
-            y: 6
+            width: parent.width - 16
+            x: 8
+            y: 8
 
             Repeater {
                 model: [
@@ -77,10 +78,10 @@ PopupWindow {
                     readonly property bool armed: menu.armed === modelData.option
                     required property var modelData
 
-                    color: armed ? Theme.accent : mouse.pressed ? Theme.pressed : mouse.containsMouse ? Theme.accent : "transparent"
-                    height: 24
-                    radius: 5
-                    width: 168
+                    color: armed ? Appearance.selection : mouse.pressed ? Appearance.pressed : mouse.containsMouse ? Appearance.hover : "transparent"
+                    height: 30
+                    radius: 8
+                    width: parent.width
 
                     Behavior on color {
                         ColorAnimation {
@@ -94,13 +95,13 @@ PopupWindow {
                         x: 10
 
                         Text {
-                            color: parent.parent.armed || mouse.containsMouse ? Theme.onAccent : Theme.accent
+                            color: parent.parent.armed ? Theme.accent : Theme.text
                             font.family: "Material Symbols Rounded"
                             font.pixelSize: 15
                             text: parent.parent.modelData.icon
                         }
                         Text {
-                            color: parent.parent.armed || mouse.containsMouse ? Theme.onAccent : Theme.text
+                            color: Theme.text
                             font.family: "Google Sans Flex"
                             font.pixelSize: 12
                             text: parent.parent.armed ? Language.t("¿Confirmar ") + parent.parent.modelData.text.toLowerCase() + "?" : parent.parent.modelData.text
