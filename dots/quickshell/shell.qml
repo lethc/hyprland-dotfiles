@@ -32,6 +32,7 @@ ShellRoot {
     DesktopState {
         id: desktopState
     }
+    MenuState { id: scriptMenus }
     LauncherState {
         id: launcherStore
     }
@@ -138,6 +139,7 @@ ShellRoot {
             dockState: dockStore
             globalMenus: globalMenuState
             hub: notifications
+            scriptMenus: scriptMenus
             launcherState: launcherStore
             network: networkState
             screen: modelData

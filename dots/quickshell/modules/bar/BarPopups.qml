@@ -15,6 +15,7 @@ Scope {
     required property var dockState
     readonly property bool historyVisible: notificationCenter.visible
     required property var hub
+    required property var scriptMenus
     required property var launcherState
     required property var updates
     required property var vpn
@@ -29,7 +30,9 @@ Scope {
     }
 
     // Preserve each action's closing policy without repeating visibility assignments.
-    function hidePanels(panels) {
+    function hidePanels(panels, keepScriptMenu = false) {
+        if (!keepScriptMenu && scriptMenu.opened)
+            scriptMenu.cancel();
         updatesPopup.visible = false;
         updatesMenu.visible = false;
         barSettingsMenu.visible = false;
@@ -118,6 +121,7 @@ Scope {
         shortcutGuide.visible = !wasVisible;
     }
     function toggleLauncher() {
+        if (scriptMenu.opened) scriptMenu.cancel();
         updatesPopup.visible = false;
         updatesMenu.visible = false;
         shortcutGuide.visible = false;
@@ -244,6 +248,19 @@ Scope {
         barWindow: popups.barWindow
         onShortcutsRequested: popups.toggleShortcuts()
     }
+    ScriptMenu {
+        id: scriptMenu
+        barWindow: popups.barWindow
+        state: popups.scriptMenus
+    }
+    Connections {
+        target: popups.scriptMenus
+        function onRequested(monitor) {
+            if (monitor !== popups.barWindow.screen.name) return;
+            popups.hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, calendar, themePopup,
+                trayMenu, archLogoMenu, systemPopup, batteryPopup, notificationCenter, powerMenu, taskMenu], true);
+        }
+    }
     AppLauncher {
         id: appLauncher
 
@@ -266,6 +283,7 @@ Scope {
                 shortcutGuide.visible = false;
         }
         function onToggleLauncher() {
+            if (scriptMenu.opened) scriptMenu.cancel();
             updatesPopup.visible = false;
             updatesMenu.visible = false;
             shortcutGuide.visible = false;
@@ -292,6 +310,7 @@ Scope {
                 quickSettings.visible = false;
         }
         function onToggleWindows() {
+            if (scriptMenu.opened) scriptMenu.cancel();
             updatesPopup.visible = false;
             updatesMenu.visible = false;
             shortcutGuide.visible = false;

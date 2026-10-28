@@ -19,6 +19,7 @@ PanelWindow {
     // In 0.3.2 Monitor.focused may stay false after deferred initialization.
     // The focused-monitor identity updates correctly, including across screens.
     readonly property bool isFocused: !Hyprland.focusedMonitor || Hyprland.focusedMonitor.name === screen.name
+    required property var scriptMenus
     required property var launcherState
     readonly property var monitor: Hyprland.monitorFor(screen)
     required property var network
@@ -53,6 +54,7 @@ PanelWindow {
         desktop: bar.desktop
         dockState: bar.dockState
         hub: bar.hub
+        scriptMenus: bar.scriptMenus
         launcherState: bar.launcherState
         updates: bar.updates
         vpn: bar.vpn
