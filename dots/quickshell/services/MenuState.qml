@@ -52,6 +52,13 @@ Scope {
             onSaveFailed: destroy()
         }
     }
+    Connections {
+        target: Quickshell
+        function onScreensChanged() {
+            if (menus.request && !Quickshell.screens.some(screen => screen.name === menus.request.monitor))
+                menus.finish(menus.request.id, null);
+        }
+    }
     IpcHandler {
         target: "menus"
         function open(id: string): string { return menus.open(id); }

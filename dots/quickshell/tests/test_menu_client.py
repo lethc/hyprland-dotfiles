@@ -66,5 +66,20 @@ class MenuClientTests(unittest.TestCase):
         with patch.object(menu,'focused_monitor',return_value='eDP-1'),patch.object(menu,'ipc',side_effect=ipc):
             self.assertEqual(menu.choose(input_mode=True,initial='español & English'),'español & English')
 
+    def test_index_mode_keeps_duplicate_labels_independent(self):
+        entries=menu.make_items(['Same\n','Same\n'],indices=True)
+        self.assertEqual([item['label'] for item in entries],['Same','Same'])
+        self.assertEqual([item['value'] for item in entries],['0','1'])
+
+    def test_ipc_retries_only_transient_readiness(self):
+        from subprocess import CompletedProcess
+        responses=[CompletedProcess([],0,'Not ready to accept queries yet.',''),CompletedProcess([],0,'ok\n','')]
+        with patch.object(menu.subprocess,'run',side_effect=responses) as run,patch.object(menu.time,'sleep'):
+            self.assertEqual(menu.ipc('open','a'*32),'ok')
+        self.assertEqual(run.call_count,2)
+        with patch.object(menu.subprocess,'run',return_value=CompletedProcess([],1,'','No running instance')) as run:
+            with self.assertRaises(RuntimeError):menu.ipc('open','a'*32)
+        self.assertEqual(run.call_count,1)
+
 
 if __name__=='__main__': unittest.main()

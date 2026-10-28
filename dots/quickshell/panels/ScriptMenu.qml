@@ -41,16 +41,18 @@ PanelWindow {
     mask: Region { width: menu.opened ? menu.width : 0; height: menu.opened ? menu.height : 0 }
     OverlayReveal { id: reveal; shown: menu.opened }
     onMatchesChanged: selected = 0
+    function loadRequest() {
+        if (!state.request || state.request.monitor !== barWindow.screen.name) return;
+        payload = state.request;
+        search.text = payload.initial;
+        selected = 0;
+        results.contentY = 0;
+        Qt.callLater(() => { if (menu.opened) search.forceActiveFocus(); });
+    }
+    Component.onCompleted: loadRequest()
     Connections {
         target: menu.state
-        function onRequestChanged() {
-            if (!menu.opened) return;
-            menu.payload = menu.state.request;
-            search.text = menu.payload.initial;
-            menu.selected = 0;
-            results.contentY = 0;
-            Qt.callLater(() => { if (menu.opened) search.forceActiveFocus(); });
-        }
+        function onRequestChanged() { menu.loadRequest(); }
     }
     MouseArea { anchors.fill: parent; enabled: menu.opened; onClicked: menu.cancel() }
     GlassSurface {
@@ -119,6 +121,7 @@ PanelWindow {
                     visible: !!row.modelData.icon
                     source: row.modelData.icon
                     asynchronous: true; fillMode: Image.PreserveAspectFit
+                    sourceSize.width: 124; sourceSize.height: 76
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter

@@ -31,11 +31,17 @@ def runtime_directory():
 
 def ipc(*args):
     config = Path(os.environ.get('XDG_CONFIG_HOME', str(Path.home() / '.config'))) / 'quickshell'
-    result = subprocess.run(['quickshell', 'ipc', '-p', str(config), 'call', 'menus', *args],
-                            capture_output=True, text=True, timeout=5)
-    if result.returncode:
-        raise RuntimeError(result.stderr.strip() or result.stdout.strip() or 'Quickshell is not running')
-    return result.stdout.strip()
+    command = ['quickshell', 'ipc', '-p', str(config), 'call', 'menus', *args]
+    for attempt in range(20):
+        result = subprocess.run(command, capture_output=True, text=True, timeout=5)
+        message = result.stderr.strip() or result.stdout.strip()
+        if 'Not ready to accept queries yet' in message and attempt < 19:
+            time.sleep(0.1)
+            continue
+        if result.returncode:
+            raise RuntimeError(message or 'Quickshell is not running')
+        return result.stdout.strip()
+
 
 
 def focused_monitor():
