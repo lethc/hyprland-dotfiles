@@ -16,9 +16,32 @@ Scope {
     readonly property string error: failure || Language.t(snapshot.error || "") || Object.entries(snapshot.sources || {})
         .filter(pair => pair[1].error).map(pair => (pair[0] === "repo" ? Language.t("Repositorios") : "AUR") + ": " + Language.t(pair[1].error)).join("\n")
     readonly property bool known: !!snapshot.sources?.repo?.lastSuccess
-    readonly property string tooltip: Language.t("Actualizaciones de Arch Linux") + " · "
-        + (busy ? Language.t("Comprobando…") : error ? Language.t("No se pudo completar la comprobación") : known ? String(count) : "—")
-        + (error ? "\n" + error : "") + "\n" + Language.t("Clic: ver paquetes · Clic derecho: comprobar ahora")
+    readonly property string barLabel: AppearanceSettings.updatesCountMode === "sources"
+        ? "Arch " + countLabel("repo") + " · AUR " + countLabel("aur")
+        : known ? String(count) : "—"
+    function countFor(source) {
+        return packages.filter(item => item.source === source).length;
+    }
+    function countLabel(source) {
+        return snapshot.sources?.[source]?.lastSuccess ? String(countFor(source)) : "—";
+    }
+    function sourceTitle(source) {
+        if (source === "repo") return "Arch · pacman";
+        const helper = snapshot.aurHelper || (snapshot.sources?.aur?.available ? "yay" : "");
+        return "AUR" + (helper ? " · " + helper : "");
+    }
+    function sourceEmptyText(source) {
+        const data = snapshot.sources?.[source];
+        if (data?.error) return Language.t("No se pudo completar la comprobación");
+        if (data?.available === false) return Language.t("No disponible");
+        if (!data?.lastSuccess) return Language.t("Esperando la primera comprobación");
+        return Language.t("Sin actualizaciones");
+    }
+    readonly property string tooltip: Language.t("Actualizaciones de Arch Linux")
+        + "\n" + sourceTitle("repo") + ": " + countLabel("repo")
+        + "\n" + sourceTitle("aur") + ": " + countLabel("aur")
+        + (busy ? "\n" + Language.t("Comprobando…") : "")
+        + (error ? "\n" + error : "") + "\n" + Language.t("Clic: ver paquetes · Clic derecho: opciones")
     function refresh(force) {
         if (busy) return;
         failure = "";

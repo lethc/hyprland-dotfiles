@@ -132,6 +132,7 @@ PanelWindow {
         onPowerRequested: popups.togglePower()
         onSettingsRequested: popups.toggleSettingsPanel()
         onUpdatesRequested: item => popups.toggleUpdates(item)
+        onUpdatesMenuRequested: item => popups.toggleUpdatesMenu(item)
         onThemeRequested: item => popups.toggleTheme(item)
         onTrayRequested: (item, positionX) => popups.openTray(item, positionX)
         onVpnRequested: popups.openVpn()

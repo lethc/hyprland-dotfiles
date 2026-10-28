@@ -1,5 +1,11 @@
 // UI strings only. Never translate application names, window titles or menu payloads.
 var english = {
+    "Contador de actualizaciones": "Update counter",
+    "Un solo contador (total)": "Single counter (total)",
+    "Separar Arch y AUR": "Separate Arch and AUR",
+    "Mostrar todas las fuentes": "Show all sources",
+    "Mostrar solo esta fuente": "Show only this source",
+    "Sin actualizaciones": "No updates",
     "Brillo de todas las pantallas": "Brightness for all displays",
     "Falta hyprctl o hyprsunset": "hyprctl or hyprsunset is missing",
     "No se pudo conectar con hyprsunset": "Could not connect to hyprsunset",
@@ -29,7 +35,7 @@ var english = {
     "Actualizaciones": "Updates",
     "Repositorios": "Repositories",
     "No se pudo completar la comprobación": "Could not complete the check",
-    "Clic: ver paquetes · Clic derecho: comprobar ahora": "Click: view packages · Right-click: check now",
+    "Clic: ver paquetes · Clic derecho: opciones": "Click: view packages · Right-click: options",
     "No se pudo leer la lista de actualizaciones": "Could not read the update list",
     "No se pudo ejecutar la comprobación": "Could not run the update check",
     "Se conserva la última lista disponible": "Showing the last available list",

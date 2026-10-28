@@ -13,6 +13,7 @@ Scope {
     readonly property bool workspaceNameBold: snapshot.workspaceNameBold !== false
     readonly property bool workspaceNameItalic: snapshot.workspaceNameItalic === true
     readonly property bool workspaceNameOutline: snapshot.workspaceNameOutline !== false
+    readonly property string updatesCountMode: snapshot.updatesCountMode === "sources" ? "sources" : "total"
     property string error: ""
     property bool ready: false
     property var snapshot: ({})
@@ -25,6 +26,14 @@ Scope {
             version: 1,
             archLogoMode: mode
         });
+        storage.setText(JSON.stringify(snapshot, null, 2));
+    }
+
+    function setUpdatesCountMode(mode) {
+        if (!ready || !["total", "sources"].includes(mode))
+            return;
+        error = "";
+        snapshot = Object.assign({}, snapshot, {version: 1, updatesCountMode: mode});
         storage.setText(JSON.stringify(snapshot, null, 2));
     }
 

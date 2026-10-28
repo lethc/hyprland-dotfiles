@@ -1,0 +1,108 @@
+pragma ComponentBehavior: Bound
+import Quickshell
+import QtQuick
+import "../core"
+import "../widgets"
+
+PopupWindow {
+    id: menu
+    required property var barWindow
+    required property var state
+    property real positionX: 8
+    anchor.window: barWindow
+    anchor.rect.x: Math.max(6, Math.min(positionX, barWindow.width - implicitWidth - 6))
+    anchor.rect.y: barWindow.height + 6
+    implicitWidth: 260
+    implicitHeight: content.implicitHeight + 12
+    color: "transparent"
+    grabFocus: true
+    visible: false
+
+    GlassSurface {
+        anchors.fill: parent
+        radius: 9
+        focus: true
+        Keys.onEscapePressed: menu.visible = false
+        Column {
+            id: content
+            x: 6; y: 6; width: parent.width - 12
+            spacing: 2
+            Text {
+                width: parent.width; height: 26; leftPadding: 8
+                text: Language.t("Contador de actualizaciones")
+                color: Theme.muted
+                font.family: "Google Sans Flex"; font.pixelSize: 11
+                verticalAlignment: Text.AlignVCenter
+            }
+            Repeater {
+                model: [{mode: "total", label: Language.t("Un solo contador (total)")},
+                    {mode: "sources", label: Language.t("Separar Arch y AUR")}]
+                Rectangle {
+                    id: row
+                    required property var modelData
+                    readonly property bool selected: AppearanceSettings.updatesCountMode === modelData.mode
+                    width: content.width; height: 30; radius: 4
+                    color: mouse.containsMouse ? Appearance.hover : "transparent"
+                    enabled: AppearanceSettings.ready
+                    opacity: enabled ? 1 : 0.5
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.RadioButton
+                    Accessible.name: modelData.label
+                    Accessible.checked: selected
+                    Accessible.onPressAction: mouse.choose()
+                    Keys.onSpacePressed: mouse.choose()
+                    Keys.onReturnPressed: mouse.choose()
+                    border.color: activeFocus ? Theme.accent : "transparent"
+                    Text {
+                        x: 5; anchors.verticalCenter: parent.verticalCenter
+                        text: "check"; visible: row.selected
+                        color: Theme.text
+                        font.family: "Material Symbols Rounded"; font.pixelSize: 15
+                    }
+                    Text {
+                        x: 28; anchors.verticalCenter: parent.verticalCenter
+                        text: row.modelData.label
+                        color: Theme.text
+                        font.family: "Google Sans Flex"; font.pixelSize: 12
+                    }
+                    MouseArea {
+                        id: mouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        function choose() {
+                            if (!AppearanceSettings.ready) return;
+                            AppearanceSettings.setUpdatesCountMode(row.modelData.mode);
+                            if (!AppearanceSettings.error) menu.visible = false;
+                        }
+                        onClicked: choose()
+                    }
+                }
+            }
+            Rectangle {
+                width: parent.width - 12; x: 6; height: 1
+                color: Appearance.divider
+            }
+            StatusTile {
+                width: parent.width; implicitHeight: 30
+                icon: menu.state.busy ? "hourglass_empty" : "refresh"
+                label: menu.state.busy ? Language.t("Comprobando…") : Language.t("Comprobar ahora")
+                interactive: !menu.state.busy
+                activeFocusOnTab: interactive
+                outline: activeFocus ? Theme.accent : "transparent"
+                Accessible.name: label
+                Keys.onSpacePressed: if (interactive) clicked()
+                Keys.onReturnPressed: if (interactive) clicked()
+                onClicked: { menu.state.refresh(true); menu.visible = false; }
+            }
+            Text {
+                width: parent.width - 12; leftPadding: 6
+                visible: text.length > 0
+                text: Language.t(AppearanceSettings.error)
+                color: Theme.red
+                font.family: "Google Sans Flex"; font.pixelSize: 11
+                wrapMode: Text.Wrap
+            }
+        }
+    }
+}

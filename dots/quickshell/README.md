@@ -355,7 +355,7 @@ g++ -std=c++20 tests/snap_drag_release.cpp -o /tmp/snap-drag-release-test
 
 ## Actualizaciones de Arch Linux
 
-El módulo de actualizaciones aparece junto a CPU y antes del selector de tema; se puede mover como los demás módulos sin restablecer el orden guardado. Muestra el total de paquetes pendientes de los repositorios y AUR. Clic abre la lista con versiones actual/nueva y fuente; clic derecho o «Comprobar ahora» fuerza una consulta. Se traduce con el idioma de la interfaz.
+El módulo de actualizaciones aparece junto a CPU y antes del selector de tema; se puede mover como los demás módulos sin restablecer el orden guardado. Muestra el total de paquetes pendientes de los repositorios y AUR. Clic abre la lista con versiones actual/nueva y fuente; clic derecho abre las opciones del contador y «Comprobar ahora» fuerza una consulta. Se traduce con el idioma de la interfaz.
 
 `services/UpdatesState.qml` comparte una sola comprobación entre monitores. `scripts/arch-updates.py` usa `checkupdates --nocolor` (`pacman-contrib`, incluido en `dots/install-script`) con una base independiente bajo `$XDG_CACHE_HOME/quickshell/arch-updates/`. Para AUR consulta `yay -Qua` o `paru -Qua` si existe alguno; no instala paquetes ni ejecuta una actualización del sistema. Comprueba cada 30 minutos, reutiliza la caché al recargar la barra y detecta cambios de la base local después de instalar o actualizar paquetes. La salida vacía con código 1 de `yay -Qua` indica que no quedan actualizaciones de AUR y limpia los resultados anteriores. Ante un error real conserva la última lista disponible y muestra el fallo; no presenta un fallo de red como cero actualizaciones. AUR figura como no disponible si no hay helper.
 
@@ -367,6 +367,8 @@ qs ipc call updates refresh
 ```
 
 Referencia: [checkupdates de pacman-contrib](https://man.archlinux.org/man/checkupdates.8.en).
+
+El módulo muestra por defecto un único contador con el total. Su menú de clic derecho permite elegir «Un solo contador (total)» o «Separar Arch y AUR» (`Arch N · AUR M`), y también comprobar ahora. La preferencia se guarda en el archivo privado `state/appearance.json`, se comparte entre monitores y se conserva al recargar Quickshell. En el modo separado se muestra «—» para una fuente sin una consulta válida. El desplegable agrupa primero **Arch · pacman** y después **AUR · yay** (o paru si ese es el helper detectado), mantiene el orden alfabético dentro de cada grupo y muestra su contador y estado incluso cuando no hay paquetes. Los botones superiores permiten filtrar por una fuente; pulsar de nuevo el seleccionado vuelve a mostrar ambas. Cada paquete conserva la etiqueta de su gestor junto a las versiones. La separación es visual; las comprobaciones siguen siendo de solo lectura y no instalan actualizaciones.
 
 ## Volumen por aplicación
 

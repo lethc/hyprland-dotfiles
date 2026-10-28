@@ -22,6 +22,7 @@ GridLayout {
     signal powerRequested
     signal settingsRequested
     signal updatesRequested(var item)
+    signal updatesMenuRequested(var item)
     signal themeRequested(var item)
     signal trayRequested(var item, real positionX)
     signal wifiRequested
@@ -216,13 +217,14 @@ GridLayout {
             id: updatesTile
             anchors.verticalCenter: parent.verticalCenter
             icon: status.updates.busy ? "hourglass_empty" : status.updates.error ? "warning" : "system_update"
-            label: status.updates.known ? String(status.updates.count) : "—"
+            label: status.updates.barLabel
             ink: status.updates.error ? Theme.red : Theme.text
             tooltipText: status.updates.tooltip
+            Accessible.name: tooltipText
             interactive: true
             secondaryClick: true
             onClicked: status.updatesRequested(updatesTile)
-            onRightClicked: status.updates.refresh(true)
+            onRightClicked: status.updatesMenuRequested(updatesTile)
         }
     }
     BarReorderItem {

@@ -24,3 +24,4 @@ LanguagePane 1.0 LanguagePane.qml
 UpdatesPopup 1.0 UpdatesPopup.qml
 AudioMixer 1.0 AudioMixer.qml
 AudioMixerControl 1.0 AudioMixerControl.qml
+UpdatesMenu 1.0 UpdatesMenu.qml

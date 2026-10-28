@@ -10,8 +10,12 @@ PopupWindow {
     required property var barWindow
     required property var state
     property real positionX: 0
-    readonly property int repoCount: state.packages.filter(item => item.source === "repo").length
-    readonly property int aurCount: state.packages.filter(item => item.source === "aur").length
+    property string sourceFilter: ""
+    onSourceFilterChanged: packages.contentY = 0
+    onVisibleChanged: if (!visible) sourceFilter = ""
+    readonly property var packageRows: ["repo", "aur"].filter(source => !sourceFilter || sourceFilter === source).reduce((rows, source) => rows
+        .concat([{header: true, source: source}])
+        .concat(state.packages.filter(item => item.source === source)), [])
     anchor.window: barWindow
     anchor.rect.x: Math.max(8, Math.min(positionX, barWindow.width - implicitWidth - 8))
     anchor.rect.y: barWindow.height + 6
@@ -39,14 +43,36 @@ PopupWindow {
             tooltipText: Language.t("Cerrar")
             onClicked: popup.visible = false
         }
-        Text {
-            x: 14; y: 43; width: parent.width - 28
-            text: Language.t("Repositorios") + ": " + popup.repoCount + " · AUR: " + (popup.state.snapshot.sources?.aur?.available ? popup.aurCount : "—")
-            color: Theme.muted; font.family: "Google Sans Flex"; font.pixelSize: 12
+        Row {
+            id: sourceFilters
+            x: 14; y: 42; width: parent.width - 28
+            spacing: 8
+            Repeater {
+                model: ["repo", "aur"]
+                StatusTile {
+                    id: sourceButton
+                    required property string modelData
+                    width: (sourceFilters.width - sourceFilters.spacing) / 2
+                    implicitHeight: 26
+                    label: popup.state.sourceTitle(modelData) + " · " + popup.state.countLabel(modelData)
+                    interactive: true
+                    fill: popup.sourceFilter === modelData ? Theme.alpha(Theme.accent, 0.20) : Appearance.card
+                    ink: Theme.text
+                    tooltipText: Language.t(popup.sourceFilter === modelData ? "Mostrar todas las fuentes" : "Mostrar solo esta fuente")
+                    Accessible.name: label + " · " + tooltipText
+                    Accessible.checkable: true
+                    Accessible.checked: popup.sourceFilter === modelData
+                    activeFocusOnTab: true
+                    outline: activeFocus ? Theme.accent : "transparent"
+                    Keys.onSpacePressed: sourceButton.clicked()
+                    Keys.onReturnPressed: sourceButton.clicked()
+                    onClicked: popup.sourceFilter = popup.sourceFilter === modelData ? "" : modelData
+                }
+            }
         }
         Text {
             id: message
-            x: 14; y: 65; width: parent.width - 28
+            x: 14; y: 79; width: parent.width - 28
             text: popup.state.error ? Language.t(popup.state.known || popup.state.count ? "Se conserva la última lista disponible" : "No se pudo completar la comprobación") + "\n" + popup.state.error
                 : popup.state.busy ? Language.t("Comprobando…")
                 : !popup.state.known ? Language.t("Esperando la primera comprobación")
@@ -59,31 +85,40 @@ PopupWindow {
         }
         ListView {
             id: packages
-            x: 10; y: message.visible ? message.y + message.implicitHeight + 12 : 66
+            x: 10; y: message.visible ? message.y + message.implicitHeight + 12 : 79
             width: parent.width - 20; height: Math.max(0, parent.height - y - 85)
             clip: true; spacing: 3
-            model: popup.state.packages
+            model: popup.packageRows
             ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
             delegate: Rectangle {
                 id: row
                 required property var modelData
-                width: packages.width; height: 58; radius: 7
-                color: index % 2 ? "transparent" : Theme.alpha(Theme.text, 0.035)
+                readonly property bool header: !!modelData.header
+                readonly property bool emptySource: popup.state.countFor(modelData.source) === 0
+                width: packages.width
+                height: header ? (emptySource ? 60 : 34) : 58
+                radius: 7
+                color: header ? Theme.alpha(Theme.accent, 0.10) : index % 2 ? "transparent" : Theme.alpha(Theme.text, 0.035)
                 required property int index
                 Text {
-                    x: 9; y: 7; width: parent.width - 65
-                    text: row.modelData.name; textFormat: Text.PlainText
+                    x: 9; y: row.header ? 9 : 7; width: parent.width - 75
+                    text: row.header ? popup.state.sourceTitle(row.modelData.source) : row.modelData.name
+                    textFormat: Text.PlainText
                     font.family: "Google Sans Flex"; font.pixelSize: 13; font.bold: true
                     color: Theme.text; elide: Text.ElideRight
                 }
                 Text {
                     anchors.right: parent.right; anchors.rightMargin: 9; y: 8
-                    text: row.modelData.source === "aur" ? "AUR" : "Arch"
-                    font.family: "Google Sans Flex"; font.pixelSize: 10; color: Theme.muted
+                    text: row.header ? popup.state.countLabel(row.modelData.source)
+                        : row.modelData.source === "aur" ? (popup.state.snapshot.aurHelper || "yay") : "pacman"
+                    font.family: "Google Sans Flex"; font.pixelSize: row.header ? 13 : 10
+                    font.bold: row.header; color: row.header ? Theme.text : Theme.muted
                 }
                 Text {
                     x: 9; y: 30; width: parent.width - 18
-                    text: row.modelData.oldVersion + " → " + row.modelData.newVersion
+                    visible: !row.header || row.emptySource
+                    text: row.header ? popup.state.sourceEmptyText(row.modelData.source)
+                        : row.modelData.oldVersion + " → " + row.modelData.newVersion
                     textFormat: Text.PlainText
                     font.family: "Google Sans Flex"; font.pixelSize: 11
                     color: Theme.muted; elide: Text.ElideMiddle

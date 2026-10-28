@@ -109,7 +109,8 @@ def collect(cache_dir, force=False):
                        cached.get("sources", {}).get(source, {}), now)
                        for source, cmd in commands.items()}
             sources = {source: future.result() for source, future in futures.items()}
-        data = dict(version=VERSION, sources=sources, checkedAt=now, databaseStamp=stamp, error="")
+        data = dict(version=VERSION, sources=sources, checkedAt=now, databaseStamp=stamp,
+                    aurHelper=Path(helper).name if helper else "", error="")
         temporary = path.with_suffix(".tmp")
         temporary.write_text(json.dumps(data, ensure_ascii=False))
         temporary.replace(path)

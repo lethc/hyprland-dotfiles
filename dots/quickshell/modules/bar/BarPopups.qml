@@ -31,6 +31,7 @@ Scope {
     // Preserve each action's closing policy without repeating visibility assignments.
     function hidePanels(panels) {
         updatesPopup.visible = false;
+        updatesMenu.visible = false;
         barSettingsMenu.visible = false;
         workspaceNameMenu.visible = false;
         workspaceLayoutMenu.visible = false;
@@ -70,6 +71,7 @@ Scope {
     }
     function openTray(item, positionX) {
         updatesPopup.visible = false;
+        updatesMenu.visible = false;
         trayMenu.open(item, positionX);
     }
     function openWifi() {
@@ -113,6 +115,7 @@ Scope {
     }
     function toggleLauncher() {
         updatesPopup.visible = false;
+        updatesMenu.visible = false;
         shortcutGuide.visible = false;
         appLauncher.visible = !appLauncher.visible;
     }
@@ -158,6 +161,7 @@ Scope {
     }
     function toggleTaskMenu(target, positionX) {
         updatesPopup.visible = false;
+        updatesMenu.visible = false;
         if (taskMenu.visible && taskMenu.target === target) {
             taskMenu.visible = false;
             return;
@@ -166,12 +170,24 @@ Scope {
         taskMenu.positionX = positionX;
         taskMenu.visible = true;
     }
+    function toggleUpdatesMenu(item) {
+        const wasVisible = updatesMenu.visible;
+        hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, calendar, themePopup,
+            trayMenu, archLogoMenu, systemPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
+        updatesMenu.positionX = item.mapToItem(barWindow.contentItem, 0, 0).x;
+        updatesMenu.visible = !wasVisible;
+    }
     function toggleUpdates(item) {
         const wasVisible = updatesPopup.visible;
         hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, calendar, themePopup,
             trayMenu, archLogoMenu, systemPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
         updatesPopup.positionX = item.mapToItem(barWindow.contentItem, item.width - updatesPopup.implicitWidth, 0).x;
         updatesPopup.visible = !wasVisible;
+    }
+    UpdatesMenu {
+        id: updatesMenu
+        barWindow: popups.barWindow
+        state: popups.updates
     }
     UpdatesPopup {
         id: updatesPopup
@@ -193,6 +209,7 @@ Scope {
         }
         function onTaskWorkspaceNameChanged() {
             updatesPopup.visible = false;
+            updatesMenu.visible = false;
             workspaceLayoutMenu.visible = false;
             workspaceNameMenu.visible = false;
             taskMenu.visible = false;
@@ -246,6 +263,7 @@ Scope {
         }
         function onToggleLauncher() {
             updatesPopup.visible = false;
+            updatesMenu.visible = false;
             shortcutGuide.visible = false;
             windowSwitcher.visible = false;
             if (popups.barWindow.isFocused)
@@ -271,6 +289,7 @@ Scope {
         }
         function onToggleWindows() {
             updatesPopup.visible = false;
+            updatesMenu.visible = false;
             shortcutGuide.visible = false;
             appLauncher.visible = false;
             if (popups.barWindow.isFocused)
