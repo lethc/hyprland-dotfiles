@@ -67,13 +67,20 @@ la acción «Portapapeles completo» abre Clipse si se necesita su interfaz.
 - Divisas: `56 euro`, `$70`, `100 USD to PEN`, con fecha y fuente del cambio.
 - Hora: `time in Paris`, `hora en Londres` o una zona IANA como `hora en Asia/Tokyo`.
 - Clima: `weather in London`, `clima en Lima`.
-- Definiciones de palabras inglesas: `define superfluous` / `definir superfluous`.
+- Diccionario inglés: `meaning superfluous` / `meaning of hello`.
+- Diccionario español: `significado niño` / `significado de papá`.
+
+El keyword elige el idioma del diccionario independientemente del idioma de la
+interfaz. Se conservan tildes y ñ; `papa` y `papá` son consultas diferentes.
+Solo `meaning` y `significado` activan definiciones; una palabra sola o los
+keywords anteriores (`define`, `definir`, etc.) siguen la búsqueda normal.
 
 Cálculos, unidades y zonas horarias conocidas funcionan sin conexión. Las
-consultas explícitas de clima, divisas y definiciones usan, respectivamente,
-[Open-Meteo](https://open-meteo.com/en/docs),
-[Frankfurter](https://frankfurter.dev/) y
-[Free Dictionary API](https://dictionaryapi.dev/).
+consultas explícitas de clima usan [Open-Meteo](https://open-meteo.com/en/docs)
+y las divisas, [Frankfurter](https://frankfurter.dev/). Las definiciones usan
+[Free Dictionary API](https://dictionaryapi.dev/) (inglés) o
+[Wikcionario](https://es.wiktionary.org/) (español). La atribución de una
+definición se puede pulsar para abrir su fuente.
 No se envían búsquedas de archivos o su contenido a estos servicios.
 Clima y geocodificación tienen caché en memoria; divisas y diccionario también.
 No se sustituye un fallo de red por datos inventados: se muestra que el

@@ -291,7 +291,20 @@ PanelWindow {
                 visible:height>0;color:Appearance.selection;radius:12
                 Text {x:14;y:12;width:parent.width-58;text:launcher.universal.answer?.title || "";textFormat:Text.PlainText;color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:23;font.bold:true;elide:Text.ElideRight}
                 Text {x:14;y:44;width:parent.width-28;height:30;text:launcher.universal.answer?.subtitle || "";textFormat:Text.PlainText;color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11;wrapMode:Text.Wrap;elide:Text.ElideRight}
-                Text {x:14;y:80;width:parent.width-28;text:launcher.universal.answer?.provider || "";color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:10;elide:Text.ElideRight}
+                Text {
+                    x:14;y:80;width:parent.width-28;text:launcher.universal.answer?.provider || ""
+                    color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:10;elide:Text.ElideRight
+                    ToolTip.visible:sourceMouse.containsMouse && sourceMouse.enabled
+                    ToolTip.text:Language.tr("Abrir fuente", "Open source")
+                    MouseArea {
+                        id:sourceMouse
+                        anchors.fill:parent
+                        enabled:!!launcher.universal.answer?.url
+                        hoverEnabled:true
+                        cursorShape:Qt.PointingHandCursor
+                        onClicked:Language.execDetached(["xdg-open",launcher.universal.answer.url])
+                    }
+                }
                 DesktopButton {x:parent.width-44;y:10;width:32;text:"⧉";onClicked:launcher.copy(launcher.universal.answer?.copy || "")}
             }
             ListView {

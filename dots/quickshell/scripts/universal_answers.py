@@ -6,10 +6,11 @@ import math
 import operator
 import re
 import time
-from urllib.parse import urlencode, quote
+from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from universal_index import normal
+from universal_dictionary import DefinitionNotFound, dictionary_intent, lookup as dictionary_lookup
 
 OPS={ast.Add:operator.add,ast.Sub:operator.sub,ast.Mult:operator.mul,ast.Div:operator.truediv,ast.Mod:operator.mod,ast.Pow:operator.pow}
 FUNCS={k:getattr(math,k) for k in ['sqrt','sin','cos','tan','log','log10','floor','ceil','exp','fabs']}
@@ -105,14 +106,14 @@ ZONES={'paris':'Europe/Paris','london':'Europe/London','londres':'Europe/London'
 
 class Answers:
     def __init__(self):self.cache={}
-    def fetch(self,url,ttl=600):
+    def fetch(self,url,ttl=600,as_text=False):
         cached=self.cache.get(url)
         if cached and time.time()-cached[0]<ttl:return cached[1]
-        request=Request(url,headers={'User-Agent':'QuickshellUniversalSearch/1.0','Accept':'application/json'})
+        request=Request(url,headers={'User-Agent':'QuickshellUniversalSearch/1.0','Accept':'text/html' if as_text else 'application/json'})
         with urlopen(request,timeout=5) as response:
             raw=response.read(2_000_001)
             if len(raw)>2_000_000:raise ValueError('Response too large')
-            data=json.loads(raw)
+            data=raw.decode('utf-8') if as_text else json.loads(raw)
         self.cache[url]=(time.time(),data);return data
     def place(self,name,lang):
         data=self.fetch('https://geocoding-api.open-meteo.com/v1/search?'+urlencode({'name':name,'count':1,'language':lang}),86400)
@@ -125,7 +126,7 @@ class Answers:
         intent=currency_intent(query)
         time_match=re.fullmatch(r'(?:time in|hora en|hora de)\s+(.+)',query.strip(),re.I)
         weather_match=re.fullmatch(r'(?:weather in|weather|clima en|tiempo en|clima)\s+(.+)',query.strip(),re.I)
-        definition=re.fullmatch(r'(?:define|definition|definir|definicion(?: de)?)\s+([\w-]{2,60})',normal(query),re.I)
+        definition=dictionary_intent(query)
         try:
             if intent and online:
                 amount,src,dst=intent
@@ -147,10 +148,10 @@ class Answers:
                     code=int(current['weather_code']);condition=('Clear' if english else 'Despejado') if code==0 else ('Cloudy' if english else 'Nublado') if code<=3 else ('Rain / snow' if english else 'Lluvia / nieve')
                     return dict(title=value+' · '+condition,subtitle=place['name']+', '+place.get('country_code','')+' · ↑ '+str(daily['temperature_2m_max'][0])+'° ↓ '+str(daily['temperature_2m_min'][0])+'°',copy=value,icon='partly_cloudy_day',provider='Open-Meteo · '+current['time'].replace('T',' '))
             if definition and online:
-                # The public dictionary supplies English headwords; definitions are attributed.
-                data=self.fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+quote(definition[1]),86400)
-                entry=data[0];meaning=entry['meanings'][0];text=meaning['definitions'][0]['definition']
-                return dict(title=entry['word']+' · '+meaning['partOfSpeech'],subtitle=text,copy=text,icon='dictionary',provider='Free Dictionary API · English')
+                return dictionary_lookup(self.fetch,*definition)
+        except DefinitionNotFound:
+            return dict(title='No dictionary entry found' if english else 'No se encontró la palabra',
+                        subtitle=definition[1] if definition else query, copy='', icon='dictionary', provider='')
         except (OSError,ValueError,KeyError,IndexError,ZoneInfoNotFoundError):
             if intent or time_match or weather_match or definition:
                 return dict(title='Online result unavailable' if english else 'Resultado en línea no disponible',subtitle='Try again or search the web' if english else 'Vuelve a intentarlo o busca en la web',copy='',icon='cloud_off',provider='')
