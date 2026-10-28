@@ -274,7 +274,7 @@ Al activar «Permitir mover los elementos», los módulos de ambos lados de la b
 
 `widgets/ArchLogo.qml` reutiliza la geometría y el azul del SVG oficial de `assets/ArchLinux.svg`, con un relleno vectorial reactivo a `Theme.accent`. No genera imágenes al cambiar de tema. `DesktopButton.qml` y `DesktopSwitch.qml` definen los controles compactos utilizados en los paneles de red, VPN, calendario y horario.
 
-El calendario conserva Año/Mes/Semana/Día en una vista de 336 px; los detalles del sistema y la batería usan filas con separadores, y los menús contextuales, filas de 24 px. El selector de temas conserva la selección independiente de los predeterminados claro/oscuro.
+El calendario conserva Año/Mes/Semana/Día en una vista de 376 px. El calendario, el resumen del sistema, la batería y los ajustes rápidos comparten superficies suaves sin contornos; los menús contextuales usan listas con marca de selección. El selector de temas conserva la selección independiente de los predeterminados claro/oscuro.
 
 En modo **siempre visible**, el dock reserva espacio de trabajo en su borde para que las ventanas en mosaico o maximizadas no lo invadan. En fullscreen se oculta y libera esa reserva, independientemente del ocultamiento automático; al salir recupera su estado. El modo automático sigue sin reservar espacio.
 
@@ -284,6 +284,17 @@ La barra conserva sus 24 px: workspaces, aplicaciones y menús a la izquierda; i
 El menú global también admite GMenu/GAction de GTK mediante `scripts/global_menu_gtk.py`. El exportador GTK 2/3 se activa por defecto con `scripts/build-gtk-appmenu.sh` y `scripts/gtk-global-menu.py enable-global`, ocultando los menús internos mientras esté disponible el registrador y conservando los GMenu nativos de Inkscape. También se detectan las instancias independientes de GIMP. La activación persiste al cambiar de tema; consulta [la guía GTK](modules/bar/GLOBAL_MENU.md#aplicaciones-gtk) para reproducirla en otra PC o deshabilitarla. GTK 4 requiere una barra GMenu exportada por la propia aplicación.
 
 El icono de red abre directamente Wi-Fi. El símbolo del Centro de control abre la página principal de ajustes rápidos, donde siguen disponibles los controles Bluetooth. La batería muestra el porcentaje en el tooltip y en sus detalles; al 10 % o menos, sin alimentación externa, utiliza el color de alerta del tema y una exclamación. Los iconos de tema, energía y RAM usan la tinta neutra compartida de la barra.
+
+Los ajustes rápidos siguen el estilo del buscador universal: panel sin borde,
+esquinas de 20 px, tarjetas activas con selección suave e iconos sin círculos
+superpuestos. El cierre, los controles multimedia y los botones de sesión usan
+el mismo lenguaje visual. Se conservan las páginas con puntos y desplazamiento
+horizontal, los accesos a temas/idioma/red/VPN y el mezclador por aplicación.
+La altura sigue el contenido y se limita al espacio libre del monitor,
+respetando la ubicación del dock. RAM, batería, tiempo activo, bloqueo y apagado
+quedan fijos al pie mientras el contenido central puede desplazarse. No cambia
+el control de audio ni el brillo compartido de hyprsunset, ni añade dependencias.
+
 
 
 ### Arranque desde terminal

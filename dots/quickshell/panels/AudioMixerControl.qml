@@ -18,8 +18,8 @@ Rectangle {
     readonly property bool muted: Logic.allMuted(nodes)
     implicitHeight: 65
     height: 65
-    radius: 8
-    color: Appearance.card
+    radius: 12
+    color: Appearance.control
     AppIcon {
         x: 9
         y: 9

@@ -9,6 +9,7 @@ import QtQuick
 import QtQuick.Controls
 import "../core"
 import "../widgets"
+import "../services/LauncherGeometry.js" as LauncherGeometry
 
 // NOTE: this must stay a focusable PanelWindow, NOT a PopupWindow with
 // grabFocus. An xdg_popup grab needs an input serial from an event on the
@@ -32,6 +33,11 @@ PanelWindow {
     property bool themeOpen: false
     property bool languageOpen: false
     property bool mixerOpen: false
+    readonly property var availableArea: LauncherGeometry.bounds(width, height, barWindow.height, {
+        enabled: DockConfig.enabled && (DockConfig.monitor === "all" || DockConfig.monitor === "focused" || DockConfig.monitor === screen.name),
+        position: DockConfig.position, iconSize: DockConfig.iconSize,
+        magnification: DockConfig.magnification, padding: DockConfig.padding, margin: DockConfig.margin
+    })
 
     signal powerRequested
 
@@ -116,12 +122,13 @@ PanelWindow {
         onClicked: panel.visible = false
     }
     GlassSurface {
-        border.color: Appearance.hairline
+        border.width: 0
         color: Appearance.panel
         focus: true
-        height: Math.min(panel.vpnOpen ? (vpnPane.adding ? 620 : 440) : panel.wifiOpen ? (wifiPane.selected ? 520 : 430) : panel.themeOpen ? 620 : panel.languageOpen ? 550 : 530 + (panel.sunset.error ? 36 : 0) + (panel.mixerOpen ? Math.min(240, appMixer.implicitHeight + 12) : 0), barWindow.screen.height - 80)
-        radius: 14
-        width: panel.wifiOpen || panel.vpnOpen ? 340 : 380
+        height: Math.min(panel.vpnOpen ? (vpnPane.adding ? 620 : 440) : panel.wifiOpen ? (wifiPane.selected ? 520 : 430) : panel.themeOpen ? 620 : panel.languageOpen ? 550 : content.implicitHeight + 40 + sessionFooter.height + 14, panel.availableArea.y + panel.availableArea.height - panel.barWindow.height - 8)
+        radius: 20
+        width: Math.min(408, panel.availableArea.width)
+        Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
         Keys.onPressed: event => {
             if (event.key === Qt.Key_Escape) {
@@ -140,7 +147,7 @@ PanelWindow {
 
         anchors {
             right: parent.right
-            rightMargin: 12
+            rightMargin: panel.width - panel.availableArea.x - panel.availableArea.width
             top: parent.top
             topMargin: panel.barWindow.height + 8
         }
@@ -151,7 +158,7 @@ PanelWindow {
             id: wifiPane
 
             anchors.fill: parent
-            anchors.margins: 16
+            anchors.margins: 20
             visible: panel.visible && panel.wifiOpen
 
             onAdvanced: {
@@ -165,7 +172,7 @@ PanelWindow {
             id: vpnPane
 
             anchors.fill: parent
-            anchors.margins: 16
+            anchors.margins: 20
             visible: panel.visible && panel.vpnOpen
             vpn: panel.vpn
 
@@ -177,57 +184,57 @@ PanelWindow {
         }
         LanguagePane {
             anchors.fill: parent
-            anchors.margins: 16
+            anchors.margins: 20
             visible: panel.visible && panel.languageOpen
             onBack: panel.languageOpen = false
         }
         Item {
             anchors.fill: parent
-            anchors.margins: 16
+            anchors.margins: 20
             visible: panel.visible && panel.themeOpen
-            DesktopButton { id: themeBack; text: "‹"; onClicked: panel.themeOpen = false }
+            ChoiceChip { id: themeBack; text: "‹"; onClicked: panel.themeOpen = false }
             ThemeContent {
                 anchors.fill: parent
                 anchors.topMargin: themeBack.height + 10
             }
         }
         Flickable {
+            id: overview
             anchors.fill: parent
-            anchors.margins: 16
+            anchors.margins: 20
+            anchors.bottomMargin: 20 + sessionFooter.height + 14
             clip: true
-            contentHeight: content.height
-            ScrollBar.vertical: ScrollBar { policy: panel.mixerOpen ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff }
+            contentHeight: content.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar {
+                width: 4
+                policy: ScrollBar.AsNeeded
+                contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Theme.muted; opacity: parent.active ? 0.45 : 0 }
+                background: Item {}
+            }
             visible: !panel.wifiOpen && !panel.vpnOpen && !panel.themeOpen && !panel.languageOpen
 
             Column {
                 id: content
 
-                spacing: 12
+                spacing: 14
                 width: parent.width
 
                 Row {
                     width: parent.width
-
+                    height: 28
                     Label {
-                        font.pixelSize: 16
+                        font.pixelSize: 18
+                        font.bold: true
+                        height: 28
+                        verticalAlignment: Text.AlignVCenter
                         text: Language.t("Ajustes rápidos")
                         width: parent.width - 28
                     }
-                    Text {
-                        color: closeMouse.containsMouse ? Theme.accent : Theme.muted
-                        font.family: "Material Symbols Rounded"
-                        font.pixelSize: 22
-                        text: "close"
-
-                        MouseArea {
-                            id: closeMouse
-
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            hoverEnabled: true
-
-                            onClicked: panel.visible = false
-                        }
+                    ChoiceChip {
+                        width: 28
+                        text: "×"
+                        onClicked: panel.visible = false
                     }
                 }
                 HorizontalModuleStrip {
@@ -311,7 +318,7 @@ PanelWindow {
                             }
                         },
                         Item {
-                            implicitHeight: 52
+                            implicitHeight: 56
                             Action {
                                 expandable: true
                                 subtitle: Language.displayName
@@ -324,7 +331,7 @@ PanelWindow {
                     ]
                 }
                 Column {
-                    spacing: 2
+                    spacing: 6
                     width: content.width
 
                     Row {
@@ -398,6 +405,7 @@ PanelWindow {
                     }
                     Row {
                         spacing: 8
+                        width: parent.width
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -412,6 +420,7 @@ PanelWindow {
                         }
                         Level {
                             id: brightness
+                            width: parent.width - 30
 
                             property real chosen: 10
 
@@ -461,9 +470,9 @@ PanelWindow {
                     }
                 }
                 Rectangle {
-                    color: Appearance.card
+                    color: Appearance.control
                     height: 124
-                    radius: 10
+                    radius: 14
                     width: parent.width
 
                     Image {
@@ -471,15 +480,15 @@ PanelWindow {
 
                         asynchronous: true
                         fillMode: Image.PreserveAspectCrop
-                        height: 96
+                        height: 80
                         source: panel.player?.trackArtUrl || ""
-                        width: 78
-                        x: 12
-                        y: 14
+                        width: 80
+                        x: 14
+                        y: 22
                     }
                     Text {
                         anchors.centerIn: art
-                        color: Theme.border
+                        color: Theme.muted
                         font.family: "Material Symbols Rounded"
                         font.pixelSize: 36
                         text: "music_note"
@@ -514,16 +523,16 @@ PanelWindow {
                                     required property int index
                                     required property string modelData
 
-                                    color: mediaMouse.containsMouse ? Appearance.hover : "transparent"
+                                    color: mediaMouse.containsMouse ? Appearance.hover : index === 1 ? Appearance.selection : Appearance.control
                                     enabled: !!panel.player && (index === 1 ? panel.player.canTogglePlaying : index === 0 ? panel.player.canGoPrevious : panel.player.canGoNext)
                                     height: 32
                                     opacity: enabled ? 1 : 0.4
-                                    radius: 6
+                                    radius: 10
                                     width: 38
 
                                     Text {
                                         anchors.centerIn: parent
-                                        color: mediaMouse.containsMouse ? Theme.selectionInk : Theme.accent
+                                        color: parent.index === 1 ? Theme.accent : Theme.text
                                         font.family: "Material Symbols Rounded"
                                         font.pixelSize: 24
                                         text: parent.modelData
@@ -554,56 +563,62 @@ PanelWindow {
                         }
                     }
                 }
-                Row {
-                    spacing: 8
+            }
+        }
+        Row {
+            id: sessionFooter
+            x: 20
+            y: parent.height - height - 20
+            width: parent.width - 40
+            height: 34
+            visible: overview.visible
+            spacing: 8
 
-                    Column {
-                        spacing: 4
-                        width: 236
+            Column {
+                spacing: 4
+                width: parent.width - 92
 
-                        Label {
-                            font.pixelSize: 12
-                            text: "RAM " + panel.memory + Language.t("%  ·  Batería ") + (UPower.displayDevice.isLaptopBattery ? Math.round(UPower.displayDevice.percentage * 100) + "%" : "—")
-                        }
-                        Label {
-                            color: Theme.muted
-                            font.pixelSize: 11
-                            text: Language.t("Tiempo activo ") + Math.floor((panel.status.uptime || 0) / 3600) + "h " + Math.floor((panel.status.uptime || 0) % 3600 / 60) + "m"
-                        }
+                Label {
+                    font.pixelSize: 12
+                    text: "RAM " + panel.memory + Language.t("%  ·  Batería ") + (UPower.displayDevice.isLaptopBattery ? Math.round(UPower.displayDevice.percentage * 100) + "%" : "—")
+                }
+                Label {
+                    color: Theme.muted
+                    font.pixelSize: 11
+                    text: Language.t("Tiempo activo ") + Math.floor((panel.status.uptime || 0) / 3600) + "h " + Math.floor((panel.status.uptime || 0) % 3600 / 60) + "m"
+                }
+            }
+            Repeater {
+                model: ["lock", "power_settings_new"]
+
+                Rectangle {
+                    required property string modelData
+
+                    color: sessionMouse.containsMouse ? Appearance.hover : Appearance.control
+                    height: 34
+                    radius: 10
+                    width: 38
+
+                    Text {
+                        anchors.centerIn: parent
+                        color: Theme.text
+                        font.family: "Material Symbols Rounded"
+                        font.pixelSize: 20
+                        text: parent.modelData
                     }
-                    Repeater {
-                        model: ["lock", "power_settings_new"]
+                    MouseArea {
+                        id: sessionMouse
 
-                        Rectangle {
-                            required property string modelData
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        hoverEnabled: true
 
-                            color: sessionMouse.containsMouse ? Appearance.hover : Appearance.control
-                            height: 34
-                            radius: 8
-                            width: 38
-
-                            Text {
-                                anchors.centerIn: parent
-                                color: sessionMouse.containsMouse ? Theme.selectionInk : Theme.accent
-                                font.family: "Material Symbols Rounded"
-                                font.pixelSize: 20
-                                text: parent.modelData
-                            }
-                            MouseArea {
-                                id: sessionMouse
-
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                hoverEnabled: true
-
-                                onClicked: {
-                                    panel.visible = false;
-                                    if (parent.modelData === "lock")
-                                        panel.run(["hyprlock"]);
-                                    else
-                                        panel.powerRequested();
-                                }
-                            }
+                        onClicked: {
+                            panel.visible = false;
+                            if (parent.modelData === "lock")
+                                panel.run(["hyprlock"]);
+                            else
+                                panel.powerRequested();
                         }
                     }
                 }
@@ -623,11 +638,11 @@ PanelWindow {
         signal clicked
         signal expanded
 
-        color: mouse.pressed ? Appearance.pressed : mouse.containsMouse ? Appearance.hover : Appearance.control
-        height: 52
+        color: mouse.pressed || arrow.pressed ? Appearance.pressed : mouse.containsMouse || arrow.containsMouse ? Appearance.hover : active ? Appearance.selection : Appearance.control
+        height: 56
         opacity: enabled ? 1 : 0.45
-        radius: 10
-        width: 164
+        radius: 12
+        width: (moduleStrip.width - 8) / 2
 
         Behavior on color {
             ColorAnimation {
@@ -635,26 +650,18 @@ PanelWindow {
             }
         }
 
-        Rectangle {
-            anchors.verticalCenter: parent.verticalCenter
-            color: action.active ? Theme.accent : Appearance.hover
-            height: 28
-            radius: 14
-            width: 28
-            x: 8
-        }
         Text {
             anchors.verticalCenter: parent.verticalCenter
-            color: action.active ? Theme.onAccent : Theme.text
+            color: action.active ? Theme.accent : Theme.muted
             font.family: "Material Symbols Rounded"
-            font.pixelSize: 20
+            font.pixelSize: 23
             text: action.symbol
             x: 12
         }
         Column {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 2
-            width: parent.width - (action.expandable ? 78 : 50)
+            width: parent.width - (action.expandable ? 72 : 54)
             x: 44
 
             Label {
@@ -685,7 +692,7 @@ PanelWindow {
         }
         Rectangle {
             anchors.right: parent.right
-            color: arrow.containsMouse ? Appearance.hover : "transparent"
+            color: "transparent"
             height: parent.height
             radius: 9
             visible: action.expandable
@@ -726,8 +733,8 @@ PanelWindow {
 
         background: Rectangle {
             color: Appearance.divider
-            height: 6
-            radius: 3
+            height: 8
+            radius: 4
             width: level.availableWidth
             x: level.leftPadding
             y: (level.height - height) / 2
@@ -735,17 +742,15 @@ PanelWindow {
             Rectangle {
                 color: Theme.accent
                 height: parent.height
-                radius: 3
+                radius: 4
                 width: level.visualPosition * parent.width
             }
         }
         handle: Rectangle {
-            border.color: Appearance.hairline
-            border.width: 1
-            color: Theme.mode === "light" ? Theme.background : Theme.text
-            height: 16
-            radius: 8
-            width: 16
+            color: Theme.text
+            height: 14
+            radius: 7
+            width: 14
             x: level.leftPadding + level.visualPosition * (level.availableWidth - width)
             y: (level.height - height) / 2
         }
