@@ -18,7 +18,10 @@ PopupWindow {
         if (!entry)
             return [];
         const result = [];
-        if (entry.kind === "app") {
+        if (entry.kind === "launchpad") {
+            result.push({name: Language.tr("Mostrar aplicaciones", "Show applications"), icon: "apps",
+                         run: () => dockWindow.activate(entry, 0, sourceItem)});
+        } else if (entry.kind === "app") {
             const id = entry.appId;
             const matches = state.windowsFor(id);
             if (state.findEntry(id)) {
@@ -130,7 +133,7 @@ PopupWindow {
         anchors.fill: parent
         border.color: Appearance.hairline
         color: Appearance.panel
-        radius: 14
+        radius: 12
 
         Text {
             color: Theme.muted
@@ -163,7 +166,7 @@ PopupWindow {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    color: row.modelData.destructive ? Theme.red : Theme.accent
+                    color: row.modelData.destructive ? Theme.red : Theme.muted
                     font.family: "Material Symbols Rounded"
                     font.pixelSize: 15
                     text: row.modelData.icon

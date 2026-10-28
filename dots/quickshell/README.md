@@ -124,6 +124,7 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | Archivo | Responsabilidad |
 | --- | --- |
 | `panels/AppLauncher.qml` | Búsqueda, lanzamiento y fijación de aplicaciones. |
+| `panels/Launchpad.qml` | Cuadrícula de todas las aplicaciones a pantalla completa, con búsqueda y navegación por teclado. |
 | `panels/WindowSwitcher.qml` | Selector de ventanas abiertas. |
 | `panels/QuickSettings.qml` | Ajustes rápidos; integra `panels/WifiPane.qml` y `panels/VpnPane.qml`. |
 | `panels/CalendarPopup.qml` | Navegación de fechas, sin backend de eventos. |
@@ -220,6 +221,7 @@ Los siguientes comandos abren o cierran paneles en la pantalla enfocada:
 ```bash
 qs ipc call launcher toggle
 qs ipc call launcher windows
+qs ipc call launcher launchpad
 qs ipc call settings toggle
 ```
 
@@ -481,3 +483,21 @@ listas compactas con esquinas de 12 px, marcas de selección y hover neutro.
 Los botones reservan el contorno para el foco de teclado. Actualizaciones conserva
 los filtros Arch/AUR y su lista con scroll; energía conserva la confirmación con
 un segundo clic, y el selector de layouts conserva sus acciones y cierre por hover.
+
+### Launchpad y dock
+
+El primer icono del dock abre **Launchpad** en ese mismo monitor. Muestra las
+aplicaciones visibles del menú de escritorio en una cuadrícula a pantalla
+completa, por orden alfabético, con búsqueda por nombre y palabras clave.
+Se puede recorrer con scroll, flechas y RePág/AvPág; Enter abre la selección,
+Escape o el botón × cierran la vista, igual que pulsar en su fondo vacío.
+`qs ipc call launcher launchpad` alterna la misma vista en el monitor activo.
+La entrada sale al cambiar de monitor o abrir otro panel y conserva la animación
+de aparición/salida, liberando teclado y ratón al cerrarse.
+
+Launchpad reutiliza `LauncherState`: abrir una aplicación respeta el idioma y
+registra su uso habitual. Las fijadas y su orden no se modifican. No reemplaza
+Super+Espacio ni requiere otro launcher o paquete. El dock usa ahora el material
+de los paneles, sin borde, esquinas de 24 px, hover suave y una pequeña marca
+alargada en la aplicación activa. Las capturas minimizadas conservan sus IDs,
+sus destinos de animación y sus metadatos de restauración.

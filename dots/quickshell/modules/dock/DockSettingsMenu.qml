@@ -44,7 +44,7 @@ PopupWindow {
 
     GlassSurface {
         height: menu.mainHeight
-        radius: 10
+        radius: 12
         width: menu.mainWidth
         x: menu.growLeft ? menu.extraWidth : 0
 
@@ -168,7 +168,7 @@ PopupWindow {
     }
     GlassSurface {
         height: 84
-        radius: 10
+        radius: 12
         visible: menu.positionOpen
         width: menu.childWidth
         x: menu.growLeft ? 0 : menu.mainWidth + 3

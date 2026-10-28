@@ -112,6 +112,9 @@ ShellRoot {
         function windows(): void {
             shell.toggleWindows();
         }
+        function launchpad(): void {
+            dockStore.launchpadRequested(Hyprland.focusedMonitor?.name || "");
+        }
 
         target: "launcher"
     }

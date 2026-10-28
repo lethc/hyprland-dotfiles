@@ -29,3 +29,4 @@ ScriptMenu 1.0 ScriptMenu.qml
 WebSearchContent 1.0 WebSearchContent.qml
 SearchPreview 1.0 SearchPreview.qml
 SystemStatsMenu 1.0 SystemStatsMenu.qml
+Launchpad 1.0 Launchpad.qml

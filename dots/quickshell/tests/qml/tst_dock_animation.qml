@@ -103,4 +103,19 @@ TestCase {
         compare(Geometry.frameRect({x:-1500,y:100,width:620,height:360}, bar),
             {x:-1500,y:60,width:620,height:400});
     }
+    function test_launchpad_prefix_keeps_thumbnail_identity_and_animation_targets() {
+        const app = {kind: "app", id: "app:kitty", appId: "kitty"};
+        const thumbnail = {kind: "minimized", id: "window:first", address: "first"};
+        Geometry.reconcileEntries(slots, [app, thumbnail]);
+        tryCompare(delegates, "count", 2);
+        const original = delegates.itemAt(1);
+        const entries = [{kind: "launchpad", id: "launchpad"}, app, thumbnail];
+        Geometry.reconcileEntries(slots, entries);
+        tryCompare(delegates, "count", 3);
+        compare(delegates.itemAt(2), original);
+        compare(Geometry.targetIndex(entries, "window:first", "kitty", "app:kitty", false), 2);
+        compare(Geometry.targetIndex(entries, "window:first", "kitty", "app:kitty", true), 1);
+        compare(Geometry.targetIndex(entries, "window:first", "kitty", "", true), 1);
+        Geometry.reconcileEntries(slots, []);
+    }
 }

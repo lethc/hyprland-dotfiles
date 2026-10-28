@@ -37,7 +37,7 @@ Item {
         anchors.margins: 3
         border.color: Theme.alpha(Theme.accent, 0.5)
         border.width: drop.containsDrag ? 1 : 0
-        color: drop.containsDrag ? Theme.alpha(Theme.accent, 0.23) : "transparent"
+        color: drop.containsDrag ? Appearance.selection : mouse.containsMouse ? Appearance.hover : "transparent"
         radius: 12
     }
     Item {
@@ -68,7 +68,11 @@ Item {
             anchors.fill: parent
             iconSource: tile.dockWindow.desktop.appIcon(tile.entry.icon || "application-x-executable")
             smooth: true
-            visible: tile.entry.kind !== "minimized"
+            visible: !["minimized", "launchpad"].includes(tile.entry.kind)
+        }
+        LaunchpadIcon {
+            anchors.fill: parent
+            visible: tile.entry.kind === "launchpad"
         }
         Loader {
             anchors.fill: parent
@@ -103,7 +107,7 @@ Item {
         height: 4
         radius: 2
         visible: !!tile.entry.running && tile.entry.kind !== "minimized"
-        width: 4
+        width: tile.entry.active ? 12 : 4
         x: tile.dockWindow.horizontal ? (tile.width - width) / 2 : DockConfig.position === "left" ? 4 : tile.width - width - 4
         y: tile.dockWindow.horizontal ? tile.height - (DockConfig.padding + height) / 2 : (tile.height - height) / 2
     }

@@ -4,12 +4,14 @@ Dock integrado con la paleta del escritorio, disponible por defecto en ambas pan
 
 ## Secciones y controles
 
-1. **Fijadas:** al iniciarse por primera vez copia las aplicaciones fijadas del launcher. Después conserva su propia lista y orden.
-2. **Recientes:** aplicaciones usadas o abiertas, excluyendo las fijadas. El punto indica que siguen ejecutándose; las aplicaciones recientes cerradas pueden abrirse de nuevo.
-3. **Descargas, ventanas minimizadas y Papelera:** Descargas inicia esta sección; cada ventana minimizada muestra una captura estática con el icono de su aplicación en la esquina inferior derecha. Papelera siempre queda al final.
+1. **Launchpad:** acceso fijo al inicio para abrir todas las aplicaciones a pantalla completa, con búsqueda, scroll y navegación por teclado. No altera las fijadas.
+2. **Fijadas:** al iniciarse por primera vez copia las aplicaciones fijadas del launcher. Después conserva su propia lista y orden.
+3. **Recientes:** aplicaciones usadas o abiertas, excluyendo las fijadas. El punto indica que siguen ejecutándose; las aplicaciones recientes cerradas pueden abrirse de nuevo.
+4. **Descargas, ventanas minimizadas y Papelera:** Descargas inicia esta sección; cada ventana minimizada muestra una captura estática con el icono de su aplicación en la esquina inferior derecha. Papelera siempre queda al final.
 
 | Acción | Resultado |
 | --- | --- |
+| Clic en Launchpad | Abre/cierra la cuadrícula de aplicaciones en ese monitor. Escape cierra; Enter lanza la selección. |
 | Clic en una aplicación | La abre si está cerrada o recupera su última ventana utilizada y la trae al frente si es flotante, conservando su tamaño y posición. Clics sucesivos recorren sus ventanas; en Telegram, un visor multimedia abierto conserva la prioridad sobre la ventana principal de su mismo proceso y workspace. |
 | Mayús + clic | Solicita otra ventana/instancia a la aplicación mediante su entrada de escritorio. Cada aplicación decide si permite otra instancia. |
 | Clic derecho | Abre el menú para fijar/quitar, activar o minimizar sus ventanas. |
@@ -149,3 +151,9 @@ La reserva usa el cuerpo del dock en reposo, su margen y 6 px de separación; no
 El menú de clic derecho de Descargas incluye accesos a la carpeta personal, Escritorio, Documentos, Imágenes, Música, Vídeos, Plantillas y Público. Resuelve cada carpeta con `xdg-user-dir`, respetando las rutas y los nombres configurados por el usuario; no crea ni mueve directorios.
 
 El menú de una aplicación termina con **Cerrar ventana**. Si hay varias, muestra una acción **Cerrar · título** por ventana al final de la lista, incluidas las minimizadas. Usa la petición normal de cierre y las comprobaciones de dirección/PID existentes; no termina a la fuerza todos los procesos de la aplicación.
+
+El material del dock sigue el fondo del tema con transparencia y sin contorno.
+Su radio predeterminado es 24 px. El botón Launchpad se dibuja con la paleta,
+por lo que no necesita un icono externo ni un paquete adicional. Las aplicaciones
+siguen ampliándose al pasar el cursor, y los destinos de minimizar/restaurar se
+resuelven por identificador, incluyendo el espacio del nuevo icono en la fila.

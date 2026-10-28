@@ -23,7 +23,7 @@ Scope {
     readonly property string monitor: typeof values.monitor === "string" ? values.monitor : "all"
     readonly property int padding: number("padding", 10, 6, 24)
     readonly property string position: ["bottom", "left", "right"].includes(values.position) ? values.position : "bottom"
-    readonly property int radius: number("radius", 22, 0, 40)
+    readonly property int radius: number("radius", 24, 0, 40)
     property bool ready: false
     readonly property int recentLimit: number("recentLimit", 5, 0, 12)
     readonly property int separatorWidth: number("separatorWidth", 28, 16, 64)

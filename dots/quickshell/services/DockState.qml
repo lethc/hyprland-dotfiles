@@ -48,6 +48,7 @@ Scope {
     signal minimizeCommitted(int token, bool success)
     signal prepareRestore(var window, var record, int token, var anchor)
     signal restoreCommitted(int token, bool success, var geometry)
+    signal launchpadRequested(string output)
     signal hideRequested
     signal revealRequested
 

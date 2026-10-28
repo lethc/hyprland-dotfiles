@@ -58,7 +58,7 @@ PanelWindow {
         const minimized = DockAnimation.visibleThumbnails(state.minimizedItems, pendingThumbnail, DockConfig.maxMinimized);
         const total = state.minimizedItems.length + (pendingThumbnail && !state.minimizedItems.some(item => item.id === pendingThumbnail.id) ? 1 : 0);
         const extra = total - minimized.length;
-        return state.pinnedItems.concat([
+        return [{kind: "launchpad", id: "launchpad", name: "Launchpad", icon: "view-app-grid"}].concat(state.pinnedItems, [
             {
                 kind: "separator",
                 id: "pinned-divider"
@@ -149,7 +149,11 @@ PanelWindow {
     }
 
     function activate(entry, modifiers, source) {
-        if (entry.kind === "app")
+        if (entry.kind === "launchpad") {
+            closeMenusForMinimize();
+            state.hideRequested();
+            state.launchpadRequested(screen.name);
+        } else if (entry.kind === "app")
             state.activateApp(entry.appId, !!(modifiers & Qt.ShiftModifier), {output: screen.name, id: entry.id});
         else if (entry.kind === "minimized")
             state.restoreAddress(entry.address, {output: screen.name, id: entry.id});
@@ -304,7 +308,7 @@ PanelWindow {
             id: surface
 
             border.color: Appearance.hairline
-            border.width: 1
+            border.width: 0
             color: Appearance.dock
             height: dock.bodyHeight
             opacity: dock.shown ? 1 : 0
@@ -384,6 +388,7 @@ PanelWindow {
                             onClicked: modifiers => dock.activate(slot.modelData, modifiers, dockIcon)
                             onMenuRequested: source => dock.openAppMenu(slot.modelData, source)
                             onMiddleClicked: {
+                                if (!["app", "minimized"].includes(slot.modelData.kind)) return;
                                 const matches = dock.state.windowsFor(slot.modelData.appId || "").filter(w => !dock.state.isMinimized(w));
                                 dock.state.minimize(matches.find(w => w === Hyprland.activeToplevel) || matches[0]);
                             }
@@ -394,6 +399,7 @@ PanelWindow {
             }
         }
         Rectangle {
+            border.width: 0
             border.color: Appearance.hairline
             color: Appearance.panel
             height: 29
