@@ -13,6 +13,7 @@ PanelWindow {
     readonly property bool opened: !!state.request && state.request.monitor === barWindow.screen.name
     property var payload: ({id: "", mode: "select", prompt: "", initial: "", items: []})
     property int selected: 0
+    readonly property bool webMode: payload.mode === "web"
     readonly property bool inputMode: payload.mode === "input"
     readonly property var matches: {
         const words = search.text.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
@@ -47,7 +48,7 @@ PanelWindow {
         search.text = payload.initial;
         selected = 0;
         results.contentY = 0;
-        Qt.callLater(() => { if (menu.opened) search.forceActiveFocus(); });
+        Qt.callLater(() => { if (menu.opened) { if (menu.webMode && webView.item) { webView.item.reset(menu.payload.engine || ""); webView.item.focusSearch(); } else search.forceActiveFocus(); } });
     }
     Component.onCompleted: loadRequest()
     Connections {
@@ -55,8 +56,28 @@ PanelWindow {
         function onRequestChanged() { menu.loadRequest(); }
     }
     MouseArea { anchors.fill: parent; enabled: menu.opened; onClicked: menu.cancel() }
+    Loader {
+        id: webView
+        active: menu.webMode
+        anchors.centerIn: parent
+        anchors.verticalCenterOffset: -10 * (1 - reveal.progress)
+        opacity: reveal.progress
+        scale: 0.97 + 0.03 * reveal.progress
+        enabled: menu.opened
+        sourceComponent: Component {
+            WebSearchContent {
+                width: Math.min(620, menu.screen.width - 32)
+                entries: menu.payload.items
+                initialEngine: menu.payload.engine || ""
+                onCancelled: menu.cancel()
+                onSearched: (engine, query) => menu.state.finish(menu.payload.id, JSON.stringify({engine: engine, query: query}))
+            }
+        }
+        onLoaded: Qt.callLater(() => { if (menu.opened && item) item.focusSearch(); })
+    }
     GlassSurface {
         id: dialog
+        visible: !menu.webMode
         anchors.centerIn: parent
         anchors.verticalCenterOffset: -10 * (1 - reveal.progress)
         opacity: reveal.progress

@@ -81,5 +81,17 @@ class MenuClientTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):menu.ipc('open','a'*32)
         self.assertEqual(run.call_count,1)
 
+    def test_web_request_preserves_engine_ids_and_structured_response(self):
+        entries=[dict(label='Google',value='g',icon=''),dict(label='Brave',value='br',icon='')]
+        value=json.dumps(dict(engine='br',query='no engine name here'))
+        def ipc(action,token):
+            request=self.runtime/'quickshell-menus'/(token+'.request.json')
+            data=json.loads(request.read_text())
+            self.assertEqual(data['mode'],'web');self.assertEqual(data['items'],entries);self.assertEqual(data['engine'],'')
+            request.with_name(token+'.result.json').write_text(json.dumps(dict(id=token,accepted=True,value=value)))
+            return 'ok'
+        with patch.object(menu,'focused_monitor',return_value='eDP-1'),patch.object(menu,'ipc',side_effect=ipc):
+            self.assertEqual(menu.choose(entries,web_mode=True),value)
+
 
 if __name__=='__main__': unittest.main()

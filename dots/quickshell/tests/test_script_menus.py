@@ -23,12 +23,17 @@ class ScriptMenusTests(unittest.TestCase):
         self.env=dict(os.environ,HOME=str(self.home),XDG_CONFIG_HOME=str(self.config),PATH=str(self.bin)+os.pathsep+os.environ['PATH'],ACTION_LOG=str(self.log),MENU_RETURN='test',MENU_CODE='0')
         self.write(self.config/'hypr/dots/.scripts/variables','TERMINAL=kitty\nhypr_text() { printf "%s" "$1"; }\n')
         self.write(self.config/'quickshell/scripts/menu-client.py', '''#!/usr/bin/env python3
-import os,sys
+import os,sys,json
 if '--input' not in sys.argv:sys.stdin.read()
 if int(os.environ['MENU_CODE']):sys.exit(int(os.environ['MENU_CODE']))
-print(os.environ['MENU_RETURN'])
+if '--web' in sys.argv:
+    engine=sys.argv[sys.argv.index('--engine')+1] if '--engine' in sys.argv else ''
+    print(json.dumps({'engine':os.environ.get('MENU_WEB_ENGINE') or engine or 'g','query':os.environ['MENU_RETURN']}))
+else:print(os.environ['MENU_RETURN'])
 ''')
         self.write(self.config/'quickshell/scripts/bookmarks-menu.py',(REPO/'dots/quickshell/scripts/bookmarks-menu.py').read_text())
+        self.write(self.config/'quickshell/scripts/web-search.py',(REPO/'dots/quickshell/scripts/web-search.py').read_text())
+        self.write(self.config/'quickshell/assets/WebSearchEngines.json',(REPO/'dots/quickshell/assets/WebSearchEngines.json').read_text())
         self.write(self.config/'hypr/language/text.py','import sys\nprint(sys.argv[1])\n')
         for name in ['xdg-open','kitty','dolphin','set-env','wallpaper']:
             self.write(self.bin/name,'''#!/usr/bin/env python3
@@ -55,6 +60,18 @@ with open(os.environ['ACTION_LOG'],'a') as f:f.write(json.dumps([os.path.basenam
             result=self.run_script('simple-websearch',engine,choice=query)
             self.assertEqual(result.returncode,0,result.stderr)
             self.assertEqual(self.actions()[-1],['xdg-open',prefix+quote(query,safe='')])
+
+    def test_unified_search_uses_the_engine_returned_by_the_gui(self):
+        self.env['MENU_WEB_ENGINE']='br'
+        result=self.run_script('websearch',choice='a normal query')
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertEqual(self.actions(),[['xdg-open','https://search.brave.com/search?q=a%20normal%20query']])
+
+    def test_unified_search_rejects_an_unknown_engine(self):
+        self.env['MENU_WEB_ENGINE']='not-an-engine'
+        result=self.run_script('websearch',choice='normal query')
+        self.assertEqual(result.returncode,2)
+        self.assertFalse(self.log.exists())
 
     def test_cancelled_prompt_never_opens_an_application(self):
         self.assertEqual(self.run_script('simple-websearch','google',code=1).returncode,1)

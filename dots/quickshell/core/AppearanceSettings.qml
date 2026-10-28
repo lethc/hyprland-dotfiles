@@ -14,6 +14,7 @@ Scope {
     readonly property bool workspaceNameItalic: snapshot.workspaceNameItalic === true
     readonly property bool workspaceNameOutline: snapshot.workspaceNameOutline !== false
     readonly property string updatesCountMode: snapshot.updatesCountMode === "sources" ? "sources" : "total"
+    readonly property string webSearchEngine: typeof snapshot.webSearchEngine === "string" ? snapshot.webSearchEngine : "g"
     property string error: ""
     property bool ready: false
     property var snapshot: ({})
@@ -26,6 +27,13 @@ Scope {
             version: 1,
             archLogoMode: mode
         });
+        storage.setText(JSON.stringify(snapshot, null, 2));
+    }
+
+    function setWebSearchEngine(engine) {
+        if (!ready || !/^[a-z][a-z0-9]{0,23}$/.test(engine)) return;
+        error = "";
+        snapshot = Object.assign({}, snapshot, {version: 1, webSearchEngine: engine});
         storage.setText(JSON.stringify(snapshot, null, 2));
     }
 

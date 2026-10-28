@@ -32,11 +32,7 @@ run(apps, super .. " + period", "Elegir emoji", config.emoji_picker)
 run(apps, "XF86Calculator", "Abrir calculadora", "qalculate-gtk")
 run(apps, shift .. " + I", "Abrir monitor del sistema", config.terminal .. " --title=Float -e btop")
 run(apps, super .. " + I", "Abrir sesiones", config.scripts .. "quickshell/herdr_session")
-run(apps, super .. " + S", "Buscar en Google", config.scripts .. "quickshell/simple-websearch google")
-run(apps, shift .. " + S", "Elegir buscador web", config.scripts .. "quickshell/websearch")
-run(apps, super .. " + Y", "Buscar en Yandex", config.scripts .. "quickshell/simple-websearch yandex")
-run(apps, super .. " + U", "Buscar en Bing", config.scripts .. "quickshell/simple-websearch bing")
-run(apps, shift .. " + U", "Buscar en Brave", config.scripts .. "quickshell/simple-websearch brave")
+run(apps, super .. " + S", "Buscar en la web", config.scripts .. "quickshell/websearch")
 run(
 	apps,
 	super .. " + B",

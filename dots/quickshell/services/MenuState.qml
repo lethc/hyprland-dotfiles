@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import "WebSearchLogic.js" as WebSearch
 
 Scope {
     id: menus
@@ -15,10 +16,12 @@ Scope {
         try {
             reader = requestReader.createObject(menus, {path: directory + token + ".request.json"});
             const data = JSON.parse(reader.text());
-            if (data.id !== token || !["input", "select"].includes(data.mode) || typeof data.monitor !== "string"
+            if (data.id !== token || !["input", "select", "web"].includes(data.mode) || typeof data.monitor !== "string"
                 || typeof data.prompt !== "string" || typeof data.initial !== "string" || !Array.isArray(data.items)
                 || !data.items.every(item => typeof item.label === "string" && typeof item.value === "string" && typeof item.icon === "string"))
                 throw new Error("Invalid menu request");
+            if (data.mode === "web" && (typeof data.engine !== "string" || (data.engine && !data.items.some(item => item.value === data.engine))))
+                throw new Error("Invalid initial search engine");
             if (!Quickshell.screens.some(screen => screen.name === data.monitor)) return "Monitor disconnected";
             if (request) finish(request.id, null);
             request = data;
@@ -34,7 +37,7 @@ Scope {
         // A closing/old surface cannot respond to or cancel a newer request.
         if (!request || request.id !== token) return;
         const data = request;
-        const accepted = typeof value === "string" && (data.mode === "input"
+        const accepted = data.mode === "web" ? WebSearch.validResponse(data.items, value) : typeof value === "string" && (data.mode === "input"
             ? value.trim().length > 0 : data.items.some(item => item.value === value));
         const writer = responseWriter.createObject(menus, {path: directory + token + ".result.json"});
         writer.setText(JSON.stringify({id: token, accepted: accepted, value: accepted ? value : null}));

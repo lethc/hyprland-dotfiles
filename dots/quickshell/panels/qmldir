@@ -26,3 +26,4 @@ AudioMixer 1.0 AudioMixer.qml
 AudioMixerControl 1.0 AudioMixerControl.qml
 UpdatesMenu 1.0 UpdatesMenu.qml
 ScriptMenu 1.0 ScriptMenu.qml
+WebSearchContent 1.0 WebSearchContent.qml

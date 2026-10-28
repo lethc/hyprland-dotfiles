@@ -67,14 +67,14 @@ def make_items(lines, relative_to=None, images=False, indices=False):
     return items
 
 
-def choose(items=None, prompt='', input_mode=False, initial='', timeout=600, relative_to=None, images=False, indices=False):
+def choose(items=None, prompt='', input_mode=False, initial='', timeout=600, relative_to=None, images=False, indices=False, web_mode=False, engine=""):
     directory = runtime_directory()
     token = uuid.uuid4().hex
     request = directory / (token + '.request.json')
     response = directory / (token + '.result.json')
-    payload = dict(id=token, prompt=prompt, mode='input' if input_mode else 'select',
+    payload = dict(id=token, prompt=prompt, mode='web' if web_mode else 'input' if input_mode else 'select',
                    initial=initial, monitor=focused_monitor(),
-                   items=make_items(items or [], relative_to, images, indices))
+                   items=list(items or []) if web_mode else make_items(items or [], relative_to, images, indices), engine=engine)
     accepted = False
     try:
         # O_EXCL and 0600: paths/queries never enter the repo or a shared /tmp file.
@@ -128,6 +128,8 @@ def main():
     signal.signal(signal.SIGTERM, interrupted)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('-p', '--prompt', default='')
+    parser.add_argument('--web', action='store_true', help='Web search with a default engine and explicit engine selection')
+    parser.add_argument('--engine', default='')
     parser.add_argument('--input', action='store_true', help='Return typed text instead of a list selection')
     parser.add_argument('--initial', default='')
     parser.add_argument('--relative-to')
@@ -135,8 +137,8 @@ def main():
     parser.add_argument('--index', action='store_true', help='Return original zero-based line index')
     args = parser.parse_args()
     try:
-        value = choose([] if args.input else sys.stdin, args.prompt, args.input, args.initial,
-                       relative_to=args.relative_to, images=args.images, indices=args.index)
+        value = choose(json.load(sys.stdin) if args.web else [] if args.input else sys.stdin, args.prompt, args.input, args.initial,
+                       relative_to=args.relative_to, images=args.images, indices=args.index, web_mode=args.web, engine=args.engine)
         if value is None:
             return 1
         print(value)

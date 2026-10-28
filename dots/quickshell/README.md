@@ -402,16 +402,12 @@ No hay dependencias nuevas: `hyprsunset` ya figura en `dots/install-script`. La 
 
 ### Atajos migrados desde rofi
 
-Las combinaciones de `config/keybind.lua` se conservan; sus scripts ahora están en `dots/.scripts/quickshell/`:
+Los selectores de `config/keybind.lua` usan `dots/.scripts/quickshell/`. La búsqueda web se concentra en un solo atajo:
 
 | Atajo | Selector de Quickshell |
 | --- | --- |
 | Super + I | Sesiones de Herdr |
-| Super + S | Consulta en Google |
-| Super + Shift + S | Motor de búsqueda y consulta |
-| Super + Y | Consulta en Yandex |
-| Super + U | Consulta en Bing |
-| Super + Shift + U | Consulta en Brave |
+| Super + S | Búsqueda web unificada y selección de motor |
 | Super + B | Marcadores personales |
 | Super + Shift + O | Archivos de configuración |
 | Super + Alt + P | Carpetas/lugares |
@@ -420,3 +416,11 @@ Las combinaciones de `config/keybind.lua` se conservan; sus scripts ahora están
 Los archivos originales bajo `.scripts/rofi/` redirigen a estos scripts para conservar otros enlaces existentes; ya no ejecutan rofi. El selector de marcadores devuelve el índice original para distinguir etiquetas repetidas, pasa URL/rutas como argumentos literales y respeta el comando de apertura. Las carpetas conservan su ruta absoluta y los fondos admiten espacios en los nombres. Los datos personales de marcadores y preferencias se leen de sus ubicaciones existentes, sin copiarlos al repo.
 
 `tv-lovely`, `tv-rg`, `zen_tabs.sh` y `tabs_prompt_automation.sh` permanecen como estaban: estar bajo `~/Home/Scripts/Rofi/` no implica que usen rofi (usan Television/terminal y automatización del navegador). Smile también conserva su atajo. No se añaden dependencias: Python 3, Quickshell y las aplicaciones que ejecutaban estos atajos ya forman parte del entorno.
+
+### Búsqueda web unificada
+
+**Super + S** abre el selector y acepta directamente una consulta: Enter usa el buscador predeterminado aunque no coincida ningún nombre de motor. Ninguna fila queda seleccionada de forma implícita; clic o ↑/↓ y Enter eligen un motor para esa consulta y después permiten escribirla. La fila «Buscar con…» confirma qué motor se utilizará y también se puede pulsar. La flecha junto al campo permite volver a la lista de motores.
+
+El botón **Predeterminado: …** abre la elección del motor habitual dentro de la misma interfaz. La selección se guarda en `state/appearance.json` (`webSearchEngine`), se comparte entre monitores y se conserva al reiniciar Quickshell; Google es el valor inicial. Elegir un motor solo para una consulta no cambia esa preferencia. El panel conserva la consulta al entrar y salir del ajuste. No guarda consultas ni historial. Los antiguos atajos Super + Shift + S, Super + Y, Super + U y Super + Shift + U quedan libres.
+
+`assets/WebSearchEngines.json` es el catálogo único de nombres y URL. `panels/WebSearchContent.qml` presenta el modo web del selector; `services/WebSearchLogic.js` resuelve el motor elegido o predeterminado y valida respuestas. `scripts/web-search.py` verifica el identificador y codifica el texto antes de abrir la URL con `xdg-open`, sin interpretar comandos. Los scripts antiguos que pasan un motor explícito siguen siendo compatibles.
