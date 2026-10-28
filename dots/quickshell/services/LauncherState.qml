@@ -16,6 +16,8 @@ Scope {
     property bool ready: false
     property var usage: ({})
 
+    signal applicationLaunched(string appId)
+
     function isPinned(app) {
         return pins.includes(app.id);
     }
@@ -27,6 +29,7 @@ Scope {
         usage = counts;
         save();
         Language.launch(app);
+        if (app.command?.length) applicationLaunched(app.id);
     }
     function results(query) {
         const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);

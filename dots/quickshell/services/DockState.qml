@@ -48,6 +48,7 @@ Scope {
     signal minimizeCommitted(int token, bool success)
     signal prepareRestore(var window, var record, int token, var anchor)
     signal restoreCommitted(int token, bool success, var geometry)
+    signal applicationLaunched(string appId, string output)
     signal launchpadRequested(string output)
     signal hideRequested
     signal revealRequested
@@ -374,6 +375,10 @@ Scope {
             dock.initialize();
         }
 
+        function onApplicationLaunched(appId) {
+            dock.remember(appId);
+            dock.applicationLaunched(appId, Hyprland.focusedMonitor?.name || "");
+        }
         target: dock.launcher
     }
     Connections {

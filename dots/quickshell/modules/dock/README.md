@@ -157,3 +157,17 @@ Su radio predeterminado es 24 px. El botón Launchpad se dibuja con la paleta,
 por lo que no necesita un icono externo ni un paquete adicional. Las aplicaciones
 siguen ampliándose al pasar el cursor, y los destinos de minimizar/restaurar se
 resuelven por identificador, incluyendo el espacio del nuevo icono en la fila.
+
+## Animación al abrir aplicaciones
+
+El fondo rectangular de hover está desactivado; se conserva la ampliación de los
+iconos y la indicación de destino durante un arrastre. Al iniciar una aplicación
+por el dock, Launchpad o el buscador universal, el icono salta dos veces hacia el
+interior de la pantalla, con el segundo salto más corto. Funciona también con el
+dock a izquierda/derecha. La solicitud se dirige solo al monitor donde se inició
+la aplicación y espera 180 ms a que aparezca su icono y se cierre el launcher.
+
+Se conserva el área de clic y la posición lógica del icono: el salto usa una
+traslación visual y termina en cero. Traer al frente o restaurar una ventana
+existente conserva sus animaciones anteriores. Fullscreen y arrastre cancelan el
+salto; las solicitudes repetidas durante sus 700 ms no lo reinician bruscamente.

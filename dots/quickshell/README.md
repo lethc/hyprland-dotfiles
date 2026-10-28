@@ -498,6 +498,14 @@ de aparición/salida, liberando teclado y ratón al cerrarse.
 Launchpad reutiliza `LauncherState`: abrir una aplicación respeta el idioma y
 registra su uso habitual. Las fijadas y su orden no se modifican. No reemplaza
 Super+Espacio ni requiere otro launcher o paquete. El dock usa ahora el material
-de los paneles, sin borde, esquinas de 24 px, hover suave y una pequeña marca
+de los paneles, sin borde, esquinas de 24 px, ampliación suave al pasar el cursor y una pequeña marca
 alargada en la aplicación activa. Las capturas minimizadas conservan sus IDs,
 sus destinos de animación y sus metadatos de restauración.
+
+Al iniciar una aplicación desde el dock, Launchpad o el buscador, su icono hace
+dos saltos decrecientes (700 ms) en el monitor de origen. El dock se muestra para
+que la animación sea visible; los iconos recientes se incorporan antes del salto.
+La animación mueve solo el dibujo, manteniendo estables el clic, el arrastre y los
+destinos de restauración. Abrir varias veces rápidamente el mismo programa no
+reinicia el salto a mitad; fullscreen y arrastre lo cancelan al instante. Pasar
+el cursor amplía los iconos sin dibujar una tarjeta rectangular detrás.

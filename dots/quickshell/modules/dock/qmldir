@@ -6,3 +6,4 @@ DockThumbnail 1.0 DockThumbnail.qml
 DockReservation 1.0 DockReservation.qml
 DockMinimizeEffect 1.0 DockMinimizeEffect.qml
 DockHandoff 1.0 DockHandoff.qml
+DockBounce 1.0 DockBounce.qml

@@ -22,6 +22,13 @@ Item {
     property bool reorderable: false
     readonly property real zoom: visual.scale
 
+    function animateLaunch() { dockWindow.clearTooltip(tile); bounce.play(); }
+    DockBounce {
+        id: bounce
+        amplitude: Math.min(18, tile.dockWindow.iconSize * .38)
+        enabled: !tile.dockWindow.dragging && !tile.dockWindow.fullscreenOnScreen
+    }
+
     signal clicked(int modifiers)
     signal menuRequested(var source)
     signal middleClicked
@@ -37,7 +44,7 @@ Item {
         anchors.margins: 3
         border.color: Theme.alpha(Theme.accent, 0.5)
         border.width: drop.containsDrag ? 1 : 0
-        color: drop.containsDrag ? Appearance.selection : mouse.containsMouse ? Appearance.hover : "transparent"
+        color: drop.containsDrag ? Appearance.selection : "transparent"
         radius: 12
     }
     Item {
@@ -53,6 +60,10 @@ Item {
         opacity: mouse.pressed && !mouse.drag.active ? 0.7 : 1
         scale: mouse.drag.active ? 1.12 : 1 + tile.proximity * (DockConfig.magnification - 1)
         transformOrigin: tile.dockWindow.horizontal ? Item.Bottom : DockConfig.position === "left" ? Item.Left : Item.Right
+        transform: Translate {
+            x: tile.dockWindow.horizontal ? 0 : DockConfig.position === "left" ? bounce.offset : -bounce.offset
+            y: tile.dockWindow.horizontal ? -bounce.offset : 0
+        }
         width: tile.dockWindow.iconSize
         x: (tile.width - width) / 2
         y: tile.dockWindow.horizontal ? DockConfig.padding : (tile.height - height) / 2

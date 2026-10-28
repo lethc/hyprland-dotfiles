@@ -21,6 +21,7 @@ PanelWindow {
     property bool dragging: false
     property var entries: []
     property var pendingThumbnail: null
+    property var pendingLaunches: []
     readonly property real extent: thickness + iconSize * (DockConfig.magnification - 1) + 38 + DockConfig.margin
     // Hyprland's fullscreen bit is 2; bit 1 is only maximized.
     // Ignore fullscreen windows parked on another workspace or monitor.
@@ -207,6 +208,8 @@ PanelWindow {
         Qt.callLater(() => entries = modelEntries)
     onFullscreenOnScreenChanged: {
         if (fullscreenOnScreen) {
+            launchFeedback.stop();
+            pendingLaunches = [];
             revealTimer.stop();
             revealed = false;
             preview = false;
@@ -226,6 +229,15 @@ PanelWindow {
         top: !dock.horizontal
     }
     Connections {
+        function onApplicationLaunched(appId, output) {
+            if (output !== dock.screen.name || dock.fullscreenOnScreen) return;
+            if (!dock.state.pins.includes(appId) && (DockConfig.recentLimit === 0 || dock.state.isRecentExcluded(appId))) return;
+            dock.pendingLaunches = [...new Set(dock.pendingLaunches.concat([appId]))];
+            dock.preview = true;
+            dock.revealed = true;
+            previewTimer.restart();
+            if (!launchFeedback.running) launchFeedback.start();
+        }
         function onHideRequested() {
             dockMenu.visible = false;
             settingsMenu.visible = false;
@@ -241,6 +253,22 @@ PanelWindow {
         }
 
         target: dock.state
+    }
+    Timer {
+        id: launchFeedback
+        // Let a new recent icon materialize and launcher overlays finish fading.
+        interval: 180
+        onTriggered: {
+            icons.forceLayout();
+            const requests = dock.pendingLaunches;
+            dock.pendingLaunches = [];
+            if (dock.fullscreenOnScreen || dock.dragging) return;
+            for (const appId of requests) {
+                const index = dock.entries.findIndex(entry => entry.kind === "app" && entry.appId === appId);
+                const slot = index >= 0 ? slots.itemAt(index) : null;
+                if (slot) slot.animateLaunch();
+            }
+        }
     }
     Timer {
         id: previewTimer
@@ -361,6 +389,7 @@ PanelWindow {
                     Item {
                         id: slot
 
+                        function animateLaunch() { dockIcon.animateLaunch(); }
                         required property var model
                         readonly property var modelData: DockAnimation.entrySnapshot(model)
 
