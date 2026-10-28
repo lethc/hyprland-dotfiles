@@ -91,7 +91,7 @@ hl.config({
 		workspace_swipe_direction_lock = true,
 	},
 	decoration = {
-		rounding = 8,
+		rounding = 20,
 		rounding_power = 2,
 		dim_inactive = false, -- Dim Inactive
 		dim_strength = 0.3,

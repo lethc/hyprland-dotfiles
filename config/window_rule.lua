@@ -40,12 +40,12 @@ hl.window_rule({
 	},
 	border_color = "rgb(FF0000) rgb(880808)",
 })
--- Disable rounded corners in tiling windows, # Disable shadows in tiling windows
+-- Match the shared 20 px panel corners; tiled windows still omit shadows.
 hl.window_rule({
 	match = {
 		float = false,
 	},
-	rounding = 0,
+	rounding = 20,
 	no_shadow = true,
 })
 -- Workspaces modifications
