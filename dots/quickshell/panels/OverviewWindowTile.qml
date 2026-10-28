@@ -14,10 +14,10 @@ Rectangle {
     readonly property bool showWindowTitle: windowTitle.length > 0 && windowTitle !== applicationName
     readonly property bool chosen: controller.selectedWindow === windowData
     readonly property bool beingDragged: controller.dragActive && controller.dragPayload?.address === controller.windowAddress(windowData)
-    color: chosen ? Appearance.selection : mouse.containsMouse ? Appearance.hover : Appearance.control
-    border.width: 1
-    border.color: chosen ? Theme.alpha(Theme.accent, 0.65) : Appearance.hairline
-    radius: listMode ? 8 : 6
+    color: chosen ? Appearance.selection : mouse.containsMouse ? Appearance.hover : "transparent"
+    border.width: 0
+    radius: listMode ? 12 : 10
+    Behavior on color { ColorAnimation { duration: 100 } }
     opacity: beingDragged ? 0.4 : 1
 
     AppIcon {
@@ -30,7 +30,7 @@ Rectangle {
     }
     Text {
         x: tile.listMode ? 54 : 4
-        y: tile.listMode ? 9 : parent.height - 18
+        y: tile.listMode ? 11 : parent.height - 20
         width: tile.listMode ? Math.max(1, parent.width - 240) : parent.width - 8
         text: tile.listMode ? tile.windowTitle || tile.applicationName : tile.applicationName
         textFormat: Text.PlainText
@@ -38,12 +38,12 @@ Rectangle {
         elide: Text.ElideRight
         horizontalAlignment: tile.listMode ? Text.AlignLeft : Text.AlignHCenter
         font.family: "Google Sans Flex"
-        font.pixelSize: tile.listMode ? 13 : 10
+        font.pixelSize: tile.listMode ? 13 : 11
         font.bold: tile.chosen
     }
     Text {
         x: 54
-        y: 29
+        y: 33
         width: Math.max(1, parent.width - 240)
         visible: tile.listMode
         text: tile.applicationName
@@ -76,10 +76,10 @@ Rectangle {
         text: tile.showWindowTitle ? tile.applicationName + "\n" + tile.windowTitle : tile.applicationName
         width: Math.min(380, implicitWidth)
         background: Rectangle {
-            color: Appearance.control
+            color: Appearance.panel
             border.color: Appearance.hairline
-            border.width: 1
-            radius: 7
+            border.width: 0
+            radius: 9
         }
         contentItem: Text {
             text: titleTip.text

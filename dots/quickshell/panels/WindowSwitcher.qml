@@ -40,7 +40,12 @@ PanelWindow {
     readonly property int selectedIndex: matches.indexOf(selectedWindow)
     readonly property var visibleWorkspaces: workspaceList.filter(record => !query || matches.some(window => workspaceName(window) === record.name) || Overview.matches(query, [record.name, record.label]))
     readonly property var workspaceGroupsModel: Overview.groups(visibleWorkspaces, Quickshell.screens.map(screen => screen.name), text => Language.t(text))
-    readonly property int columns: Math.max(2, Math.min(5, Math.floor((dialog.width - 30) / 240)))
+    readonly property int cardHeight: 132
+    readonly property int cardGap: 14
+    readonly property int sectionHeading: 28
+    readonly property int contentTop: 108
+    readonly property int footerSpace: 86
+    readonly property int columns: Math.max(2, Math.min(5, Math.floor((dialog.width - 48 + cardGap) / (236 + cardGap))))
 
     function windowAddress(window) {
         if (!window || typeof window.address !== "string")
@@ -93,11 +98,11 @@ PanelWindow {
                 const section = workspaceSections.itemAt(i);
                 if (workspaceIndex < 0 || !section)
                     continue;
-                const top = section.y + 26 + Math.floor(workspaceIndex / columns) * 166;
+                const top = section.y + sectionHeading + Math.floor(workspaceIndex / columns) * (cardHeight + cardGap);
                 if (top < workspaceView.contentY)
                     workspaceView.contentY = top;
-                else if (top + 156 > workspaceView.contentY + workspaceView.height)
-                    workspaceView.contentY = top + 156 - workspaceView.height;
+                else if (top + cardHeight > workspaceView.contentY + workspaceView.height)
+                    workspaceView.contentY = top + cardHeight - workspaceView.height;
                 break;
             }
         }
@@ -232,76 +237,74 @@ PanelWindow {
         id: dialog
         anchors.centerIn: parent
         width: Math.min(switcher.showingOverview ? 1320 : 1040, switcher.screen.width - 40)
-        height: Math.min(switcher.screen.height - 64, switcher.showingOverview ? Math.max(420, 224 + workspaceGroups.implicitHeight) : 224 + Math.max(1, Math.min(switcher.matches.length, 7)) * 54)
-        radius: 14
+        height: Math.min(switcher.screen.height - 64, switcher.contentTop + switcher.footerSpace + (switcher.showingOverview ? Math.max(226, workspaceGroups.implicitHeight) : Math.max(1, Math.min(switcher.matches.length, 7)) * 61))
+        radius: 20
         Keys.onEscapePressed: switcher.visible = false
         MouseArea {
             anchors.fill: parent
         }
-        Text {
-            x: 20
-            y: 18
-            text: Language.t("Ventanas y espacios")
-            color: Theme.text
-            font.family: "Google Sans Flex"
-            font.pixelSize: 18
-            font.bold: true
-        }
         Row {
             anchors.right: parent.right
-            anchors.rightMargin: 20
-            y: 14
+            anchors.rightMargin: 24
+            y: 20
             spacing: 6
-            DesktopButton {
+            ChoiceChip {
                 text: Language.t("Espacios")
-                primary: switcher.showingOverview
+                chosen: switcher.showingOverview
                 onClicked: {
                     switcher.workspaceFilter = "";
                     search.text = "";
                     switcher.overview = true;
+                    search.forceActiveFocus();
                 }
             }
-            DesktopButton {
+            ChoiceChip {
                 text: Language.t("Lista")
-                primary: !switcher.showingOverview
+                chosen: !switcher.showingOverview
                 onClicked: {
                     switcher.workspaceFilter = "";
                     switcher.overview = false;
+                    search.forceActiveFocus();
                 }
             }
-            DesktopButton {
+            ChoiceChip {
                 text: "×"
                 width: 28
                 onClicked: switcher.visible = false
             }
         }
-        Rectangle {
-            x: 20
-            y: 54
-            width: parent.width - 40
-            height: 34
-            radius: 7
-            color: Appearance.control
-            border.width: 1
-            border.color: search.activeFocus ? Theme.alpha(Theme.accent, 0.7) : Appearance.hairline
+        Item {
+            x: 24
+            y: 16
+            width: parent.width - 254
+            height: 38
             Text {
-                x: 11
                 anchors.verticalCenter: parent.verticalCenter
+                text: "search"
+                color: Theme.accent
+                font.family: "Material Symbols Rounded"
+                font.pixelSize: 27
+            }
+            Text {
+                x: 40
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - 40
+                elide: Text.ElideRight
                 text: Language.t("Buscar aplicaciones, ventanas o espacios…")
                 color: Theme.muted
                 font.family: "Google Sans Flex"
-                font.pixelSize: 13
+                font.pixelSize: 20
                 visible: !search.text.length
             }
             TextInput {
                 id: search
-                x: 11
+                x: 40
                 y: 0
-                width: parent.width - 85
+                width: parent.width - 40
                 height: parent.height
                 color: Theme.text
                 font.family: "Google Sans Flex"
-                font.pixelSize: 13
+                font.pixelSize: 20
                 verticalAlignment: TextInput.AlignVCenter
                 selectByMouse: true
                 clip: true
@@ -323,30 +326,39 @@ PanelWindow {
                     list.contentY = 0;
                 }
             }
-            Text {
-                anchors.right: parent.right
-                anchors.rightMargin: 11
-                anchors.verticalCenter: parent.verticalCenter
-                text: switcher.matches.length + Language.t(" ventanas")
-                color: Theme.muted
-                font.family: "Google Sans Flex"
-                font.pixelSize: 11
-            }
+        }
+        Rectangle {
+            x: 24
+            y: 68
+            width: parent.width - 48
+            height: 1
+            color: Appearance.divider
         }
         Text {
-            x: 20
-            y: 97
-            text: switcher.workspaceFilter ? switcher.workspaceLabel(switcher.workspaceFilter) : switcher.query ? Language.t("Resultados en todos los espacios") : Language.t("Todos los espacios · ") + switcher.workspaceList.length + Language.t(" destinos")
+            x: 24
+            y: 82
+            width: parent.width - 180
+            text: switcher.workspaceFilter ? switcher.workspaceLabel(switcher.workspaceFilter) : switcher.query ? Language.t("Resultados en todos los espacios") : Language.t("Ventanas y espacios")
+            color: Theme.muted
+            font.family: "Google Sans Flex"
+            font.pixelSize: 11
+            elide: Text.ElideRight
+        }
+        Text {
+            anchors.right: parent.right
+            anchors.rightMargin: 24
+            y: 82
+            text: switcher.matches.length + Language.t(" ventanas")
             color: Theme.muted
             font.family: "Google Sans Flex"
             font.pixelSize: 11
         }
         Flickable {
             id: workspaceView
-            x: 20
-            y: 118
-            width: parent.width - 40
-            height: parent.height - 216
+            x: 24
+            y: switcher.contentTop
+            width: parent.width - 48
+            height: parent.height - switcher.contentTop - switcher.footerSpace
             visible: switcher.showingOverview
             clip: true
             contentWidth: width
@@ -358,7 +370,7 @@ PanelWindow {
             Column {
                 id: workspaceGroups
                 width: parent.width
-                spacing: 18
+                spacing: 22
                 Repeater {
                     id: workspaceSections
                     model: switcher.workspaceGroupsModel
@@ -366,24 +378,25 @@ PanelWindow {
                         id: section
                         required property var modelData
                         width: workspaceGroups.width
-                        height: 26 + workspaceGrid.implicitHeight
+                        height: switcher.sectionHeading + workspaceGrid.implicitHeight
                         Text {
-                            width: parent.width
+                            x: 2
+                            width: parent.width - 4
                             height: 18
                             text: section.modelData.label
                             textFormat: Text.PlainText
-                            color: Theme.text
+                            color: Theme.muted
                             font.family: "Google Sans Flex"
-                            font.pixelSize: 13
-                            font.bold: true
+                            font.pixelSize: 12
+                            font.weight: Font.Medium
                             elide: Text.ElideRight
                         }
                         Grid {
                             id: workspaceGrid
-                            y: 26
+                            y: switcher.sectionHeading
                             width: parent.width
                             columns: switcher.columns
-                            spacing: 10
+                            spacing: switcher.cardGap
                             Repeater {
                                 model: section.modelData.workspaces
                                 WorkspaceCard {
@@ -391,7 +404,7 @@ PanelWindow {
                                     controller: switcher
                                     record: modelData
                                     width: (workspaceGrid.width - (workspaceGrid.columns - 1) * workspaceGrid.spacing) / workspaceGrid.columns
-                                    height: 156
+                                    height: switcher.cardHeight
                                 }
                             }
                         }
@@ -401,10 +414,10 @@ PanelWindow {
         }
         ListView {
             id: list
-            x: 20
-            y: 118
-            width: parent.width - 40
-            height: parent.height - 216
+            x: 24
+            y: switcher.contentTop
+            width: parent.width - 48
+            height: parent.height - switcher.contentTop - switcher.footerSpace
             visible: !switcher.showingOverview
             clip: true
             model: switcher.matches
@@ -419,7 +432,7 @@ PanelWindow {
                 windowData: modelData
                 listMode: true
                 width: ListView.view.width
-                height: 50
+                height: 58
             }
         }
         Text {
@@ -433,16 +446,9 @@ PanelWindow {
             font.family: "Google Sans Flex"
             font.pixelSize: 13
         }
-        Rectangle {
-            x: 20
-            y: parent.height - 88
-            width: parent.width - 40
-            height: 1
-            color: Appearance.divider
-        }
         Text {
-            x: 20
-            y: parent.height - 69
+            x: 24
+            y: parent.height - 64
             width: Math.max(80, parent.width - 520)
             text: switcher.selectedWindow ? switcher.appName(switcher.selectedWindow) + " · " + switcher.workspaceLabel(switcher.workspaceName(switcher.selectedWindow)) : Language.t("Selecciona una ventana")
             textFormat: Text.PlainText
@@ -455,9 +461,9 @@ PanelWindow {
             id: destination
             anchors.right: moveButton.left
             anchors.rightMargin: 8
-            y: parent.height - 75
-            width: 235
-            height: 28
+            y: parent.height - 72
+            width: Math.min(235, dialog.width * 0.27)
+            height: 30
             model: switcher.workspaceList.map(record => record.label)
             currentIndex: Math.max(0, switcher.workspaceList.findIndex(record => record.name === switcher.destinationName))
             enabled: !switcher.busy
@@ -465,9 +471,8 @@ PanelWindow {
             onActivated: index => switcher.destinationName = switcher.workspaceList[index].name
             background: Rectangle {
                 color: Appearance.control
-                border.width: 1
-                border.color: Appearance.hairline
-                radius: 5
+                border.width: 0
+                radius: 9
             }
             contentItem: Text {
                 text: destination.displayText
@@ -492,7 +497,7 @@ PanelWindow {
                 implicitHeight: Math.min(300, destinationList.contentHeight + 12)
                 padding: 6
                 background: GlassSurface {
-                    radius: 7
+                    radius: 12
                 }
                 contentItem: ListView {
                     id: destinationList
@@ -510,11 +515,11 @@ PanelWindow {
                 required property int index
                 required property string modelData
                 width: destination.width - 12
-                height: 28
+                height: 32
                 highlighted: destination.highlightedIndex === index
                 background: Rectangle {
                     color: option.highlighted ? Appearance.selection : "transparent"
-                    radius: 4
+                    radius: 8
                 }
                 contentItem: Text {
                     text: option.modelData
@@ -526,28 +531,28 @@ PanelWindow {
                 }
             }
         }
-        DesktopButton {
+        ChoiceChip {
             id: moveButton
             anchors.right: parent.right
-            anchors.rightMargin: 20
-            y: parent.height - 75
-            height: 28
+            anchors.rightMargin: 24
+            y: parent.height - 72
+            height: 30
             width: 90
-            primary: true
+            chosen: true
             text: switcher.busy ? Language.t("Moviendo…") : Language.t("Mover")
             enabled: !switcher.busy && switcher.selectedWindow !== null && switcher.workspaceName(switcher.selectedWindow) !== switcher.destinationName
             onClicked: switcher.moveSelected()
         }
         Text {
-            x: 20
-            y: parent.height - 33
-            width: parent.width - 40
+            x: 24
+            y: parent.height - 27
+            width: parent.width - 48
             text: switcher.error || switcher.message || (switcher.showingOverview ? Language.t("Arrastra a otro espacio · Clic para seleccionar · Doble clic / Enter para activar · Esc para cerrar") : Language.t("Clic para activar · Clic derecho para seleccionar y mover · ↑ ↓ para recorrer · Esc para cerrar"))
             textFormat: Text.PlainText
             color: switcher.error ? Theme.red : Theme.muted
             elide: Text.ElideRight
             font.family: "Google Sans Flex"
-            font.pixelSize: 11
+            font.pixelSize: 10
         }
     }
     Rectangle {
