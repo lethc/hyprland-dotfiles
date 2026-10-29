@@ -171,3 +171,7 @@ Se conserva el área de clic y la posición lógica del icono: el salto usa una
 traslación visual y termina en cero. Traer al frente o restaurar una ventana
 existente conserva sus animaciones anteriores. Fullscreen y arrastre cancelan el
 salto; las solicitudes repetidas durante sus 700 ms no lo reinician bruscamente.
+
+El salto del icono se activa únicamente al abrir la aplicación desde el dock,
+incluida la opción «Abrir nueva ventana» de su menú. Las aperturas desde el
+launcher siguen actualizando los recientes, sin solicitar ese salto.

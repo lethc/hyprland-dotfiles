@@ -159,6 +159,10 @@ Scope {
         if (app) {
             remember(app.id);
             launcher.launch(app);
+            // Only this dock-owned launch path requests icon feedback. The
+            // launcher's shared signal also covers launches from other UIs.
+            if (app.command?.length)
+                dock.applicationLaunched(app.id, Hyprland.focusedMonitor?.name || "");
         }
     }
     function minimizedItem(w) {
@@ -377,7 +381,6 @@ Scope {
 
         function onApplicationLaunched(appId) {
             dock.remember(appId);
-            dock.applicationLaunched(appId, Hyprland.focusedMonitor?.name || "");
         }
         target: dock.launcher
     }

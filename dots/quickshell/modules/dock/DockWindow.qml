@@ -272,7 +272,7 @@ PanelWindow {
     }
     Timer {
         id: launchFeedback
-        // Let a new recent icon materialize and launcher overlays finish fading.
+        // Let a new recent icon materialize before playing dock launch feedback.
         interval: 180
         onTriggered: {
             icons.forceLayout();
