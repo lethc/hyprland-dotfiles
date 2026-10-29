@@ -12,6 +12,7 @@ Scope {
     id: state
     required property bool enabled
     property bool available: false
+    property var bridgeStatus: ({})
     property bool shown: false
     property string monitorName: ""
     property var drag: null
@@ -32,6 +33,12 @@ Scope {
     readonly property var monitor: Hyprland.monitors.values.find(m => m.name === monitorName)
     readonly property var monitorData: monitor?.lastIpcObject
 
+    function retryBridge() {
+        if (state.enabled && !loader.running) {
+            state.error = "";
+            loader.running = true;
+        }
+    }
     function appName(window) {
         return DesktopEntries.heuristicLookup(window?.appId || "")?.name || window?.appId || Language.t("Aplicación");
     }
@@ -159,7 +166,9 @@ Scope {
     Connections {
         target: Hyprland
         function onRawEvent(event) {
-            if (event.name === "custom")
+            if (event.name === "configreloaded" && !state.available)
+                state.retryBridge();
+            else if (event.name === "custom")
                 state.consume(event.data);
             else if (event.name === "closewindow" || event.name === "movewindow" || event.name === "movewindowv2") {
                 let address = event.data.split(",")[0];
@@ -187,7 +196,8 @@ Scope {
             onStreamFinished: {
                 try {
                     const r = JSON.parse(text);
-                    state.available = r.ok;
+                    state.bridgeStatus = r;
+                    state.available = r.ok === true;
                     state.error = r.error || "";
                 } catch (e) {
                     state.error = "No se pudo iniciar Snap Layouts.";
@@ -265,10 +275,12 @@ Scope {
         }
     }
     IpcHandler {
+        function retry(): void { state.retryBridge(); }
         target: "snap"
         function status(): string {
             return JSON.stringify({
                 available: state.available,
+                bridge: state.bridgeStatus,
                 shown: state.shown,
                 monitor: state.monitorName,
                 selection: state.selection,
