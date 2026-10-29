@@ -509,3 +509,21 @@ La animación mueve solo el dibujo, manteniendo estables el clic, el arrastre y 
 destinos de restauración. Abrir varias veces rápidamente el mismo programa no
 reinicia el salto a mitad; fullscreen y arrastre lo cancelan al instante. Pasar
 el cursor amplía los iconos sin dibujar una tarjeta rectangular detrás.
+
+### Tarjetas de notificación compactas
+
+Las tarjetas muestran el icono de la aplicación a la izquierda (40 px) y la
+antigüedad a la derecha: ahora, minutos, horas o días, en español o inglés.
+Se reutiliza el timestamp del historial y un reloj compartido lo actualiza cada
+30 segundos. Los avisos temporales usan su llegada en memoria; no se añaden al
+historial. Los iconos enviados por libnotify como `image-path` se reconocen como
+iconos, conservando las imágenes adjuntas reales a la derecha.
+
+El cuerpo se limita a dos líneas en reposo y se puede desplegar al pulsar la
+tarjeta; un grupo contraído sigue teniendo un único objetivo para abrir su lista.
+Las acciones, cerrar uno y borrar el grupo mantienen controles independientes.
+Los grupos muestran capas inferiores y un contador; los avisos flotantes se
+solapan 6 px sin cubrir sus controles. Las superficies son más transparentes.
+El desenfoque nativo de Hyprland usa tamaño 7 y cuatro pasadas; su intensidad es
+compartida por las superficies con blur. Se conservan `ignore_alpha = 0.2`, la
+máscara transparente y los ajustes de repintado que evitan rastros de menús.

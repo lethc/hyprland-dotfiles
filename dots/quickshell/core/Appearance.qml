@@ -12,6 +12,7 @@ QtObject {
     readonly property bool light: Theme.mode === "light"
     readonly property color bar: Theme.alpha(Theme.background, light ? 0.68 : 0.64)
     readonly property color panel: Theme.alpha(Theme.background, light ? 0.82 : 0.78)
+    readonly property color notification: Theme.alpha(Theme.background, light ? 0.62 : 0.54)
     readonly property color dock: Theme.alpha(Theme.background, light ? 0.82 : 0.78)
     readonly property color card: Theme.alpha(Theme.surfaceAlt, light ? 0.62 : 0.58)
     readonly property color control: Theme.alpha(Theme.text, light ? 0.055 : 0.065)

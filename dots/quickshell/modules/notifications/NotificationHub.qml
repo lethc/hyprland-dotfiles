@@ -4,18 +4,26 @@ import Quickshell.Io
 import Quickshell.Services.Notifications
 import QtQuick
 import "NotificationGrouping.js" as Grouping
+import "NotificationIcons.js" as Icons
 import "../../core"
 
 Scope {
     id: hub
 
     property var deadlines: ({})
+    property var toastTimes: ({})
+    property real now: Date.now()
+    function receivedAt(n) {
+        return records.find(record => record.key === liveKeys[n.id])?.timestamp || toastTimes[n.id] || 0;
+    }
+    Timer { interval: 30000; repeat: true; running: true; onTriggered: hub.now = Date.now() }
     property string error: ""
     readonly property var groups: Grouping.groupHistory(history)
     readonly property var history: records.map(record => {
         const live = notifications.find(n => liveKeys[n.id] === record.key);
         return Object.assign({}, record, {
-            image: live ? live.image : record.image,
+            appIcon: live && Icons.imageIsIcon(live) && live.image ? live.image : record.appIcon,
+            image: live ? (Icons.imageIsIcon(live) ? "" : live.image) : record.image,
             actions: live ? live.actions : []
         });
     })
@@ -43,6 +51,9 @@ Scope {
         const keys = Object.assign({}, liveKeys);
         delete keys[id];
         liveKeys = keys;
+        const times = Object.assign({}, toastTimes);
+        delete times[id];
+        toastTimes = times;
         hideToast(id);
         if (key) {
             records = records.filter(r => r.key !== key);
@@ -97,8 +108,8 @@ Scope {
             desktopEntry: n.desktopEntry || "",
             summary: n.summary,
             body: n.body,
-            appIcon: n.appIcon,
-            image: savedImage(n.image),
+            appIcon: Icons.iconName(n),
+            image: Icons.imageIsIcon(n) ? "" : savedImage(n.image),
             timestamp: previous ? previous.timestamp : Date.now()
         };
         const next = previous ? records.map(r => r.key === key ? record : r) : [record].concat(records);
@@ -198,6 +209,7 @@ Scope {
         onNotification: n => {
             n.tracked = true;
             hub.remember(n);
+            hub.toastTimes = Object.assign({}, hub.toastTimes, {[n.id]: hub.receivedAt(n) || Date.now()});
             n.closed.connect(() => hub.closed(n.id));
             // Replacements update the existing card and saved record in place.
             const refresh = () => hub.remember(n);

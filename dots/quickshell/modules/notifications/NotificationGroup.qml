@@ -12,33 +12,33 @@ Item {
     readonly property bool collapsed: multiple && !expanded
     signal toggleRequested
 
-    implicitHeight: content.implicitHeight + (collapsed ? 8 : 0)
+    implicitHeight: content.implicitHeight + (collapsed ? 12 : 0)
     HoverHandler { id: groupHover }
 
-    Rectangle {
-        color: Theme.alpha(Theme.surface, 0.40)
-        height: content.implicitHeight
-        radius: 16
+    // Paint only the exposed bottoms, so translucent layers do not darken
+    // the whole front card or cover its text.
+    Item {
+        y: content.implicitHeight
+        width: parent.width; height: 12
         visible: groupCard.collapsed
-        width: parent.width - 16
-        x: 8
-        y: 8
-    }
-    Rectangle {
-        color: Theme.alpha(Theme.surface, 0.56)
-        height: content.implicitHeight
-        radius: 16
-        visible: groupCard.collapsed
-        width: parent.width - 8
-        x: 4
-        y: 4
+        clip: true
+        Rectangle {
+            x: 12; y: -content.implicitHeight + 12
+            width: parent.width - 24; height: content.implicitHeight
+            radius: 18; color: Appearance.notification; opacity: .70
+        }
+        Rectangle {
+            x: 6; y: -content.implicitHeight + 6
+            width: parent.width - 12; height: content.implicitHeight
+            radius: 18; color: Appearance.notification; opacity: .85
+        }
     }
     Rectangle {
         id: front
         width: parent.width
         height: content.implicitHeight
-        radius: 16
-        color: Appearance.panel
+        radius: 18
+        color: Appearance.notification
         visible: groupCard.collapsed
         Rectangle {
             anchors.fill: parent
@@ -65,7 +65,7 @@ Item {
             id: groupHeader
             objectName: "notification-group-header"
             width: parent.width
-            height: visible ? 36 : 0
+            height: visible ? (groupCard.expanded ? 30 : 22) : 0
             visible: groupCard.multiple
             radius: 12
             color: groupCard.expanded ? Appearance.panel : "transparent"
@@ -93,7 +93,7 @@ Item {
                 textFormat: Text.PlainText
                 color: Theme.muted
                 font.family: "Google Sans Flex"
-                font.pixelSize: 12
+                font.pixelSize: 10
                 elide: Text.ElideRight
             }
             Text {
@@ -106,9 +106,9 @@ Item {
             }
             Rectangle {
                 x: parent.width - 36
-                y: 4
-                width: 28
-                height: 28
+                y: 1
+                width: 20
+                height: 20
                 radius: 9
                 color: clearMouse.pressed ? Appearance.pressed : clearMouse.containsMouse ? Appearance.hover : "transparent"
                 Text {
@@ -134,6 +134,8 @@ Item {
                 required property var modelData
                 width: content.width
                 embedded: groupCard.collapsed
+                expanded: groupCard.expanded
+                groupCount: groupCard.collapsed ? groupCard.group.items.length : 0
                 hub: groupCard.hub
                 notification: modelData
             }

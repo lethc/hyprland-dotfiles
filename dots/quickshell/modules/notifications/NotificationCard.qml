@@ -2,200 +2,160 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import QtQuick
 import "../../core"
+import "RelativeTime.js" as RelativeTime
+import "NotificationIcons.js" as Icons
 
 Rectangle {
     id: card
-
-    // Originating app icon: theme names are resolved to file paths, plain
-    // paths pass through, missing icons collapse to "".
     readonly property string appIconSource: {
-        const icon = card.notification.appIcon;
-        if (!icon || icon.length === 0)
-            return "";
-        if (icon.startsWith("/") || icon.startsWith("file://"))
-            return icon;
-        return Quickshell.iconPath(icon, "");
+        if (Icons.imageIsIcon(notification) && notification.image) return notification.image;
+        let icon = Icons.iconName(notification);
+        if (!icon && notification.desktopEntry) icon = DesktopEntries.heuristicLookup(notification.desktopEntry)?.icon || "";
+        return Icons.resolvedSource(icon, (name, fallback) => Quickshell.iconPath(name, fallback));
     }
     property bool embedded: false
-    property var hub: null // Set for history records; toasts still use live Notifications.
+    property bool expanded: false
+    property int groupCount: 0
+    property var hub: null
     required property var notification
+    property real receivedAt: notification.timestamp || 0
+    property real now: hub?.now ?? Date.now()
 
     border.width: 0
-    // Collapsed stacks own the material; expanded rows and toasts paint a card.
-    color: embedded ? "transparent" : Appearance.panel
-    implicitHeight: content.implicitHeight + 32
-    radius: 16
-
+    color: embedded ? "transparent" : Appearance.notification
+    implicitHeight: Math.max(40, content.implicitHeight) + 24
+    radius: 18
+    HoverHandler { id: cardHover }
     Rectangle {
-        anchors.fill: parent
-        radius: parent.radius
+        anchors.fill: parent; radius: parent.radius
         color: Appearance.hover
         opacity: !card.embedded && cardHover.hovered ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 120 } }
     }
-
-    HoverHandler {
-        id: cardHover
+    MouseArea {
+        anchors.fill: parent
+        enabled: !card.embedded
+        cursorShape: Qt.PointingHandCursor
+        onClicked: card.expanded = !card.expanded
+    }
+    Image {
+        id: originIcon
+        x: 12; y: 14; width: 40; height: 40
+        source: card.appIconSource
+        sourceSize.width: 240; sourceSize.height: 200
+        fillMode: Image.PreserveAspectFit
+        visible: status === Image.Ready
+    }
+    Text {
+        x: 17; y: 18; width: 30; height: 32
+        visible: !originIcon.visible
+        text: "notifications"; color: Theme.accent
+        font.family: "Material Symbols Rounded"; font.pixelSize: 30
+    }
+    Rectangle {
+        x: 36; y: 7; width: Math.max(18, badge.implicitWidth + 8); height: 18; radius: 9
+        visible: card.groupCount > 1
+        color: Theme.surface
+        Text {
+            id: badge
+            anchors.centerIn: parent; text: card.groupCount
+            color: Theme.text; font.family: "Google Sans Flex"; font.pixelSize: 10; font.bold: true
+        }
     }
     Column {
         id: content
-
-        spacing: 8
-
-        anchors {
-            left: parent.left
-            margins: 16
-            right: parent.right
-            top: parent.top
-        }
+        x: 64; y: 12; width: parent.width - 76
+        spacing: 4
         Row {
-            spacing: 6
-            width: parent.width
-
-            Image {
-                id: originIcon
-
-                anchors.verticalCenter: parent.verticalCenter
-                fillMode: Image.PreserveAspectFit
-                height: 16
-                source: card.appIconSource
-                visible: card.appIconSource.length > 0 && originIcon.status !== Image.Error
-                width: 16
-            }
+            spacing: 6; width: parent.width; height: 20
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                color: Theme.muted
-                elide: Text.ElideRight
-                font.family: "Google Sans Flex"
-                font.pixelSize: 11
-                font.weight: Font.DemiBold
+                width: Math.max(0, parent.width - age.width - 20 - 12)
                 text: card.notification.appName || Language.t("Notificación")
-                textFormat: Text.PlainText
-                width: parent.width - 34 - (originIcon.visible ? 22 : 0)
+                textFormat: Text.PlainText; elide: Text.ElideRight
+                color: Theme.text
+                font.family: "Google Sans Flex"; font.pixelSize: 12; font.bold: true
+            }
+            Text {
+                id: age
+                anchors.verticalCenter: parent.verticalCenter
+                text: RelativeTime.label(card.receivedAt, card.now, Language.english)
+                color: Theme.muted
+                font.family: "Google Sans Flex"; font.pixelSize: 10
             }
             Rectangle {
-                color: dismissMouse.pressed ? Appearance.pressed : dismissMouse.containsMouse ? Appearance.hover : "transparent"
-                height: 24
-                radius: 8
-                width: 28
-
-                Behavior on color {
-                    ColorAnimation {
-                        duration: dismissMouse.pressed ? 0 : 120
-                    }
-                }
-
+                width: 20; height: 20; radius: 7
+                color: dismissMouse.containsMouse ? Appearance.hover : "transparent"
                 Text {
                     anchors.centerIn: parent
-                    color: Theme.muted
-                    font.family: "Material Symbols Rounded"
-                    font.pixelSize: 16
-                    text: "close"
+                    text: "close"; color: Theme.muted
+                    font.family: "Material Symbols Rounded"; font.pixelSize: 14
                 }
                 MouseArea {
                     id: dismissMouse
                     objectName: "notification-dismiss"
-
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    hoverEnabled: true
-
+                    anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        if (card.hub)
-                            card.hub.dismissRecord(card.notification);
-                        else
-                            card.notification.dismiss();
+                        if (card.hub) card.hub.dismissRecord(card.notification);
+                        else card.notification.dismiss();
                     }
                 }
             }
         }
         Row {
-            spacing: 12
-            width: parent.width
-
+            spacing: 8; width: parent.width
             Column {
-                spacing: 6
-                width: parent.width - (preview.visible ? preview.width + 12 : 0)
-
+                spacing: 3
+                width: parent.width - (preview.visible ? preview.width + 8 : 0)
                 Text {
-                    color: Theme.text
-                    font.bold: true
-                    font.family: "Google Sans Flex"
-                    font.pixelSize: 14
-                    text: card.notification.summary
-                    textFormat: Text.PlainText
                     width: parent.width
-                    wrapMode: Text.Wrap
+                    text: card.notification.summary
+                    textFormat: Text.PlainText; wrapMode: Text.Wrap; elide: Text.ElideRight
+                    maximumLineCount: card.expanded ? 3 : 1
+                    color: Theme.text
+                    font.family: "Google Sans Flex"; font.pixelSize: 13; font.bold: true
                 }
                 Text {
-                    color: Theme.muted
-                    elide: Text.ElideRight
-                    font.family: "Google Sans Flex"
-                    font.pixelSize: 13
-                    maximumLineCount: 8
-                    text: card.notification.body
-                    textFormat: Text.PlainText
-                    visible: text.length > 0
                     width: parent.width
-                    wrapMode: Text.Wrap
+                    text: card.notification.body
+                    visible: text.length > 0 && text !== card.notification.summary
+                    textFormat: Text.PlainText; wrapMode: Text.Wrap; elide: Text.ElideRight
+                    maximumLineCount: card.expanded ? 8 : 2
+                    color: Theme.text
+                    font.family: "Google Sans Flex"; font.pixelSize: 12
                 }
             }
             Image {
                 id: preview
-
-                asynchronous: true
-                fillMode: Image.PreserveAspectFit
-                height: 64
-                smooth: true
-                // Quickshell resolves notification image-data and image-path hints.
-                source: card.notification.image || ""
-                sourceSize.height: 252
-                sourceSize.width: 300
+                source: Icons.imageIsIcon(card.notification) ? "" : card.notification.image || ""
+                asynchronous: true; smooth: true; fillMode: Image.PreserveAspectFit
+                sourceSize.height: 200; sourceSize.width: 240
+                width: 58; height: 48
                 visible: status === Image.Ready
-                width: 76
             }
         }
         Flow {
-            spacing: 6
-            width: parent.width
-
+            spacing: 5; width: parent.width
+            visible: (card.notification.actions?.length || 0) > 0
             Repeater {
-                model: card.notification.actions
-
+                model: card.notification.actions || []
                 Rectangle {
                     required property var modelData
-
-                    color: actionMouse.pressed ? Appearance.pressed : actionMouse.containsMouse ? Appearance.selection : Appearance.control
-                    height: 28
-                    radius: 8
-                    width: Math.min(actionText.implicitWidth + 20, content.width)
-
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: actionMouse.pressed ? 0 : 120
-                        }
-                    }
-
+                    color: actionMouse.containsMouse ? Appearance.selection : Appearance.control
+                    height: 24; radius: 8
+                    width: Math.min(actionText.implicitWidth + 16, content.width)
                     Text {
                         id: actionText
-
-                        anchors.centerIn: parent
-                        color: actionMouse.containsMouse || actionMouse.pressed ? Theme.accent : Theme.text
-                        elide: Text.ElideRight
-                        font.family: "Google Sans Flex"
-                        font.pixelSize: 12
+                        anchors.centerIn: parent; width: parent.width - 16
                         text: parent.modelData.text
-                        textFormat: Text.PlainText
-                        width: parent.width - 20
+                        textFormat: Text.PlainText; elide: Text.ElideRight
+                        color: actionMouse.containsMouse ? Theme.accent : Theme.text
+                        font.family: "Google Sans Flex"; font.pixelSize: 11
                     }
                     MouseArea {
                         id: actionMouse
                         objectName: "notification-action"
-
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        hoverEnabled: true
-
+                        anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                         onClicked: parent.modelData.invoke()
                     }
                 }

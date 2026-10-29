@@ -14,7 +14,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     implicitHeight: toastColumn.implicitHeight
-    implicitWidth: 380
+    implicitWidth: Math.min(400, barWindow.screen.width - 24)
     screen: toasts.barWindow.screen
     visible: toasts.barWindow.isFocused && toasts.hub.toasts.length > 0 && !toasts.historyVisible
 
@@ -29,17 +29,20 @@ PanelWindow {
     Column {
         id: toastColumn
 
-        spacing: 8
-        width: 380
+        spacing: -6
+        width: toasts.implicitWidth
 
         Repeater {
             model: toasts.hub.toasts
 
             NotificationCard {
                 required property var modelData
-
+                required property int index
+                z: -index
                 notification: modelData
-                width: 380
+                receivedAt: toasts.hub.receivedAt(modelData)
+                now: toasts.hub.now
+                width: toastColumn.width
             }
         }
     }
