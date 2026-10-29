@@ -28,6 +28,8 @@ def catalog(bindings):
     groups = {}
     for binding in bindings:
         description = str(binding.get("description") or "")
+        if description.startswith("quickshell-internal:"):
+            continue
         match = re.fullmatch(r"(\d+) (.+?) \| (.+)", description)
         order, category, action = (
             (int(match[1]), match[2], match[3])

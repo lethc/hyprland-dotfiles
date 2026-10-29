@@ -1,0 +1,83 @@
+.pragma library
+
+var nativeBar = ["vpn","sunset","battery","ram","disk","cpu","updates","theme","power","volume","network","settings","clock"];
+var panelDefaults = ["network","media","bluetooth","microphone","theme","vpn","notifications","brightness","volume","language","lock","power","system"];
+function barKey(id) { return nativeBar.includes(id) ? id : "cc:" + id; }
+function controlId(key) { return key.startsWith("cc:") ? key.slice(3) : key; }
+function location(snapshot,id) {
+    const saved=snapshot.controls?.[id]?.location;
+    if (["panel","bar","both","gallery"].includes(saved)) return saved;
+    return panelDefaults.includes(id) ? (nativeBar.includes(id) ? "both" : "panel") : nativeBar.includes(id) ? "bar" : "gallery";
+}
+function inPlace(snapshot,id,place) { const l=location(snapshot,id);return l===place || l==="both"; }
+function shape(snapshot,id,meta) {
+    const value=snapshot.controls?.[id]?.shape || meta?.shape || (["app","player"].includes(meta?.kind) ? "square" : meta?.kind === "audio" ? "wide" : "circle");
+    return ["circle","square","pill","wide"].includes(value) ? value : "circle";
+}
+function order(snapshot,ids,place) {
+    const saved=place==="panel" ? snapshot.order || panelDefaults : snapshot.barOrder || nativeBar;
+    return [...new Set(saved.concat(ids))].filter(id=>ids.includes(id) && inPlace(snapshot,id,place));
+}
+function configure(snapshot,id,patch,meta) {
+    const old=snapshot.controls?.[id] || {};
+    const next=Object.assign({},old,patch);
+    if (!["panel","bar","both","gallery"].includes(next.location || location(snapshot,id))) return null;
+    if (next.shape && !["circle","square","pill","wide"].includes(next.shape)) return null;
+    const controls=Object.assign({},snapshot.controls,{[id]:next});
+    const remembered=Object.assign({},snapshot.remembered);
+    if (meta) remembered[id]={id,name:meta.name,icon:meta.icon,category:meta.category,kind:meta.kind,shape:meta.shape || shape(snapshot,id,meta)};
+    return Object.assign({},snapshot,{version:1,controls,remembered});
+}
+function move(snapshot,id,place,before,meta) {
+    let next=configure(snapshot,id,{location:place},meta);
+    if (!next) return null;
+    const field=place==="panel" ? "order" : "barOrder";
+    const seed=place==="panel" ? panelDefaults : nativeBar;
+    const values=[...new Set((next[field] || seed).concat([id]))].filter(value=>value!==id);
+    const index=before ? values.indexOf(before) : -1;
+    values.splice(index<0 ? values.length : index,0,id);
+    next[field]=values;
+    return next;
+}
+function pack(items,width) {
+    const gap=8, columns=4, cell=(width-gap*3)/columns, occupied=[], boxes=[];
+    for (const item of items) {
+        const w=item.shape==="wide" ? 4 : ["square","pill"].includes(item.shape) ? 2 : 1;
+        const h=item.shape==="square" ? 2 : 1;
+        let row=0,col=0,found=false;
+        while (!found) {
+            for(col=0;col<=columns-w;col++) {
+                let fits=true;
+                for(let y=row;y<row+h;y++)for(let x=col;x<col+w;x++)if(occupied[y]?.[x])fits=false;
+                if(fits){found=true;break;}
+            }
+            if(!found)row++;
+        }
+        for(let y=row;y<row+h;y++){if(!occupied[y])occupied[y]=[];for(let x=col;x<col+w;x++)occupied[y][x]=true;}
+        boxes.push({id:item.id,x:col*(cell+gap),y:row*(cell+gap),width:w*cell+(w-1)*gap,height:h*cell+(h-1)*gap});
+    }
+    return {boxes,height:occupied.length ? occupied.length*(cell+gap)-gap : 0};
+}
+function contains(rect,x,y) { return rect && rect.width>0 && rect.height>0 && x>=rect.x && y>=rect.y && x<rect.x+rect.width && y<rect.y+rect.height; }
+function dropTarget(regions,x,y) {
+    for(const output of Object.keys(regions))if(contains(regions[output].bar,x,y))return {place:"bar",output};
+    for(const output of Object.keys(regions))if(contains(regions[output].panel,x,y))return {place:"panel",output};
+    return {place:"gallery",output:""};
+}
+function nearest(boxes,x,y,ignore) {
+    const candidates=(boxes||[]).filter(b=>b.id!==ignore);
+    candidates.sort((a,b)=>Math.hypot(x-a.x-a.width/2,y-a.y-a.height/2)-Math.hypot(x-b.x-b.width/2,y-b.y-b.height/2));
+    return candidates[0]?.id || "";
+}
+function resizeShape(width,height,unit) {
+    const columns=Math.max(1,Math.round((width+8)/(unit+8)));
+    const rows=Math.max(1,Math.round((height+8)/(unit+8)));
+    return rows>=2&&columns>=2 ? "square" : columns>=3 ? "wide" : columns>=2 ? "pill" : "circle";
+}
+function valid(snapshot) {
+    if(!snapshot || snapshot.version!==1 || !snapshot.controls || typeof snapshot.controls!=="object" || Array.isArray(snapshot.controls))return false;
+    if(["order","barOrder"].some(key=>snapshot[key]!==undefined&&(!Array.isArray(snapshot[key])||!snapshot[key].every(id=>typeof id==="string"))))return false;
+    if(Object.values(snapshot.controls).some(c=>!c || typeof c!=="object" || c.location!==undefined&&!["panel","bar","both","gallery"].includes(c.location) || c.shape!==undefined&&!["circle","square","pill","wide"].includes(c.shape)))return false;
+    if(snapshot.remembered!==undefined && (!snapshot.remembered || typeof snapshot.remembered!=="object" || Array.isArray(snapshot.remembered)))return false;
+    return Object.entries(snapshot.remembered||{}).every(([id,c])=>c && c.id===id && typeof c.name==="string" && typeof c.icon==="string" && typeof c.category==="string" && ["system","app","audio","player"].includes(c.kind));
+}

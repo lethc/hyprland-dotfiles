@@ -32,6 +32,30 @@ PanelWindow {
     }
     required property var vpn
 
+    function registerControlBar() {
+        const origin = monitor?.lastIpcObject || {
+            x: 0,
+            y: 0
+        };
+        ControlCenter.setRegion(screen.name, "bar", {
+            x: origin.x,
+            y: origin.y,
+            width: width,
+            height: height
+        });
+    }
+    Component.onCompleted: Qt.callLater(registerControlBar)
+    onWidthChanged: Qt.callLater(registerControlBar)
+    onHeightChanged: Qt.callLater(registerControlBar)
+    onMonitorChanged: Qt.callLater(registerControlBar)
+    Component.onDestruction: if (screen)
+        ControlCenter.removeOutput(screen.name)
+    Connections {
+        target: bar.monitor
+        function onLastIpcObjectChanged() {
+            bar.registerControlBar();
+        }
+    }
     WlrLayershell.namespace: "quickshell-bar"
     color: "transparent"
     implicitHeight: 24
@@ -72,7 +96,11 @@ PanelWindow {
             anchors.fill: parent
             color: Theme.accent
             opacity: BarLayout.unlocked ? 0.07 : 0
-            Behavior on opacity { NumberAnimation { duration: 150 } }
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 150
+                }
+            }
         }
         Rectangle {
             anchors.bottom: parent.bottom
@@ -80,7 +108,11 @@ PanelWindow {
             anchors.right: parent.right
             color: BarLayout.unlocked ? Theme.alpha(Theme.accent, 0.8) : Appearance.divider
             height: 1
-            Behavior on color { ColorAnimation { duration: 150 } }
+            Behavior on color {
+                ColorAnimation {
+                    duration: 150
+                }
+            }
         }
     }
     // Behind controls: their right-click actions retain precedence.
@@ -123,6 +155,7 @@ PanelWindow {
     }
     StatusModules {
         id: status
+        controlProvider: popups.controlPanel
 
         anchors.right: parent.right
         anchors.rightMargin: 10
@@ -135,6 +168,8 @@ PanelWindow {
         updates: bar.updates
         vpn: bar.vpn
 
+        onControlRequested: (id, details) => popups.activateControl(id, details)
+        onControlOptionsRequested: id => popups.customizeControl(id)
         onClockMenuRequested: item => popups.toggleClockMenu(item)
         onCalendarRequested: item => popups.toggleCalendar(item)
         onStatsMenuRequested: item => popups.toggleStatsMenu(item)

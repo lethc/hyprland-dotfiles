@@ -17,3 +17,4 @@ ChoiceChip 1.0 ChoiceChip.qml
 MetricGauge 1.0 MetricGauge.qml
 UsageChart 1.0 UsageChart.qml
 LaunchpadIcon 1.0 LaunchpadIcon.qml
+ControlTile 1.0 ControlTile.qml

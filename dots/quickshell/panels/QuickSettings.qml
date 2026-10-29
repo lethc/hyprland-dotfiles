@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import Quickshell
-import Quickshell.Io
 import Quickshell.Bluetooth
 import Quickshell.Wayland
 import Quickshell.Services.UPower
@@ -9,227 +8,494 @@ import QtQuick
 import QtQuick.Controls
 import "../core"
 import "../widgets"
-import "../services/LauncherGeometry.js" as LauncherGeometry
+import "../core/ControlLayout.js" as Layout
+import "../services/AudioMixerLogic.js" as Audio
+import "../services/LauncherGeometry.js" as Geometry
 
-// NOTE: this must stay a focusable PanelWindow, NOT a PopupWindow with
-// grabFocus. An xdg_popup grab needs an input serial from an event on the
-// parent bar, so opening via IPC keybind (no prior click/hover on the bar)
-// fails with "Failed to create grabbing popup". Layer-shell Exclusive
-// keyboard focus needs no input serial.
 PanelWindow {
     id: panel
-
-    readonly property var adapter: Bluetooth.defaultAdapter
     required property var audioStatus
     required property var barWindow
     required property var hub
     required property var sunset
     required property string memory
-    readonly property var player: Mpris.players.values.find(p => p.isPlaying) || Mpris.players.values[0] || null
-    property var status: ({})
+    required property var desktop
+    required property var launcherState
+    required property var updates
     required property var vpn
+    readonly property var adapter: Bluetooth.defaultAdapter
+    readonly property var status: desktop.quickStatus
+    readonly property var player: Mpris.players.values.find(p => p.isPlaying) || Mpris.players.values[0] || null
+    readonly property var origin: barWindow.monitor?.lastIpcObject || ({
+            x: 0,
+            y: 0
+        })
+    readonly property var availableArea: Geometry.bounds(width, height, barWindow.height, {
+        enabled: DockConfig.enabled && (DockConfig.monitor === "all" || DockConfig.monitor === "focused" || DockConfig.monitor === screen.name),
+        position: DockConfig.position,
+        iconSize: DockConfig.iconSize,
+        magnification: DockConfig.magnification,
+        padding: DockConfig.padding,
+        margin: DockConfig.margin
+    })
     property bool vpnOpen: false
     property bool wifiOpen: false
     property bool themeOpen: false
     property bool languageOpen: false
     property bool mixerOpen: false
-    readonly property var availableArea: LauncherGeometry.bounds(width, height, barWindow.height, {
-        enabled: DockConfig.enabled && (DockConfig.monitor === "all" || DockConfig.monitor === "focused" || DockConfig.monitor === screen.name),
-        position: DockConfig.position, iconSize: DockConfig.iconSize,
-        magnification: DockConfig.magnification, padding: DockConfig.padding, margin: DockConfig.margin
-    })
-
+    property bool galleryOpen: false
+    property bool openedForDrag: false
+    property string selectedControl: ""
+    property string detailControl: ""
+    readonly property bool detailOpen: vpnOpen || wifiOpen || themeOpen || languageOpen || mixerOpen || detailControl.length > 0
+    readonly property var items: ControlCenter.panelIds.map(id => ({
+                id,
+                shape: ControlCenter.shape(id)
+            }))
+    readonly property var arrangement: Layout.pack(items, controls.width)
     signal powerRequested
-
+    signal systemRequested(string id)
+    function handleEscape() {
+        if (ControlCenter.drag) {
+            ControlCenter.cancelDrag();
+            return;
+        }
+        if (selectedControl)
+            selectedControl = "";
+        else if (detailOpen)
+            resetDetails();
+        else if (galleryOpen) {
+            galleryOpen = false;
+            ControlCenter.editing = false;
+        } else
+            visible = false;
+    }
     function refresh() {
-        if (!probe.running)
-            probe.running = true;
+        desktop.refreshQuickStatus();
     }
     function run(args) {
-        Language.execDetached({command: args, environment: Language.environment});
-        delayed.restart();
+        Language.execDetached(args);
+        refreshDelay.restart();
     }
-    function time(value) {
-        const n = Math.max(0, Math.floor(value || 0));
-        return Math.floor(n / 60) + ":" + String(n % 60).padStart(2, "0");
+    function nodes(id) {
+        return ControlCenter.playback.filter(node => Audio.appId(node) === id.slice(6));
     }
-
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    function mediaPlayer(id) {
+        return id === "media" ? player : Mpris.players.values.find(p => (p.desktopEntry || p.identity) === id.slice(7));
+    }
+    function dataFor(id) {
+        const meta = ControlCenter.meta(id) || {
+            name: id,
+            icon: "widgets",
+            kind: "system"
+        };
+        const d = Object.assign({}, meta, {
+            enabled: !meta.offline
+        });
+        const p = (id === "media" || meta.kind === "player") ? mediaPlayer(id) : null;
+        if (meta.kind === "app") {
+            const app = launcherState.apps.find(app => app.id === id.slice(4));
+            d.enabled = !!app;
+            d.subtitle = Language.tr("Abrir aplicación", "Open application");
+            d.iconSource = app ? desktop.appIcon(app.icon || app.id) : "";
+            return d;
+        }
+        if (meta.kind === "audio") {
+            const streams = nodes(id);
+            d.enabled = !!streams.length;
+            d.slider = true;
+            d.value = Audio.percentage(streams);
+            d.details = true;
+            d.active = !Audio.allMuted(streams);
+            d.subtitle = d.enabled ? d.value + "%" : Language.tr("Sin audio activo", "No active audio");
+            d.icon = "volume_up";
+            if (meta.icon)
+                d.iconSource = desktop.appIcon(meta.icon);
+            return d;
+        }
+        if (meta.kind === "player" || id === "media") {
+            d.media = true;
+            d.canPrevious = !!p?.canGoPrevious;
+            d.canNext = !!p?.canGoNext;
+            d.canToggle = !!p?.canTogglePlaying;
+            d.artwork = p?.trackArtUrl || "";
+            d.enabled = !!p;
+            d.playing = !!p?.isPlaying;
+            d.active = d.playing;
+            d.name = p?.trackTitle || meta.name;
+            d.subtitle = p?.trackArtist || p?.identity || Language.tr("Nada en reproducción", "Nothing playing");
+            d.icon = d.playing ? "pause" : "play_arrow";
+            return d;
+        }
+        switch (id) {
+        case "network":
+            d.active = status.wifi === true;
+            d.subtitle = d.active ? status.network || "Wi-Fi" : Language.t("Desactivado");
+            d.details = true;
+            break;
+        case "bluetooth":
+            d.active = !!adapter?.enabled;
+            d.subtitle = d.active ? Language.t("Activado") : Language.t("Desactivado");
+            d.details = true;
+            d.enabled = !!adapter;
+            break;
+        case "vpn":
+            d.active = vpn.active;
+            d.subtitle = vpn.active ? vpn.state.location || "VPN" : "Proton VPN";
+            d.details = true;
+            break;
+        case "theme":
+            d.subtitle = Language.t(Theme.displayName);
+            d.details = true;
+            break;
+        case "language":
+            d.subtitle = Language.displayName;
+            d.details = true;
+            break;
+        case "notifications":
+            d.active = hub.quiet;
+            d.icon = hub.quiet ? "notifications_off" : "notifications";
+            d.subtitle = hub.quiet ? Language.t("Activado") : Language.t("Desactivado");
+            break;
+        case "microphone":
+            d.active = status.micMuted === false;
+            d.subtitle = d.active ? Language.t("Activado") : Language.t("Silenciado");
+            break;
+        case "volume":
+            d.slider = true;
+            d.value = Number(audioStatus?.percentage || 0);
+            d.active = audioStatus?.alt !== "muted";
+            d.icon = desktop.audioIcon;
+            d.enabled = !!audioStatus;
+            d.details = true;
+            break;
+        case "brightness":
+            d.slider = true;
+            d.minimum = 10;
+            d.value = sunset.brightness;
+            d.active = true;
+            break;
+        case "sunset":
+            d.active = sunset.enabled;
+            d.subtitle = sunset.brightness + "%";
+            break;
+        case "battery":
+            d.subtitle = Math.round(UPower.displayDevice.percentage * 100) + "%";
+            break;
+        case "ram":
+            d.subtitle = memory + "%";
+            break;
+        case "cpu":
+            d.subtitle = desktop.cpu + "%";
+            break;
+        case "disk":
+            d.subtitle = desktop.disk ? desktop.disk.percentage + "%" : "—";
+            break;
+        case "system":
+            d.subtitle = "RAM " + memory + "% · " + Math.floor((status.uptime || 0) / 3600) + "h";
+            break;
+        case "clock":
+            d.subtitle = desktop.controlDate.toLocaleDateString(Language.locale, "ddd d MMM");
+            break;
+        case "updates":
+            d.subtitle = updates.barLabel;
+            break;
+        }
+        return d;
+    }
+    function resetDetails() {
+        detailControl = "";
+        wifiOpen = false;
+        vpnOpen = false;
+        themeOpen = false;
+        languageOpen = false;
+        mixerOpen = false;
+    }
+    function details(id) {
+        resetDetails();
+        selectedControl = "";
+        visible = true;
+        if (id === "network")
+            wifiOpen = true;
+        else if (id === "vpn")
+            vpnOpen = true;
+        else if (id === "theme")
+            themeOpen = true;
+        else if (id === "language") {
+            languageOpen = true;
+            Language.refresh();
+        } else if (id === "volume")
+            mixerOpen = true;
+        else if (["audio", "player"].includes(ControlCenter.meta(id)?.kind) || ["brightness", "media"].includes(id))
+            detailControl = id;
+        else if (id === "bluetooth") {
+            visible = false;
+            run(["bluedevil-wizard"]);
+        } else
+            trigger(id);
+    }
+    function trigger(id) {
+        const meta = ControlCenter.meta(id);
+        if (!meta || !dataFor(id).enabled)
+            return;
+        if (meta.kind === "app") {
+            visible = false;
+            launcherState.launch(launcherState.apps.find(app => app.id === id.slice(4)));
+            return;
+        }
+        if (meta.kind === "audio") {
+            Audio.toggleMute(nodes(id));
+            return;
+        }
+        if (meta.kind === "player" || id === "media") {
+            const p = mediaPlayer(id);
+            if (p?.canTogglePlaying)
+                p.togglePlaying();
+            return;
+        }
+        switch (id) {
+        case "network":
+            wifiPane.request("toggle", {
+                enabled: !status.wifi
+            });
+            break;
+        case "bluetooth":
+            if (adapter)
+                adapter.enabled = !adapter.enabled;
+            break;
+        case "vpn":
+            details("vpn");
+            break;
+        case "theme":
+            details("theme");
+            break;
+        case "language":
+            details("language");
+            break;
+        case "notifications":
+            hub.quiet = !hub.quiet;
+            if (hub.quiet)
+                hub.toastIds = [];
+            break;
+        case "microphone":
+            run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"]);
+            break;
+        case "volume":
+            run(["python3", Paths.script("audio-command.py"), "mute", "toggle"]);
+            break;
+        case "brightness":
+            sunset.setBrightness(sunset.brightness <= 10 ? 100 : 10);
+            break;
+        case "sunset":
+            sunset.request("toggle");
+            break;
+        case "lock":
+            visible = false;
+            run(["hyprlock"]);
+            break;
+        case "power":
+            visible = false;
+            powerRequested();
+            break;
+        case "launcher":
+            visible = false;
+            barWindow.dockState.launchpadRequested(screen.name);
+            break;
+        case "settings":
+            visible = true;
+            galleryOpen = true;
+            ControlCenter.editing = true;
+            break;
+        default:
+            visible = false;
+            systemRequested(id);
+            break;
+        }
+    }
+    function setValue(id, value) {
+        if (id === "brightness")
+            sunset.setBrightness(value);
+        else if (id === "volume") {
+            const delta = Math.round(value) - Number(audioStatus?.percentage || 0);
+            if (delta)
+                run(["python3", Paths.script("audio-command.py"), "change", (delta > 0 ? "+" : "") + delta + "%"]);
+        } else if (id.startsWith("audio:"))
+            Audio.setPercentage(nodes(id), value);
+    }
+    function mediaCommand(id, command) {
+        const p = mediaPlayer(id);
+        if (!p)
+            return;
+        if (command === "previous" && p.canGoPrevious)
+            p.previous();
+        else if (command === "next" && p.canGoNext)
+            p.next();
+        else if (!["previous", "next"].includes(command) && p.canTogglePlaying)
+            p.togglePlaying();
+    }
+    function openOptions(id) {
+        visible = true;
+        selectedControl = id;
+    }
+    function point(item, x, y) {
+        const p = item.mapToItem(panel.contentItem, x, y);
+        return Qt.point(origin.x + p.x, origin.y + p.y);
+    }
+    function startDrag(id, source, item, x, y) {
+        const p = point(item, x, y);
+        ControlCenter.beginDrag(id, source, screen.name, p.x, p.y);
+    }
+    function moveDrag(item, x, y) {
+        const p = point(item, x, y);
+        ControlCenter.updateDrag(p.x, p.y);
+    }
+    function endDrag(item, x, y) {
+        const p = point(item, x, y);
+        ControlCenter.finishDrag(p.x, p.y);
+    }
+    function updateRegions() {
+        const p = controls.mapToItem(panel.contentItem, 0, 0);
+        ControlCenter.setRegion(screen.name, "panel", visible && !detailOpen ? {
+            x: origin.x + p.x,
+            y: origin.y + p.y,
+            width: controls.width,
+            height: controls.height
+        } : {
+            x: 0,
+            y: 0,
+            width: 0,
+            height: 0
+        });
+        ControlCenter.setRegion(screen.name, "boxes", arrangement.boxes.map(b => ({
+                    id: b.id,
+                    x: origin.x + p.x + b.x,
+                    y: origin.y + p.y + b.y - controls.contentY,
+                    width: b.width,
+                    height: b.height
+                })));
+    }
+    // Do not steal the bar's native pointer grab while it is dragging into this surface.
+    WlrLayershell.keyboardFocus: ControlCenter.drag?.source === "bar" ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-settings"
+    screen: barWindow.screen
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    screen: barWindow.screen
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
     visible: false
-
+    mask: Region {
+        x: 0
+        y: panel.barWindow.height
+        width: panel.width
+        height: panel.height - panel.barWindow.height
+    }
     onVisibleChanged: {
         if (visible) {
             refresh();
             sunset.request("status");
         } else {
-            mixerOpen = false;
-            wifiOpen = false;
-            vpnOpen = false;
-            themeOpen = false;
-            languageOpen = false;
+            if (ControlCenter.drag?.output === screen.name)
+                ControlCenter.cancelDrag();
+            resetDetails();
+            galleryOpen = false;
+            selectedControl = "";
+            ControlCenter.editing = false;
         }
+        Qt.callLater(updateRegions);
     }
-
+    onOriginChanged: Qt.callLater(updateRegions)
+    onItemsChanged: Qt.callLater(updateRegions)
+    onDetailOpenChanged: Qt.callLater(updateRegions)
+    Timer {
+        id: refreshDelay
+        interval: 500
+        onTriggered: panel.refresh()
+    }
     Connections {
+        target: panel.vpn
         function onAuthenticationRequested() {
             panel.visible = false;
         }
-
-        target: panel.vpn
     }
-    anchors {
-        bottom: true
-        left: true
-        right: true
-        top: true
-    }
-    Timer {
-        id: delayed
-
-        interval: 500
-
-        onTriggered: panel.refresh()
-    }
-    Timer {
-        interval: 4000
-        repeat: true
-        running: panel.visible
-
-        onTriggered: panel.refresh()
-    }
-    Process {
-        id: probe
-
-        command: ["python3", Paths.script("quick-settings-status.py")]
-
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    panel.status = JSON.parse(this.text);
-                } catch (e) {}
-            }
+    Connections {
+        target: ControlCenter
+        function onDragStarted(output) {
+            if (output !== panel.screen.name)
+                return;
+            panel.openedForDrag = !panel.visible;
+            panel.visible = true;
+        }
+        function onDragCompleted(place) {
+            if (panel.openedForDrag && ["gallery", "cancel"].includes(place))
+                panel.visible = false;
+            panel.openedForDrag = false;
         }
     }
-    // Click-outside-to-close (replaces grabFocus auto-dismiss).
-    MouseArea {
+    FocusScope {
         anchors.fill: parent
-
-        onClicked: panel.visible = false
-    }
-    GlassSurface {
-        border.width: 0
-        color: Appearance.panel
         focus: true
-        height: Math.min(panel.vpnOpen ? (vpnPane.adding ? 620 : 440) : panel.wifiOpen ? (wifiPane.selected ? 520 : 430) : panel.themeOpen ? 620 : panel.languageOpen ? 550 : content.implicitHeight + 40 + sessionFooter.height + 14, panel.availableArea.y + panel.availableArea.height - panel.barWindow.height - 8)
-        radius: 20
-        width: Math.min(408, panel.availableArea.width)
-        Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-
-        Keys.onPressed: event => {
-            if (event.key === Qt.Key_Escape) {
-                if (panel.wifiOpen || panel.vpnOpen || panel.themeOpen || panel.languageOpen) {
-                    panel.wifiOpen = false;
-                    panel.vpnOpen = false;
-                    panel.themeOpen = false;
-                    panel.languageOpen = false;
-                } else if (panel.mixerOpen) {
-                    panel.mixerOpen = false;
-                } else
-                    panel.visible = false;
-                event.accepted = true;
-            }
-        }
-
-        anchors {
-            right: parent.right
-            rightMargin: panel.width - panel.availableArea.x - panel.availableArea.width
-            top: parent.top
-            topMargin: panel.barWindow.height + 8
-        }
+        Keys.onEscapePressed: panel.handleEscape()
         MouseArea {
             anchors.fill: parent
-        } // Keep clicks inside the card from dismissing the overlay.
-        WifiPane {
-            id: wifiPane
-
-            anchors.fill: parent
-            anchors.margins: 20
-            visible: panel.visible && panel.wifiOpen
-
-            onAdvanced: {
+            onClicked: {
+                panel.selectedControl = "";
                 panel.visible = false;
-                Language.execDetached(["nm-connection-editor"]);
             }
-            onBack: panel.wifiOpen = false
-            onChanged: panel.refresh()
-        }
-        VpnPane {
-            id: vpnPane
-
-            anchors.fill: parent
-            anchors.margins: 20
-            visible: panel.visible && panel.vpnOpen
-            vpn: panel.vpn
-
-            onBack: panel.vpnOpen = false
-            onTerminalRequested: mode => {
-                panel.visible = false;
-                panel.vpn.terminal(mode);
-            }
-        }
-        LanguagePane {
-            anchors.fill: parent
-            anchors.margins: 20
-            visible: panel.visible && panel.languageOpen
-            onBack: panel.languageOpen = false
         }
         Item {
-            anchors.fill: parent
-            anchors.margins: 20
-            visible: panel.visible && panel.themeOpen
-            ChoiceChip { id: themeBack; text: "‹"; onClicked: panel.themeOpen = false }
-            ThemeContent {
-                anchors.fill: parent
-                anchors.topMargin: themeBack.height + 10
-            }
-        }
-        Flickable {
-            id: overview
-            anchors.fill: parent
-            anchors.margins: 20
-            anchors.bottomMargin: 20 + sessionFooter.height + 14
-            clip: true
-            contentHeight: content.implicitHeight
-            boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar {
-                width: 4
-                policy: ScrollBar.AsNeeded
-                contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Theme.muted; opacity: parent.active ? 0.45 : 0 }
-                background: Item {}
-            }
-            visible: !panel.wifiOpen && !panel.vpnOpen && !panel.themeOpen && !panel.languageOpen
-
-            Column {
-                id: content
-
-                spacing: 14
+            id: column
+            width: panel.height < 850 ? 312 : 344
+            x: panel.availableArea.x + panel.availableArea.width - width
+            y: panel.barWindow.height + 14
+            height: Math.max(120, Math.min(panel.availableArea.y + panel.availableArea.height - y, panel.detailOpen ? panel.height : panel.arrangement.height + 94))
+            onXChanged: Qt.callLater(panel.updateRegions)
+            onYChanged: Qt.callLater(panel.updateRegions)
+            onHeightChanged: Qt.callLater(panel.updateRegions)
+            Keys.onEscapePressed: panel.handleEscape()
+            focus: true
+            GlassSurface {
+                id: header
                 width: parent.width
-
+                height: 44
+                radius: 18
+                MouseArea {
+                    anchors.fill: parent
+                }
+                Text {
+                    x: 14
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Language.t("Ajustes rápidos")
+                    color: Theme.text
+                    font.family: "Google Sans Flex"
+                    font.pixelSize: 16
+                    font.bold: true
+                }
                 Row {
-                    width: parent.width
-                    height: 28
-                    Label {
-                        font.pixelSize: 18
-                        font.bold: true
-                        height: 28
-                        verticalAlignment: Text.AlignVCenter
-                        text: Language.t("Ajustes rápidos")
-                        width: parent.width - 28
+                    anchors.right: parent.right
+                    anchors.rightMargin: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
+                    ChoiceChip {
+                        width: 28
+                        text: ControlCenter.editing ? "✓" : "✎"
+                        onClicked: {
+                            ControlCenter.editing = !ControlCenter.editing;
+                            if (!ControlCenter.editing)
+                                panel.galleryOpen = false;
+                        }
+                    }
+                    ChoiceChip {
+                        width: 28
+                        text: "+"
+                        onClicked: {
+                            panel.galleryOpen = !panel.galleryOpen;
+                            ControlCenter.editing = panel.galleryOpen;
+                        }
                     }
                     ChoiceChip {
                         width: 28
@@ -237,522 +503,287 @@ PanelWindow {
                         onClicked: panel.visible = false
                     }
                 }
-                HorizontalModuleStrip {
-                    id: moduleStrip
-                    width: content.width
-                    indicatorColor: Theme.muted
-                    modules: [
-                        Grid {
-                            columns: 2
-                            spacing: 8
-
-                            Action {
-                                active: !!panel.adapter?.enabled
-                                enabled: !!panel.adapter
-                                subtitle: panel.adapter?.enabled ? Language.t("Activado") : Language.t("Desactivado")
-                                expandable: true
-                                onExpanded: { panel.visible = false; panel.run(["bluedevil-wizard"]); }
-                                symbol: "bluetooth"
-                                title: "Bluetooth"
-
-                                onClicked: panel.adapter.enabled = !panel.adapter.enabled
-                            }
-                            Action {
-                                active: panel.status.wifi === true
-                                enabled: !wifiPane.busy && panel.status.wifi !== null && panel.status.wifi !== undefined
-                                expandable: true
-                                subtitle: panel.status.wifi ? panel.status.network || Language.t("Sin conexión") : Language.t("Desactivado")
-                                symbol: "wifi"
-                                title: "Wi-Fi"
-
-                                onClicked: wifiPane.request("toggle", {
-                                    enabled: !panel.status.wifi
-                                })
-                                onExpanded: panel.wifiOpen = true
-                            }
-                            Action {
-                                expandable: true
-                                subtitle: Language.t(Theme.displayName)
-                                symbol: "palette"
-                                title: Language.tr("Tema de la interfaz", "Interface theme")
-                                onClicked: panel.themeOpen = true
-                                onExpanded: panel.themeOpen = true
-                            }
-                            Action {
-                                active: panel.vpn.active
-                                enabled: !panel.vpn.busy
-                                expandable: true
-                                subtitle: panel.vpn.active ? (panel.vpn.state.location || panel.vpn.state.serverId) : "Proton VPN"
-                                symbol: panel.vpn.active ? "verified_user" : "shield"
-                                title: panel.vpn.busy && panel.vpn.operation !== "status" ? Language.t("Procesando VPN…") : panel.vpn.known ? panel.vpn.active ? Language.t("VPN activada") : Language.t("VPN desactivada") : Language.t("VPN · revisar")
-
-                                onClicked: {
-                                    panel.vpnOpen = true;
-                                    if (panel.vpn.active)
-                                        panel.vpn.request("disconnect");
-                                    else if (panel.vpn.known)
-                                        panel.vpn.connect();
-                                }
-                                onExpanded: panel.vpnOpen = true
-                            }
-                            Action {
-                                active: !panel.hub.quiet
-                                subtitle: panel.hub.quiet ? Language.t("Ventanas silenciadas") : Language.t("Pulsa para silenciar")
-                                symbol: panel.hub.quiet ? "notifications_off" : "notifications"
-                                title: Language.t("Notificaciones")
-
-                                onClicked: {
-                                    panel.hub.quiet = !panel.hub.quiet;
-                                    if (panel.hub.quiet)
-                                        panel.hub.toastIds = [];
-                                }
-                            }
-                            Action {
-                                active: panel.status.micMuted === false
-                                enabled: panel.status.micMuted !== null && panel.status.micMuted !== undefined
-                                subtitle: panel.status.micMuted ? Language.t("Silenciado") : Language.t("Activado")
-                                symbol: panel.status.micMuted ? "mic_off" : "mic"
-                                title: Language.t("Micrófono")
-
-                                onClicked: panel.run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])
-                            }
+            }
+            Flickable {
+                id: controls
+                objectName: "controls-grid"
+                x: 0
+                y: 56
+                width: parent.width
+                height: parent.height - y - 38
+                visible: !panel.detailOpen
+                contentHeight: panel.arrangement.height
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                onContentYChanged: panel.updateRegions()
+                onHeightChanged: Qt.callLater(panel.updateRegions)
+                ScrollBar.vertical: ScrollBar {
+                    width: 4
+                    policy: ScrollBar.AsNeeded
+                }
+                Repeater {
+                    model: panel.items
+                    ControlTile {
+                        id: tile
+                        required property var modelData
+                        required property int index
+                        readonly property var box: panel.arrangement.boxes[index] || ({
+                                x: 0,
+                                y: 0,
+                                width: 1,
+                                height: 1
+                            })
+                        x: box.x
+                        y: box.y
+                        width: box.width
+                        height: box.height
+                        controlId: modelData.id
+                        shape: modelData.shape
+                        info: panel.dataFor(controlId)
+                        editing: ControlCenter.editing
+                        onTriggered: panel.trigger(controlId)
+                        onDetailsRequested: panel.details(controlId)
+                        onMenuRequested: panel.openOptions(controlId)
+                        onValueCommitted: value => panel.setValue(controlId, value)
+                        onMediaCommand: command => panel.mediaCommand(controlId, command)
+                        onResizeRequested: shape => ControlCenter.resize(controlId, shape)
+                        onRemoved: {
+                            const id = controlId;
+                            Qt.callLater(() => ControlCenter.move(id, "gallery"));
+                        }
+                        onDragBegin: (item, x, y) => panel.startDrag(controlId, "panel", item, x, y)
+                        onDragMove: (item, x, y) => panel.moveDrag(item, x, y)
+                        onDragEnd: (item, x, y) => panel.endDrag(item, x, y)
+                    }
+                }
+            }
+            ChoiceChip {
+                visible: !panel.detailOpen
+                y: parent.height - 30
+                width: parent.width
+                text: ControlCenter.editing ? Language.tr("Listo", "Done") : Language.tr("Editar controles…", "Edit controls…")
+                onClicked: {
+                    ControlCenter.editing = !ControlCenter.editing;
+                    panel.galleryOpen = ControlCenter.editing;
+                }
+            }
+            GlassSurface {
+                x: 0
+                y: 56
+                width: parent.width
+                height: parent.height - y
+                visible: panel.detailOpen
+                radius: 20
+                MouseArea {
+                    anchors.fill: parent
+                }
+                ChoiceChip {
+                    id: back
+                    x: 14
+                    y: 12
+                    width: 28
+                    text: "‹"
+                    onClicked: panel.resetDetails()
+                }
+                WifiPane {
+                    id: wifiPane
+                    x: 16
+                    y: 48
+                    width: parent.width - 32
+                    height: parent.height - y - 16
+                    visible: panel.wifiOpen
+                    onBack: panel.resetDetails()
+                    onChanged: panel.refresh()
+                    onAdvanced: {
+                        panel.visible = false;
+                        panel.run(["nm-connection-editor"]);
+                    }
+                }
+                VpnPane {
+                    id: vpnPane
+                    x: 16
+                    y: 48
+                    width: parent.width - 32
+                    height: parent.height - y - 16
+                    visible: panel.vpnOpen
+                    vpn: panel.vpn
+                    onBack: panel.resetDetails()
+                    onTerminalRequested: mode => {
+                        panel.visible = false;
+                        panel.vpn.terminal(mode);
+                    }
+                }
+                LanguagePane {
+                    x: 16
+                    y: 48
+                    width: parent.width - 32
+                    height: parent.height - y - 16
+                    visible: panel.languageOpen
+                    onBack: panel.resetDetails()
+                }
+                ThemeContent {
+                    x: 16
+                    y: 48
+                    width: parent.width - 32
+                    height: parent.height - y - 16
+                    visible: panel.themeOpen
+                }
+                ControlTile {
+                    x: 16
+                    y: 48
+                    width: parent.width - 32
+                    height: 244
+                    visible: panel.detailControl.length > 0
+                    controlId: panel.detailControl
+                    shape: "square"
+                    info: panel.dataFor(controlId)
+                    onTriggered: panel.trigger(controlId)
+                    onMediaCommand: command => panel.mediaCommand(controlId, command)
+                    onValueCommitted: value => panel.setValue(controlId, value)
+                    onMenuRequested: panel.openOptions(controlId)
+                    onDetailsRequested: {
+                        panel.detailControl = "";
+                        panel.mixerOpen = true;
+                    }
+                }
+                Flickable {
+                    x: 16
+                    y: 48
+                    width: parent.width - 32
+                    height: parent.height - y - 16
+                    visible: panel.mixerOpen
+                    clip: true
+                    contentHeight: audioMixer.implicitHeight
+                    AudioMixer {
+                        id: audioMixer
+                        width: parent.width
+                        active: panel.visible && panel.mixerOpen
+                    }
+                    ScrollBar.vertical: ScrollBar {
+                        policy: ScrollBar.AsNeeded
+                    }
+                }
+            }
+        }
+        ControlGallery {
+            id: gallery
+            provider: panel
+            width: Math.min(750, column.x - 40)
+            height: Math.min(720, panel.availableArea.height)
+            x: column.x - width - 20
+            y: column.y
+            visible: panel.galleryOpen
+            onSelected: id => panel.openOptions(id)
+            onCloseRequested: {
+                panel.galleryOpen = false;
+                ControlCenter.editing = false;
+            }
+            onDragBegin: (id, item, x, y) => panel.startDrag(id, "gallery", item, x, y)
+            onDragMove: (item, x, y) => panel.moveDrag(item, x, y)
+            onDragEnd: (item, x, y) => panel.endDrag(item, x, y)
+        }
+        GlassSurface {
+            id: options
+            x: Math.max(16, column.x - width - 16)
+            y: column.y
+            width: 244
+            height: optionList.implicitHeight + 24
+            radius: 16
+            visible: panel.selectedControl.length > 0
+            MouseArea {
+                anchors.fill: parent
+            }
+            Column {
+                id: optionList
+                x: 12
+                y: 12
+                width: parent.width - 24
+                spacing: 5
+                Text {
+                    width: parent.width
+                    text: ControlCenter.meta(panel.selectedControl)?.name || ""
+                    elide: Text.ElideRight
+                    color: Theme.text
+                    font.family: "Google Sans Flex"
+                    font.pixelSize: 13
+                    font.bold: true
+                }
+                ChoiceChip {
+                    width: parent.width
+                    text: Language.tr("Abrir control", "Open control")
+                    onClicked: panel.details(panel.selectedControl)
+                }
+                Repeater {
+                    model: [
+                        {
+                            id: "circle",
+                            label: Language.tr("Círculo", "Circle")
                         },
-                        Item {
-                            implicitHeight: 56
-                            Action {
-                                expandable: true
-                                subtitle: Language.displayName
-                                symbol: "translate"
-                                title: Language.tr("Idioma de la interfaz", "Interface language")
-                                onClicked: { Language.refresh(); panel.languageOpen = true; }
-                                onExpanded: { Language.refresh(); panel.languageOpen = true; }
-                            }
+                        {
+                            id: "square",
+                            label: Language.tr("Cuadrado", "Square")
+                        },
+                        {
+                            id: "pill",
+                            label: Language.tr("Pastilla", "Pill")
+                        },
+                        {
+                            id: "wide",
+                            label: Language.tr("Pastilla ancha", "Wide pill")
                         }
                     ]
-                }
-                Column {
-                    spacing: 6
-                    width: content.width
-
-                    Row {
-                        spacing: 8
-                        width: parent.width
-
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            color: Theme.muted
-                            font.family: "Material Symbols Rounded"
-                            font.pixelSize: 19
-                            text: "volume_up"
-                            width: 22
-                        }
-                        Level {
-                            id: volume
-                            width: parent.width - 22 - mixerToggle.width - 16
-
-                            property real chosen: 0
-
-                            function commit() {
-                                const delta = Math.round(chosen) - Number(panel.audioStatus?.percentage || 0);
-                                if (delta)
-                                    panel.run(["python3", Paths.script("audio-command.py"), "change", (delta > 0 ? "+" : "") + delta + "%"]);
-                            }
-
-                            enabled: !!panel.audioStatus
-
-                            onMoved: {
-                                chosen = value;
-                                if (!pressed)
-                                    commit();
-                            }
-                            onPressedChanged: {
-                                if (pressed)
-                                    chosen = value;
-                                else
-                                    commit();
-                            }
-
-                            Binding {
-                                property: "value"
-                                target: volume
-                                value: Number(panel.audioStatus?.percentage || 0)
-                                when: !volume.pressed
-                            }
-                        }
-                        StatusTile {
-                            id: mixerToggle
-                            anchors.verticalCenter: parent.verticalCenter
-                            implicitWidth: 28
-                            icon: panel.mixerOpen ? "expand_less" : "tune"
-                            ink: panel.mixerOpen ? Theme.accent : Theme.muted
-                            interactive: true
-                            tooltipText: panel.mixerOpen ? Language.t("Ocultar volumen por aplicación") : Language.t("Mostrar volumen por aplicación")
-                            Accessible.name: tooltipText
-                            Accessible.checkable: true
-                            Accessible.checked: panel.mixerOpen
-                            activeFocusOnTab: true
-                            outline: activeFocus ? Theme.accent : "transparent"
-                            Keys.onSpacePressed: mixerToggle.clicked()
-                            Keys.onReturnPressed: mixerToggle.clicked()
-                            onClicked: panel.mixerOpen = !panel.mixerOpen
-                        }
-                    }
-                    AudioMixer {
-                        id: appMixer
-                        width: parent.width
-                        visible: panel.mixerOpen
-                        active: panel.visible && panel.mixerOpen && !panel.wifiOpen && !panel.vpnOpen && !panel.themeOpen && !panel.languageOpen
-                    }
-                    Row {
-                        spacing: 8
-                        width: parent.width
-
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            color: Theme.muted
-                            font.family: "Material Symbols Rounded"
-                            font.pixelSize: 19
-                            text: "brightness_6"
-                            width: 22
-                            HoverHandler { id: brightnessHover }
-                            ToolTip.visible: brightnessHover.hovered
-                            ToolTip.text: Language.t("Brillo de todas las pantallas")
-                        }
-                        Level {
-                            id: brightness
-                            width: parent.width - 30
-
-                            property real chosen: 10
-
-                            function commit() {
-                                if (enabled)
-                                    panel.sunset.setBrightness(chosen);
-                            }
-
-                            enabled: true
-                            Accessible.name: Language.t("Brillo de todas las pantallas")
-                            from: 10
-
-                            onMoved: {
-                                chosen = value;
-                                if (!pressed)
-                                    commit();
-                            }
-                            onPressedChanged: {
-                                if (pressed)
-                                    chosen = value;
-                                else
-                                    commit();
-                            }
-
-                            Binding {
-                                property: "value"
-                                target: brightness
-                                value: panel.sunset.brightness
-                                when: !brightness.pressed
-                            }
-                        }
-                    }
-                    Label {
-                        color: Theme.muted
-                        font.pixelSize: 11
-                        text: Language.t("Volumen ") + (panel.audioStatus?.percentage ?? "—") + Language.t("%  ·  Brillo ") + panel.sunset.brightness + "%"
-                    }
-                    Text {
-                        width: parent.width
-                        visible: panel.sunset.error.length > 0
-                        text: Language.t(panel.sunset.error)
-                        textFormat: Text.PlainText
-                        wrapMode: Text.Wrap
-                        color: Theme.muted
-                        font.family: "Google Sans Flex"
-                        font.pixelSize: 11
+                    ChoiceChip {
+                        required property var modelData
+                        width: optionList.width
+                        text: modelData.label
+                        chosen: ControlCenter.shape(panel.selectedControl) === modelData.id
+                        onClicked: ControlCenter.resize(panel.selectedControl, modelData.id)
                     }
                 }
-                Rectangle {
-                    color: Appearance.control
-                    height: 124
-                    radius: 14
-                    width: parent.width
-
-                    Image {
-                        id: art
-
-                        asynchronous: true
-                        fillMode: Image.PreserveAspectCrop
-                        height: 80
-                        source: panel.player?.trackArtUrl || ""
-                        width: 80
-                        x: 14
-                        y: 22
-                    }
-                    Text {
-                        anchors.centerIn: art
-                        color: Theme.muted
-                        font.family: "Material Symbols Rounded"
-                        font.pixelSize: 36
-                        text: "music_note"
-                        visible: art.status !== Image.Ready
-                    }
-                    Column {
-                        spacing: 6
-                        width: parent.width - 116
-                        x: 104
-                        y: 14
-
-                        Label {
-                            elide: Text.ElideRight
-                            font.bold: true
-                            text: panel.player?.trackTitle || Language.t("Nada en reproducción")
-                            width: parent.width
+                Repeater {
+                    model: [
+                        {
+                            id: "panel",
+                            label: Language.tr("Mover a ajustes rápidos", "Move to quick settings")
+                        },
+                        {
+                            id: "bar",
+                            label: Language.tr("Mover a la barra superior", "Move to menu bar")
+                        },
+                        {
+                            id: "gallery",
+                            label: Language.tr("Guardar en la galería", "Store in gallery")
                         }
-                        Label {
-                            color: Theme.muted
-                            elide: Text.ElideRight
-                            font.pixelSize: 11
-                            text: panel.player?.trackArtist || Language.t("Abre una aplicación de música o video")
-                            width: parent.width
-                        }
-                        Row {
-                            spacing: 10
-
-                            Repeater {
-                                model: ["skip_previous", panel.player?.isPlaying ? "pause" : "play_arrow", "skip_next"]
-
-                                Rectangle {
-                                    required property int index
-                                    required property string modelData
-
-                                    color: mediaMouse.containsMouse ? Appearance.hover : index === 1 ? Appearance.selection : Appearance.control
-                                    enabled: !!panel.player && (index === 1 ? panel.player.canTogglePlaying : index === 0 ? panel.player.canGoPrevious : panel.player.canGoNext)
-                                    height: 32
-                                    opacity: enabled ? 1 : 0.4
-                                    radius: 10
-                                    width: 38
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        color: parent.index === 1 ? Theme.accent : Theme.text
-                                        font.family: "Material Symbols Rounded"
-                                        font.pixelSize: 24
-                                        text: parent.modelData
-                                    }
-                                    MouseArea {
-                                        id: mediaMouse
-
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        hoverEnabled: true
-
-                                        onClicked: {
-                                            if (parent.index === 0)
-                                                panel.player.previous();
-                                            else if (parent.index === 1)
-                                                panel.player.togglePlaying();
-                                            else
-                                                panel.player.next();
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        Label {
-                            color: Theme.muted
-                            font.pixelSize: 10
-                            text: panel.player ? panel.time(panel.player.position) + " / " + panel.time(panel.player.length) : ""
-                        }
-                    }
-                }
-            }
-        }
-        Row {
-            id: sessionFooter
-            x: 20
-            y: parent.height - height - 20
-            width: parent.width - 40
-            height: 34
-            visible: overview.visible
-            spacing: 8
-
-            Column {
-                spacing: 4
-                width: parent.width - 92
-
-                Label {
-                    font.pixelSize: 12
-                    text: "RAM " + panel.memory + Language.t("%  ·  Batería ") + (UPower.displayDevice.isLaptopBattery ? Math.round(UPower.displayDevice.percentage * 100) + "%" : "—")
-                }
-                Label {
-                    color: Theme.muted
-                    font.pixelSize: 11
-                    text: Language.t("Tiempo activo ") + Math.floor((panel.status.uptime || 0) / 3600) + "h " + Math.floor((panel.status.uptime || 0) % 3600 / 60) + "m"
-                }
-            }
-            Repeater {
-                model: ["lock", "power_settings_new"]
-
-                Rectangle {
-                    required property string modelData
-
-                    color: sessionMouse.containsMouse ? Appearance.hover : Appearance.control
-                    height: 34
-                    radius: 10
-                    width: 38
-
-                    Text {
-                        anchors.centerIn: parent
-                        color: Theme.text
-                        font.family: "Material Symbols Rounded"
-                        font.pixelSize: 20
-                        text: parent.modelData
-                    }
-                    MouseArea {
-                        id: sessionMouse
-
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        hoverEnabled: true
-
+                    ]
+                    ChoiceChip {
+                        required property var modelData
+                        width: optionList.width
+                        text: modelData.label
                         onClicked: {
-                            panel.visible = false;
-                            if (parent.modelData === "lock")
-                                panel.run(["hyprlock"]);
-                            else
-                                panel.powerRequested();
+                            ControlCenter.move(panel.selectedControl, modelData.id);
+                            panel.selectedControl = "";
                         }
                     }
                 }
+                ChoiceChip {
+                    width: parent.width
+                    text: Language.t("Cerrar")
+                    onClicked: panel.selectedControl = ""
+                }
             }
         }
-    }
-
-    component Action: Rectangle {
-        id: action
-
-        property bool active: false
-        property bool expandable: false
-        property string subtitle: ""
-        property string symbol: ""
-        property string title: ""
-
-        signal clicked
-        signal expanded
-
-        color: mouse.pressed || arrow.pressed ? Appearance.pressed : mouse.containsMouse || arrow.containsMouse ? Appearance.hover : active ? Appearance.selection : Appearance.control
-        height: 56
-        opacity: enabled ? 1 : 0.45
-        radius: 12
-        width: (moduleStrip.width - 8) / 2
-
-        Behavior on color {
-            ColorAnimation {
-                duration: 120
-            }
-        }
-
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            color: action.active ? Theme.accent : Theme.muted
-            font.family: "Material Symbols Rounded"
-            font.pixelSize: 23
-            text: action.symbol
-            x: 12
-        }
-        Column {
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 2
-            width: parent.width - (action.expandable ? 72 : 54)
-            x: 44
-
-            Label {
-                color: Theme.text
-                elide: Text.ElideRight
-                font.pixelSize: 12
-                font.weight: Font.DemiBold
-                text: action.title
-                width: parent.width
-            }
-            Label {
-                color: Theme.muted
-                elide: Text.ElideRight
-                font.pixelSize: 10
-                text: action.subtitle
-                visible: text.length > 0
-                width: parent.width
-            }
-        }
-        MouseArea {
-            id: mouse
-
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            hoverEnabled: true
-
-            onClicked: action.clicked()
-        }
-        Rectangle {
-            anchors.right: parent.right
-            color: "transparent"
-            height: parent.height
-            radius: 9
-            visible: action.expandable
-            width: 30
-
-            Text {
-                anchors.centerIn: parent
-                color: action.active ? Theme.accent : Theme.muted
-                font.family: "Material Symbols Rounded"
-                font.pixelSize: 20
-                text: "chevron_right"
-            }
-            MouseArea {
-                id: arrow
-
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                hoverEnabled: true
-
-                onClicked: action.expanded()
-            }
-        }
-    }
-    component Label: Text {
-        color: Theme.text
-        font.family: "Google Sans Flex"
-        font.pixelSize: 13
-        textFormat: Text.PlainText
-    }
-    component Level: Slider {
-        id: level
-
-        from: 0
-        height: 24
-        stepSize: 1
-        to: 100
-        width: 282
-
-        background: Rectangle {
-            color: Appearance.divider
-            height: 8
-            radius: 4
-            width: level.availableWidth
-            x: level.leftPadding
-            y: (level.height - height) / 2
-
-            Rectangle {
-                color: Theme.accent
-                height: parent.height
-                radius: 4
-                width: level.visualPosition * parent.width
-            }
-        }
-        handle: Rectangle {
-            color: Theme.text
-            height: 14
-            radius: 7
-            width: 14
-            x: level.leftPadding + level.visualPosition * (level.availableWidth - width)
-            y: (level.height - height) / 2
+        ControlTile {
+            visible: ControlCenter.drag !== null && ControlCenter.drag.output === panel.screen.name
+            enabled: false
+            z: 1000
+            ghost: true
+            x: (ControlCenter.drag?.x || 0) - panel.origin.x - width / 2
+            y: (ControlCenter.drag?.y || 0) - panel.origin.y - height / 2
+            width: 82
+            height: 82
+            shape: "circle"
+            controlId: ControlCenter.drag?.id || ""
+            info: panel.dataFor(controlId)
         }
     }
 }

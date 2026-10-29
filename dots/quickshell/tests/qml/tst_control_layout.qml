@@ -1,0 +1,74 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtTest
+import "../../core/ControlLayout.js" as Controls
+import "../../core/ControlCatalog.js" as Catalog
+
+TestCase {
+    name:"ControlCenterLayout"
+    function test_upgrade_keeps_existing_bar_and_panel_controls() {
+        verify(Controls.inPlace({},"network","bar"));verify(Controls.inPlace({},"network","panel"));
+        verify(Controls.inPlace({},"clock","bar"));verify(!Controls.inPlace({},"clock","panel"));
+        verify(!Controls.inPlace({},"notifications","bar"));verify(Controls.inPlace({},"notifications","panel"));
+        compare(Controls.location({},"app:example"),"gallery");
+    }
+    function test_moves_are_exclusive_and_keep_other_preferences() {
+        let old={version:1,controls:{volume:{shape:"wide",location:"both"}},custom:"preserved"};
+        const before=JSON.stringify(old);
+        let moved=Controls.move(old,"volume","bar","clock");
+        compare(moved.custom,"preserved");compare(moved.controls.volume.shape,"wide");
+        verify(Controls.inPlace(moved,"volume","bar"));verify(!Controls.inPlace(moved,"volume","panel"));
+        compare(JSON.stringify(old),before);
+        moved=Controls.move(moved,"volume","gallery","");verify(!Controls.inPlace(moved,"volume","bar"));
+        moved=Controls.move(moved,"volume","panel","network");compare(moved.order[0],"volume");
+    }
+    function test_persistence_round_trip_retains_offline_apps() {
+        const meta={id:"audio:app:player",name:"Player",icon:"audio-x-generic",kind:"audio",category:"Audio"};
+        let state=Controls.move({},meta.id,"panel","network",meta);
+        state=Controls.configure(state,meta.id,{shape:"pill"},meta);
+        const loaded=JSON.parse(JSON.stringify(state));
+        verify(Controls.valid(loaded));compare(loaded.remembered[meta.id].name,"Player");
+        compare(Controls.shape(loaded,meta.id,null),"pill");
+        compare(Controls.order(loaded,["network",meta.id],"panel"),[meta.id,"network"]);
+    }
+    function test_stopped_players_and_streams_keep_their_default_size() {
+        const meta={id:"audio:app:player",name:"Player",icon:"audio-x-generic",kind:"audio",category:"Audio",shape:"wide"};
+        const saved=JSON.parse(JSON.stringify(Controls.move({},meta.id,"panel","",meta)));
+        compare(Controls.shape(saved,meta.id,saved.remembered[meta.id]),"wide");
+        compare(Controls.shape({},"player:old",{kind:"player"}),"square");
+        compare(Controls.shape({},"audio:old",{kind:"audio"}),"wide");
+    }
+    function test_invalid_data_never_replaces_state() {
+        verify(!Controls.valid({version:1,controls:[],order:[]}));
+        verify(!Controls.valid({version:1,controls:{volume:{shape:"broken"}}}));
+        verify(!Controls.valid({version:1,controls:{volume:{location:"desktop"}}}));
+        verify(!Controls.valid({version:1,controls:{},order:"volume"}));
+        verify(!Controls.valid({version:1,controls:{},remembered:{x:null}}));
+        compare(Controls.configure({},"volume",{location:"broken"}),null);
+    }
+    function test_all_shapes_pack_without_overlap() {
+        const items=Array.from({length:28},(_,i)=>({id:String(i),shape:["circle","square","pill","wide"][i%4]}));
+        for(const width of [280,344,408]){
+            const result=Controls.pack(items,width);compare(result.boxes.length,items.length);
+            result.boxes.forEach((a,index)=>{
+                verify(a.x>=0&&a.y>=0&&a.x+a.width<=width+.001&&a.y+a.height<=result.height+.001);
+                result.boxes.slice(index+1).forEach(b=>verify(a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y));
+            });
+        }
+    }
+    function test_drop_regions_handle_different_monitor_offsets() {
+        const regions={external:{bar:{x:0,y:0,width:1920,height:24},panel:{x:1552,y:80,width:344,height:800}},laptop:{bar:{x:1920,y:515,width:1366,height:24},panel:{x:2918,y:609,width:344,height:480}}};
+        compare(Controls.dropTarget(regions,3000,525),{place:"bar",output:"laptop"});
+        compare(Controls.dropTarget(regions,3000,700),{place:"panel",output:"laptop"});
+        compare(Controls.dropTarget(regions,1600,700),{place:"panel",output:"external"});
+        compare(Controls.dropTarget(regions,2100,850).place,"gallery");
+        compare(Controls.dropTarget(regions,1900,500).place,"gallery");
+    }
+    function test_resize_gesture_and_bilingual_registry() {
+        compare(Controls.resizeShape(80,80,80),"circle");compare(Controls.resizeShape(168,168,80),"square");
+        compare(Controls.resizeShape(168,80,80),"pill");compare(Controls.resizeShape(344,80,80),"wide");
+        compare(Catalog.base(false).find(c=>c.id==="volume").name,"Volumen");
+        compare(Catalog.base(true).find(c=>c.id==="volume").name,"Volume");
+        compare(new Set(Catalog.base(true).map(c=>c.id)).size,Catalog.base(true).length);
+    }
+}

@@ -9,6 +9,42 @@ Item {
     required property int column
     required property Item reorderSurface
     required property Item control
+    readonly property string controlId: reorderKey.startsWith("cc:") ? reorderKey.slice(3) : reorderKey
+    readonly property bool managedControl: !!controlWindow && ControlCenter.managed(reorderKey)
+    readonly property var controlWindow: reorderSurface.barWindow || null
+    function controlPoint() {
+        const p = slot.mapToItem(controlWindow.contentItem, ctrlDrag.centroid.position.x, ctrlDrag.centroid.position.y);
+        const origin = controlWindow.monitor?.lastIpcObject || {
+            x: 0,
+            y: 0
+        };
+        return Qt.point(origin.x + p.x, origin.y + p.y);
+    }
+    DragHandler {
+        id: ctrlDrag
+        enabled: slot.managedControl
+        target: null
+        cursorShape: Qt.ClosedHandCursor
+        // Compositor state covers unfocused Wayland bars; Qt modifiers also
+        // work when this client already has keyboard focus.
+        acceptedModifiers: ControlCenter.controlHeld ? Qt.KeyboardModifierMask : Qt.ControlModifier
+        acceptedButtons: Qt.LeftButton
+        dragThreshold: 6
+        onActiveChanged: {
+            if (active) {
+                const p = slot.controlPoint();
+                ControlCenter.beginDrag(slot.controlId, "bar", slot.controlWindow.screen.name, p.x, p.y);
+            } else if (ControlCenter.drag?.id === slot.controlId) {
+                const p = slot.controlPoint();
+                ControlCenter.finishDrag(p.x, p.y);
+            }
+        }
+        onCentroidChanged: if (active) {
+            const p = slot.controlPoint();
+            ControlCenter.updateDrag(p.x, p.y);
+        }
+        onCanceled: ControlCenter.cancelDrag()
+    }
     property bool moved: false
     readonly property bool dragging: handle.drag.active
     // Bound the movement of long labels and offset neighbours so edit mode
@@ -48,7 +84,7 @@ Item {
         }
         width: slot.width
         height: slot.height
-        enabled: !BarLayout.unlocked
+        enabled: !BarLayout.unlocked && !ctrlDrag.active
         opacity: handle.drag.active ? 0.7 : 1
     }
     Rectangle {
@@ -59,13 +95,17 @@ Item {
         radius: 4
         opacity: BarLayout.unlocked ? 1 : 0
         visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 150 } }
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 150
+            }
+        }
     }
     MouseArea {
         id: handle
         anchors.fill: parent
-        visible: BarLayout.unlocked
-        enabled: BarLayout.unlocked
+        visible: BarLayout.unlocked && !(slot.managedControl && ControlCenter.controlHeld)
+        enabled: visible
         acceptedButtons: Qt.LeftButton
         hoverEnabled: BarLayout.unlocked
         // A disabled MouseArea can still contribute a cursor to its window.
@@ -74,7 +114,13 @@ Item {
         drag.target: visual
         drag.axis: Drag.XAxis
         drag.threshold: 6
-        onPressed: slot.moved = false
+        onPressed: event => {
+            if (slot.managedControl && (event.modifiers & Qt.ControlModifier)) {
+                event.accepted = false;
+                return;
+            }
+            slot.moved = false;
+        }
         onPositionChanged: if (drag.active)
             slot.moved = true
         onReleased: event => {

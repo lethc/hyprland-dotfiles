@@ -22,15 +22,41 @@ El instalador configura los fragmentos de sesión y el exportador GTK mediante
 ## Temas e idioma en Quick Settings
 
 El botón de tema sustituye a «Vincular dispositivo» y muestra el mismo selector
-que la barra, dentro del panel derecho. La vinculación Bluetooth sigue disponible
-en la flecha del botón Bluetooth. El desplegable de temas de la barra abre hacia
+que la barra, dentro del panel derecho. La vinculación Bluetooth está disponible en «Abrir control» en su menú contextual;
+con forma de pastilla también aparece una flecha para abrirla. El desplegable de temas de la barra abre hacia
 la derecha y se ajusta al borde de cada monitor.
 
-Los seis controles principales ocupan la primera página; el módulo de idioma,
-del mismo tamaño, está en la segunda. La rueda, los gestos horizontales y el
-arrastre cambian entre páginas completas con una transición de 160 ms. Dos
-puntos pulsables indican la página activa. Tema e idioma incluyen una flecha
-para abrir su panel.
+Los controles flotan individualmente a la derecha, adaptando su tamaño al monitor y
+reservando espacio para el dock. **Editar controles** o **+** abre una galería con
+búsqueda y categorías: sistema, aplicaciones instaladas, audio de aplicaciones y
+reproductores MPRIS disponibles. «Sin usar» permite recuperar controles retirados.
+Los controles de aplicación dependen de lo que publique cada aplicación: acceso
+de apertura, volumen de sus streams PipeWire y reproducción mediante MPRIS.
+
+- En modo edición, arrastra controles para ordenarlos o llevarlos entre la galería,
+  el panel y la barra superior. La barra muestra una versión compacta.
+- Arrastra la esquina inferior derecha para cambiar entre círculo, cuadrado,
+  pastilla y pastilla ancha. Clic derecho ofrece también las formas y destinos.
+- En la barra, **Ctrl + arrastrar** permite mover un control al panel o reordenarlo.
+  Soltarlo fuera de ambas zonas lo guarda en la galería. Dentro del panel, Escape cancela el arrastre.
+- Los iconos externos de la bandeja conservan sus propios menús y el reordenamiento
+  habitual de la barra; no se convierten en controles del catálogo.
+
+`core/ControlCenter.qml` comparte el catálogo y el arrastre entre ventanas nativas.
+Los observadores no consumibles de Ctrl en `config/control_center.lua`, cargados
+desde `config/keybind.lua`, comunican su estado por IPC porque la barra Wayland sin
+foco no recibe esos modificadores de Qt. Un sondeo de 40 ms, activo solamente
+mientras Ctrl está pulsado, recupera la liberación tras cambios de foco. No
+interceptan los atajos de las aplicaciones. El panel evita reclamar el teclado
+mientras recibe un arrastre de la barra para conservar la captura del ratón.
+`ControlLayout.js` resuelve el empaquetado y las coordenadas globales por monitor.
+La distribución se guarda atómicamente en `state/control-center.json`, ignorado por
+Git, sin sustituir las preferencias del launcher, dock o barra. La ausencia del
+archivo usa los valores iniciales; un archivo inválido se conserva y se informa
+el error. No se necesitan paquetes adicionales.
+
+La galería también se abre con `qs ipc call controls edit` o
+`qs ipc call settings open controls`; `qs ipc call controls status` muestra el estado.
 
 El nuevo control de idioma alterna entre español e inglés británico. Los textos
 propios y el calendario de Quickshell cambian al instante. La preferencia se

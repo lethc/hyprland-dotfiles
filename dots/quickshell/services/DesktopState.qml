@@ -26,12 +26,44 @@ Scope {
         };
         return icons[status.alt] || (Number(status.percentage) === 0 ? "volume_mute" : Number(status.percentage) < 50 ? "volume_down" : "volume_up");
     }
+    readonly property date controlDate: controlClock.date
+    SystemClock {
+        id: controlClock
+        precision: SystemClock.Minutes
+    }
+    property var quickStatus: ({})
+    function refreshQuickStatus() {
+        if (!quickProbe.running)
+            quickProbe.running = true;
+    }
+    Process {
+        id: quickProbe
+        command: ["python3", Paths.script("quick-settings-status.py")]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    desktop.quickStatus = JSON.parse(text);
+                } catch (e) {}
+            }
+        }
+    }
+    Timer {
+        interval: 4000
+        repeat: true
+        running: true
+        onTriggered: desktop.refreshQuickStatus()
+    }
     property var audioStatus: null
     property string memory: "—"
     property string cpu: "—"
     property var disk: null
     // Two minutes in memory only, shared by both monitors and all popup opens.
-    property var metricHistory: ({cpu: [], ram: [], disk: []})
+    property var metricHistory: ({
+            cpu: [],
+            ram: [],
+            disk: []
+        })
     readonly property var player: Mpris.players.values.find(p => p.isPlaying) || Mpris.players.values[0] || null
 
     function appIcon(name) {

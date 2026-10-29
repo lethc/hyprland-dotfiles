@@ -1,0 +1,224 @@
+pragma Singleton
+pragma ComponentBehavior: Bound
+import Quickshell
+import Quickshell.Io
+import Quickshell.Services.Pipewire
+import Quickshell.Services.Mpris
+import QtQuick
+import "ControlCatalog.js" as Catalog
+import "ControlLayout.js" as Layout
+import "../services/AudioMixerLogic.js" as Audio
+
+Scope {
+    id: state
+    property var snapshot: ({})
+    property bool ready: false
+    property string error: ""
+    property bool editing: false
+    property bool leftControl: false
+    property bool rightControl: false
+    readonly property bool controlHeld: leftControl || rightControl
+    function modifier(side, pressed) {
+        if (!["left", "right"].includes(side))
+            return;
+        const left = side === "left" ? pressed : leftControl;
+        const right = side === "right" ? pressed : rightControl;
+        if (!left && !right && drag?.compositorChord && !drag.released)
+            cancelDrag();
+        leftControl = left;
+        rightControl = right;
+    }
+
+    property int dragSerial: 0
+    property var drag: null
+    property var regions: ({})
+    readonly property var playback: Pipewire.nodes.values.filter(node => Audio.isPlayback(node))
+    readonly property var audioGroups: Audio.groups(playback)
+    readonly property var catalog: {
+        const values = Catalog.base(Language.english);
+        DesktopEntries.applications.values.filter(app => !app.noDisplay).forEach(app => values.push({
+                id: "app:" + app.id,
+                name: app.name,
+                icon: app.icon,
+                category: Language.tr("Aplicaciones", "Applications"),
+                kind: "app",
+                shape: "square"
+            }));
+        audioGroups.forEach(app => values.push({
+                id: "audio:" + app.appId,
+                name: app.appName,
+                icon: app.iconName || "audio-x-generic",
+                category: Language.tr("Audio de aplicaciones", "Application audio"),
+                kind: "audio",
+                shape: "wide"
+            }));
+        const seen = new Set();
+        Mpris.players.values.forEach(player => {
+            const id = "player:" + (player.desktopEntry || player.identity);
+            if (!seen.has(id)) {
+                seen.add(id);
+                values.push({
+                    id,
+                    name: player.identity,
+                    icon: player.desktopEntry || "play_arrow",
+                    category: Language.tr("Reproducción", "Playback"),
+                    kind: "player",
+                    shape: "square"
+                });
+            }
+        });
+        Object.values(snapshot.remembered || {}).forEach(meta => {
+            if (!values.some(v => v.id === meta.id))
+                values.push(Object.assign({}, meta, {
+                    offline: true
+                }));
+        });
+        return values;
+    }
+    readonly property var panelIds: Layout.order(snapshot, catalog.map(c => c.id), "panel")
+    readonly property var barIds: Layout.order(snapshot, catalog.map(c => c.id), "bar")
+    signal dragStarted(string output)
+    signal dragCompleted(string place)
+    signal barDrop(string id, string output, real globalX)
+    PwObjectTracker {
+        objects: state.playback
+    }
+    function meta(id) {
+        return catalog.find(c => c.id === id) || null;
+    }
+    function managed(key) {
+        return !!meta(Layout.controlId(key));
+    }
+    function inBar(id) {
+        return Layout.inPlace(snapshot, id, "bar");
+    }
+    function location(id) {
+        return Layout.location(snapshot, id);
+    }
+    function shape(id) {
+        return Layout.shape(snapshot, id, meta(id));
+    }
+    function barKey(id) {
+        return Layout.barKey(id);
+    }
+    function save(next) {
+        if (!ready || !next)
+            return;
+        snapshot = next;
+        error = "";
+        storage.setText(JSON.stringify(next, null, 2) + "\n");
+    }
+    function move(id, place, before = "") {
+        if (meta(id))
+            save(Layout.move(snapshot, id, place, before, meta(id)));
+    }
+    function resize(id, shape) {
+        if (meta(id))
+            save(Layout.configure(snapshot, id, {
+                shape
+            }, meta(id)));
+    }
+    function setRegion(output, name, rect) {
+        regions = Object.assign({}, regions, {
+            [output]: Object.assign({}, regions[output] || {}, {
+                [name]: rect
+            })
+        });
+    }
+    function removeOutput(output) {
+        const next = Object.assign({}, regions);
+        delete next[output];
+        regions = next;
+        if (drag?.output === output)
+            cancelDrag();
+    }
+    function beginDrag(id, source, output, x, y) {
+        if (!ready || !meta(id))
+            return;
+        drag = {
+            id,
+            source,
+            output,
+            x,
+            y,
+            compositorChord: source === "bar" && controlHeld,
+            token: ++dragSerial
+        };
+        editing = true;
+        dragStarted(output);
+    }
+    function updateDrag(x, y) {
+        if (drag)
+            drag = Object.assign({}, drag, {
+                x,
+                y
+            });
+    }
+    function cancelDrag() {
+        drag = null;
+        dragCompleted("cancel");
+    }
+    function finishDrag(x, y) {
+        if (!drag)
+            return;
+        // Releasing Ctrl immediately after the mouse must not cancel an
+        // already accepted drop while its deferred mutation waits to run.
+        drag = Object.assign({}, drag, {
+            released: true
+        });
+        const request = Object.assign({}, drag, {
+            x,
+            y
+        });
+        const target = Layout.dropTarget(regions, x, y);
+        const before = target.place === "panel" ? Layout.nearest(regions[target.output]?.boxes, x, y, request.id) : "";
+        Qt.callLater(() => {
+            if (!drag || drag.token !== request.token)
+                return;
+            if (request.source === target.place && target.place !== "gallery") {
+                if (target.place === "panel") {
+                    const old = location(request.id);
+                    const next = Layout.move(snapshot, request.id, "panel", before, meta(request.id));
+                    next.controls[request.id].location = old;
+                    save(next);
+                }
+            } else
+                move(request.id, target.place, before);
+            drag = null;
+            if (target.place === "bar")
+                barDrop(request.id, target.output, x);
+            dragCompleted(target.place);
+        });
+    }
+    Component.onCompleted: storage.text()
+    FileView {
+        id: storage
+        path: Paths.controlCenterState
+        blockLoading: true
+        atomicWrites: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoadFailed: failure => {
+            state.ready = failure === FileViewError.FileNotFound;
+            if (state.ready)
+                state.snapshot = {};
+            if (!state.ready)
+                state.error = Language.tr("No se pudieron cargar los controles.", "Could not load controls.");
+        }
+        onLoaded: {
+            try {
+                const data = JSON.parse(text());
+                if (!Layout.valid(data))
+                    throw new Error("Invalid controls");
+                state.snapshot = data;
+                state.ready = true;
+                state.error = "";
+            } catch (e) {
+                state.ready = false;
+                state.error = Language.tr("Configuración de controles inválida; se conservó el archivo.", "Invalid controls configuration; file preserved.");
+            }
+        }
+        onSaveFailed: state.error = Language.tr("No se pudieron guardar los controles.", "Could not save controls.")
+    }
+}

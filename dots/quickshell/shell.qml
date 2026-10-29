@@ -32,7 +32,9 @@ ShellRoot {
     DesktopState {
         id: desktopState
     }
-    MenuState { id: scriptMenus }
+    MenuState {
+        id: scriptMenus
+    }
     // Shared application preferences and universal search worker.
     LauncherState {
         id: launcherStore
@@ -92,8 +94,37 @@ ShellRoot {
     }
     IpcHandler {
         target: "language"
-        function status(): string { return JSON.stringify({code: Language.code, busy: Language.busy, error: Language.error, snapshot: Language.snapshot}); }
-        function select(code: string): void { Language.select(code); }
+        function status(): string {
+            return JSON.stringify({
+                code: Language.code,
+                busy: Language.busy,
+                error: Language.error,
+                snapshot: Language.snapshot
+            });
+        }
+        function select(code: string): void {
+            Language.select(code);
+        }
+    }
+    IpcHandler {
+        target: "controls"
+        function modifier(side: string, pressed: bool): void {
+            ControlCenter.modifier(side, pressed);
+        }
+        function edit(): void {
+            shell.openSettings("controls");
+        }
+        function status(): string {
+            return JSON.stringify({
+                ready: ControlCenter.ready,
+                error: ControlCenter.error,
+                editing: ControlCenter.editing,
+                controlHeld: ControlCenter.controlHeld,
+                panel: ControlCenter.panelIds,
+                bar: ControlCenter.barIds,
+                drag: ControlCenter.drag
+            });
+        }
     }
     IpcHandler {
         function toggle(): void {
@@ -101,7 +132,8 @@ ShellRoot {
         }
 
         function open(page: string): void {
-            if (["overview", "theme", "language"].includes(page)) shell.openSettings(page);
+            if (["overview", "theme", "language", "controls"].includes(page))
+                shell.openSettings(page);
         }
         target: "settings"
     }

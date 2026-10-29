@@ -9,7 +9,7 @@ TestCase {
     }
     function test_reference_right_order_and_new_tray() {
         const chat = Defaults.tray[0];
-        compare(Defaults.right(["tray:new", chat]), [chat, "tray:new"].concat(["sunset", "vpn", "battery", "ram", "disk", "cpu", "updates", "theme", "power", "volume", "notifications", "network", "settings", "clock"]));
+        compare(Defaults.right(["tray:new", chat]), [chat, "tray:new"].concat(["sunset", "vpn", "battery", "ram", "disk", "cpu", "updates", "theme", "power", "volume", "network", "settings", "clock"]));
     }
     function test_new_metrics_join_existing_saved_order() {
         compare(Order.arrange(["battery", "ram", "theme"], ["battery", "ram", "disk", "cpu", "updates", "theme"]), ["battery", "ram", "disk", "cpu", "updates", "theme"]);

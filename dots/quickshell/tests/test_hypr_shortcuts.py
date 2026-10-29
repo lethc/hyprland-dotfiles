@@ -45,6 +45,9 @@ class GuideTests(unittest.TestCase):
     def test_missing_description_not_dropped(self):
         self.assertEqual(len(m.catalog([{}, {}])[0]["items"]), 2)
 
+    def test_internal_modifier_observers_are_not_shortcuts(self):
+        self.assertEqual(m.catalog([{"description":"quickshell-internal:control-modifier","key":"Control_L"}]),[])
+
     def test_empty(self):
         self.assertEqual(m.catalog([]), [])
 
