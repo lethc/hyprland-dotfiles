@@ -24,6 +24,13 @@ Button {
         color: control.primary ? (control.down ? Theme.pressed : control.hovered ? Theme.accentHover : Theme.accent) : control.down ? Appearance.pressed : control.hovered ? Appearance.hover : control.flat ? "transparent" : Appearance.control
         radius: Appearance.controlRadius
 
+        SurfaceEdge {
+            anchors.fill: parent
+            radius: parent.radius
+            strength: .5
+            visible: parent.color.a > 0
+        }
+
         Behavior on color {
             ColorAnimation {
                 duration: 100

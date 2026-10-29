@@ -68,6 +68,17 @@ propaga a nuevas aplicaciones y servicios; algunas aplicaciones necesitan
 reiniciarse o tienen su propio selector. Véase [alcance por aplicación, estado y
 pruebas](../../language/README.md).
 
+## Contorno de las superficies
+
+`widgets/SurfaceEdge.qml` dibuja una línea neutra de un píxel, con un reflejo
+suave y un degradado de cinco píxeles hacia el interior. Se adapta a temas claros
+y oscuros y deja el centro transparente, conservando el blur del compositor.
+`GlassSurface` lo comparte con los paneles, menús, calendario y buscadores;
+también se aplica a notificaciones y grupos, controles, botones y dock.
+Las zonas vacías, hitboxes e iconos del dock conservan su transparencia.
+El contorno es decorativo y no captura clics. No añade dependencias ni cambia
+las reglas de bordes de las ventanas de aplicaciones de Hyprland.
+
 ## Por dónde empezar
 
 1. **`shell.qml`** es el punto de entrada: crea los servicios compartidos, registra los comandos IPC y construye una `BarWindow` por pantalla.
@@ -491,7 +502,7 @@ anterior). La preferencia se comparte entre monitores y se conserva en
 Los módulos siguen siendo movibles de manera independiente.
 
 Un clic izquierdo abre **Resumen del sistema**, con las superficies suaves,
-controles sin bordes y espaciado del buscador universal. Selecciona CPU, RAM o
+controles de contorno tenue y espaciado del buscador universal. Selecciona CPU, RAM o
 disco para ver su indicador circular e historial; los detalles se recorren con
 scroll. El historial guarda hasta 60 muestras cada 2 segundos (2 minutos), solo
 en memoria y usando el servicio compartido `DesktopState`. Las lecturas ausentes

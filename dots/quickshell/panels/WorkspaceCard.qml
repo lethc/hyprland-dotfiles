@@ -13,8 +13,19 @@ Rectangle {
     color: drop.containsDrag ? Appearance.selection : current || hover.hovered ? Appearance.hover : Appearance.control
     border.width: 0
     radius: 14
-    Behavior on color { ColorAnimation { duration: 120 } }
-    HoverHandler { id: hover }
+    SurfaceEdge {
+        anchors.fill: parent
+        radius: card.radius
+        strength: .55
+    }
+    Behavior on color {
+        ColorAnimation {
+            duration: 120
+        }
+    }
+    HoverHandler {
+        id: hover
+    }
 
     MouseArea {
         anchors.fill: parent

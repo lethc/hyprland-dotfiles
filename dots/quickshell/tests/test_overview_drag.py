@@ -18,6 +18,7 @@ class OverviewDragTests(unittest.TestCase):
             # Only palette/icon plumbing is stubbed; the interactive components
             # are copied straight from the application, never reimplemented.
             shutil.copytree(ROOT / 'tests' / 'overview_fixture', target, dirs_exist_ok=True)
+            shutil.copy2(ROOT/'widgets/SurfaceEdge.qml',target/'widgets/SurfaceEdge.qml')
             (target / 'panels').mkdir()
             for name in ('OverviewWindowTile.qml', 'WorkspaceCard.qml'):
                 shutil.copy2(ROOT / 'panels' / name, target / 'panels' / name)

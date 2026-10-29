@@ -21,3 +21,4 @@ ControlTile 1.0 ControlTile.qml
 ControlToolTip 1.0 ControlToolTip.qml
 ControlHandle 1.0 ControlHandle.qml
 ControlGrid 1.0 ControlGrid.qml
+SurfaceEdge 1.0 SurfaceEdge.qml

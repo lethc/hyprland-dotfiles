@@ -61,7 +61,7 @@ assert(not timer.enabled and commands[#commands]=='qs controls modifier right fa
             source='\n'.join(line for line in source.splitlines() if not line.startswith('import Quickshell'))
             source=source.replace('Scope {','Item {',1).replace('FileViewError.FileNotFound','2').replace('id: storage','id: storage\n        objectName:"storage"')
             (root/'core/ControlCenter.qml').write_text(source)
-            for name in ['ControlTile','ControlGrid','ControlHandle','ControlToolTip','BarReorderItem','BarTile','GlassSurface','ChoiceChip','DesktopButton']:
+            for name in ['SurfaceEdge','ControlTile','ControlGrid','ControlHandle','ControlToolTip','BarReorderItem','BarTile','GlassSurface','ChoiceChip','DesktopButton']:
                 shutil.copyfile(ROOT/'widgets'/f'{name}.qml',root/'widgets'/f'{name}.qml')
             shutil.copyfile(ROOT/'panels/ControlGallery.qml',root/'panels/ControlGallery.qml')
             (root/'widgets/BarTooltip.qml').write_text('import QtQuick\nItem { property Item target; property bool hovered; property string text }')

@@ -28,6 +28,11 @@ ToolTip {
         radius: 12
         color: Theme.alpha(Theme.background, 1)
         border.width: 0
+        SurfaceEdge {
+            anchors.fill: parent
+            radius: parent.radius
+            strength: .8
+        }
     }
     enter: Transition {
         NumberAnimation {

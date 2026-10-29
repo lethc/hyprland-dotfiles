@@ -20,6 +20,10 @@ Rectangle {
     border.width: 0
     border.color: Appearance.hairline
     color: Appearance.panel
+    SurfaceEdge {
+        anchors.fill: parent
+        radius: parent.radius
+    }
     height: Math.min(implicitHeight, maximumHeight)
     implicitHeight: content.implicitHeight + 16
     radius: 12

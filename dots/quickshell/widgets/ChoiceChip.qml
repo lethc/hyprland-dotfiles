@@ -10,7 +10,18 @@ DesktopButton {
     background: Rectangle {
         radius: 9
         color: chip.down ? Appearance.pressed : chip.chosen ? Appearance.selection : chip.hovered ? Appearance.hover : Appearance.control
-        Behavior on color { ColorAnimation { duration: 100 } }
+        SurfaceEdge {
+            anchors.fill: parent
+            radius: parent.radius
+            strength: .5
+            visible: parent.color.a > 0
+        }
+
+        Behavior on color {
+            ColorAnimation {
+                duration: 100
+            }
+        }
     }
     contentItem: Text {
         text: chip.text

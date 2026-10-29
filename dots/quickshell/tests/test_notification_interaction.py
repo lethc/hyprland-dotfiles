@@ -13,13 +13,14 @@ class NotificationInteractionTests(unittest.TestCase):
     def test_group_header_body_actions_and_dismiss_buttons(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            (root/'panels').mkdir(); (root/'core').mkdir()
+            (root/'panels').mkdir(); (root/'core').mkdir(); (root/'widgets').mkdir()
+            (root/'widgets/SurfaceEdge.qml').write_text((ROOT/'widgets/SurfaceEdge.qml').read_text())
             # Quickshell embeds its QML module in qs. These tests use only its
             # palette/language boundary; the notification components themselves
             # are copied directly, including all mouse handlers and stacking.
             for name in ['NotificationCard', 'NotificationGroup']:
                 source = (ROOT/'modules/notifications'/f'{name}.qml').read_text()
-                source = source.replace('import Quickshell\n','').replace('"../../core"','"../core"')
+                source = source.replace('import Quickshell\n','').replace('"../../core"','"../core"').replace('"../../widgets"','"../widgets"')
                 (root/'panels'/f'{name}.qml').write_text(source)
             (root/'panels/RelativeTime.js').write_text((ROOT/'modules/notifications/RelativeTime.js').read_text())
             (root/'panels/NotificationIcons.js').write_text((ROOT/'modules/notifications/NotificationIcons.js').read_text())

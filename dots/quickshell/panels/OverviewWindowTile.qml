@@ -17,7 +17,17 @@ Rectangle {
     color: chosen ? Appearance.selection : mouse.containsMouse ? Appearance.hover : "transparent"
     border.width: 0
     radius: listMode ? 12 : 10
-    Behavior on color { ColorAnimation { duration: 100 } }
+    SurfaceEdge {
+        anchors.fill: parent
+        radius: tile.radius
+        strength: .55
+        visible: tile.color.a > 0
+    }
+    Behavior on color {
+        ColorAnimation {
+            duration: 100
+        }
+    }
     opacity: beingDragged ? 0.4 : 1
 
     AppIcon {
@@ -77,6 +87,11 @@ Rectangle {
         width: Math.min(380, implicitWidth)
         background: Rectangle {
             color: Appearance.panel
+            SurfaceEdge {
+                anchors.fill: parent
+                radius: parent.radius
+                strength: .8
+            }
             border.color: Appearance.hairline
             border.width: 0
             radius: 9

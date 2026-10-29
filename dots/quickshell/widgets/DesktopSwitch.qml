@@ -11,11 +11,15 @@ Switch {
     opacity: enabled ? 1 : 0.45
     padding: 0
 
-    contentItem: Item {
-    }
+    contentItem: Item {}
     indicator: Rectangle {
         border.color: Appearance.hairline
-        border.width: 1
+        border.width: 0
+        SurfaceEdge {
+            anchors.fill: parent
+            radius: parent.radius
+            strength: .6
+        }
         color: control.checked ? Theme.accent : Appearance.pressed
         implicitHeight: 18
         implicitWidth: 30

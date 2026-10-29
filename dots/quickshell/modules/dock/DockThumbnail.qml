@@ -38,12 +38,10 @@ Item {
             text: "window"
             color: Theme.muted
         }
-        Rectangle {
+        SurfaceEdge {
             anchors.fill: parent
-            color: "transparent"
             radius: 3
-            border.width: 1
-            border.color: Theme.alpha(Theme.text, 0.28)
+            strength: .8
         }
     }
     Rectangle {
@@ -53,7 +51,12 @@ Item {
         height: width
         radius: width * 0.27
         color: Theme.surface
-        border.color: Theme.alpha(Theme.text, 0.2)
+        border.width: 0
+        SurfaceEdge {
+            anchors.fill: parent
+            radius: parent.radius
+            strength: .8
+        }
         AppIcon {
             anchors.fill: parent
             anchors.margins: 1

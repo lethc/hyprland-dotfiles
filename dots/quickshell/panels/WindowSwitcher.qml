@@ -562,8 +562,12 @@ PanelWindow {
         height: 54
         radius: 8
         color: Appearance.panel
-        border.width: 1
-        border.color: Theme.accent
+        border.width: 0
+        SurfaceEdge {
+            anchors.fill: parent
+            radius: parent.radius
+            strength: .8
+        }
         z: 100
         visible: switcher.dragActive
         Drag.active: switcher.dragActive

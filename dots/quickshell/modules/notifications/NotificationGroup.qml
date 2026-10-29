@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import "../../core"
+import "../../widgets"
 
 Item {
     id: groupCard
@@ -13,24 +14,45 @@ Item {
     signal toggleRequested
 
     implicitHeight: content.implicitHeight + (collapsed ? 12 : 0)
-    HoverHandler { id: groupHover }
+    HoverHandler {
+        id: groupHover
+    }
 
     // Paint only the exposed bottoms, so translucent layers do not darken
     // the whole front card or cover its text.
     Item {
         y: content.implicitHeight
-        width: parent.width; height: 12
+        width: parent.width
+        height: 12
         visible: groupCard.collapsed
         clip: true
         Rectangle {
-            x: 12; y: -content.implicitHeight + 12
-            width: parent.width - 24; height: content.implicitHeight
-            radius: 18; color: Appearance.notification; opacity: .70
+            x: 12
+            y: -content.implicitHeight + 12
+            width: parent.width - 24
+            height: content.implicitHeight
+            radius: 18
+            color: Appearance.notification
+            opacity: .70
+            SurfaceEdge {
+                anchors.fill: parent
+                radius: parent.radius
+                strength: .7
+            }
         }
         Rectangle {
-            x: 6; y: -content.implicitHeight + 6
-            width: parent.width - 12; height: content.implicitHeight
-            radius: 18; color: Appearance.notification; opacity: .85
+            x: 6
+            y: -content.implicitHeight + 6
+            width: parent.width - 12
+            height: content.implicitHeight
+            radius: 18
+            color: Appearance.notification
+            opacity: .85
+            SurfaceEdge {
+                anchors.fill: parent
+                radius: parent.radius
+                strength: .85
+            }
         }
     }
     Rectangle {
@@ -39,13 +61,21 @@ Item {
         height: content.implicitHeight
         radius: 18
         color: Appearance.notification
+        SurfaceEdge {
+            anchors.fill: parent
+            radius: parent.radius
+        }
         visible: groupCard.collapsed
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
             color: Appearance.hover
             opacity: groupHover.hovered ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 120 } }
+            Behavior on opacity {
+                NumberAnimation {
+                    duration: 120
+                }
+            }
         }
         // One target and one hover surface for the entire collapsed stack.
         // Actual notification actions/dismiss buttons above it keep their input.
@@ -69,12 +99,22 @@ Item {
             visible: groupCard.multiple
             radius: 12
             color: groupCard.expanded ? Appearance.panel : "transparent"
+            SurfaceEdge {
+                anchors.fill: parent
+                radius: parent.radius
+                visible: groupCard.expanded
+                strength: .7
+            }
             Rectangle {
                 anchors.fill: parent
                 radius: parent.radius
                 color: Appearance.hover
                 opacity: groupCard.expanded && headerMouse.containsMouse ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 120 } }
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: 120
+                    }
+                }
             }
             MouseArea {
                 id: headerMouse
@@ -88,8 +128,7 @@ Item {
                 x: 14
                 anchors.verticalCenter: parent.verticalCenter
                 width: parent.width - 86
-                text: groupCard.expanded ? groupCard.group.name + " · " + groupCard.group.items.length + " · " + Language.t("Contraer grupo")
-                    : Language.t("Mostrar ") + (groupCard.group.items.length - 1) + " " + (groupCard.group.items.length === 2 ? Language.t("notificación más") : Language.t("notificaciones más"))
+                text: groupCard.expanded ? groupCard.group.name + " · " + groupCard.group.items.length + " · " + Language.t("Contraer grupo") : Language.t("Mostrar ") + (groupCard.group.items.length - 1) + " " + (groupCard.group.items.length === 2 ? Language.t("notificación más") : Language.t("notificaciones más"))
                 textFormat: Text.PlainText
                 color: Theme.muted
                 font.family: "Google Sans Flex"

@@ -46,7 +46,7 @@ QtObject { property Item item; default property list<QtObject> regions }''')
     }''','''QtObject { id: today; readonly property date date: new Date(2026,9,28,16,0) }''')
             self.assertNotIn('SystemClock',source)
             (root/'panels/CalendarContent.qml').write_text(source)
-            for widget in ['GlassSurface','ChoiceChip','DesktopButton']:
+            for widget in ['SurfaceEdge','GlassSurface','ChoiceChip','DesktopButton']:
                 (root/'widgets'/f'{widget}.qml').write_text((ROOT/'widgets'/f'{widget}.qml').read_text())
             (root/'core/qmldir').write_text('singleton Theme 1.0 Theme.qml\nsingleton Appearance 1.0 Appearance.qml\nsingleton Language 1.0 Language.qml\nsingleton AppearanceSettings 1.0 AppearanceSettings.qml\n')
             (root/'core/Theme.qml').write_text('''pragma Singleton

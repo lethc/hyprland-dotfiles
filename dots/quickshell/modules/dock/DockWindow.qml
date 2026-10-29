@@ -4,6 +4,7 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import QtQuick
 import "../../core"
+import "../../widgets"
 import "../../services/DockAnimation.js" as DockAnimation
 
 // A transparent edge surface. Its input region contains only the sensor and
@@ -59,7 +60,14 @@ PanelWindow {
         const minimized = DockAnimation.visibleThumbnails(state.minimizedItems, pendingThumbnail, DockConfig.maxMinimized);
         const total = state.minimizedItems.length + (pendingThumbnail && !state.minimizedItems.some(item => item.id === pendingThumbnail.id) ? 1 : 0);
         const extra = total - minimized.length;
-        return [{kind: "launchpad", id: "launchpad", name: "Launchpad", icon: "view-app-grid"}].concat(state.pinnedItems, [
+        return [
+            {
+                kind: "launchpad",
+                id: "launchpad",
+                name: "Launchpad",
+                icon: "view-app-grid"
+            }
+        ].concat(state.pinnedItems, [
             {
                 kind: "separator",
                 id: "pinned-divider"
@@ -115,8 +123,7 @@ PanelWindow {
         // The new thumbnail changes the dock's width and possibly its icon size.
         // Resolve the final grid positions before measuring its destination.
         icons.forceLayout();
-        const index = DockAnimation.targetIndex(entries, "window:" + state.windowAddress(window),
-            state.windowAppId(window), anchor?.output === screen.name ? anchor.id : "", restoring);
+        const index = DockAnimation.targetIndex(entries, "window:" + state.windowAddress(window), state.windowAppId(window), anchor?.output === screen.name ? anchor.id : "", restoring);
         const slot = slots.itemAt(index);
         if (!slot)
             return null;
@@ -155,9 +162,15 @@ PanelWindow {
             state.hideRequested();
             state.launchpadRequested(screen.name);
         } else if (entry.kind === "app")
-            state.activateApp(entry.appId, !!(modifiers & Qt.ShiftModifier), {output: screen.name, id: entry.id});
+            state.activateApp(entry.appId, !!(modifiers & Qt.ShiftModifier), {
+                output: screen.name,
+                id: entry.id
+            });
         else if (entry.kind === "minimized")
-            state.restoreAddress(entry.address, {output: screen.name, id: entry.id});
+            state.restoreAddress(entry.address, {
+                output: screen.name,
+                id: entry.id
+            });
         else if (entry.kind === "more")
             openAppMenu(entry, source);
         else
@@ -230,13 +243,16 @@ PanelWindow {
     }
     Connections {
         function onApplicationLaunched(appId, output) {
-            if (output !== dock.screen.name || dock.fullscreenOnScreen) return;
-            if (!dock.state.pins.includes(appId) && (DockConfig.recentLimit === 0 || dock.state.isRecentExcluded(appId))) return;
+            if (output !== dock.screen.name || dock.fullscreenOnScreen)
+                return;
+            if (!dock.state.pins.includes(appId) && (DockConfig.recentLimit === 0 || dock.state.isRecentExcluded(appId)))
+                return;
             dock.pendingLaunches = [...new Set(dock.pendingLaunches.concat([appId]))];
             dock.preview = true;
             dock.revealed = true;
             previewTimer.restart();
-            if (!launchFeedback.running) launchFeedback.start();
+            if (!launchFeedback.running)
+                launchFeedback.start();
         }
         function onHideRequested() {
             dockMenu.visible = false;
@@ -262,11 +278,13 @@ PanelWindow {
             icons.forceLayout();
             const requests = dock.pendingLaunches;
             dock.pendingLaunches = [];
-            if (dock.fullscreenOnScreen || dock.dragging) return;
+            if (dock.fullscreenOnScreen || dock.dragging)
+                return;
             for (const appId of requests) {
                 const index = dock.entries.findIndex(entry => entry.kind === "app" && entry.appId === appId);
                 const slot = index >= 0 ? slots.itemAt(index) : null;
-                if (slot) slot.animateLaunch();
+                if (slot)
+                    slot.animateLaunch();
             }
         }
     }
@@ -338,6 +356,10 @@ PanelWindow {
             border.color: Appearance.hairline
             border.width: 0
             color: Appearance.dock
+            SurfaceEdge {
+                anchors.fill: parent
+                radius: parent.radius
+            }
             height: dock.bodyHeight
             opacity: dock.shown ? 1 : 0
             radius: DockConfig.radius
@@ -389,7 +411,9 @@ PanelWindow {
                     Item {
                         id: slot
 
-                        function animateLaunch() { dockIcon.animateLaunch(); }
+                        function animateLaunch() {
+                            dockIcon.animateLaunch();
+                        }
                         required property var model
                         readonly property var modelData: DockAnimation.entrySnapshot(model)
 
@@ -417,7 +441,8 @@ PanelWindow {
                             onClicked: modifiers => dock.activate(slot.modelData, modifiers, dockIcon)
                             onMenuRequested: source => dock.openAppMenu(slot.modelData, source)
                             onMiddleClicked: {
-                                if (!["app", "minimized"].includes(slot.modelData.kind)) return;
+                                if (!["app", "minimized"].includes(slot.modelData.kind))
+                                    return;
                                 const matches = dock.state.windowsFor(slot.modelData.appId || "").filter(w => !dock.state.isMinimized(w));
                                 dock.state.minimize(matches.find(w => w === Hyprland.activeToplevel) || matches[0]);
                             }
@@ -431,6 +456,11 @@ PanelWindow {
             border.width: 0
             border.color: Appearance.hairline
             color: Appearance.panel
+            SurfaceEdge {
+                anchors.fill: parent
+                radius: parent.radius
+                strength: .8
+            }
             height: 29
             radius: 9
             visible: dock.shown && !!dock.tooltipText && !dock.menuOpen && !dock.dragging

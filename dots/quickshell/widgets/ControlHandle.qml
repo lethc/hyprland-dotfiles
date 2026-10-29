@@ -14,8 +14,11 @@ Button {
     background: Rectangle {
         radius: Math.min(width, height) / 2
         color: Theme.alpha(handle.down ? Theme.surface : Theme.surfaceAlt, 1)
-        border.width: 1
-        border.color: Appearance.hairline
+        SurfaceEdge {
+            anchors.fill: parent
+            radius: parent.radius
+            strength: .8
+        }
     }
     contentItem: Text {
         text: handle.symbol

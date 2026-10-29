@@ -61,6 +61,10 @@ Item {
         // Always keep the neutral glass beneath the tint, so active controls
         // remain readable over bright wallpapers as well as dark ones.
         color: Appearance.panel
+        SurfaceEdge {
+            anchors.fill: parent
+            radius: material.radius
+        }
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
@@ -379,8 +383,11 @@ Item {
             anchors.fill: parent
             radius: width / 2
             color: Theme.alpha(resizer.pressed ? Theme.surface : Theme.surfaceAlt, 1)
-            border.width: 1
-            border.color: Appearance.hairline
+            SurfaceEdge {
+                anchors.fill: parent
+                radius: parent.radius
+                strength: .8
+            }
         }
         Text {
             anchors.centerIn: parent

@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import "../widgets"
 import "../core"
 
 // A menu inside the launcher's existing layer surface, retaining keyboard focus
@@ -27,6 +28,10 @@ Rectangle {
     border.width: 0
     border.color: Appearance.hairline
     color: Appearance.panel
+    SurfaceEdge {
+        anchors.fill: parent
+        radius: parent.radius
+    }
     height: content.implicitHeight + 12
     objectName: "launcher-app-menu"
     radius: 12
