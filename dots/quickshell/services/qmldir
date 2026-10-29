@@ -11,3 +11,4 @@ WorkspaceLayoutState 1.0 WorkspaceLayoutState.qml
 UpdatesState 1.0 UpdatesState.qml
 MenuState 1.0 MenuState.qml
 UniversalSearchState 1.0 UniversalSearchState.qml
+BarMaterialState 1.0 BarMaterialState.qml

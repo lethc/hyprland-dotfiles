@@ -24,6 +24,10 @@ ShellRoot {
         id: startup
     }
 
+    BarMaterialState {
+        enabled: startup.ready
+    }
+
     SnapState {
         id: snap
         enabled: startup.ready

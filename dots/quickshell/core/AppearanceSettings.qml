@@ -9,7 +9,7 @@ import "ClockFormat.js" as ClockFormat
 Scope {
     id: preferences
 
-    readonly property string barMaterial: snapshot.barMaterial === "transparent" ? "transparent" : "standard"
+    readonly property string barMaterial: ["transparent", "clear"].includes(snapshot.barMaterial) ? snapshot.barMaterial : "standard"
     readonly property string archLogoMode: snapshot.archLogoMode === "original" ? "original" : "theme"
     readonly property string workspaceNameMode: snapshot.workspaceNameMode === "accent" ? "accent" : "neutral"
     readonly property bool workspaceNameBold: snapshot.workspaceNameBold !== false
@@ -24,7 +24,7 @@ Scope {
     property var snapshot: ({})
 
     function setBarMaterial(mode) {
-        if (!ready || !["standard", "transparent"].includes(mode))
+        if (!ready || !["standard", "transparent", "clear"].includes(mode))
             return;
         error = "";
         snapshot = Object.assign({}, snapshot, {version: 1, barMaterial: mode});

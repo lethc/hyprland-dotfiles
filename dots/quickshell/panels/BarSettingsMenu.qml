@@ -118,6 +118,10 @@ PopupWindow {
                     {
                         mode: "transparent",
                         label: Language.tr("Transparente con blur", "Transparent with blur")
+                    },
+                    {
+                        mode: "clear",
+                        label: Language.tr("Transparente sin blur", "Transparent without blur")
                     }
                 ]
                 Rectangle {

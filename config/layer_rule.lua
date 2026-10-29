@@ -55,6 +55,14 @@ hl.layer_rule({
     ignore_alpha = 0,
 })
 
+-- Toggle just the bar's blur at runtime; its popup menus keep their blur.
+quickshell_bar_no_blur = hl.layer_rule({
+    name = "quickshell-bar-no-blur",
+    match = { namespace = "^quickshell-bar$" },
+    enabled = false,
+    blur = false,
+})
+
 -- noctalia shell
 hl.layer_rule({
 	name = "noctalia",

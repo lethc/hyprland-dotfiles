@@ -87,11 +87,16 @@ superior y separación inferior suaves sobre el blur de Hyprland. Los controles,
 indicadores, aplicaciones y menú global comparten resaltados en forma de pastilla
 con el contorno de `SurfaceEdge`, animaciones breves y contraste adaptado al tema.
 Clic derecho en un espacio vacío de la barra → **Apariencia de la barra** permite
-alternar entre **Estándar** y **Transparente con blur**. El segundo reduce el tinte
+elegir **Estándar**, **Transparente con blur** o **Transparente sin blur**. El modo
+con blur reduce el tinte
 para dejar ver el fondo desenfocado, tanto en temas claros como oscuros. La elección
 se guarda en `state/appearance.json` y se aplica a ambos monitores. Una regla
 específica de `quickshell-bar` conserva el blur por debajo del umbral alfa general;
-el resto de paneles conserva su material.
+el resto de paneles conserva su material. **Transparente sin blur** elimina el
+material completo y ambas líneas de separación. `BarMaterialState` conmuta una
+regla de Hyprland específica para la barra, conservando el blur de los menús.
+La preferencia se reaplica al iniciar Quickshell o recargar Hyprland; cambiarla
+no requiere recrear la barra ni recargar la configuración del compositor.
 El control de Ajustes rápidos se ilumina mientras su panel está abierto. La barra
 mantiene 24 px y sus controles 20 px; el orden y los destinos de arrastre conservan
 las preferencias guardadas.
