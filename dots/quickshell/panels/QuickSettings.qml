@@ -8,7 +8,6 @@ import QtQuick
 import QtQuick.Controls
 import "../core"
 import "../widgets"
-import "../core/ControlLayout.js" as Layout
 import "../services/AudioMixerLogic.js" as Audio
 import "../services/LauncherGeometry.js" as Geometry
 
@@ -52,7 +51,7 @@ PanelWindow {
                 id,
                 shape: ControlCenter.shape(id)
             }))
-    readonly property var arrangement: Layout.pack(items, controls.width)
+    readonly property var arrangement: controlGrid.arrangement
     signal powerRequested
     signal systemRequested(string id)
     function handleEscape() {
@@ -366,7 +365,7 @@ PanelWindow {
             width: 0,
             height: 0
         });
-        ControlCenter.setRegion(screen.name, "boxes", arrangement.boxes.map(b => ({
+        ControlCenter.setRegion(screen.name, "boxes", controlGrid.currentBoxes().map(b => ({
                     id: b.id,
                     x: origin.x + p.x + b.x,
                     y: origin.y + p.y + b.y - controls.contentY,
@@ -452,7 +451,7 @@ PanelWindow {
             width: panel.height < 850 ? 312 : 344
             x: panel.availableArea.x + panel.availableArea.width - width
             y: panel.barWindow.height + 14
-            height: Math.max(120, Math.min(panel.availableArea.y + panel.availableArea.height - y, panel.detailOpen ? panel.height : panel.arrangement.height + 94))
+            height: Math.max(120, Math.min(panel.availableArea.y + panel.availableArea.height - y, panel.detailOpen ? panel.height : controlGrid.height + 94))
             onXChanged: Qt.callLater(panel.updateRegions)
             onYChanged: Qt.callLater(panel.updateRegions)
             onHeightChanged: Qt.callLater(panel.updateRegions)
@@ -512,7 +511,7 @@ PanelWindow {
                 width: parent.width
                 height: parent.height - y - 38
                 visible: !panel.detailOpen
-                contentHeight: panel.arrangement.height
+                contentHeight: controlGrid.height
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 onContentYChanged: panel.updateRegions()
@@ -521,42 +520,26 @@ PanelWindow {
                     width: 4
                     policy: ScrollBar.AsNeeded
                 }
-                Repeater {
-                    model: panel.items
-                    ControlTile {
-                        id: tile
-                        required property var modelData
-                        required property int index
-                        readonly property var box: panel.arrangement.boxes[index] || ({
-                                x: 0,
-                                y: 0,
-                                width: 1,
-                                height: 1
-                            })
-                        x: box.x
-                        y: box.y
-                        width: box.width
-                        height: box.height
-                        controlId: modelData.id
-                        shape: modelData.shape
-                        info: panel.dataFor(controlId)
-                        editing: ControlCenter.editing
-                        onTriggered: panel.trigger(controlId)
-                        onDetailsRequested: panel.details(controlId)
-                        onMenuRequested: panel.openOptions(controlId)
-                        onValueCommitted: value => panel.setValue(controlId, value)
-                        onMediaCommand: command => panel.mediaCommand(controlId, command)
-                        onResizeRequested: shape => ControlCenter.resize(controlId, shape)
-                        onRemoved: {
-                            const id = controlId;
-                            Qt.callLater(() => ControlCenter.move(id, "gallery"));
-                        }
-                        onDragBegin: (item, x, y) => panel.startDrag(controlId, "panel", item, x, y)
-                        onDragMove: (item, x, y) => panel.moveDrag(item, x, y)
-                        onDragEnd: (item, x, y) => panel.endDrag(item, x, y)
-                    }
+                ControlGrid {
+                    id: controlGrid
+                    width: controls.width
+                    entries: panel.items
+                    provider: panel
+                    editing: ControlCenter.editing
+                    onGeometryChanged: panel.updateRegions()
+                    onTriggered: id => panel.trigger(id)
+                    onDetailsRequested: id => panel.details(id)
+                    onMenuRequested: id => panel.openOptions(id)
+                    onValueCommitted: (id, value) => panel.setValue(id, value)
+                    onMediaCommand: (id, command) => panel.mediaCommand(id, command)
+                    onResizeRequested: (id, shape) => ControlCenter.resize(id, shape)
+                    onRemoved: id => Qt.callLater(() => ControlCenter.move(id, "gallery"))
+                    onDragBegin: (id, item, x, y) => panel.startDrag(id, "panel", item, x, y)
+                    onDragMove: (item, x, y) => panel.moveDrag(item, x, y)
+                    onDragEnd: (item, x, y) => panel.endDrag(item, x, y)
                 }
             }
+
             ChoiceChip {
                 visible: !panel.detailOpen
                 y: parent.height - 30

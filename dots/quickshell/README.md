@@ -50,6 +50,10 @@ mientras Ctrl está pulsado, recupera la liberación tras cambios de foco. No
 interceptan los atajos de las aplicaciones. El panel evita reclamar el teclado
 mientras recibe un arrastre de la barra para conservar la captura del ratón.
 `ControlLayout.js` resuelve el empaquetado y las coordenadas globales por monitor.
+`widgets/ControlGrid.qml` conserva los controles por ID y anima tamaño, forma y
+recolocación durante 220 ms; las zonas de arrastre siguen la geometría visible.
+Los tooltips y botones pequeños usan superficies redondeadas opacas para mantener
+el contraste. La galería reserva un único bloque de hasta dos líneas por nombre.
 La distribución se guarda atómicamente en `state/control-center.json`, ignorado por
 Git, sin sustituir las preferencias del launcher, dock o barra. La ausencia del
 archivo usa los valores iniciales; un archivo inválido se conserva y se informa

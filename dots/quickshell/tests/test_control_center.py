@@ -53,7 +53,7 @@ assert(not timer.enabled and commands[#commands]=='qs controls modifier right fa
     def test_pointer_grabs_cancel_persistence_and_control_editing(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
-            for folder in ['core','widgets','services']:(root/folder).mkdir()
+            for folder in ['core','widgets','services','panels']:(root/folder).mkdir()
             for name in ['ControlLayout.js','ControlCatalog.js']:
                 shutil.copyfile(ROOT/'core'/name,root/'core'/name)
             shutil.copyfile(ROOT/'services/AudioMixerLogic.js',root/'services/AudioMixerLogic.js')
@@ -61,8 +61,9 @@ assert(not timer.enabled and commands[#commands]=='qs controls modifier right fa
             source='\n'.join(line for line in source.splitlines() if not line.startswith('import Quickshell'))
             source=source.replace('Scope {','Item {',1).replace('FileViewError.FileNotFound','2').replace('id: storage','id: storage\n        objectName:"storage"')
             (root/'core/ControlCenter.qml').write_text(source)
-            for name in ['ControlTile','BarReorderItem','BarTile','GlassSurface','ChoiceChip','DesktopButton']:
+            for name in ['ControlTile','ControlGrid','ControlHandle','ControlToolTip','BarReorderItem','BarTile','GlassSurface','ChoiceChip','DesktopButton']:
                 shutil.copyfile(ROOT/'widgets'/f'{name}.qml',root/'widgets'/f'{name}.qml')
+            shutil.copyfile(ROOT/'panels/ControlGallery.qml',root/'panels/ControlGallery.qml')
             (root/'widgets/BarTooltip.qml').write_text('import QtQuick\nItem { property Item target; property bool hovered; property string text }')
             (root/'core/PwObjectTracker.qml').write_text('import QtQuick\nQtObject { property var objects }')
             (root/'core/FileView.qml').write_text('''import QtQuick
@@ -75,13 +76,13 @@ QtObject {
  function reload(){loaded();}
 }''')
             definitions={
-                'DesktopEntries':'property var applications: ({values:[]})',
+                'DesktopEntries':'property var applications: ({values:[{id:"first-app",name:"Explorador de temas de Plasma con nombre muy largo",icon:"apps"},{id:"pdfcraft",name:"PdfCraft",icon:"apps"},{id:"dolphin",name:"Dolphin",icon:"apps"}]})' ,
                 'Pipewire':'property var nodes: ({values:[]})',
                 'Mpris':'property var players: ({values:[]})',
                 'Paths':'property string controlCenterState:"unused"',
                 'BarLayout':'property bool unlocked:false;function move(key,before,keys){}',
                 'Language':'''property bool english:false;function tr(es,en){return english?en:es;}function t(text){return text;}''',
-                'Theme':'''property color text:"#eeeeee";property color muted:"#acb4c2";property color accent:"#78abff";readonly property color onAccent:Qt.rgba(.09,.09,.1,1);property color accentHover:accent;property color pressed:"#345070";function alpha(c,a){return Qt.rgba(c.r,c.g,c.b,a);}''',
+                'Theme':'''property color red:"#ff6478";property color background:"#17171a";property color surface:"#25262a";property color surfaceAlt:"#34373e";property color text:"#eeeeee";property color muted:"#acb4c2";property color accent:"#78abff";readonly property color onAccent:Qt.rgba(.09,.09,.1,1);property color accentHover:accent;property color pressed:"#345070";function alpha(c,a){return Qt.rgba(c.r,c.g,c.b,a);}''',
                 'Appearance':'''property int panelRadius:20;property int controlRadius:9;property int barControlHeight:20;property color panel:"#d017171a";property color control:"#282a2d";property color hover:"#34363d";property color pressed:"#454850";property color selection:"#344866";property color sheen:"#505050";property color hairline:"#555555";'''
             }
             for name,body in definitions.items():
@@ -92,6 +93,7 @@ import QtQuick
 import QtTest
 import "core"
 import "widgets"
+import "panels"
 TestCase {
  id:test
  name:"ControlCenterInteraction";when:windowShown;visible:true
@@ -100,6 +102,20 @@ TestCase {
  property int resizeRequests:0
  property string lastShape:""
  property var storage
+ QtObject {
+  id:fakeProvider
+  function dataFor(id){return ControlCenter.meta(id)||{name:id,icon:"apps",kind:"system"};}
+ }
+ ControlGrid {
+  id:grid;x:550;y:100;width:344;editing:true;provider:fakeProvider
+  entries:[{id:"first",shape:"circle"},{id:"second",shape:"circle"}]
+ }
+ ControlGallery{id:gallery;width:750;height:580;provider:fakeProvider;visible:false;z:10}
+ ControlTile {
+  id:preview;x:550;y:450;width:116;height:108;controlId:"app:long"
+  shape:"square";previewOnly:true
+  info:({name:"Explorador de temas de Plasma con nombre muy largo",kind:"app",icon:"apps"})
+ }
  QtObject{id:fakeWindow;property Item contentItem:test;property var monitor:({lastIpcObject:{x:1920,y:515}});property var screen:({name:"eDP-1"})}
  Item {
   id:bar;x:20;y:10;width:500;height:20
@@ -123,8 +139,51 @@ TestCase {
  }
  }
  function initTestCase(){storage=findChild(ControlCenter,"storage");tryCompare(ControlCenter,"ready",true);}
- function init(){ControlCenter.cancelDrag();ControlCenter.leftControl=false;ControlCenter.rightControl=false;ControlCenter.snapshot={};ControlCenter.ready=true;ControlCenter.editing=false;BarLayout.unlocked=false;ControlCenter.regions={};clicks=0;resizeRequests=0;lastShape="";tile.editing=true;}
+ function init(){ControlCenter.cancelDrag();ControlCenter.leftControl=false;ControlCenter.rightControl=false;ControlCenter.snapshot={};ControlCenter.ready=true;ControlCenter.editing=false;BarLayout.unlocked=false;ControlCenter.regions={};clicks=0;resizeRequests=0;lastShape="";gallery.visible=false;tile.editing=true;grid.entries=[{id:"first",shape:"circle"},{id:"second",shape:"circle"}];}
  function cleanup(){ControlCenter.cancelDrag();wait(5);}
+ function test_resize_animates_the_same_delegate_and_its_neighbours(){
+  wait(260);
+  const first=grid.itemFor("first"),second=grid.itemFor("second");
+  const oldWidth=first.width,oldX=second.x;
+  grid.entries=[{id:"first",shape:"square"},{id:"second",shape:"circle"}];
+  compare(grid.itemFor("first"),first);compare(grid.itemFor("second"),second);
+  wait(65);verify(first.width>oldWidth&&first.width<168);verify(second.x>oldX&&second.x<176);
+  tryCompare(first,"width",168);tryCompare(first,"height",168);tryCompare(second,"x",176);
+  grid.entries=[{id:"second",shape:"circle"},{id:"first",shape:"pill"}];
+  compare(grid.itemFor("first"),first);compare(grid.itemFor("second"),second);
+  tryCompare(first,"height",80);tryCompare(second,"x",0);
+ }
+ function test_preview_names_are_not_duplicated_inside_small_cards(){
+  const title=findChild(preview,"control-title"),icon=findChild(preview,"control-app-icon");
+  compare(title.visible,false);
+  verify(icon.x>=0&&icon.y>=0&&icon.x+icon.width<=preview.width&&icon.y+icon.height<=preview.height);
+ }
+ function test_edit_handles_are_opaque_and_tooltips_are_rounded(){
+  const remove=findChild(tile,"control-remove");
+  compare(remove.background.color.a,1);compare(remove.background.radius,12);
+  const tip=findChild(tile,"control-tooltip");
+  verify(tip.background.radius>=12);compare(tip.background.color.a,1);
+  tip.text="VPN\\nProton VPN";tip.delay=0;tip.visible=true;tip.open();wait(140);verify(tip.visible);compare(tip.opacity,1);verify(tip.width>40&&tip.width<=280&&tip.height>25);
+  // CAPTURE_TOOLTIP
+  tip.close();
+  const resize=findChild(tile,"control-resize-material");
+  compare(resize.color.a,1);compare(resize.radius,12);
+ }
+ function collectNamed(item,name){
+  let found=item.objectName===name?[item]:[];
+  for(const child of item.children||[])found=found.concat(collectNamed(child,name));
+  return found;
+ }
+ function test_gallery_app_labels_have_their_own_bounded_space(){
+  gallery.category="Aplicaciones";gallery.visible=true;wait(30);
+  const labels=collectNamed(gallery,"control-gallery-caption");compare(labels.length,4);
+  for(const label of labels){verify(label.lineCount<=2);verify(label.y+label.height<=label.parent.height-20);verify(label.width<=label.parent.width);}
+  mouseMove(test,980,630);wait(100);
+  grid.visible=false;tile.visible=false;preview.visible=false;bar.visible=false;
+  // CAPTURE_GALLERY
+  grid.visible=true;tile.visible=true;preview.visible=true;bar.visible=true;
+  gallery.visible=false;
+ }
  function test_plain_bar_click_remains_a_click(){mouseClick(slot,12,10);compare(clicks,1);compare(ControlCenter.drag,null);compare(ControlCenter.location("theme"),"both");}
  function test_ctrl_drag_retires_control_after_mouse_release(){
   mouseDrag(slot,12,10,150,100,Qt.LeftButton,Qt.ControlModifier);
@@ -191,6 +250,12 @@ TestCase {
   storage.written=saved;storage.reload();compare(ControlCenter.ready,true);compare(ControlCenter.location("bluetooth"),"bar");
  }
 }''')
+            if os.environ.get('QS_CONTROL_QA_DIR'):
+                import json
+                destination=Path(os.environ['QS_CONTROL_QA_DIR'])
+                destination.mkdir(parents=True,exist_ok=True)
+                fixture=root/'tst_controls.qml'
+                fixture.write_text(fixture.read_text().replace('// CAPTURE_GALLERY','grabImage(gallery).save('+json.dumps(str(destination/'gallery.png'))+');').replace('// CAPTURE_TOOLTIP','const shot=grabImage(test);if(shot)shot.save('+json.dumps(str(destination/'tooltip.png'))+');'))
             result=subprocess.run([str(RUNNER),'-input',str(root/'tst_controls.qml')],env={**os.environ,'QT_QPA_PLATFORM':'offscreen'},capture_output=True,text=True,timeout=40)
             self.assertEqual(result.returncode,0,result.stdout+'\n'+result.stderr)
 

@@ -81,7 +81,7 @@ GlassSurface {
         width: parent.width - x - 16
         height: parent.height - y - 54
         cellWidth: width / Math.max(1, Math.floor(width / 148))
-        cellHeight: 152
+        cellHeight: 168
         model: gallery.entries
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -111,7 +111,11 @@ GlassSurface {
             }
             Text {
                 x: 6
+                objectName: "control-gallery-caption"
                 y: 116
+                height: 28
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
                 width: parent.width - 12
                 text: choice.modelData.name
                 elide: Text.ElideRight
@@ -123,7 +127,10 @@ GlassSurface {
             }
             Text {
                 x: 6
-                y: 133
+                y: 148
+                height: 14
+                elide: Text.ElideRight
+                textFormat: Text.PlainText
                 width: parent.width - 12
                 text: ControlCenter.location(choice.modelData.id) === "gallery" ? Language.tr("Disponible", "Available") : ControlCenter.location(choice.modelData.id) === "both" ? Language.tr("Panel y barra", "Panel and bar") : ControlCenter.inBar(choice.modelData.id) ? Language.tr("En la barra", "In menu bar") : Language.tr("En el panel", "In panel")
                 horizontalAlignment: Text.AlignHCenter

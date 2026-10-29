@@ -49,7 +49,7 @@ PopupWindow {
     }
     GlassSurface {
         anchors.fill: parent
-        radius: 7
+        radius: 12
         Text {
             id: label
             x: 10

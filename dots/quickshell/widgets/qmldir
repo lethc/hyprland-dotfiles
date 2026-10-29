@@ -18,3 +18,6 @@ MetricGauge 1.0 MetricGauge.qml
 UsageChart 1.0 UsageChart.qml
 LaunchpadIcon 1.0 LaunchpadIcon.qml
 ControlTile 1.0 ControlTile.qml
+ControlToolTip 1.0 ControlToolTip.qml
+ControlHandle 1.0 ControlHandle.qml
+ControlGrid 1.0 ControlGrid.qml
