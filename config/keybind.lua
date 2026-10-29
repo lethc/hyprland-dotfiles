@@ -174,7 +174,7 @@ local groups = "04 Grupos de ventanas"
 bind(groups, super .. " + G", "Crear o deshacer grupo (Group)", hl.dsp.group.toggle())
 bind(groups, ctrl .. " + TAB", "Siguiente ventana del grupo", hl.dsp.group.next())
 bind(groups, "SUPER + CTRL + SHIFT + TAB", "Ventana anterior del grupo", hl.dsp.group.prev())
-bind(groups, shift .. " + G", "Bloquear o desbloquear grupo", hl.dsp.group.lock_active())
+bind(groups, shift .. " + G", "Bloquear o desbloquear grupo", hl.dsp.group.lock())
 
 local capture = "05 Capturas y herramientas"
 run(capture, "Print", "Capturar región al portapapeles", config.scripts .. "utils/screenshot screenshot")
