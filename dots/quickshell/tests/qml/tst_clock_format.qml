@@ -1,0 +1,63 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtTest
+import "../../core/ClockFormat.js" as Clock
+import "../../modules/notifications/RelativeTime.js" as Age
+import "../../modules/notifications/NotificationIcons.js" as Icons
+TestCase {
+    name: "DateClockAndNotificationAge"
+    function test_default_has_full_weekday_even_on_small_monitors() {
+        compare(Clock.pattern({}), "dddd d MMM · h:mm AP");
+        const date = new Date(2026,9,28,16,5,9);
+        const es = Clock.format(date, Qt.locale("es_PE"), {});
+        verify(es.toLowerCase().includes("miércoles"));
+        verify(es.includes("4:05"));
+        const en = Clock.format(date, Qt.locale("en_GB"), {});
+        verify(en.includes("Wednesday"));
+    }
+    function test_formats_order_and_visibility_are_independent() {
+        compare(Clock.pattern({clockWeekdayStyle:"short",clockDateFormat:"dmy",clockShowYear:true,clock24Hour:true,clockShowSeconds:true,clockOrder:"time-date"}), "HH:mm:ss · ddd dd/MM/yyyy");
+        compare(Clock.pattern({clockShowWeekday:false,clockShowTime:false,clockDateFormat:"mdy"}), "MM/dd");
+        compare(Clock.pattern({clockShowDate:false,clockShowTime:false}), "dddd");
+        compare(Clock.pattern({clockShowDate:false,clockShowWeekday:false,clock24Hour:true}), "HH:mm");
+    }
+    function test_hidden_period_keeps_twelve_hour_clock() {
+        const date = new Date(2026,9,28,16,5,9);
+        for (const locale of [Qt.locale("es_PE"),Qt.locale("en_GB")]) {
+            const text = Clock.format(date,locale,{clockShowDate:false,clockShowWeekday:false,clockShowPeriod:false});
+            compare(text,"4:05");
+        }
+    }
+    function test_preserves_other_preferences_and_prevents_empty_clock() {
+        const original={webSearchEngine:"y",clockShowDate:false,clockShowWeekday:false,clockShowTime:true};
+        compare(Clock.validChange(original,"clockShowTime",false),null);
+        const changed=Clock.validChange(original,"clockShowSeconds",true);
+        compare(changed.webSearchEngine,"y");
+        compare(original.clockShowSeconds,undefined);
+        for (const [key,value] of [["clockOrder","random"],["clockShowDate","yes"],["__proto__",{}],["unknown",true]])
+            compare(Clock.validChange({},key,value),null);
+    }
+    function test_notification_age_updates_and_handles_clock_skew() {
+        const now=1700000000000;
+        compare(Age.label(now-45000,now,false),"ahora");
+        compare(Age.label(now-14*60000,now,false),"hace 14 min");
+        compare(Age.label(now-14*60000,now,true),"14m ago");
+        compare(Age.label(now-4*3600000,now,true),"4h ago");
+        compare(Age.label(now-3*86400000,now,false),"hace 3 d");
+        compare(Age.label(now+5000,now,true),"now");
+        compare(Age.label(0,now,true),"");
+        compare(Age.label(NaN,now,true),"");
+    }
+    function test_icon_hints_are_left_icons_but_photos_remain_attachments() {
+        const libnotify={appIcon:"",hints:{"image-path":"utilities-terminal"}};
+        compare(Icons.iconName(libnotify),"utilities-terminal");
+        compare(Icons.imageIsIcon(libnotify),true);
+        const photo={appIcon:"telegram",hints:{"image-path":"/tmp/photo.png"}};
+        compare(Icons.iconName(photo),"telegram");
+        compare(Icons.imageIsIcon(photo),false);
+        compare(Icons.imageIsIcon({hints:{"image-path":"utilities-terminal","image-data":[1,2,3]}}),false);
+        compare(Icons.resolvedSource("image://icon/terminal",()=>"incorrect"),"image://icon/terminal");
+        compare(Icons.resolvedSource("file:///tmp/icon.png",()=>"incorrect"),"file:///tmp/icon.png");
+        compare(Icons.resolvedSource("terminal",name=>"resolved:"+name),"resolved:terminal");
+    }
+}

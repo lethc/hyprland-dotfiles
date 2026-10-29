@@ -135,10 +135,10 @@ PanelWindow {
         updates: bar.updates
         vpn: bar.vpn
 
+        onClockMenuRequested: item => popups.toggleClockMenu(item)
         onCalendarRequested: item => popups.toggleCalendar(item)
         onStatsMenuRequested: item => popups.toggleStatsMenu(item)
         onDetailsRequested: (battery, item) => popups.showDetails(battery, item)
-        onNotificationsRequested: popups.toggleNotifications()
         onPowerRequested: popups.togglePower()
         onSettingsRequested: popups.toggleSettingsPanel()
         onUpdatesRequested: item => popups.toggleUpdates(item)

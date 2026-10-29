@@ -1,0 +1,46 @@
+.pragma library
+
+function settings(snapshot) {
+    const s = snapshot || {};
+    return {
+        clockShowWeekday: s.clockShowWeekday !== false,
+        clockShowDate: s.clockShowDate !== false,
+        clockShowYear: s.clockShowYear === true,
+        clockShowTime: s.clockShowTime !== false,
+        clockShowSeconds: s.clockShowSeconds === true,
+        clockShowPeriod: s.clockShowPeriod !== false,
+        clock24Hour: s.clock24Hour === true,
+        clockWeekdayStyle: s.clockWeekdayStyle === "short" ? "short" : "long",
+        clockDateFormat: ["dmy", "mdy"].includes(s.clockDateFormat) ? s.clockDateFormat : "text",
+        clockOrder: s.clockOrder === "time-date" ? "time-date" : "date-time"
+    };
+}
+function pattern(options) {
+    const s = settings(options);
+    let date = [];
+    if (s.clockShowWeekday) date.push(s.clockWeekdayStyle === "short" ? "ddd" : "dddd");
+    if (s.clockShowDate) {
+        const format = s.clockDateFormat === "dmy" ? "dd/MM" : s.clockDateFormat === "mdy" ? "MM/dd" : "d MMM";
+        date.push(format + (s.clockShowYear ? (s.clockDateFormat === "text" ? " yyyy" : "/yyyy") : ""));
+    }
+    let time = s.clockShowTime ? (s.clock24Hour ? "HH:mm" : "h:mm") : "";
+    if (time && s.clockShowSeconds) time += ":ss";
+    if (time && !s.clock24Hour) time += s.clockShowPeriod ? " AP" : " ap";
+    // Qt's AP/ap token switches h to 12-hour time. Remove the period only after formatting.
+    const parts = s.clockOrder === "time-date" ? [time, date.join(" ")] : [date.join(" "), time];
+    return parts.filter(Boolean).join(" · ") || "dddd";
+}
+function format(date, locale, snapshot) {
+    const s = settings(snapshot);
+    let text = date.toLocaleString(locale, pattern(s));
+    if (!s.clock24Hour && !s.clockShowPeriod) text = text.replace(/\s+(?:a\.?\s*m\.?|p\.?\s*m\.?)\b\.?/ig, "");
+    return text;
+}
+function validChange(snapshot, key, value) {
+    const booleans = ["clockShowWeekday", "clockShowDate", "clockShowYear", "clockShowTime", "clockShowSeconds", "clockShowPeriod", "clock24Hour"];
+    const enums = {clockWeekdayStyle: ["short", "long"], clockDateFormat: ["text", "dmy", "mdy"], clockOrder: ["date-time", "time-date"]};
+    if (booleans.includes(key) ? typeof value !== "boolean" : !Object.prototype.hasOwnProperty.call(enums, key) || !enums[key].includes(value)) return null;
+    const next = Object.assign({}, snapshot, {[key]: value});
+    const s = settings(next);
+    return s.clockShowWeekday || s.clockShowDate || s.clockShowTime ? next : null;
+}

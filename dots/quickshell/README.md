@@ -100,9 +100,9 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | `widgets/WorkspaceStar.qml` | Dibujo del símbolo del workspace activo. |
 | `modules/bar/Taskbar.qml` | Aplicaciones abiertas en el workspace visible; emite las solicitudes de menú. |
 | `widgets/AppIcon.qml` / `assets/AppIcons.json` | Imagen con fallback y correspondencias de iconos de aplicaciones. |
-| `modules/bar/BarClock.qml` | Fecha/hora en el extremo derecho y acceso al calendario. |
+| `modules/bar/BarClock.qml` | Fecha/hora configurable, día de la semana y acceso al panel de notificaciones/calendario. |
 | `modules/bar/DesktopMenuModel.qml` | Menús del escritorio cuando no hay una ventana enfocada; acciones y carpetas XDG. |
-| `modules/bar/StatusModules.qml` | VPN, filtro de luz azul, volumen, batería, RAM, notificaciones, Wi-Fi, ajustes rápidos, temas y energía. |
+| `modules/bar/StatusModules.qml` | VPN, filtro de luz azul, volumen, batería, RAM, Wi-Fi, ajustes rápidos, temas y energía. |
 | `modules/bar/TrayCapsule.qml` | Iconos de la bandeja y activación de sus menús. |
 | `widgets/RingMetric.qml` | Indicadores de CPU/RAM/disco: nombre y porcentaje o anillos, con menú de presentación. |
 | `widgets/BatteryGlyph.qml` | Batería horizontal sin porcentaje en la barra; carga restante, aviso crítico y rayo de carga. |
@@ -127,7 +127,9 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | `panels/Launchpad.qml` | Cuadrícula de todas las aplicaciones a pantalla completa, con búsqueda y navegación por teclado. |
 | `panels/WindowSwitcher.qml` | Selector de ventanas abiertas. |
 | `panels/QuickSettings.qml` | Ajustes rápidos; integra `panels/WifiPane.qml` y `panels/VpnPane.qml`. |
-| `panels/CalendarPopup.qml` | Navegación de fechas, sin backend de eventos. |
+| `panels/CalendarContent.qml` | Calendario compartido e incrustable con vistas Año/Mes/Semana/Día. |
+| `panels/CalendarPopup.qml` | Envoltura opcional del calendario independiente. |
+| `panels/ClockMenu.qml` | Clic derecho en la fecha: componentes visibles, formato y orden. |
 | `panels/SystemDetailsPopup.qml` | Resumen gráfico con historial y detalles del sistema o batería. |
 | `panels/SystemStatsMenu.qml` | Clic derecho en CPU/RAM/disco para elegir su presentación en la barra. |
 | `panels/TaskMenu.qml` | Acciones sobre una ventana concreta. |
@@ -141,7 +143,7 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | --- | --- |
 | `modules/notifications/NotificationHub.qml` | Servidor único de notificaciones, historial y avisos temporales. |
 | `modules/notifications/NotificationToasts.qml` | Ventana de avisos temporales de cada pantalla, visible solo en la enfocada. |
-| `modules/notifications/NotificationCenter.qml` | Historial de altura completa junto al borde derecho, con fondo transparente y controles separados. |
+| `modules/notifications/NotificationCenter.qml` | Panel de fecha: historial desplazable arriba y calendario fijo abajo. |
 | `modules/notifications/NotificationGroup.qml` / `modules/notifications/NotificationGrouping.js` | Agrupación y expansión por aplicación/clase. |
 | `modules/notifications/NotificationCard.qml` | Tarjeta compartida por el historial y los avisos. |
 | `modules/notifications/NotificationSounds.qml` / `modules/notifications/NotificationSoundRules.js` | Reproducción y reglas de sonidos. |
@@ -178,7 +180,7 @@ Ejemplo con el calendario:
 BarClock.calendarRequested(item)
     → BarWindow conecta la señal
     → BarPopups.toggleCalendar(item)
-    → CalendarPopup recibe la posición y se muestra
+    → NotificationCenter muestra el historial y CalendarContent
 ```
 
 Los datos de larga duración se crean una sola vez en `shell.qml`. Las ventanas y menús se crean una vez por pantalla. Un componente visual no necesita conocer los identificadores privados de los menús de otro archivo.
@@ -262,7 +264,7 @@ La fila superior muestra siete aplicaciones. Cuando contiene más de siete, apar
 
 `core/Appearance.qml` concentra los materiales translúcidos, superficies sin contornos y medidas del estilo inspirado en macOS Sequoia. Sus colores derivan de `Theme`; cambiar la paleta o los temas claro/oscuro del horario sigue funcionando igual. `widgets/GlassSurface.qml` aporta la superficie y el fino reflejo superior de los paneles.
 
-La barra mide 24 px, con controles de 20 px. Launcher, ajustes, menús, notificaciones y dock comparten superficies translúcidas; los acentos se reservan para estados y selecciones. Las notificaciones usan tarjetas sin contornos y controles tipo chip. El historial ocupa la altura disponible junto al borde derecho, dejando transparente el espacio entre tarjetas. Un grupo contraído tiene un único resaltado: pulsar su encabezado o su cuerpo despliega la misma lista; las acciones y los botones de cierre conservan sus funciones independientes.
+La barra mide 24 px, con controles de 20 px. Launcher, ajustes, menús, notificaciones y dock comparten superficies translúcidas; los acentos se reservan para estados y selecciones. Las notificaciones usan tarjetas sin contornos y controles tipo chip. El panel de fecha ocupa la altura disponible junto al borde derecho: las notificaciones se desplazan arriba y el calendario queda fijo abajo, con transparencia entre secciones. Un grupo contraído tiene un único resaltado: pulsar su encabezado o su cuerpo despliega la misma lista; las acciones y los botones de cierre conservan sus funciones independientes.
 
 El blur lo realiza Hyprland, no un filtro QML sobre el contenido: `config/layer_rule.lua` del repositorio hypr aplica `blur`, `blur_popups` e `ignore_alpha = 0.2` al patrón `^quickshell(-.*)?$`. El umbral deja transparentes y sin blur las zonas vacías de las ventanas superpuestas. Debe conservarse esa regla al trasladar la configuración a otra máquina.
 
@@ -276,7 +278,7 @@ Al activar «Permitir mover los elementos», los módulos de ambos lados de la b
 
 `widgets/ArchLogo.qml` reutiliza la geometría y el azul del SVG oficial de `assets/ArchLinux.svg`, con un relleno vectorial reactivo a `Theme.accent`. No genera imágenes al cambiar de tema. `DesktopButton.qml` y `DesktopSwitch.qml` definen los controles compactos utilizados en los paneles de red, VPN, calendario y horario.
 
-El calendario conserva Año/Mes/Semana/Día en una vista de 376 px. El calendario, el resumen del sistema, la batería y los ajustes rápidos comparten superficies suaves sin contornos; los menús contextuales usan listas con marca de selección. El selector de temas conserva la selección independiente de los predeterminados claro/oscuro.
+El calendario conserva Año/Mes/Semana/Día y comparte el panel de la fecha con las notificaciones. El calendario, el resumen del sistema, la batería y los ajustes rápidos comparten superficies suaves sin contornos; los menús contextuales usan listas con marca de selección. El selector de temas conserva la selección independiente de los predeterminados claro/oscuro.
 
 En modo **siempre visible**, el dock reserva espacio de trabajo en su borde para que las ventanas en mosaico o maximizadas no lo invadan. En fullscreen se oculta y libera esa reserva, independientemente del ocultamiento automático; al salir recupera su estado. El modo automático sigue sin reservar espacio.
 
@@ -527,3 +529,22 @@ solapan 6 px sin cubrir sus controles. Las superficies son más transparentes.
 El desenfoque nativo de Hyprland usa tamaño 7 y cuatro pasadas; su intensidad es
 compartida por las superficies con blur. Se conservan `ignore_alpha = 0.2`, la
 máscara transparente y los ajustes de repintado que evitan rastros de menús.
+
+### Fecha, notificaciones y calendario
+
+Clic izquierdo en la fecha abre un único panel junto al borde derecho:
+notificaciones arriba y calendario fijo abajo. La campana ya no aparece en la
+barra; No molestar y Borrar todo siguen en el panel, y el ajuste de notificaciones
+se conserva en Quicksettings. Abrir el panel oculta los avisos temporales visibles.
+`CalendarContent` comparte la navegación existente y adapta su altura a 356 px en
+pantallas pequeñas o 452 px en las mayores. La lista conserva su propio scroll;
+ampliar un grupo no desplaza el calendario. Escape o clic fuera cierran el panel.
+
+Por defecto la fecha incluye el nombre completo del día, día/mes y hora de
+12 horas con AM/PM en todos los monitores. Su clic derecho permite mostrar u
+ocultar día de la semana, día/mes, año, hora, segundos y AM/PM; escoger día completo
+o abreviado, fecha textual o numérica día/mes o mes/día, hora de 12/24 horas y hora
+antes/después de la fecha. Siempre queda al menos un componente visible para
+poder recuperar el menú. Las opciones se combinan sin cerrarlo y se guardan en
+`state/appearance.json`, preservando las demás preferencias y el idioma. Los
+segundos activan el reloj por segundo solo mientras también se muestra la hora.

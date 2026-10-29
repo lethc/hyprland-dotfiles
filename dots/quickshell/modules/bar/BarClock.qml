@@ -3,6 +3,7 @@ import Quickshell
 import QtQuick
 import "../../core"
 import "../../widgets"
+import "../../core/ClockFormat.js" as ClockFormat
 
 // The clock is the trailing item in the menu bar. Playback stays in settings.
 BarTile {
@@ -11,21 +12,24 @@ BarTile {
     property bool compact: false
 
     signal calendarRequested(var item)
+    signal menuRequested(var item)
 
     Accessible.name: Language.t("Calendario: ") + label
     fill: "transparent"
     interactive: true
-    label: clock.date.toLocaleString(Language.locale, compact ? "dd MMM  h:mm AP" : "ddd dd MMM  h:mm AP")
+    secondaryClick: true
+    label: ClockFormat.format(clock.date, Language.locale, AppearanceSettings.clock)
     outline: "transparent"
     padding: 4
     textSize: 12
-    tooltipText: Language.t("Abrir calendario · ") + clock.date.toLocaleDateString(Language.locale, Language.tr("dddd d 'de' MMMM", "dddd d MMMM"))
+    tooltipText: Language.tr("Notificaciones y calendario · ", "Notifications and calendar · ") + clock.date.toLocaleDateString(Language.locale, Language.tr("dddd d 'de' MMMM", "dddd d MMMM"))
 
     onClicked: calendarRequested(tile)
+    onRightClicked: menuRequested(tile)
 
     SystemClock {
         id: clock
 
-        precision: SystemClock.Minutes
+        precision: AppearanceSettings.clock.clockShowTime && AppearanceSettings.clock.clockShowSeconds ? SystemClock.Seconds : SystemClock.Minutes
     }
 }

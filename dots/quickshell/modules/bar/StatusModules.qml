@@ -19,7 +19,6 @@ GridLayout {
     required property var vpn
     signal detailsRequested(bool battery, var item)
     signal statsMenuRequested(var item)
-    signal notificationsRequested
     signal powerRequested
     signal settingsRequested
     signal updatesRequested(var item)
@@ -29,6 +28,7 @@ GridLayout {
     signal wifiRequested
     signal vpnRequested
     signal calendarRequested(var item)
+    signal clockMenuRequested(var item)
 
     readonly property var defaultKeys: Defaults.right(SystemTray.items.values.map((item, index) => trayKey(item, index)))
     readonly property var orderedKeys: BarLayout.arrange(defaultKeys)
@@ -281,23 +281,6 @@ GridLayout {
         }
     }
     BarReorderItem {
-        reorderKey: "notifications"
-        column: status.columnFor(reorderKey)
-        reorderSurface: status
-        onDropped: (key, positionX) => status.drop(key, positionX)
-        control: StatusTile {
-            emphasized: true
-            hoverFill: Appearance.hover
-            icon: status.hub.quiet ? "notifications_off" : "notifications"
-            tooltipText: Language.t("Notificaciones") + (status.hub.quiet ? Language.t(" · No molestar activado") : "")
-            ink: Theme.text
-            interactive: true
-            padding: 5
-
-            onClicked: status.notificationsRequested()
-        }
-    }
-    BarReorderItem {
         reorderKey: "network"
         column: status.columnFor(reorderKey)
         reorderSurface: status
@@ -343,6 +326,7 @@ GridLayout {
         control: BarClock {
             compact: status.barWindow.width < 1500
             onCalendarRequested: item => status.calendarRequested(item)
+            onMenuRequested: item => status.clockMenuRequested(item)
         }
     }
 }

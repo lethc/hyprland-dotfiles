@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import "ClockFormat.js" as ClockFormat
 
 // User presentation preferences are separate from the desktop's color palette.
 Scope {
@@ -16,9 +17,19 @@ Scope {
     readonly property string systemStatsMode: snapshot.systemStatsMode === "rings" ? "rings" : "compact"
     readonly property string updatesCountMode: snapshot.updatesCountMode === "sources" ? "sources" : "total"
     readonly property string webSearchEngine: typeof snapshot.webSearchEngine === "string" ? snapshot.webSearchEngine : "g"
+    readonly property var clock: ClockFormat.settings(snapshot)
     property string error: ""
     property bool ready: false
     property var snapshot: ({})
+
+    function setClockOption(key, value) {
+        if (!ready) return;
+        const next = ClockFormat.validChange(snapshot, key, value);
+        if (!next) return;
+        error = "";
+        snapshot = Object.assign({}, next, {version: 1});
+        storage.setText(JSON.stringify(snapshot, null, 2));
+    }
 
     function setArchLogoMode(mode) {
         if (!ready || !["original", "theme"].includes(mode))

@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import "../../core"
 import "../../widgets"
+import "../../panels"
 
 // A transparent, full-height rail. Only the header and notification cards paint
 // a surface; the unused part of the screen stays visible and outside the mask.
@@ -13,7 +14,7 @@ PopupWindow {
     required property var barWindow
     property var expandedKeys: []
     required property var hub
-    readonly property int headerHeight: 92
+    readonly property int headerHeight: 76
     readonly property int sectionGap: 12
 
     function toggleGroup(key) {
@@ -29,13 +30,17 @@ PopupWindow {
     implicitWidth: Math.min(420, barWindow.screen.width - 24)
     visible: false
     mask: Region {
-        width: center.width
-        height: Math.min(center.height, center.headerHeight + center.sectionGap + (center.hub.history.length ? Math.min(notificationList.height, notificationList.contentHeight) : 100))
+        item: header
+        Region { item: notificationHit }
+        Region { item: calendar }
     }
 
+
     onVisibleChanged: {
-        if (visible)
+        if (visible) {
             hub.toastIds = [];
+            hub.now = Date.now();
+        }
     }
 
     Connections {
@@ -47,6 +52,7 @@ PopupWindow {
     }
     GlassSurface {
         id: header
+        Keys.onEscapePressed: center.visible = false
         width: parent.width
         height: center.headerHeight
         radius: 18
@@ -54,7 +60,7 @@ PopupWindow {
 
         Text {
             x: 16
-            y: 15
+            y: 12
             width: parent.width - 68
             text: Language.t("Notificaciones · ") + center.hub.history.length
             color: Theme.text
@@ -73,7 +79,7 @@ PopupWindow {
         }
         Row {
             x: 12
-            y: 52
+            y: 40
             width: parent.width - 24
             spacing: 8
             ChoiceChip {
@@ -99,9 +105,9 @@ PopupWindow {
         x: 0
         y: center.headerHeight + center.sectionGap
         width: parent.width
-        height: parent.height - y
+        height: Math.max(40, calendar.y - center.sectionGap - y)
         clip: true
-        spacing: 12
+        spacing: 8
         model: center.hub.groups
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: ScrollBar {
@@ -133,7 +139,7 @@ PopupWindow {
         x: 0
         y: center.headerHeight + center.sectionGap
         width: parent.width
-        height: 100
+        height: Math.min(80, notificationList.height)
         radius: 16
         border.width: 0
         visible: center.hub.history.length === 0
@@ -144,5 +150,21 @@ PopupWindow {
             font.family: "Google Sans Flex"
             font.pixelSize: 14
         }
+    }
+    Item {
+        id: notificationHit
+        y: notificationList.y
+        width: center.width
+        height: center.hub.history.length ? Math.min(notificationList.height, notificationList.contentHeight) : Math.min(80, notificationList.height)
+    }
+    CalendarContent {
+        id: calendar
+        objectName: "date-center-calendar"
+        compact: center.barWindow.screen.height < 900
+        showClose: false
+        width: parent.width
+        height: implicitHeight
+        y: parent.height - height
+        onCloseRequested: center.visible = false
     }
 }
