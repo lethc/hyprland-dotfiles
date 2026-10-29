@@ -1,4 +1,4 @@
-"""Exercise production controls and Ctrl drag under Qt without touching user state."""
+"""Exercise production control gestures under Qt without touching user state."""
 import os
 from pathlib import Path
 import shutil
@@ -10,45 +10,6 @@ ROOT=Path(__file__).resolve().parents[1]
 RUNNER=Path('/usr/lib/qt6/bin/qmltestrunner')
 
 class ControlCenterTests(unittest.TestCase):
-    @unittest.skipUnless(shutil.which('lua'), 'Lua unavailable')
-    def test_compositor_modifier_bridge_recovers_missing_release(self):
-        source = ROOT.parents[1]/'config/control_center.lua'
-        program = r"""
-local module = dofile(arg[1])
-local physical, bindings, commands = {}, {}, {}
-local timer
-hl = {
- exec_cmd=function(command) table.insert(commands,command) end,
- is_key_down=function(key) return physical[key] or false end,
- bind=function(key,callback,options)
-   assert(options.non_consuming and options.ignore_mods and options.dont_inhibit)
-   bindings[key..(options.release and ':up' or ':down')]=callback
- end,
- timer=function(callback,options)
-   assert(options.type=='repeat' and options.timeout==40)
-   timer={callback=callback,enabled=true,set_enabled=function(self,value)self.enabled=value end}
-   return timer
- end,
-}
-module.setup('qs ')
-assert(not timer.enabled and #commands==2)
-physical.Control_L=true;bindings['Control_L:down']()
-assert(timer.enabled and commands[#commands]=='qs controls modifier left true')
--- Focus changed: no release callback reaches the compositor binding.
-physical.Control_L=false;timer.callback()
-assert(not timer.enabled and commands[#commands]=='qs controls modifier left false')
-physical.Control_L=true;physical.Control_R=true
-bindings['Control_L:down']();bindings['Control_R:down']()
-physical.Control_L=false;bindings['Control_L:up']()
-assert(timer.enabled and commands[#commands]=='qs controls modifier left false')
--- A release callback may run before the compositor updates pressed keys.
-bindings['Control_R:up']();assert(timer.enabled)
-physical.Control_R=false;timer.callback()
-assert(not timer.enabled and commands[#commands]=='qs controls modifier right false')
-"""
-        result=subprocess.run(['lua','-',str(source)],input=program,capture_output=True,text=True,timeout=5)
-        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
-
     @unittest.skipUnless(RUNNER.exists(),'Qt Quick Test unavailable')
     def test_pointer_grabs_cancel_persistence_and_control_editing(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -100,6 +61,7 @@ TestCase {
  width:1000;height:650
  property int clicks:0
  property int resizeRequests:0
+ property int valueChanges:0
  property string lastShape:""
  property var storage
  QtObject {
@@ -109,6 +71,12 @@ TestCase {
  ControlGrid {
   id:grid;x:550;y:100;width:344;editing:true;provider:fakeProvider
   entries:[{id:"first",shape:"circle"},{id:"second",shape:"circle"}]
+ }
+ ControlTile {
+  id:volumeTile;x:100;y:500;width:344;height:80;controlId:"volume";shape:"wide"
+  info:({name:"Volume",icon:"volume_up",slider:true,value:50});editing:false
+  onValueCommitted:test.valueChanges++
+  onDragBegin:(item,x,y)=>ControlCenter.beginDrag(controlId,"panel","eDP-1",x,y)
  }
  ControlGallery{id:gallery;width:750;height:580;provider:fakeProvider;visible:false;z:10}
  ControlTile {
@@ -133,13 +101,13 @@ TestCase {
   onTriggered:test.clicks++
   onMenuRequested:test.clicks++
   onResizeRequested:shape=>{test.resizeRequests++;test.lastShape=shape;}
-  onDragBegin:(item,x,y)=>{const p=item.mapToItem(test,x,y);ControlCenter.beginDrag(controlId,"panel","eDP-1",p.x+1920,p.y+515);}
+  onDragBegin:(item,x,y)=>{const p=item.mapToItem(test,x,y);ControlCenter.beginDrag(controlId,"panel","eDP-1",p.x+1920,p.y+515);tile.editing=true;}
   onDragMove:(item,x,y)=>{const p=item.mapToItem(test,x,y);ControlCenter.updateDrag(p.x+1920,p.y+515);}
   onDragEnd:(item,x,y)=>{const p=item.mapToItem(test,x,y);ControlCenter.finishDrag(p.x+1920,p.y+515);}
  }
  }
  function initTestCase(){storage=findChild(ControlCenter,"storage");tryCompare(ControlCenter,"ready",true);}
- function init(){ControlCenter.cancelDrag();ControlCenter.leftControl=false;ControlCenter.rightControl=false;ControlCenter.snapshot={};ControlCenter.ready=true;ControlCenter.editing=false;BarLayout.unlocked=false;ControlCenter.regions={};clicks=0;resizeRequests=0;lastShape="";gallery.visible=false;tile.editing=true;grid.entries=[{id:"first",shape:"circle"},{id:"second",shape:"circle"}];}
+ function init(){ControlCenter.cancelDrag();ControlCenter.leftControl=false;ControlCenter.rightControl=false;ControlCenter.snapshot={};ControlCenter.ready=true;ControlCenter.editing=false;BarLayout.unlocked=false;ControlCenter.regions={};clicks=0;resizeRequests=0;valueChanges=0;lastShape="";gallery.visible=false;tile.editing=true;grid.entries=[{id:"first",shape:"circle"},{id:"second",shape:"circle"}];}
  function cleanup(){ControlCenter.cancelDrag();wait(5);}
  function test_resize_animates_the_same_delegate_and_its_neighbours(){
   wait(260);
@@ -185,28 +153,28 @@ TestCase {
   gallery.visible=false;
  }
  function test_plain_bar_click_remains_a_click(){mouseClick(slot,12,10);compare(clicks,1);compare(ControlCenter.drag,null);compare(ControlCenter.location("theme"),"both");}
- function test_ctrl_drag_retires_control_after_mouse_release(){
-  mouseDrag(slot,12,10,150,100,Qt.LeftButton,Qt.ControlModifier);
+ function test_plain_bar_drag_retires_control_after_mouse_release(){
+  mouseDrag(slot,12,10,150,100,Qt.LeftButton,Qt.NoModifier);
   tryCompare(ControlCenter,"drag",null);tryVerify(()=>ControlCenter.location("theme")==="gallery");compare(clicks,0);
  }
- function test_compositor_ctrl_allows_drag_without_qt_keyboard_focus(){
+ function test_optional_ctrl_is_still_accepted_without_keyboard_focus(){
   ControlCenter.modifier("left",true);
   mouseDrag(slot,12,10,150,100,Qt.LeftButton,Qt.NoModifier);
   tryVerify(()=>ControlCenter.location("theme")==="gallery");compare(clicks,0);
   ControlCenter.modifier("left",false);compare(ControlCenter.controlHeld,false);
  }
- function test_ctrl_drag_also_works_in_legacy_bar_reorder_mode(){
-  BarLayout.unlocked=true;ControlCenter.modifier("left",true);
+ function test_plain_drag_also_works_in_legacy_bar_reorder_mode(){
+  BarLayout.unlocked=true;
   mouseDrag(slot,12,10,150,100,Qt.LeftButton,Qt.NoModifier);
   tryVerify(()=>ControlCenter.location("theme")==="gallery");compare(clicks,0);
  }
- function test_releasing_ctrl_before_the_mouse_cancels_the_drag(){
+ function test_releasing_optional_ctrl_does_not_cancel_the_drag(){
   ControlCenter.modifier("left",true);
   ControlCenter.beginDrag("theme","bar","eDP-1",1950,525);
   ControlCenter.modifier("left",false);
-  compare(ControlCenter.drag,null);
-  ControlCenter.finishDrag(2100,800);wait(5);
-  compare(ControlCenter.location("theme"),"both");
+  verify(ControlCenter.drag!==null);
+  ControlCenter.finishDrag(2100,800);
+  tryVerify(()=>ControlCenter.location("theme")==="gallery");
  }
  function test_ctrl_release_after_mouse_release_keeps_the_accepted_drop(){
   ControlCenter.modifier("left",true);
@@ -223,6 +191,22 @@ TestCase {
   ControlCenter.finishDrag(2100,800);ControlCenter.cancelDrag();wait(10);
   compare(ControlCenter.location("theme"),"both");compare(ControlCenter.snapshot,{});
  }
+ function test_panel_drag_works_outside_edit_mode_and_does_not_click(){
+  tile.editing=false;mouseDrag(tile,35,35,180,140,Qt.LeftButton);
+  tryCompare(ControlCenter,"drag",null);tryVerify(()=>ControlCenter.location("bluetooth")==="gallery");compare(clicks,0);
+ }
+ function test_volume_slider_keeps_its_own_drag_without_moving_the_tile(){
+  const slider=findChild(volumeTile,"control-level");
+  mouseDrag(slider,slider.width/2,slider.height/2,70,0,Qt.LeftButton);
+  compare(ControlCenter.drag,null);compare(ControlCenter.location("volume"),"both");verify(valueChanges>0);
+ }
+ function test_locked_bar_does_not_reorder_on_a_horizontal_drag(){
+  mouseDrag(slot,12,10,100,0,Qt.LeftButton,Qt.NoModifier);
+  compare(ControlCenter.drag,null);compare(ControlCenter.location("theme"),"both");
+ }
+ function test_regular_click_still_activates_a_control(){
+  tile.editing=false;mouseClick(tile,35,35);compare(clicks,1);compare(ControlCenter.drag,null);
+ }
  function test_panel_drag_works_without_executing_control(){
   mouseDrag(tile,35,35,180,140,Qt.LeftButton);
   tryCompare(ControlCenter,"drag",null);tryVerify(()=>ControlCenter.location("bluetooth")==="gallery");compare(clicks,0);
@@ -231,6 +215,11 @@ TestCase {
   ControlCenter.setRegion("eDP-1","panel",{x:2100,y:650,width:400,height:500});
   ControlCenter.beginDrag("theme","bar","eDP-1",1950,525);ControlCenter.finishDrag(2200,700);
   tryVerify(()=>ControlCenter.location("theme")==="panel");
+ }
+ function test_drop_just_below_the_thin_bar_is_accepted(){
+  ControlCenter.setRegion("eDP-1","bar",{x:1920,y:515,width:1366,height:24,dropHeight:36});
+  ControlCenter.beginDrag("bluetooth","panel","eDP-1",2100,750);ControlCenter.finishDrag(2100,546);
+  tryVerify(()=>ControlCenter.location("bluetooth")==="bar");
  }
  function test_drag_to_other_monitor_bar(){
   ControlCenter.setRegion("HDMI-A-1","bar",{x:0,y:0,width:1920,height:24});

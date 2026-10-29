@@ -399,7 +399,7 @@ PanelWindow {
             sunset.request("status");
         } else {
             if (ControlCenter.drag?.output === screen.name)
-                ControlCenter.cancelDrag();
+                ControlCenter.cancelDrag("settings hidden");
             resetDetails();
             galleryOpen = false;
             selectedControl = "";
@@ -437,6 +437,14 @@ PanelWindow {
     }
     FocusScope {
         anchors.fill: parent
+        Rectangle {
+            width: panel.width
+            height: panel.barWindow.height
+            z: 990
+            color: Theme.alpha(Theme.accent, .18)
+            enabled: false
+            visible: ControlCenter.drag !== null && ControlCenter.destination(ControlCenter.drag.x, ControlCenter.drag.y).place === "bar"
+        }
         focus: true
         Keys.onEscapePressed: panel.handleEscape()
         MouseArea {

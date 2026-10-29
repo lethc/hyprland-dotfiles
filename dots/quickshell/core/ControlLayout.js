@@ -60,7 +60,7 @@ function pack(items,width) {
 }
 function contains(rect,x,y) { return rect && rect.width>0 && rect.height>0 && x>=rect.x && y>=rect.y && x<rect.x+rect.width && y<rect.y+rect.height; }
 function dropTarget(regions,x,y) {
-    for(const output of Object.keys(regions))if(contains(regions[output].bar,x,y))return {place:"bar",output};
+    for(const output of Object.keys(regions))if(contains(Object.assign({},regions[output].bar,{height:regions[output].bar?.dropHeight||regions[output].bar?.height||0}),x,y))return {place:"bar",output};
     for(const output of Object.keys(regions))if(contains(regions[output].panel,x,y))return {place:"panel",output};
     return {place:"gallery",output:""};
 }

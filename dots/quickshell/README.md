@@ -33,22 +33,25 @@ reproductores MPRIS disponibles. «Sin usar» permite recuperar controles retira
 Los controles de aplicación dependen de lo que publique cada aplicación: acceso
 de apertura, volumen de sus streams PipeWire y reproducción mediante MPRIS.
 
-- En modo edición, arrastra controles para ordenarlos o llevarlos entre la galería,
-  el panel y la barra superior. La barra muestra una versión compacta.
+- Arrastra los controles desde Quicksettings hacia la barra superior sin necesidad
+  de entrar en edición. La barra se ilumina al aceptar el control y muestra una
+  versión compacta. En edición puedes también ordenarlos y llevarlos a la galería.
 - Arrastra la esquina inferior derecha para cambiar entre círculo, cuadrado,
   pastilla y pastilla ancha. Clic derecho ofrece también las formas y destinos.
-- En la barra, **Ctrl + arrastrar** permite mover un control al panel o reordenarlo.
-  Soltarlo fuera de ambas zonas lo guarda en la galería. Dentro del panel, Escape cancela el arrastre.
+- En la barra, tira del control hacia abajo para llevarlo al panel o retirarlo,
+  **sin mantener Ctrl**. Soltarlo fuera de ambas zonas lo guarda en la galería.
+  El reordenamiento horizontal respeta el bloqueo de la barra. Dentro del panel,
+  Escape cancela el arrastre.
 - Los iconos externos de la bandeja conservan sus propios menús y el reordenamiento
   habitual de la barra; no se convierten en controles del catálogo.
 
 `core/ControlCenter.qml` comparte el catálogo y el arrastre entre ventanas nativas.
-Los observadores no consumibles de Ctrl en `config/control_center.lua`, cargados
-desde `config/keybind.lua`, comunican su estado por IPC porque la barra Wayland sin
-foco no recibe esos modificadores de Qt. Un sondeo de 40 ms, activo solamente
-mientras Ctrl está pulsado, recupera la liberación tras cambios de foco. No
-interceptan los atajos de las aplicaciones. El panel evita reclamar el teclado
-mientras recibe un arrastre de la barra para conservar la captura del ratón.
+Los manejadores de puntero conservan la captura hasta soltar el botón, incluso
+al cruzar ventanas o monitores. Los clics, deslizadores y botones de edición
+conservan sus gestos propios. El panel evita reclamar el teclado mientras recibe
+un arrastre de la barra para conservar la captura del ratón; tampoco se oculta
+al cambiar de monitor durante el arrastre. La zona de destino incluye un margen
+de 12 píxeles bajo la barra para facilitar la suelta.
 `ControlLayout.js` resuelve el empaquetado y las coordenadas globales por monitor.
 `widgets/ControlGrid.qml` conserva los controles por ID y anima tamaño, forma y
 recolocación durante 220 ms; las zonas de arrastre siguen la geometría visible.
@@ -61,6 +64,8 @@ el error. No se necesitan paquetes adicionales.
 
 La galería también se abre con `qs ipc call controls edit` o
 `qs ipc call settings open controls`; `qs ipc call controls status` muestra el estado.
+`qs ipc call controls geometry` muestra las zonas por monitor y el último destino
+de arrastre para diagnosticar problemas de coordenadas.
 
 El nuevo control de idioma alterna entre español e inglés británico. Los textos
 propios y el calendario de Quickshell cambian al instante. La preferencia se

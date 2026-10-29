@@ -252,7 +252,7 @@ Scope {
     Connections {
         function onIsFocusedChanged() {
             if (!popups.barWindow.isFocused) {
-                popups.hidePanels([appLauncher, windowSwitcher, quickSettings, shortcutGuide, themePopup, trayMenu, archLogoMenu, barSettingsMenu]);
+                popups.hidePanels([appLauncher, windowSwitcher, shortcutGuide, themePopup, trayMenu, archLogoMenu, barSettingsMenu].concat(ControlCenter.drag?.output === popups.barWindow.screen.name ? [] : [quickSettings]));
             }
         }
         function onTaskWorkspaceNameChanged() {

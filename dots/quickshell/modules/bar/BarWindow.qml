@@ -41,7 +41,8 @@ PanelWindow {
             x: origin.x,
             y: origin.y,
             width: width,
-            height: height
+            height: height,
+            dropHeight: height + 12
         });
     }
     Component.onCompleted: Qt.callLater(registerControlBar)

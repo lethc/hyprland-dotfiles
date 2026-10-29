@@ -23,14 +23,13 @@ Scope {
             return;
         const left = side === "left" ? pressed : leftControl;
         const right = side === "right" ? pressed : rightControl;
-        if (!left && !right && drag?.compositorChord && !drag.released)
-            cancelDrag();
         leftControl = left;
         rightControl = right;
     }
 
     property int dragSerial: 0
     property var drag: null
+    property var lastDragEnd: null
     property var regions: ({})
     readonly property var playback: Pipewire.nodes.values.filter(node => Audio.isPlayback(node))
     readonly property var audioGroups: Audio.groups(playback)
@@ -77,6 +76,7 @@ Scope {
     }
     readonly property var panelIds: Layout.order(snapshot, catalog.map(c => c.id), "panel")
     readonly property var barIds: Layout.order(snapshot, catalog.map(c => c.id), "bar")
+    signal geometryRequested
     signal dragStarted(string output)
     signal dragCompleted(string place)
     signal barDrop(string id, string output, real globalX)
@@ -141,7 +141,6 @@ Scope {
             output,
             x,
             y,
-            compositorChord: source === "bar" && controlHeld,
             token: ++dragSerial
         };
         editing = true;
@@ -154,15 +153,23 @@ Scope {
                 y
             });
     }
-    function cancelDrag() {
+    function cancelDrag(reason = "cancelled") {
+        if (drag)
+            lastDragEnd = Object.assign({}, drag, {
+                target: "cancel",
+                reason
+            });
         drag = null;
         dragCompleted("cancel");
+    }
+    function destination(x, y) {
+        return Layout.dropTarget(regions, x, y);
     }
     function finishDrag(x, y) {
         if (!drag)
             return;
-        // Releasing Ctrl immediately after the mouse must not cancel an
-        // already accepted drop while its deferred mutation waits to run.
+        // Keep delegates alive until the pointer release has finished, and
+        // reject any deferred drop whose gesture was explicitly cancelled.
         drag = Object.assign({}, drag, {
             released: true
         });
@@ -170,7 +177,11 @@ Scope {
             x,
             y
         });
-        const target = Layout.dropTarget(regions, x, y);
+        const target = destination(x, y);
+        lastDragEnd = Object.assign({}, request, {
+            target: target.place,
+            targetOutput: target.output
+        });
         const before = target.place === "panel" ? Layout.nearest(regions[target.output]?.boxes, x, y, request.id) : "";
         Qt.callLater(() => {
             if (!drag || drag.token !== request.token)

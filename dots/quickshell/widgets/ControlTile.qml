@@ -239,6 +239,7 @@ Item {
     }
     Slider {
         id: level
+        objectName: "control-level"
         x: 12
         y: parent.height - 31
         width: parent.width - 24
@@ -282,6 +283,7 @@ Item {
         }
     }
     Row {
+        id: mediaButtons
         visible: !tile.previewOnly && tile.shape === "square" && !!tile.info.media
         anchors.horizontalCenter: parent.horizontalCenter
         y: parent.height - 42
@@ -317,39 +319,42 @@ Item {
         visible: !tile.circle && !!tile.info.details && !tile.editing && !tile.previewOnly
         onClicked: tile.detailsRequested()
     }
+    DragHandler {
+        id: mover
+        target: null
+        enabled: !tile.ghost && (active || (!level.pressed && !detailsHandle.down && !removeHandle.down && !resizer.pressed && !mediaButtons.children.some(child => child.down === true)))
+        acceptedButtons: Qt.LeftButton
+        acceptedModifiers: Qt.KeyboardModifierMask
+        dragThreshold: 8
+        grabPermissions: PointerHandler.CanTakeOverFromItems | PointerHandler.CanTakeOverFromHandlersOfDifferentType
+        cursorShape: Qt.ClosedHandCursor
+        property bool ownsDrag: false
+        property int token: -1
+        onActiveChanged: {
+            if (active) {
+                ownsDrag = true;
+                tile.dragBegin(tile, centroid.position.x, centroid.position.y);
+                token = ControlCenter.drag?.token ?? -1;
+            } else if (ownsDrag) {
+                ownsDrag = false;
+                tile.dragEnd(tile, centroid.position.x, centroid.position.y);
+            }
+        }
+        onCentroidChanged: if (active)
+            tile.dragMove(tile, centroid.position.x, centroid.position.y)
+        onCanceled: {
+            ownsDrag = false;
+            if (ControlCenter.drag?.token === token)
+                ControlCenter.cancelDrag("control pointer grab cancelled");
+        }
+    }
     MouseArea {
         id: editor
-        preventStealing: true
         anchors.fill: parent
         visible: tile.editing || tile.previewOnly
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-        property point start
-        property bool moving: false
-        onPressed: event => {
-            start = Qt.point(event.x, event.y);
-            moving = false;
-        }
-        onPositionChanged: event => {
-            if (!pressed)
-                return;
-            if (!moving && Math.hypot(event.x - start.x, event.y - start.y) > 8) {
-                moving = true;
-                tile.dragBegin(tile, event.x, event.y);
-            }
-            if (moving)
-                tile.dragMove(tile, event.x, event.y);
-        }
-        onReleased: event => {
-            if (moving)
-                tile.dragEnd(tile, event.x, event.y);
-        }
-        onClicked: if (!moving)
-            tile.menuRequested()
-        onCanceled: {
-            moving = false;
-            ControlCenter.cancelDrag();
-        }
+        cursorShape: Qt.OpenHandCursor
+        onClicked: tile.menuRequested()
     }
     MouseArea {
         id: resizer
@@ -408,6 +413,7 @@ Item {
         }
     }
     ControlHandle {
+        id: removeHandle
         objectName: "control-remove"
         x: parent.width - 26
         y: 2

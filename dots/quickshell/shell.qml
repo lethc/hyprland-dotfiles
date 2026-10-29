@@ -108,6 +108,13 @@ ShellRoot {
     }
     IpcHandler {
         target: "controls"
+        function geometry(): string {
+            ControlCenter.geometryRequested();
+            return JSON.stringify({
+                regions: ControlCenter.regions,
+                lastEnd: ControlCenter.lastDragEnd
+            });
+        }
         function modifier(side: string, pressed: bool): void {
             ControlCenter.modifier(side, pressed);
         }

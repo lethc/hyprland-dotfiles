@@ -18,9 +18,6 @@ end
 local super, shift, ctrl = config.main_mod, config.main_shift_mod, config.main_ctrl_mod
 local ipc = "quickshell ipc -p ~/.config/quickshell call "
 
--- Observe Ctrl for dragging controls out of the unfocused Wayland bar.
-require("config.control_center").setup(ipc)
-
 local apps = "01 Aplicaciones y búsqueda"
 run(apps, super .. " + RETURN", "Abrir terminal", config.terminal)
 run(apps, "CTRL + ALT + T", "Abrir terminal (alternativa)", config.terminal)

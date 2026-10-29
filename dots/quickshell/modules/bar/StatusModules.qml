@@ -47,8 +47,25 @@ GridLayout {
     rowSpacing: 0
     height: Appearance.barControlHeight
 
+    function publishControlGeometry() {
+        const origin = barWindow.monitor?.lastIpcObject || {
+            x: 0,
+            y: 0
+        };
+        const group = status.mapToItem(barWindow.contentItem, 0, 0);
+        ControlCenter.setRegion(barWindow.screen.name, "barControls", children.filter(child => child.managedControl && child.visible).map(child => ({
+                    id: child.controlId,
+                    x: origin.x + group.x + child.x,
+                    y: origin.y + group.y + child.y,
+                    width: child.width,
+                    height: child.height
+                })));
+    }
     Connections {
         target: ControlCenter
+        function onGeometryRequested() {
+            status.publishControlGeometry();
+        }
         function onBarDrop(id, output, globalX) {
             if (output !== status.barWindow.screen.name)
                 return;
