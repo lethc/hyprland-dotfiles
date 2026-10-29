@@ -2,6 +2,12 @@
 
 . "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/language/session.sh"
 
+# Successful captures/OCR already play their own cue. Use the notification
+# protocol instead of translated titles to suppress the server's generic chime.
+capture_notification() {
+    notify-send --hint=boolean:suppress-sound:true "$@"
+}
+
 screenshot() {
     # --clipboard-only saves nothing to disk, so save a timestamped copy to
     # /tmp for the notification preview (clipboard copy is unaffected).
@@ -14,9 +20,9 @@ screenshot() {
     fi
 
     if [ -f "$preview_file" ]; then
-        notify-send -i "$preview_file" "$(hypr_text screenshot.title)" "$(hypr_text screenshot.copied)"
+        capture_notification -i "$preview_file" "$(hypr_text screenshot.title)" "$(hypr_text screenshot.copied)"
     else
-        notify-send "$(hypr_text screenshot.title)" "$(hypr_text screenshot.copied)"
+        capture_notification "$(hypr_text screenshot.title)" "$(hypr_text screenshot.copied)"
     fi
     paplay ~/.config/hypr/assets/sounds/Grab.aif
 }
@@ -40,7 +46,7 @@ full_screenshot() {
     # Also copy to clipboard
     wl-copy < "$final_file"
     paplay ~/.config/hypr/assets/sounds/Grab.aif
-    notify-send -i "$final_file" "$(hypr_text screenshot.saved)" "$final_file"
+    capture_notification -i "$final_file" "$(hypr_text screenshot.saved)" "$final_file"
 }
 save_screenshot() {
     local save_dir="${HOME}/Pictures/Screenshots"
@@ -60,7 +66,7 @@ save_screenshot() {
     # Only play sound if swappy saved the file (did not close without saving)
     if [ -f "$final_file" ]; then
         paplay ~/.config/hypr/assets/sounds/Grab.aif
-        notify-send -i "$final_file" "$(hypr_text screenshot.saved)" "$final_file"
+        capture_notification -i "$final_file" "$(hypr_text screenshot.saved)" "$final_file"
     fi
     # Clean temporary file
     rm -f "$temp_file"
@@ -71,7 +77,7 @@ ocr_screenshot() {
     exit_status=$?
 
     if [ $exit_status -eq 0 ]; then
-        notify-send "$(hypr_text ocr.english)" "$(hypr_text ocr.clipboard)"
+        capture_notification "$(hypr_text ocr.english)" "$(hypr_text ocr.clipboard)"
         paplay ~/.config/hypr/assets/sounds/Screen_Capture.aif
     else
         return 1
@@ -83,19 +89,19 @@ esocr_screenshot() {
     exit_status=$?
 
     if [ $exit_status -eq 0 ]; then
-        notify-send "$(hypr_text ocr.spanish)" "$(hypr_text ocr.clipboard)"
+        capture_notification "$(hypr_text ocr.spanish)" "$(hypr_text ocr.clipboard)"
         paplay ~/.config/hypr/assets/sounds/Screen_Capture.aif
     else
         return 1
     fi
 }
 korocr_screenshot() {
-    notify-send "$(hypr_text ocr.korean)" "$(hypr_text ocr.clipboard)"
     grim -g "$(slurp)" "tmp.png" && tesseract -l kor "tmp.png" - | wl-copy && rm "tmp.png"
 
     exit_status=$?
 
     if [ $exit_status -eq 0 ]; then
+        capture_notification "$(hypr_text ocr.korean)" "$(hypr_text ocr.clipboard)"
         paplay ~/.config/hypr/assets/sounds/Screen_Capture.aif
     else
         return 1

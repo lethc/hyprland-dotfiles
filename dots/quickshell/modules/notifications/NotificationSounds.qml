@@ -12,7 +12,7 @@ Scope {
             "ticktick": soundDirectory + "/tick-notification.ogg"
         })
     property string defaultSound: soundDirectory + "/notification.mp3"
-    // Exact titles emitted by the screenshot script, which plays its own sounds.
+    // Legacy script titles. Current captures use the suppress-sound protocol hint.
     property var mutedScriptTitles: ["Screenshot", "Screenshot guardada", "Extracted English Text", "Extracted Spanish Text", "Extracted Korean Text"]
     // Add application names or desktop IDs here to silence their extra chime.
     property var mutedSources: ["whatsapp", "whatsie", "whatsdesk", "zapzap"]

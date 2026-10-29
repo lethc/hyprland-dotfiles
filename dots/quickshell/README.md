@@ -73,6 +73,13 @@ propaga a nuevas aplicaciones y servicios; algunas aplicaciones necesitan
 reiniciarse o tienen su propio selector. Véase [alcance por aplicación, estado y
 pruebas](../../language/README.md).
 
+## Sonidos de capturas y OCR
+
+El script de capturas envía `suppress-sound=true` en los avisos que ya tienen
+su propio audio (`Grab.aif` o `Screen_Capture.aif`). Quickshell respeta ese hint
+sin depender del título ni del idioma. Las demás notificaciones conservan sus
+sonidos y los errores sin captura no reproducen el sonido de éxito.
+
 ## Contorno de las superficies
 
 `widgets/SurfaceEdge.qml` dibuja una línea neutra de un píxel, con un reflejo
