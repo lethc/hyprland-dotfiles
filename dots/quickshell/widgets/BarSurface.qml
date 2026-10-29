@@ -6,15 +6,26 @@ import "../core"
 Rectangle {
     id: surface
     property bool editing: false
+    readonly property bool clearGlass: AppearanceSettings.barMaterial === "transparent"
     implicitHeight: Appearance.barHeight
     gradient: Gradient {
         GradientStop {
             position: 0
-            color: Theme.alpha(Theme.background, Appearance.light ? .78 : .76)
+            color: Theme.alpha(Theme.background, surface.clearGlass ? (Appearance.light ? .24 : .22) : (Appearance.light ? .78 : .76))
+            Behavior on color {
+                ColorAnimation {
+                    duration: 180
+                }
+            }
         }
         GradientStop {
             position: 1
-            color: Appearance.bar
+            color: surface.clearGlass ? Theme.alpha(Theme.background, Appearance.light ? .14 : .12) : Appearance.bar
+            Behavior on color {
+                ColorAnimation {
+                    duration: 180
+                }
+            }
         }
     }
     Rectangle {
@@ -31,13 +42,13 @@ Rectangle {
         anchors.top: parent.top
         width: parent.width
         height: 1
-        color: Theme.alpha(Theme.text, Appearance.light ? .06 : .10)
+        color: Theme.alpha(Theme.text, surface.clearGlass ? (Appearance.light ? .035 : .065) : (Appearance.light ? .06 : .10))
     }
     Rectangle {
         anchors.bottom: parent.bottom
         width: parent.width
         height: 1
-        color: surface.editing ? Theme.alpha(Theme.accent, .8) : Appearance.divider
+        color: surface.editing ? Theme.alpha(Theme.accent, .8) : Theme.alpha(Appearance.divider, surface.clearGlass ? Appearance.divider.a * .45 : Appearance.divider.a)
         Behavior on color {
             ColorAnimation {
                 duration: 150

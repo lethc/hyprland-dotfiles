@@ -19,6 +19,8 @@ PopupWindow {
     GlassSurface {
         anchors.fill: parent
         radius: 12
+        focus: true
+        Keys.onEscapePressed: menu.visible = false
         Column {
             id: content
             x: 6
@@ -90,6 +92,94 @@ PopupWindow {
                         }
                     }
                 }
+            }
+            Rectangle {
+                x: 6
+                width: content.width - 12
+                height: 1
+                color: Appearance.divider
+            }
+            Text {
+                width: content.width
+                height: 26
+                leftPadding: 8
+                verticalAlignment: Text.AlignVCenter
+                text: Language.tr("Apariencia de la barra", "Bar appearance")
+                color: Theme.muted
+                font.family: "Google Sans Flex"
+                font.pixelSize: 11
+            }
+            Repeater {
+                model: [
+                    {
+                        mode: "standard",
+                        label: Language.tr("Estándar", "Standard")
+                    },
+                    {
+                        mode: "transparent",
+                        label: Language.tr("Transparente con blur", "Transparent with blur")
+                    }
+                ]
+                Rectangle {
+                    id: materialRow
+                    required property var modelData
+                    readonly property bool selected: AppearanceSettings.barMaterial === modelData.mode
+                    objectName: "bar-material-" + modelData.mode
+                    width: content.width
+                    height: 28
+                    radius: 6
+                    color: materialMouse.containsMouse || activeFocus ? Appearance.hover : "transparent"
+                    enabled: AppearanceSettings.ready
+                    opacity: enabled ? 1 : .5
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.RadioButton
+                    Accessible.name: modelData.label
+                    Accessible.checked: selected
+                    Accessible.onPressAction: materialMouse.choose()
+                    Keys.onSpacePressed: materialMouse.choose()
+                    Keys.onReturnPressed: materialMouse.choose()
+                    Text {
+                        x: 6
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "check"
+                        visible: materialRow.selected
+                        color: Theme.text
+                        font.family: "Material Symbols Rounded"
+                        font.pixelSize: 16
+                    }
+                    Text {
+                        x: 30
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: materialRow.modelData.label
+                        color: Theme.text
+                        font.family: "Google Sans Flex"
+                        font.pixelSize: 12
+                    }
+                    MouseArea {
+                        id: materialMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        function choose() {
+                            if (!AppearanceSettings.ready)
+                                return;
+                            AppearanceSettings.setBarMaterial(materialRow.modelData.mode);
+                            if (!AppearanceSettings.error)
+                                menu.visible = false;
+                        }
+                        onClicked: choose()
+                    }
+                }
+            }
+            Text {
+                width: parent.width - 12
+                x: 6
+                visible: !!AppearanceSettings.error
+                text: Language.t(AppearanceSettings.error)
+                color: Theme.red
+                font.family: "Google Sans Flex"
+                font.pixelSize: 11
+                wrapMode: Text.Wrap
             }
             Text {
                 width: parent.width - 12

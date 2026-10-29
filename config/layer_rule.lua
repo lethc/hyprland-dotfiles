@@ -47,6 +47,14 @@ hl.layer_rule({
     no_anim = true,
 })
 
+-- The optional clear-glass bar uses a very light tint. Keep its blur even
+-- below the generic Quickshell alpha cutoff; other panels retain that cutoff.
+hl.layer_rule({
+    match = { namespace = "^quickshell-bar$" },
+    blur = true,
+    ignore_alpha = 0,
+})
+
 -- noctalia shell
 hl.layer_rule({
 	name = "noctalia",
