@@ -409,6 +409,13 @@ Arrastra una ventana por Hyprbar, por su barra propia o con Super y el botón iz
 
 `SnapState` escucha un puente nativo que consulta los arrastres reales de Hyprland; no captura los clics ni crea atajos globales. El módulo `config/window_drag_geometry.lua` de Hyprland recupera el tamaño libre al extraer una ventana y redistribuye las restantes. El puente permite reanclar únicamente el arrastre MOVE flotante actual, con dirección/PID/identidad estable validados, tras ese cambio de tamaño; usa la API pública del controlador sin iniciar gestos. También asocia cada MOVE flotante al botón físico que lo inició: al soltar ese mismo botón, finaliza únicamente el arrastre verificado si Hyprland todavía lo mantiene activo y entrega a Snap la posición exacta de la suelta. Así no hace falta un segundo clic sobre el selector. Los clics sin superar el umbral de arrastre, las sueltas de otros botones y las identidades reutilizadas no provocan un Snap. El selector no recibe entrada ni toma el foco. El puente se compila en la caché con GCC y los headers de `pkg-config hyprland`, comprueba el ABI antes de cargar y se recompila si cambian el código o la versión instalada. `qs ipc call snap status` muestra disponibilidad y errores. Los movimientos finales validan dirección, PID, identidad estable y monitor. Ese mismo puente observa las solicitudes nativas de minimizar de Wayland y XWayland y las envía a la cola del dock; los botones propios de las aplicaciones utilizan así el aparcamiento, la animación y la restauración existentes. Véase [Minimizar y restaurar](modules/dock/README.md#minimizar-y-restaurar-en-hyprland). Las solicitudes nativas de maximizar/restaurar se entregan a Snap: usan su zona Completa flotante y recuperan el tamaño anterior al restaurar. Hyprbar utiliza la misma operación; los atajos nativos de Hyprland permanecen disponibles.
 
+El puente incluye una capa nativa para el modelo de ventanas de Hyprland 0.57
+(backends, metadatos, presentación y eventos IPC), manteniendo la ruta de la API
+anterior. La compilación incluye esa capa en la huella de caché. Las identidades
+se validan tanto en formato numérico como hexadecimal de Lua, conservando las
+comprobaciones de dirección y PID en Snap y en el dock. Las capturas de Hyprbar
+utilizan el contexto de renderizado de la versión instalada.
+
 Si los paquetes de Hyprland se actualizan con la sesión abierta, el SDK instalado
 puede diferir del compositor en ejecución. El cargador comprueba ambos commits
 antes de compilar y conserva el puente ya cargado cuando su versión coincide con

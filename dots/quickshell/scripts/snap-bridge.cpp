@@ -1,10 +1,9 @@
 // Observe real compositor gestures; guarded re-anchoring preserves the grab after resize.
 #include <hyprland/src/plugins/PluginAPI.hpp>
 #include <hyprland/src/layout/LayoutManager.hpp>
-#include <hyprland/src/desktop/view/Window.hpp>
+#include "hypr-bridge-compat.hpp"
 #include <hyprland/src/output/Monitor.hpp>
 #include <hyprland/src/state/MonitorState.hpp>
-#include <hyprland/src/managers/EventManager.hpp>
 #include <hyprland/src/managers/eventLoop/EventLoopManager.hpp>
 #include <hyprland/src/desktop/state/WindowState.hpp>
 #include <lua.hpp>
@@ -45,14 +44,14 @@ static std::string packet(const std::string& identity) {
 }
 
 static std::string identityOf(const PHLWINDOW& window) {
-    return std::format("0x{:x},{},{}",reinterpret_cast<uintptr_t>(window.get()),window->getPID(),window->m_stableID);
+    return std::format("0x{:x},{},{}",reinterpret_cast<uintptr_t>(window.get()),SnapBridge::pid(window),SnapBridge::stable(window));
 }
 
 static bool floatingMove(const PHLWINDOW& window) {
     const auto& drag = g_layoutManager->dragController();
-    return window && window->m_isMapped && window->m_isFloating && drag->mode() == MBIND_MOVE
+    return window && SnapBridge::mapped(window) && SnapBridge::floating(window) && drag->mode() == MBIND_MOVE
         && !Fullscreen::controller()->isFullscreen(window)
-        && (!window->m_workspace || window->m_workspace->m_name != "special:quickshell-dock");
+        && (!window->m_workspace || SnapBridge::workspaceName(window) != "special:quickshell-dock");
 }
 
 static void finish() {
@@ -61,12 +60,12 @@ static void finish() {
         // Keep the exact release position, even if the cursor moves before
         // the idle callback runs. Also cover a quick press/move/release.
         last = releasePacket;
-        g_pEventManager->postEvent({"custom", "quickshell-snap,move," + last});
+        SnapBridge::post("quickshell-snap,move," + last);
     }
     if (!last.empty()) {
         const auto third = last.find(',',last.find(',',last.find(',')+1)+1);
         const auto ending = releasePacket.empty() ? packet(last.substr(0,third)) : releasePacket;
-        g_pEventManager->postEvent({"custom", "quickshell-snap,end," + (ending.empty() ? last : ending)});
+        SnapBridge::post("quickshell-snap,end," + (ending.empty() ? last : ending));
     }
     last.clear(); releasePacket.clear(); releaseTracker.clearMove();
 }
@@ -75,7 +74,7 @@ static void sample() {
     const auto& drag = g_layoutManager->dragController();
     const auto target = drag->target();
     const auto window = target ? target->window() : nullptr;
-    const bool moving = window && window->m_isMapped && drag->mode() == MBIND_MOVE;
+    const bool moving = window && SnapBridge::mapped(window) && drag->mode() == MBIND_MOVE;
     if (!moving) { finish(); return; }
     const auto identity = identityOf(window);
     if (releaseTracker.pending() && !releaseTracker.pendingFor(identity)) releasePacket.clear();
@@ -90,7 +89,7 @@ static void sample() {
             return;
         }
     }
-    if (window->m_workspace && window->m_workspace->m_name == "special:quickshell-dock") return;
+    if (window->m_workspace && SnapBridge::workspaceName(window) == "special:quickshell-dock") return;
     poll->updateTimeout(std::chrono::milliseconds(32));
     if (!drag->dragThresholdReached()) return;
     const auto now = std::chrono::steady_clock::now();
@@ -98,7 +97,7 @@ static void sample() {
     previous = now;
     last = packet(identityOf(window));
     if (last.empty()) return;
-    g_pEventManager->postEvent({"custom", "quickshell-snap,move," + last});
+    SnapBridge::post("quickshell-snap,move," + last);
 }
 
 static void observeButton(const IPointer::SButtonEvent& event) {
@@ -118,16 +117,16 @@ static void observeButton(const IPointer::SButtonEvent& event) {
 static int windowRole(lua_State* L) {
     const std::string address = luaL_checkstring(L, 1);
     const auto pid = luaL_checkinteger(L, 2);
-    const auto stable = luaL_checkinteger(L, 3);
+    const auto stable = SnapBridge::stableArgument(L,3);
     for (const auto& window : Desktop::windowState()->windows()) {
-        if (std::format("0x{:x}", reinterpret_cast<uintptr_t>(window.get())) != address || window->getPID() != pid || window->m_stableID != stable)
+        if (std::format("0x{:x}", reinterpret_cast<uintptr_t>(window.get())) != address || SnapBridge::pid(window) != pid || SnapBridge::stable(window) != stable)
             continue;
-        const auto parent = window->parent();
-        if (parent && parent->m_isMapped)
+        const auto parent = SnapBridge::parent(window);
+        if (parent && SnapBridge::mapped(parent))
             lua_pushstring(L, std::format("0x{:x}", reinterpret_cast<uintptr_t>(parent.get())).c_str());
         else
             lua_pushnil(L);
-        lua_pushboolean(L, window->isModal());
+        lua_pushboolean(L, SnapBridge::modal(window));
         return 2;
     }
     lua_pushnil(L); lua_pushboolean(L, false);
@@ -138,12 +137,12 @@ static int dragState(lua_State* L) {
     const auto& drag = g_layoutManager->dragController();
     const auto target = drag->target();
     const auto window = target ? target->window() : nullptr;
-    if (!window || !window->m_isMapped || drag->mode() != MBIND_MOVE) { lua_pushnil(L); return 1; }
+    if (!window || !SnapBridge::mapped(window) || drag->mode() != MBIND_MOVE) { lua_pushnil(L); return 1; }
     const auto cursor = g_pInputManager->getMouseCoordsInternal();
     lua_newtable(L);
     lua_pushstring(L, std::format("0x{:x}",reinterpret_cast<uintptr_t>(window.get())).c_str()); lua_setfield(L,-2,"address");
-    lua_pushinteger(L,window->getPID()); lua_setfield(L,-2,"pid");
-    lua_pushinteger(L,window->m_stableID); lua_setfield(L,-2,"stable_id");
+    lua_pushinteger(L,SnapBridge::pid(window)); lua_setfield(L,-2,"pid");
+    lua_pushinteger(L,SnapBridge::stable(window)); lua_setfield(L,-2,"stable_id");
     lua_pushnumber(L,cursor.x); lua_setfield(L,-2,"x");
     lua_pushnumber(L,cursor.y); lua_setfield(L,-2,"y");
     lua_pushboolean(L,drag->dragThresholdReached()); lua_setfield(L,-2,"moved");
@@ -154,12 +153,12 @@ static int dragState(lua_State* L) {
 // Never start/end a gesture, move another target, or touch tiled/fullscreen apps.
 static int rebaseDrag(lua_State* L) {
     const std::string address=luaL_checkstring(L,1);
-    const auto pid=luaL_checkinteger(L,2), stable=luaL_checkinteger(L,3);
+    const auto pid=luaL_checkinteger(L,2); const auto stable=SnapBridge::stableArgument(L,3);
     const auto& drag=g_layoutManager->dragController();
     const auto target=drag->target();
     const auto window=target ? target->window() : nullptr;
-    if (!window || !window->m_isMapped || !target->floating() || drag->mode()!=MBIND_MOVE
-        || !drag->dragThresholdReached() || Fullscreen::controller()->isFullscreen(window) || window->getPID()!=pid || window->m_stableID!=stable
+    if (!window || !SnapBridge::mapped(window) || !target->floating() || drag->mode()!=MBIND_MOVE
+        || !drag->dragThresholdReached() || Fullscreen::controller()->isFullscreen(window) || SnapBridge::pid(window)!=pid || SnapBridge::stable(window)!=stable
         || std::format("0x{:x}",reinterpret_cast<uintptr_t>(window.get()))!=address) {
         lua_pushboolean(L,false); return 1;
     }
@@ -169,7 +168,7 @@ static int rebaseDrag(lua_State* L) {
 // Keep a prepared Qt buffer invisible until its real window is hidden; cleanup
 // reverses both opacities in the same compositor transaction, with no overlap.
 static void dockLayerOpacity(const PHLLS& layer, float opacity) {
-    if (!layer || !layer->m_mapped) return;
+    if (!layer || !SnapBridge::layerMapped(layer)) return;
     auto& alpha = layer->alpha()[Desktop::View::LS_ALPHA_FADE];
     if (alpha->value() == opacity && alpha->goal() == opacity) return;
     alpha->setValueAndWarp(opacity);
@@ -179,7 +178,7 @@ static PHLLS dockLayer(const std::string& output) {
     if (output.empty()) return nullptr;
     for (const auto& layer : Desktop::layerState()->layers()) {
         const auto monitor = layer->m_monitor.lock();
-        if (layer->m_mapped && monitor && monitor->m_name == output
+        if (SnapBridge::layerMapped(layer) && monitor && monitor->m_name == output
             && layer->m_namespace == "quickshell-dock-genie-"+output) return layer;
     }
     return nullptr;
@@ -188,43 +187,43 @@ static PHLLS dockLayer(const std::string& output) {
 // Rules preserve the user's opacity; no global animation setting is changed.
 static int syncDockVisuals(lua_State* L) {
     const std::string address = luaL_checkstring(L,1);
-    const auto pid = luaL_checkinteger(L,2), stable = luaL_checkinteger(L,3);
+    const auto pid = luaL_checkinteger(L,2); const auto stable = SnapBridge::stableArgument(L,3);
     for (const auto& window : Desktop::windowState()->windows()) {
-        if (!window->m_isMapped || window->getPID()!=pid || window->m_stableID!=stable
+        if (!SnapBridge::mapped(window) || SnapBridge::pid(window)!=pid || SnapBridge::stable(window)!=stable
             || std::format("0x{:x}",reinterpret_cast<uintptr_t>(window.get()))!=address) continue;
         const bool inspectOnly = lua_gettop(L)>=4 && lua_toboolean(L,4);
         if (!inspectOnly) {
             const std::string output = lua_gettop(L)>=5 ? luaL_checkstring(L,5) : "";
-            window->updateDecorationValues();
+            SnapBridge::refresh(window);
             const bool held = window->m_ruleApplicator->m_tagKeeper.isTagged("quickshell-dock-genie");
             if (held) {
-                auto [mask, inserted] = dockMasks.try_emplace(window->m_stableID,
-                    DockVisualMask{window,window->alphaGoal(Desktop::View::WINDOW_ALPHA_FADE),dockLayer(output)});
+                auto [mask, inserted] = dockMasks.try_emplace(SnapBridge::stable(window),
+                    DockVisualMask{window,SnapBridge::alphaGoal(window,Desktop::View::WINDOW_ALPHA_FADE),dockLayer(output)});
                 if (!output.empty() && mask->second.layer.expired()) mask->second.layer = dockLayer(output);
                 dockLayerOpacity(mask->second.layer.lock(), 1.f);
-                window->alpha(Desktop::View::WINDOW_ALPHA_ACTIVE)->setValueAndWarp(0.f);
-                window->alpha(Desktop::View::WINDOW_ALPHA_FADE)->setValueAndWarp(0.f);
+                SnapBridge::alpha(window,Desktop::View::WINDOW_ALPHA_ACTIVE)->setValueAndWarp(0.f);
+                SnapBridge::alpha(window,Desktop::View::WINDOW_ALPHA_FADE)->setValueAndWarp(0.f);
             } else {
-                const auto mask=dockMasks.find(window->m_stableID);
+                const auto mask=dockMasks.find(SnapBridge::stable(window));
                 if (mask!=dockMasks.end()) {
-                    window->alpha(Desktop::View::WINDOW_ALPHA_FADE)->setValueAndWarp(mask->second.fadeGoal);
+                    SnapBridge::alpha(window,Desktop::View::WINDOW_ALPHA_FADE)->setValueAndWarp(mask->second.fadeGoal);
                     dockLayerOpacity(mask->second.layer.lock(), 0.f);
                     dockMasks.erase(mask);
                 }
-                window->alpha(Desktop::View::WINDOW_ALPHA_ACTIVE)->warp(false);
+                SnapBridge::alpha(window,Desktop::View::WINDOW_ALPHA_ACTIVE)->warp(false);
             }
             // Complete the per-window workspace fades, including their end
             // callback which removes the old-workspace rendering branch.
-            window->alpha(Desktop::View::WINDOW_ALPHA_MOVE_TO_WORKSPACE)->warp();
-            window->alpha(Desktop::View::WINDOW_ALPHA_MOVE_FROM_WORKSPACE)->warp();
+            SnapBridge::alpha(window,Desktop::View::WINDOW_ALPHA_MOVE_TO_WORKSPACE)->warp();
+            SnapBridge::alpha(window,Desktop::View::WINDOW_ALPHA_MOVE_FROM_WORKSPACE)->warp();
             window->positionAnimation()->warp(false);
             window->sizeAnimation()->warp(false);
         }
         lua_pushboolean(L,true);
-        lua_pushnumber(L,window->alphaValue(Desktop::View::WINDOW_ALPHA_ACTIVE));
-        lua_pushnumber(L,window->alphaGoal(Desktop::View::WINDOW_ALPHA_ACTIVE));
-        lua_pushnumber(L,window->alphaValue(Desktop::View::WINDOW_ALPHA_FADE));
-        lua_pushnumber(L,window->alphaGoal(Desktop::View::WINDOW_ALPHA_FADE));
+        lua_pushnumber(L,SnapBridge::alphaValue(window,Desktop::View::WINDOW_ALPHA_ACTIVE));
+        lua_pushnumber(L,SnapBridge::alphaGoal(window,Desktop::View::WINDOW_ALPHA_ACTIVE));
+        lua_pushnumber(L,SnapBridge::alphaValue(window,Desktop::View::WINDOW_ALPHA_FADE));
+        lua_pushnumber(L,SnapBridge::alphaGoal(window,Desktop::View::WINDOW_ALPHA_FADE));
         return 5;
     }
     lua_pushboolean(L,false);
@@ -235,27 +234,27 @@ static int syncDockVisuals(lua_State* L) {
 static void holdDockMasks() {
     for (auto it=dockMasks.begin(); it!=dockMasks.end();) {
         const auto window=it->second.window.lock();
-        if (!window || !window->m_isMapped || window->m_stableID!=it->first) {
+        if (!window || !SnapBridge::mapped(window) || SnapBridge::stable(window)!=it->first) {
             dockLayerOpacity(it->second.layer.lock(), 0.f);
             it=dockMasks.erase(it);
             continue;
         }
         if (!window->m_ruleApplicator->m_tagKeeper.isTagged("quickshell-dock-genie")) {
-            window->updateDecorationValues();
-            window->alpha(Desktop::View::WINDOW_ALPHA_FADE)->setValueAndWarp(it->second.fadeGoal);
-            window->alpha(Desktop::View::WINDOW_ALPHA_ACTIVE)->warp(false);
+            SnapBridge::refresh(window);
+            SnapBridge::alpha(window,Desktop::View::WINDOW_ALPHA_FADE)->setValueAndWarp(it->second.fadeGoal);
+            SnapBridge::alpha(window,Desktop::View::WINDOW_ALPHA_ACTIVE)->warp(false);
             dockLayerOpacity(it->second.layer.lock(), 0.f);
             it=dockMasks.erase(it);
             continue;
         }
-        auto& alpha=window->alpha(Desktop::View::WINDOW_ALPHA_ACTIVE);
+        auto& alpha=SnapBridge::alpha(window,Desktop::View::WINDOW_ALPHA_ACTIVE);
         if (alpha->value()!=0.f || alpha->goal()!=0.f) alpha->setValueAndWarp(0.f);
-        auto& fade=window->alpha(Desktop::View::WINDOW_ALPHA_FADE);
+        auto& fade=SnapBridge::alpha(window,Desktop::View::WINDOW_ALPHA_FADE);
         if (fade->value()!=0.f || fade->goal()!=0.f) fade->setValueAndWarp(0.f);
         ++it;
     }
     for (const auto& layer : Desktop::layerState()->layers()) {
-        if (!layer->m_mapped || !layer->m_namespace.starts_with("quickshell-dock-genie-")) continue;
+        if (!SnapBridge::layerMapped(layer) || !layer->m_namespace.starts_with("quickshell-dock-genie-")) continue;
         const bool held = std::ranges::any_of(dockMasks, [&](const auto& mask) {
             return mask.second.layer.lock() == layer;
         });
@@ -305,8 +304,8 @@ APICALL EXPORT void PLUGIN_EXIT() {
     for (const auto& [stable,mask] : dockMasks) {
         dockLayerOpacity(mask.layer.lock(), 0.f);
         const auto window=mask.window.lock();
-        if (window && window->m_isMapped && window->m_stableID==stable)
-            window->alpha(Desktop::View::WINDOW_ALPHA_FADE)->setValueAndWarp(mask.fadeGoal);
+        if (window && SnapBridge::mapped(window) && SnapBridge::stable(window)==stable)
+            SnapBridge::alpha(window,Desktop::View::WINDOW_ALPHA_FADE)->setValueAndWarp(mask.fadeGoal);
     }
     dockMasks.clear();
     motion.reset(); button.reset(); configReload.reset(); idle.reset();

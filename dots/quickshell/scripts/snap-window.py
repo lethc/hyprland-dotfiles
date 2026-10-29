@@ -31,7 +31,7 @@ def single_snap(request):
     name=json.dumps(monitor['name'])
     workspace=json.dumps(window['workspace']['name'])
     code=(f'local w=hl.get_window({selector}); local m=hl.get_monitor({name}); '
-          f'if w and m and w.mapped and w.pid=={window["pid"]} and w.stable_id=={request["stableId"]} '
+          f'if w and m and w.mapped and w.pid=={window["pid"]} and (w.stable_id=={request["stableId"]} or (type(w.stable_id)=="string" and tonumber(w.stable_id,16)=={request["stableId"]})) '
           f'and w.monitor and w.monitor.id=={window["monitor"]} and w.workspace and w.workspace.name=={workspace} then '
           f'if w.monitor.id~=m.id then hl.dispatch(hl.dsp.window.move({{window={selector},monitor={name},follow=false}}));hl.exec_scheduled_prop_refresh_immediately() end; '
           f'require("config.window_geometry").snap(w,m,{x},{y},{w},{h});hl.dispatch(hl.dsp.focus({{window={selector}}})) end')
@@ -147,7 +147,7 @@ def complete(request):
     code=['local m=hl.get_monitor('+json.dumps(monitor['name'])+'); assert(m and m.id=='+str(monitor['id'])+',"El monitor cambió"); local targets={};']
     def guard(window,variable):
         selector=json.dumps('address:'+window['address'])
-        code.append('local '+variable+'=hl.get_window('+selector+'); assert('+variable+' and '+variable+'.mapped and not '+variable+'.hidden and not '+variable+'.pinned and '+variable+'.pid=='+str(window['pid'])+' and '+variable+'.stable_id=='+str(int(window['stableId'],16))+' and '+variable+'.monitor and '+variable+'.monitor.id==m.id and '+variable+'.workspace and '+variable+'.workspace.name=='+json.dumps(workspace)+',"Una ventana cambió antes de aplicar el reparto");')
+        code.append('local '+variable+'=hl.get_window('+selector+'); assert('+variable+' and '+variable+'.mapped and not '+variable+'.hidden and not '+variable+'.pinned and '+variable+'.pid=='+str(window['pid'])+' and ('+variable+'.stable_id=='+str(int(window['stableId'],16))+' or (type('+variable+'.stable_id)=="string" and tonumber('+variable+'.stable_id,16)=='+str(int(window['stableId'],16))+')) and '+variable+'.monitor and '+variable+'.monitor.id==m.id and '+variable+'.workspace and '+variable+'.workspace.name=='+json.dumps(workspace)+',"Una ventana cambió antes de aplicar el reparto");')
     def guard_geometry(window,variable):
         code.append('assert(math.abs('+variable+'.at.x-'+str(window['at'][0])+')<=2 and math.abs('+variable+'.at.y-'+str(window['at'][1])+')<=2 and math.abs('+variable+'.size.x-'+str(window['size'][0])+')<=2 and math.abs('+variable+'.size.y-'+str(window['size'][1])+')<=2,"Una ventana colocada se movió");')
     guard(anchor,'anchor');guard_geometry(anchor,'anchor')
@@ -189,7 +189,7 @@ def native_maximize(request):
     # must toggle the real Complete zone, rather than silently doing nothing.
     wanted=',true' if request['action']=='maximize' else ''
     code=(f'local w=hl.get_window({selected}); '
-          f'if w and w.mapped and w.pid=={request["expectedPid"]} and w.stable_id=={request["stableId"]} '
+          f'if w and w.mapped and w.pid=={request["expectedPid"]} and (w.stable_id=={request["stableId"]} or (type(w.stable_id)=="string" and tonumber(w.stable_id,16)=={request["stableId"]})) '
           f'and w.monitor and w.monitor.id=={window["monitor"]} and w.workspace and w.workspace.name=={workspace} then '
           f'require("config.window_geometry").maximize(w{wanted}) end')
     result=subprocess.check_output(['hyprctl','eval',code],text=True,timeout=5).strip()

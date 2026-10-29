@@ -40,7 +40,7 @@ def main():
                                'No hay un puente Snap compatible cargado; se necesitan headers '
                                'de la misma versión que la sesión.')
         flags = ['-fno-gnu-unique', *shlex.split(run('pkg-config', '--cflags', 'hyprland'))]
-        sources = [source, source.with_name('snap-drag-release.hpp'), source.with_name('dock-minimize-bridge.hpp'), source.with_name('dock-decoration-capture.hpp')]
+        sources = [source, source.with_name('snap-drag-release.hpp'), source.with_name('dock-minimize-bridge.hpp'), source.with_name('dock-decoration-capture.hpp'), source.with_name('hypr-bridge-compat.hpp')]
         abi = re.search(r'Version ABI string: (\S+)', version)
         identity = abi[1] if abi else runtime[1]
         fingerprint = hashlib.sha256(b''.join(path.read_bytes() for path in sources) + identity.encode() + sdk[1].encode() + repr(flags).encode()).hexdigest()

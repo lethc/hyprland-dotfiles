@@ -1,6 +1,8 @@
 import importlib.util
 from pathlib import Path
 import unittest
+import shutil
+import subprocess
 from unittest.mock import patch
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('snap_window',ROOT/'scripts/snap-window.py')
@@ -17,6 +19,24 @@ class SnapWindowTests(unittest.TestCase):
         command=self.execute.call_args.args[0][-1]
         for text in ['address:0xabc','w.pid==123','w.stable_id==427','w.monitor.id==1','monitor="eDP-1",follow=false','config.window_geometry','snap(w,m,0,0,0.5,1)']:
             self.assertIn(text,command)
+    @unittest.skipUnless(shutil.which('lua'), 'Lua interpreter unavailable')
+    def test_real_lua_snap_guard_accepts_both_sdk_identity_formats(self):
+        snap.apply(self.request)
+        command = self.execute.call_args.args[0][-1]
+        for stable, expected in [('427', 1), ('"1ab"', 1), ('"1ac"', 0)]:
+            with self.subTest(stable=stable):
+                script = f'''local calls=0
+local window={{mapped=true,pid=123,stable_id={stable},monitor={{id=1}},workspace={{name="1"}}}}
+hl={{get_window=function() return window end,get_monitor=function() return {{id=0}} end,
+    dispatch=function() end,exec_scheduled_prop_refresh_immediately=function() end,
+    dsp={{window={{move=function() end}},focus=function() end}}}}
+package.preload["config.window_geometry"]=function() return {{snap=function() calls=calls+1 end}} end
+{command}
+assert(calls=={expected},"identity guard skipped or accepted the wrong window")
+'''
+                result = subprocess.run(['lua', '-'], input=script, text=True, capture_output=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_recycled_identity_is_rejected(self):
         self.window['stableId']='1ac'
         with self.assertRaises(ValueError):snap.apply(self.request)

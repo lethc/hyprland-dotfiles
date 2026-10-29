@@ -2,6 +2,8 @@
 import importlib.util
 from pathlib import Path
 import unittest
+import shutil
+import subprocess
 from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location("dock_window", Path(__file__).parents[1] / "scripts/dock-window.py")
@@ -77,7 +79,7 @@ class DockWindowTests(unittest.TestCase):
             with self.subTest(floating=floating), patch.object(dock, "query", return_value=[self.window(floating=floating, stableId="1ab")]), patch.object(dock, "hypr") as run:
                 dock.act({"action": "activate", "address": "abc", "expectedPid": 123})
                 code = run.call_args.args[1]
-                self.assertIn('w.pid == 123 and w.stable_id == 427', code)
+                self.assertIn('w.pid == 123 and (w.stable_id == 427', code)
                 self.assertIn('hl.dsp.focus({ window = "address:0xabc" })', code)
                 self.assertIn('if w.floating then hl.dispatch(hl.dsp.window.alter_zorder({ window = "address:0xabc", mode = "top" })) end', code)
                 self.assertLess(code.index('hl.dsp.focus'), code.index('hl.dsp.window.alter_zorder'))
@@ -99,6 +101,21 @@ class DockWindowTests(unittest.TestCase):
             record=dock.act({"action":"minimize","address":"abc"})["record"]
         self.assertEqual(record["stableId"],"1ab")
         self.assertEqual(record["geometry"],{"at":[2070,640],"size":[900,540],"floating":True,"freeFloating":True,"fullscreen":0,"fullscreenClient":1,"monitorName":"eDP-1","monitorOrigin":[1920,515]})
+
+    @unittest.skipUnless(shutil.which('lua'), 'Lua interpreter unavailable')
+    def test_real_lua_dock_guard_accepts_hex_ids_without_accepting_recycled_windows(self):
+        with patch.object(dock, "hypr") as run:
+            dock.guarded(self.window(stableId="1ab"), lambda selector: "called=true")
+        command = run.call_args.args[1]
+        for stable, expected in [('427', 'true'), ('"1ab"', 'true'), ('"1ac"', 'false')]:
+            with self.subTest(stable=stable):
+                script = f'''local called=false
+hl={{get_window=function() return {{pid=123,stable_id={stable}}} end}}
+{command}
+assert(called=={expected},"dock identity mismatch")
+'''
+                result = subprocess.run(['lua', '-'], input=script, text=True, capture_output=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_restore_applies_saved_geometry_after_move_before_focus(self):
         window=self.window(workspace={"name":dock.PARKING_WORKSPACE},stableId="1ab")
@@ -151,7 +168,7 @@ class DockWindowTests(unittest.TestCase):
         with patch.object(dock,"query",return_value=[self.window(stableId="1ab")]),patch.object(dock,"hypr") as run:
             dock.act({"action":"finishAnimation","address":"abc","expectedPid":123,"expectedStableId":427,"effectId":"123abc"})
         code=run.call_args.args[1]
-        self.assertIn('w.pid == 123 and w.stable_id == 427',code)
+        self.assertIn('w.pid == 123 and (w.stable_id == 427',code)
         self.assertIn('effect.id=="123abc"',code)
         self.assertIn('tag="-quickshell-dock-genie"',code)
         self.assertLess(code.index('tag="-quickshell-dock-genie"'),code.index('sync_dock_visuals'))

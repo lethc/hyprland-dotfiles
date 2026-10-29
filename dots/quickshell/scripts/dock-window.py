@@ -47,7 +47,7 @@ def guarded(window, operation):
     if pid <= 0:
         raise ValueError("La ventana no tiene un proceso válido.")
     stable = window.get("stableId")
-    stable_guard = f" and w.stable_id == {int(stable, 16)}" if stable else ""
+    stable_guard = f' and (w.stable_id == {int(stable,16)} or (type(w.stable_id)=="string" and tonumber(w.stable_id,16)=={int(stable,16)}))' if stable else ""
     command = (f"local w = hl.get_window({selector}); "
                f"if w ~= nil and w.pid == {pid}{stable_guard} then {operation(selector)} end")
     hypr("eval", command)
@@ -104,7 +104,7 @@ def effect_operation(window, operation, effect_id, output=""):
     # restore animation for the same window. The timer survives shell reloads.
     key = lua_string("address:" + address(window["address"]))
     ident = lua_string(effect_id)
-    stable = f' and target.stable_id=={int(window["stableId"], 16)}' if window.get("stableId") else ""
+    stable = f' and (target.stable_id=={int(window["stableId"],16)} or (type(target.stable_id)=="string" and tonumber(target.stable_id,16)=={int(window["stableId"],16)}))' if window.get("stableId") else ""
     sync = sync_visuals(window, output)
     return ('if not (hl.plugin and hl.plugin.quickshell_snap and hl.plugin.quickshell_snap.sync_dock_visuals) then error("El puente de animación del dock no está disponible.") end; '
             f'if not _G.__qsDockGenieRule4 then _G.__qsDockGenieRule4 = hl.window_rule({{name="quickshell-dock-genie-atomic-handoff",match={{tag="^quickshell-dock-genie$"}},no_anim=true,no_blur=true,no_shadow=true,opacity="0 override 0 override 0 override"}}) end; '

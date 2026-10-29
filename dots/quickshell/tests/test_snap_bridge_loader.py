@@ -24,7 +24,7 @@ class SnapBridgeLoaderTests(unittest.TestCase):
         self.header = include/'version.h'
         self.header.write_text('#define GIT_COMMIT_HASH "bbbb"\n')
         (self.root/'snap-bridge.cpp').write_text('return {"quickshell-snap", "Drag/release and native window controls", "Local configuration", "1.8"};')
-        for name in ['snap-drag-release.hpp', 'dock-minimize-bridge.hpp', 'dock-decoration-capture.hpp']:
+        for name in ['snap-drag-release.hpp', 'dock-minimize-bridge.hpp', 'dock-decoration-capture.hpp', 'hypr-bridge-compat.hpp']:
             (self.root/name).write_text('// mock build input\n')
         self.plugins = [{'name': 'quickshell-snap', 'version': '1.8'}]
         self.version = 'Hyprland 0.56.2 at commit aaaa\nLibraries: built against 1.0, system has 1.1\nVersion ABI string: aaaa_api_1'
@@ -82,6 +82,16 @@ class SnapBridgeLoaderTests(unittest.TestCase):
         self.assertTrue(bridge.main()['ok'])
         self.assertEqual(sum(call[0] == 'g++' for call in self.calls), first_builds)
         self.assertFalse(any('unload' in call for call in self.calls))
+
+    def test_native_compatibility_header_changes_invalidate_the_cache(self):
+        self.header.write_text('#define GIT_COMMIT_HASH "aaaa"\n')
+        self.plugins = []
+        bridge.main()
+        self.plugins = [{'name': 'quickshell-snap', 'version': '1.8'}]
+        (self.root/'hypr-bridge-compat.hpp').write_text('// updated adapter\n')
+        bridge.main()
+        self.assertEqual(sum(call[0] == 'g++' for call in self.calls), 2)
+        self.assertEqual(sum('unload' in call for call in self.calls), 1)
 
     def test_failed_build_never_unloads_the_running_bridge(self):
         self.header.write_text('#define GIT_COMMIT_HASH "aaaa"\n')

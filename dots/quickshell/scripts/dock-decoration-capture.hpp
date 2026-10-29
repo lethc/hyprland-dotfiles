@@ -2,6 +2,10 @@
 #include <hyprland/src/render/Renderer.hpp>
 #include <hyprland/src/render/OpenGL.hpp>
 #include <hyprland/src/render/decorations/DecorationPositioner.hpp>
+#if QS_HYPR_WINDOW_BACKEND
+#include <hyprland/src/render/Context.hpp>
+#include <hyprland/src/render/WindowRenderPresentation.hpp>
+#endif
 #include <cairo/cairo.h>
 #include <cmath>
 
@@ -23,10 +27,10 @@ static std::string dockBase64(const std::string& bytes) {
 }
 static int dockDecoration(lua_State* L) {
     const std::string address = luaL_checkstring(L, 1);
-    const auto pid = luaL_checkinteger(L, 2), stable = luaL_checkinteger(L, 3);
+    const auto pid = luaL_checkinteger(L,2); const auto stable = SnapBridge::stableArgument(L,3);
     std::string result = "{}";
     for (const auto& window : Desktop::windowState()->windows()) {
-        if (!window->m_isMapped || window->getPID() != pid || window->m_stableID != stable
+        if (!SnapBridge::mapped(window) || SnapBridge::pid(window) != pid || SnapBridge::stable(window) != stable
             || std::format("0x{:x}", reinterpret_cast<uintptr_t>(window.get())) != address) continue;
         const auto pos = window->position(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
         const auto size = window->size(Desktop::View::IGeometric::GEOMETRIC_CURRENT);
@@ -37,7 +41,12 @@ static int dockDecoration(lua_State* L) {
         if (!g_pHyprRenderer || g_pHyprRenderer->type() != Render::IHyprRenderer::RT_GL
             || window->m_ruleApplicator->noScreenShare().valueOrDefault()
             || !window->m_ruleApplicator->decorate().valueOrDefault()) break;
-        for (const auto& decoration : window->m_windowDecorations) {
+#if QS_HYPR_WINDOW_BACKEND
+        for (const auto& decoration : window->presentation().decorations())
+#else
+        for (const auto& decoration : window->m_windowDecorations)
+#endif
+        {
             if (decoration->getDisplayName() != "Hyprbar") continue;
             const auto info = decoration->getPositioningInfo();
             if (info.desiredExtents.topLeft.y <= 0) break;
@@ -53,8 +62,21 @@ static int dockDecoration(lua_State* L) {
             auto fb = g_pHyprRenderer->createFB("dock titlebar");
             if (!fb->alloc(extent.x, extent.y, DRM_FORMAT_ABGR8888)) break;
             fb->setImageDescription(monitor->workBufferImageDescription());
-            CRegion damage{0, 0, static_cast<int>(extent.x), static_cast<int>(extent.y)};
+            CRegion damage{CBox{0, 0, extent.x, extent.y}};
             if (!g_pHyprRenderer->beginFullFakeRender(monitor, damage, fb)) break;
+#if QS_HYPR_WINDOW_BACKEND
+            auto& context = g_pHyprRenderer->context();
+            const bool snapshot = context.m_renderingSnapshot;
+            context.m_renderingSnapshot = true;
+            context.m_data.fbSize = extent;
+            g_pHyprRenderer->setViewport(0, 0, extent.x, extent.y);
+            g_pHyprRenderer->setProjectionType(context,Render::RPT_FB);
+            g_pHyprRenderer->draw(context,CClearPassElement::SClearData{CHyprColor(0, 0, 0, 0)});
+            g_pHyprRenderer->startRenderPass(context);
+            decoration->draw(context,monitor,1.f,Render::SWindowRenderPresentation{});
+            g_pHyprRenderer->endRender();
+            context.m_renderingSnapshot = snapshot;
+#else
             const bool snapshot = g_pHyprRenderer->m_bRenderingSnapshot;
             g_pHyprRenderer->m_bRenderingSnapshot = true;
             g_pHyprRenderer->m_renderData.fbSize = extent;
@@ -65,6 +87,7 @@ static int dockDecoration(lua_State* L) {
             decoration->draw(monitor, 1.f);
             g_pHyprRenderer->endRender();
             g_pHyprRenderer->m_bRenderingSnapshot = snapshot;
+#endif
             GLint previousFB = 0, previousPack = 4, previousPBO = 0;
             glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previousFB);
             glGetIntegerv(GL_PACK_ALIGNMENT, &previousPack);

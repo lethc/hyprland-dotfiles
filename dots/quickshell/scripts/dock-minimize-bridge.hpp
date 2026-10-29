@@ -1,7 +1,6 @@
 #pragma once
-#include <hyprland/src/desktop/view/Window.hpp>
+#include "hypr-bridge-compat.hpp"
 #include <hyprland/src/desktop/state/WindowState.hpp>
-#include <hyprland/src/managers/EventManager.hpp>
 #include <hyprland/src/protocols/XDGShell.hpp>
 #include <hyprland/src/xwayland/XSurface.hpp>
 #include <hyprland/src/event/EventBus.hpp>
@@ -15,7 +14,7 @@ class DockMinimizeBridge {
   public:
     void start() {
         opened = Event::bus()->m_events.window.open.listen([this](PHLWINDOW window) { watch(window); });
-        closed = Event::bus()->m_events.window.close.listen([this](PHLWINDOW window) { watches.erase(window->m_stableID); });
+        closed = Event::bus()->m_events.window.close.listen([this](PHLWINDOW window) { watches.erase(SnapBridge::stable(window)); });
         for (const auto& window : Desktop::windowState()->windows()) watch(window);
     }
     void stop() {
@@ -31,25 +30,37 @@ class DockMinimizeBridge {
 
     static void request(const PHLWINDOWREF& reference, uint64_t stable, const std::string& action = "minimize") {
         const auto window = reference.lock();
-        if (!window || !window->m_isMapped || window->m_stableID != stable || window->getPID() <= 0
-            || !window->m_workspace || window->m_workspace->m_name == "special:quickshell-dock") return;
-        g_pEventManager->postEvent({"custom",std::format("{},{},0x{:x},{},{}",action == "minimize" ? "quickshell-dock" : "quickshell-snap",action,
-            reinterpret_cast<uintptr_t>(window.get()),window->getPID(),window->m_stableID)});
+        if (!window || !SnapBridge::mapped(window) || SnapBridge::stable(window) != stable || SnapBridge::pid(window) <= 0
+            || !window->m_workspace || SnapBridge::workspaceName(window) == "special:quickshell-dock") return;
+        SnapBridge::post(std::format("{},{},0x{:x},{},{}",action == "minimize" ? "quickshell-dock" : "quickshell-snap",action,
+            reinterpret_cast<uintptr_t>(window.get()),SnapBridge::pid(window),SnapBridge::stable(window)));
     }
     static void maximizeRequest(const PHLWINDOWREF& reference, uint64_t stable, bool maximize, bool toggle = false) {
         const auto window = reference.lock();
-        if (!window || window->m_stableID != stable) return;
+        if (!window || SnapBridge::stable(window) != stable) return;
         // Preserve Hyprland's suppression of the maximise echo on fullscreen exit.
+#if QS_HYPR_WINDOW_BACKEND
+        if (window->fullscreenPolicy().consumeExpectedMaximizeEcho(maximize)) return;
+#else
         if (maximize && window->m_suppressNextMaximize) {
             window->m_suppressNextMaximize = false;
             return;
         }
+#endif
         request(reference,stable,toggle ? "toggle-maximize" : (maximize ? "maximize" : "unmaximize"));
     }
     void watch(const PHLWINDOW& window) {
-        if (!window || !window->m_isMapped || watches.contains(window->m_stableID)) return;
+        if (!window || !SnapBridge::mapped(window) || watches.contains(SnapBridge::stable(window))) return;
         const PHLWINDOWREF reference = window;
-        const auto stable = window->m_stableID;
+        const auto stable = SnapBridge::stable(window);
+#if QS_HYPR_WINDOW_BACKEND
+        watches[stable].state = window->backend().m_events.stateRequest.listen([reference,stable](Desktop::View::SBackendStateRequest state) {
+            const auto current = reference.lock();
+            if (!current) return;
+            if (state.minimized.value_or(false)) request(reference,stable);
+            if (state.maximized.has_value()) maximizeRequest(reference,stable,*state.maximized,current->backend().isX11());
+        });
+#else
         if (const auto surface = window->m_xdgSurface.lock(); surface && surface->m_toplevel) {
             const auto top = surface->m_toplevel;
             watches[stable].state = top->m_events.stateChanged.listen([reference,stable,top] {
@@ -73,5 +84,6 @@ class DockMinimizeBridge {
                 if (maximize.has_value()) maximizeRequest(reference,stable,*maximize,true);
             });
         }
+#endif
     }
 };
