@@ -64,16 +64,27 @@ Rectangle {
             readonly property string name: tasks.appName(modelData)
             required property var modelData
 
-            color: appMouse.containsMouse ? Appearance.hover : "transparent"
+            color: appMouse.pressed ? Appearance.pressed : appMouse.containsMouse ? Appearance.hover : "transparent"
             height: Appearance.barControlHeight
-            radius: 4
+            radius: height / 2
             width: tasks.itemWidth(modelData)
 
+            SurfaceEdge {
+                anchors.fill: parent
+                radius: app.radius
+                strength: .5
+                visible: appMouse.containsMouse
+            }
+            Behavior on color {
+                ColorAnimation {
+                    duration: 140
+                }
+            }
             Text {
                 anchors.fill: parent
                 anchors.leftMargin: 10
                 anchors.rightMargin: 10
-                color: app.modelData.activated ? Theme.text : Theme.alpha(Theme.text, 0.56)
+                color: app.modelData.activated ? Theme.text : Theme.alpha(Theme.text, 0.78)
                 font.family: "Google Sans Flex"
                 font.pixelSize: 12
                 font.bold: app.modelData.activated

@@ -6,6 +6,7 @@ import QtQuick
 import "../../core"
 import "../notifications"
 import "../../services"
+import "../../widgets"
 
 // One bar per screen. This file only owns monitor state and the section layout.
 PanelWindow {
@@ -59,7 +60,7 @@ PanelWindow {
     }
     WlrLayershell.namespace: "quickshell-bar"
     color: "transparent"
-    implicitHeight: 24
+    implicitHeight: Appearance.barHeight
 
     anchors {
         left: true
@@ -89,32 +90,9 @@ PanelWindow {
         historyVisible: popups.historyVisible
         hub: bar.hub
     }
-    Rectangle {
+    BarSurface {
         anchors.fill: parent
-        color: Appearance.bar
-
-        Rectangle {
-            anchors.fill: parent
-            color: Theme.accent
-            opacity: BarLayout.unlocked ? 0.07 : 0
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: 150
-                }
-            }
-        }
-        Rectangle {
-            anchors.bottom: parent.bottom
-            anchors.left: parent.left
-            anchors.right: parent.right
-            color: BarLayout.unlocked ? Theme.alpha(Theme.accent, 0.8) : Appearance.divider
-            height: 1
-            Behavior on color {
-                ColorAnimation {
-                    duration: 150
-                }
-            }
-        }
+        editing: BarLayout.unlocked
     }
     // Behind controls: their right-click actions retain precedence.
     MouseArea {

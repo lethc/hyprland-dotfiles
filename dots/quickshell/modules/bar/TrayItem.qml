@@ -11,6 +11,24 @@ Item {
     implicitHeight: Appearance.barControlHeight
     implicitWidth: 14
 
+    Rectangle {
+        anchors.centerIn: parent
+        width: tile.height
+        height: tile.height
+        radius: height / 2
+        color: mouse.pressed ? Appearance.pressed : mouse.containsMouse ? Appearance.hover : "transparent"
+        Behavior on color {
+            ColorAnimation {
+                duration: 140
+            }
+        }
+        SurfaceEdge {
+            anchors.fill: parent
+            radius: parent.radius
+            strength: .5
+            visible: mouse.containsMouse
+        }
+    }
     Image {
         anchors.centerIn: parent
         height: 14

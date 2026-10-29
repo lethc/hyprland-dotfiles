@@ -30,11 +30,11 @@ Rectangle {
     signal volumeStep(int direction)
 
     border.color: outline
-    border.width: 1
-    color: interactive && mouse.containsMouse ? hoverFill : fill
+    border.width: outline.a > 0 ? 1 : 0
+    color: interactive && mouse.pressed ? Appearance.pressed : interactive && mouse.containsMouse ? hoverFill : fill
     implicitHeight: Appearance.barControlHeight
     implicitWidth: label.length === 0 ? implicitHeight : caption.implicitWidth + padding * 2
-    radius: 4
+    radius: height / 2
 
     Behavior on color {
         ColorAnimation {
@@ -42,6 +42,12 @@ Rectangle {
         }
     }
 
+    SurfaceEdge {
+        anchors.fill: parent
+        radius: tile.radius
+        strength: .5
+        visible: tile.interactive && mouse.containsMouse
+    }
     Row {
         id: caption
 
@@ -69,6 +75,7 @@ Rectangle {
             color: tile.interactive && mouse.containsMouse ? tile.hoverInk : tile.ink
             font.family: "Google Sans Flex"
             font.pixelSize: tile.textSize
+            font.weight: Font.Medium
             horizontalAlignment: Text.AlignHCenter
             text: tile.label
             visible: tile.label.length > 0

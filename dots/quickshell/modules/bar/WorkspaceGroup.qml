@@ -44,7 +44,7 @@ Scope {
 
             // Keep it visually lightweight like the power button.
             fill: "transparent"
-            hoverFill: Theme.surface
+            hoverFill: Appearance.hover
             hoverInk: Theme.accent
             icon: ""
             implicitHeight: Appearance.barControlHeight
@@ -52,7 +52,6 @@ Scope {
             interactive: true
             outline: "transparent"
             padding: 6
-            radius: 4
             secondaryClick: true
 
             onClicked: group.launcherRequested()
@@ -168,9 +167,9 @@ Scope {
             readonly property bool selected: (group.barWindow.monitor?.lastIpcObject?.specialWorkspace?.name ?? "") === "special:" + modelData.name
 
             emphasized: selected
-            fill: selected ? Theme.surface : "transparent"
-            hoverFill: selected ? Theme.selection : Theme.surface
-            hoverInk: selected ? Theme.selectionInk : Theme.accent
+            fill: selected ? Appearance.selection : "transparent"
+            hoverFill: selected ? Appearance.pressed : Appearance.hover
+            hoverInk: selected ? Theme.text : Theme.accent
             icon: modelData.icon
             iconSize: 15
             implicitHeight: Appearance.barControlHeight
@@ -178,7 +177,6 @@ Scope {
             interactive: true
             outline: "transparent"
             padding: 5
-            radius: 4
             scrollable: true
             // Hidden special workspaces still have toplevels; empty ones need no button.
             visible: Hyprland.toplevels.values.some(window => window.workspace?.name === "special:" + modelData.name)
@@ -198,9 +196,9 @@ Scope {
             readonly property bool selected: (group.barWindow.monitor?.lastIpcObject?.specialWorkspace?.name ?? "") === "special:" + modelData.name
 
             emphasized: selected
-            fill: selected ? Theme.surface : "transparent"
-            hoverFill: selected ? Theme.selection : Theme.surface
-            hoverInk: selected ? Theme.selectionInk : Theme.accent
+            fill: selected ? Appearance.selection : "transparent"
+            hoverFill: selected ? Appearance.pressed : Appearance.hover
+            hoverInk: selected ? Theme.text : Theme.accent
             icon: modelData.icon
             iconSize: 15
             implicitHeight: Appearance.barControlHeight
@@ -208,7 +206,6 @@ Scope {
             interactive: true
             outline: "transparent"
             padding: 5
-            radius: 4
             scrollable: true
             // Hidden special workspaces still have toplevels; empty ones need no button.
             visible: Hyprland.toplevels.values.some(window => window.workspace?.name === "special:" + modelData.name)

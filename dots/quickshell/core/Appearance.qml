@@ -10,7 +10,7 @@ QtObject {
     readonly property int panelRadius: 20
     readonly property int controlRadius: 9
     readonly property bool light: Theme.mode === "light"
-    readonly property color bar: Theme.alpha(Theme.background, light ? 0.68 : 0.64)
+    readonly property color bar: Theme.alpha(Theme.background, light ? 0.72 : 0.66)
     readonly property color panel: Theme.alpha(Theme.background, light ? 0.82 : 0.78)
     readonly property color notification: Theme.alpha(Theme.background, light ? 0.62 : 0.54)
     readonly property color dock: Theme.alpha(Theme.background, light ? 0.82 : 0.78)

@@ -11,6 +11,5 @@ BarTile {
     ink: Theme.text
     outline: "transparent"
     padding: 5
-    radius: 4
     textSize: 12
 }

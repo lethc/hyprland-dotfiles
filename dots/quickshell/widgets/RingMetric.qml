@@ -25,9 +25,15 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: hover.containsMouse ? Appearance.hover : "transparent"
-        radius: 4
+        color: hover.pressed ? Appearance.pressed : hover.containsMouse ? Appearance.hover : "transparent"
+        radius: height / 2
 
+        SurfaceEdge {
+            anchors.fill: parent
+            radius: parent.radius
+            strength: .5
+            visible: hover.containsMouse
+        }
         Behavior on color {
             ColorAnimation {
                 duration: 140
@@ -127,8 +133,10 @@ Item {
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: event => {
-            if (event.button === Qt.RightButton) metric.rightClicked();
-            else metric.clicked();
+            if (event.button === Qt.RightButton)
+                metric.rightClicked();
+            else
+                metric.clicked();
         }
     }
 }

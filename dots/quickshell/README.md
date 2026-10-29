@@ -80,6 +80,16 @@ su propio audio (`Grab.aif` o `Screen_Capture.aif`). Quickshell respeta ese hint
 sin depender del título ni del idioma. Las demás notificaciones conservan sus
 sonidos y los errores sin captura no reproducen el sonido de éxito.
 
+## Material de la barra superior
+
+`widgets/BarSurface.qml` usa un degradado translúcido de la paleta, con reflejo
+superior y separación inferior suaves sobre el blur de Hyprland. Los controles,
+indicadores, aplicaciones y menú global comparten resaltados en forma de pastilla
+con el contorno de `SurfaceEdge`, animaciones breves y contraste adaptado al tema.
+El control de Ajustes rápidos se ilumina mientras su panel está abierto. La barra
+mantiene 24 px y sus controles 20 px; el orden y los destinos de arrastre conservan
+las preferencias guardadas.
+
 ## Contorno de las superficies
 
 `widgets/SurfaceEdge.qml` dibuja una línea neutra de un píxel, con un reflejo

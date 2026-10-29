@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import QtQuick
 import "../../core"
+import "../../widgets"
 
 Item {
     id: menuBar
@@ -78,9 +79,20 @@ Item {
 
                 color: popup.visible && popup.rootId === modelData.id ? Appearance.selection : mouse.containsMouse ? Appearance.hover : "transparent"
                 height: Appearance.barControlHeight
-                radius: 4
+                radius: height / 2
                 width: label.implicitWidth + 20
 
+                SurfaceEdge {
+                    anchors.fill: parent
+                    radius: button.radius
+                    strength: .5
+                    visible: mouse.containsMouse || (popup.visible && popup.rootId === button.modelData.id)
+                }
+                Behavior on color {
+                    ColorAnimation {
+                        duration: 120
+                    }
+                }
                 Text {
                     id: label
 
@@ -108,10 +120,21 @@ Item {
 
             color: popup.visible && popup.rootId === -1 ? Appearance.selection : overflowMouse.containsMouse ? Appearance.hover : "transparent"
             height: Appearance.barControlHeight
-            radius: 4
+            radius: height / 2
             visible: menuBar.layout.overflow
             width: 30
 
+            SurfaceEdge {
+                anchors.fill: parent
+                radius: overflow.radius
+                strength: .5
+                visible: overflowMouse.containsMouse || (popup.visible && popup.rootId === -1)
+            }
+            Behavior on color {
+                ColorAnimation {
+                    duration: 120
+                }
+            }
             Text {
                 anchors.centerIn: parent
                 color: Theme.text
