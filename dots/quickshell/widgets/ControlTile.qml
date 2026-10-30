@@ -39,6 +39,7 @@ Item {
     signal removed
     signal dragBegin(var item, real x, real y)
     signal dragMove(var item, real x, real y)
+    signal dragCanceled()
     signal dragEnd(var item, real x, real y)
     readonly property bool circle: shape === "circle"
     readonly property bool appSquare: shape === "square" && info.kind === "app"
@@ -343,6 +344,7 @@ Item {
         onCentroidChanged: if (active)
             tile.dragMove(tile, centroid.position.x, centroid.position.y)
         onCanceled: {
+            tile.dragCanceled();
             ownsDrag = false;
             if (ControlCenter.drag?.token === token)
                 ControlCenter.cancelDrag("control pointer grab cancelled");

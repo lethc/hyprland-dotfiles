@@ -24,7 +24,8 @@ class ControlCenterTests(unittest.TestCase):
             (root/'core/ControlCenter.qml').write_text(source)
             for name in ['SurfaceEdge','ControlTile','ControlGrid','ControlHandle','ControlToolTip','BarReorderItem','BarTile','GlassSurface','ChoiceChip','DesktopButton']:
                 shutil.copyfile(ROOT/'widgets'/f'{name}.qml',root/'widgets'/f'{name}.qml')
-            shutil.copyfile(ROOT/'panels/ControlGallery.qml',root/'panels/ControlGallery.qml')
+            for name in ['ControlGallery','ControlSettingsPage']:
+                shutil.copyfile(ROOT/'panels'/f'{name}.qml',root/'panels'/f'{name}.qml')
             (root/'widgets/BarTooltip.qml').write_text('import QtQuick\nItem { property Item target; property bool hovered; property string text }')
             (root/'core/PwObjectTracker.qml').write_text('import QtQuick\nQtObject { property var objects }')
             (root/'core/FileView.qml').write_text('''import QtQuick
@@ -41,10 +42,11 @@ QtObject {
                 'Pipewire':'property var nodes: ({values:[]})',
                 'Mpris':'property var players: ({values:[]})',
                 'Paths':'property string controlCenterState:"unused"',
-                'BarLayout':'property bool unlocked:false;function setUnlocked(value){unlocked=value;}function move(key,before,keys){}',
+                'DesktopStyle':'property bool bottom:false',
+                'BarLayout':'function arrange(keys){return keys;}property bool unlocked:false;function setUnlocked(value){unlocked=value;}function move(key,before,keys){}',
                 'Language':'''property bool english:false;function tr(es,en){return english?en:es;}function t(text){return text;}''',
-                'Theme':'''property color red:"#ff6478";property color background:"#17171a";property color surface:"#25262a";property color surfaceAlt:"#34373e";property color text:"#eeeeee";property color muted:"#acb4c2";property color accent:"#78abff";readonly property color onAccent:Qt.rgba(.09,.09,.1,1);property color accentHover:accent;property color pressed:"#345070";function alpha(c,a){return Qt.rgba(c.r,c.g,c.b,a);}''',
-                'Appearance':'''property int panelRadius:20;property int controlRadius:9;property int barControlHeight:20;property color panel:"#d017171a";property color control:"#282a2d";property color hover:"#34363d";property color pressed:"#454850";property color selection:"#344866";property color sheen:"#505050";property color hairline:"#555555";'''
+                'Theme':'''property color blue:accent;property color red:"#ff6478";property color background:"#17171a";property color surface:"#25262a";property color surfaceAlt:"#34373e";property color text:"#eeeeee";property color muted:"#acb4c2";property color accent:"#78abff";readonly property color onAccent:Qt.rgba(.09,.09,.1,1);property color accentHover:accent;property color pressed:"#345070";function alpha(c,a){return Qt.rgba(c.r,c.g,c.b,a);}''',
+                'Appearance':'''property color card:panel;property color bar:panel;property int panelRadius:20;property int controlRadius:9;property int barControlHeight:20;property color panel:"#d017171a";property color control:"#282a2d";property color hover:"#34363d";property color pressed:"#454850";property color selection:"#344866";property color sheen:"#505050";property color hairline:"#555555";'''
             }
             for name,body in definitions.items():
                 (root/'core'/f'{name}.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject{'+body+'}')
@@ -78,6 +80,10 @@ TestCase {
   onValueCommitted:test.valueChanges++
   onDragBegin:(item,x,y)=>ControlCenter.beginDrag(controlId,"panel","eDP-1",x,y)
  }
+ ControlSettingsPage {
+  id:settingsPage;width:1000;height:650;visible:false;z:50;provider:fakeProvider
+  monitors:[{name:"eDP-1",width:1366,height:768},{name:"HDMI-A-1",width:1920,height:1080}]
+ }
  ControlGallery{id:gallery;width:750;height:580;provider:fakeProvider;visible:false;z:10}
  ControlTile {
   id:preview;x:550;y:450;width:116;height:108;controlId:"app:long"
@@ -107,8 +113,61 @@ TestCase {
  }
  }
  function initTestCase(){storage=findChild(ControlCenter,"storage");tryCompare(ControlCenter,"ready",true);}
- function init(){ControlCenter.cancelDrag();ControlCenter.leftControl=false;ControlCenter.rightControl=false;ControlCenter.snapshot={};ControlCenter.ready=true;ControlCenter.editing=false;BarLayout.unlocked=false;ControlCenter.regions={};clicks=0;resizeRequests=0;valueChanges=0;lastShape="";gallery.visible=false;tile.editing=true;grid.entries=[{id:"first",shape:"circle"},{id:"second",shape:"circle"}];}
+ function init(){ControlCenter.cancelDrag();ControlCenter.leftControl=false;ControlCenter.rightControl=false;ControlCenter.snapshot={};ControlCenter.ready=true;ControlCenter.editing=false;BarLayout.unlocked=false;ControlCenter.regions={};clicks=0;resizeRequests=0;valueChanges=0;lastShape="";gallery.visible=false;settingsPage.visible=false;tile.editing=true;grid.entries=[{id:"first",shape:"circle"},{id:"second",shape:"circle"}];}
  function cleanup(){ControlCenter.cancelDrag();wait(5);}
+ function test_monitor_compositions_are_independent_and_persist(){
+  const untouched=JSON.stringify(ControlCenter.snapshot);ControlCenter.resetMonitorBar("eDP-1");compare(JSON.stringify(ControlCenter.snapshot),untouched);
+  const hdmi=ControlCenter.barIdsFor("HDMI-A-1");
+  ControlCenter.moveBarControl("eDP-1","bluetooth","volume");
+  verify(ControlCenter.inBar("bluetooth","eDP-1"));verify(!ControlCenter.inBar("bluetooth","HDMI-A-1"));
+  compare(ControlCenter.barIdsFor("HDMI-A-1"),hdmi);compare(ControlCenter.location("bluetooth"),"gallery");
+  const ids=ControlCenter.barIdsFor("eDP-1");verify(ids.indexOf("bluetooth")<ids.indexOf("volume"));
+  ControlCenter.snapshot.unknown="preserved";ControlCenter.moveBarControl("HDMI-A-1","volume","",false);
+  verify(ControlCenter.inBar("volume","eDP-1"));verify(!ControlCenter.inBar("volume","HDMI-A-1"));
+  const saved=storage.written;storage.reload();verify(ControlCenter.ready);compare(ControlCenter.snapshot.unknown,"preserved");
+  compare(ControlCenter.barIdsFor("eDP-1"),ids);
+  ControlCenter.resetMonitorBar("eDP-1");verify(!ControlCenter.inBar("bluetooth","eDP-1"));
+  verify(!ControlCenter.inBar("volume","HDMI-A-1"));
+  storage.written=JSON.stringify({version:1,controls:{},monitorBars:{"eDP-1":["volume","volume"]}});storage.reload();verify(!ControlCenter.ready);
+  storage.written=saved;storage.reload();verify(ControlCenter.ready);
+ }
+ function test_monitor_specific_menu_destinations_and_bar_drag(){
+  ControlCenter.moveBarControl("eDP-1","bluetooth");
+  ControlCenter.placeFromMonitor("eDP-1","volume","bar");
+  verify(ControlCenter.inBar("volume","eDP-1"));verify(!ControlCenter.panelIds.includes("volume"));verify(ControlCenter.inBar("volume","HDMI-A-1"));
+  ControlCenter.placeFromMonitor("eDP-1","volume","panel");
+  verify(!ControlCenter.inBar("volume","eDP-1"));verify(ControlCenter.panelIds.includes("volume"));verify(ControlCenter.inBar("volume","HDMI-A-1"));
+  ControlCenter.placeFromMonitor("eDP-1","clock","gallery");verify(!ControlCenter.inBar("clock","eDP-1"));verify(ControlCenter.inBar("clock","HDMI-A-1"));
+  BarLayout.unlocked=true;ControlCenter.beginDrag("bluetooth","bar","eDP-1",2200,525);
+  ControlCenter.finishDrag(2100,850);wait(5);
+  verify(!ControlCenter.inBar("bluetooth","eDP-1"));verify(!ControlCenter.inBar("bluetooth","HDMI-A-1"));
+ }
+ function test_settings_gallery_drag_to_monitor_and_between_previews(){
+  settingsPage.visible=true;wait(30);waitForPolish(settingsPage);
+  const cardA=findChild(settingsPage,"monitor-card-eDP-1"),cardB=findChild(settingsPage,"monitor-card-HDMI-A-1");
+  const tile=findChild(settingsPage,"gallery-control-bluetooth");verify(!!tile);
+  const end=cardA.mapToItem(tile,cardA.width-24,50);
+  mouseDrag(tile,tile.width/2,tile.height/2,end.x-tile.width/2,end.y-tile.height/2,Qt.LeftButton);
+  tryVerify(()=>ControlCenter.inBar("bluetooth","eDP-1"));verify(!ControlCenter.inBar("bluetooth","HDMI-A-1"));
+  const chip=findChild(settingsPage,"monitor-control-eDP-1-bluetooth");verify(!!chip);
+  const destination=cardB.mapToItem(chip,30,50);
+  mouseDrag(chip,15,15,destination.x-15,destination.y-15,Qt.LeftButton);
+  tryVerify(()=>ControlCenter.inBar("bluetooth","HDMI-A-1"));verify(!ControlCenter.inBar("bluetooth","eDP-1"));
+  const moved=findChild(settingsPage,"monitor-control-HDMI-A-1-bluetooth");
+  const back=settingsPage.mapToItem(moved,850,580);
+  mouseDrag(moved,15,15,back.x-15,back.y-15,Qt.LeftButton);
+  tryVerify(()=>!ControlCenter.inBar("bluetooth","HDMI-A-1"));
+  settingsPage.visible=false;
+ }
+ function test_settings_cancel_and_monitor_unplug_do_not_commit(){
+  settingsPage.visible=true;wait(20);
+  const before=JSON.stringify(ControlCenter.snapshot);
+  settingsPage.begin("bluetooth","eDP-1",settingsPage,200,80);
+  settingsPage.monitors=[{name:"HDMI-A-1",width:1920,height:1080}];compare(settingsPage.drag,null);
+  compare(JSON.stringify(ControlCenter.snapshot),before);
+  settingsPage.monitors=[{name:"eDP-1",width:1366,height:768},{name:"HDMI-A-1",width:1920,height:1080}];
+  settingsPage.begin("bluetooth","",settingsPage,200,80);settingsPage.visible=false;compare(settingsPage.drag,null);
+ }
  function test_resize_animates_the_same_delegate_and_its_neighbours(){
   wait(260);
   const first=grid.itemFor("first"),second=grid.itemFor("second");

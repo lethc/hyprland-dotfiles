@@ -58,6 +58,20 @@ TestCase {
         verify(!Controls.valid({version:1,controls:{},remembered:{x:null}}));
         compare(Controls.configure({},"volume",{location:"broken"}),null);
     }
+    function test_monitor_order_and_empty_bars_preserve_other_preferences() {
+        const old={version:1,controls:{},remembered:{},custom:"keep",monitorBars:{"eDP-1":["volume","clock"]}};
+        const next=Controls.monitorMove(old,"HDMI-A-1","theme","clock",true,["volume","clock"]);
+        compare(next.monitorBars["HDMI-A-1"],["volume","theme","clock"]);compare(next.monitorBars["eDP-1"],["volume","clock"]);
+        compare(Controls.monitorMove(old,"eDP-1","volume","volume",true,[]),old);
+        compare(Controls.resetMonitor({},"eDP-1"),null);
+        compare(old.monitorBars["HDMI-A-1"],undefined);compare(next.custom,"keep");verify(Controls.valid(next));
+        compare(Controls.monitorOrder(next,"HDMI-A-1",["tray:item","clock","theme","volume"]),["tray:item","volume","theme","clock"]);
+        let empty=Controls.monitorMove(old,"eDP-1","clock","",false,[]);
+        empty=Controls.monitorMove(empty,"eDP-1","volume","",false,[]);
+        compare(Controls.monitorIds(empty,"eDP-1",["clock"]),[]);
+        const reset=Controls.resetMonitor(next,"HDMI-A-1");compare(reset.monitorBars["HDMI-A-1"],undefined);verify(Controls.valid(reset));
+        for(const monitorBars of [[],{"bad":[3]},{"bad":["volume","volume"]}])verify(!Controls.valid({version:1,controls:{},monitorBars}));
+    }
     function test_all_shapes_pack_without_overlap() {
         const items=Array.from({length:28},(_,i)=>({id:String(i),shape:["circle","square","pill","wide"][i%4]}));
         for(const width of [280,344,408]){

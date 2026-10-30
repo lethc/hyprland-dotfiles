@@ -72,9 +72,24 @@ de 12 píxeles bajo la barra para facilitar la suelta.
 recolocación durante 220 ms; las zonas de arrastre siguen la geometría visible.
 Los tooltips y botones pequeños usan superficies redondeadas opacas para mantener
 el contraste. La galería reserva un único bloque de hasta dos líneas por nombre.
+**Ajustes del escritorio → Controles** integra también la galería dentro de la
+ventana normal de configuración, sin sustituir la galería de Ajustes rápidos.
+Muestra los monitores conectados y una vista previa editable de la barra de cada
+uno. Arrastra un control desde la galería a una vista previa para añadirlo, entre
+posiciones de la barra para ordenarlo o de un monitor a otro para trasladarlo.
+Devuélvelo a la galería o haz clic derecho en su icono de la vista previa para
+quitarlo de esa barra. Un clic en un control de la galería lo añade al monitor
+seleccionado. Los cambios se aplican inmediatamente a la barra real; cada monitor
+conserva su composición por separado, incluso después de desconectarlo. Cada
+vista previa permite restablecer únicamente la composición de ese monitor.
+Estos arrastres ocurren dentro de Ajustes; para arrastrar directamente a las
+barras reales siguen disponibles las galerías originales y el modo edición.
+
 La distribución se guarda atómicamente en `state/control-center.json`, ignorado por
 Git, sin sustituir las preferencias del launcher, dock o barra. La ausencia del
-archivo usa los valores iniciales; un archivo inválido se conserva y se informa
+archivo usa los valores iniciales. El campo opcional `monitorBars` guarda las
+composiciones por salida sin cambiar las preferencias globales existentes hasta
+que se edite cada monitor; un archivo inválido se conserva y se informa
 el error. No se necesitan paquetes adicionales.
 
 La galería también se abre con `qs ipc call controls edit` o

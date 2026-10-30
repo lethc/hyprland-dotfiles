@@ -100,14 +100,59 @@ Scope {
     function managed(key) {
         return !!meta(Layout.controlId(key));
     }
-    function inBar(id) {
-        return Layout.inPlace(snapshot, id, "bar");
+    function barIdsFor(output) {
+        const fallback = BarLayout.arrange(barIds.map(Layout.barKey)).map(Layout.controlId);
+        return Layout.monitorIds(snapshot, output, fallback).filter(id => !!meta(id));
     }
+    function inBar(id, output = "") {
+        return output && Object.prototype.hasOwnProperty.call(snapshot.monitorBars || {}, output) ? snapshot.monitorBars[output].includes(id) : Layout.inPlace(snapshot, id, "bar");
+    }
+    function arrangeBar(keys, output) {
+        return Layout.monitorOrder(snapshot, output, keys);
+    }
+    function moveBarControl(output, id, before = "", enabled = true) {
+        if (!ready || !meta(id))
+            return;
+        const next = Layout.monitorMove(snapshot, output, id, before, enabled, barIdsFor(output));
+        if (next)
+            save(Layout.configure(next, id, {}, meta(id)));
+    }
+    function placeFromMonitor(output, id, place) {
+        if (!ready || !meta(id) || !["bar", "panel", "gallery"].includes(place))
+            return;
+        if (place === "bar") {
+            const next = Layout.monitorMove(snapshot, output, id, "", true, barIdsFor(output));
+            const globalBar = Layout.inPlace(snapshot, id, "bar");
+            if (next)
+                save(Layout.configure(next, id, {
+                    location: globalBar ? "bar" : "gallery"
+                }, meta(id)));
+            return;
+        }
+        if (!snapshot.monitorBars) {
+            move(id, place);
+            return;
+        }
+        const globalBar = Layout.inPlace(snapshot, id, "bar");
+        const next = Layout.monitorMove(snapshot, output, id, "", false, barIdsFor(output));
+        if (next)
+            save(Layout.configure(next, id, {
+                location: globalBar ? (place === "panel" ? "both" : "bar") : place
+            }, meta(id)));
+    }
+    function resetMonitorBar(output) {
+        if (ready)
+            save(Layout.resetMonitor(snapshot, output));
+    }
+
     function location(id) {
         return Layout.location(snapshot, id);
     }
     function shape(id) {
         return Layout.shape(snapshot, id, meta(id));
+    }
+    function controlIdForKey(key) {
+        return Layout.controlId(key);
     }
     function barKey(id) {
         return Layout.barKey(id);
@@ -176,7 +221,10 @@ Scope {
     }
     function destination(x, y) {
         const target = Layout.dropTarget(regions, x, y);
-        return drag?.barOnly && target.place === "panel" ? {place: "gallery", output: ""} : target;
+        return drag?.barOnly && target.place === "panel" ? {
+            place: "gallery",
+            output: ""
+        } : target;
     }
     function finishDrag(x, y) {
         if (!drag)
@@ -210,7 +258,22 @@ Scope {
                 cancelDrag("bar movement locked");
                 return;
             }
-            if (request.source === target.place && target.place !== "gallery") {
+            const perMonitor = snapshot.monitorBars && (request.source === "bar" || target.place === "bar");
+            if (perMonitor) {
+                if (request.source === "bar" && (target.place !== "bar" || target.output !== request.output))
+                    moveBarControl(request.output, request.id, "", false);
+                if (target.place === "bar") {
+                    if (request.source === "panel")
+                        placeFromMonitor(target.output, request.id, "bar");
+                    else
+                        moveBarControl(target.output, request.id);
+                } else if (target.place === "panel") {
+                    const globalBar = Layout.inPlace(snapshot, request.id, "bar");
+                    const next = Layout.move(snapshot, request.id, "panel", before, meta(request.id));
+                    next.controls[request.id].location = globalBar ? "both" : "panel";
+                    save(next);
+                }
+            } else if (request.source === target.place && target.place !== "gallery") {
                 if (target.place === "panel") {
                     const old = location(request.id);
                     const next = Layout.move(snapshot, request.id, "panel", before, meta(request.id));

@@ -7,6 +7,9 @@ import "../widgets"
 GlassSurface {
     id: gallery
     required property var provider
+    property string outputName: ""
+    property string hint: ""
+    signal dragCancel()
     property bool barOnly: false
     property string category: "all"
     property string query: ""
@@ -15,7 +18,7 @@ GlassSurface {
     signal dragMove(var item, real x, real y)
     signal dragEnd(var item, real x, real y)
     signal closeRequested
-    readonly property var entries: ControlCenter.catalog.filter(meta => (category === "all" || category === "unused" && ControlCenter.location(meta.id) === "gallery" || meta.category === category) && (!query || [meta.name, meta.category].join(" ").toLocaleLowerCase().includes(query.toLocaleLowerCase())))
+    readonly property var entries: ControlCenter.catalog.filter(meta => (category === "all" || category === "unused" && (outputName ? !ControlCenter.inBar(meta.id,outputName) && !["panel","both"].includes(ControlCenter.location(meta.id)) : ControlCenter.location(meta.id)==="gallery") || meta.category === category) && (!query || [meta.name, meta.category].join(" ").toLocaleLowerCase().includes(query.toLocaleLowerCase())))
     radius: 20
     MouseArea {
         anchors.fill: parent
@@ -96,6 +99,7 @@ GlassSurface {
             width: controls.cellWidth
             height: controls.cellHeight
             ControlTile {
+                objectName:"gallery-control-"+controlId
                 readonly property string previewShape: ControlCenter.shape(controlId)
                 x: (parent.width - width) / 2
                 y: previewShape === "square" ? 2 : 24
@@ -109,6 +113,7 @@ GlassSurface {
                 onDragBegin: (item, x, y) => gallery.dragBegin(controlId, item, x, y)
                 onDragMove: (item, x, y) => gallery.dragMove(item, x, y)
                 onDragEnd: (item, x, y) => gallery.dragEnd(item, x, y)
+                onDragCanceled: gallery.dragCancel()
             }
             Text {
                 x: 6
@@ -133,7 +138,7 @@ GlassSurface {
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
                 width: parent.width - 12
-                text: ControlCenter.location(choice.modelData.id) === "gallery" ? Language.tr("Disponible", "Available") : ControlCenter.location(choice.modelData.id) === "both" ? Language.tr("Panel y barra", "Panel and bar") : ControlCenter.inBar(choice.modelData.id) ? Language.tr("En la barra", "In menu bar") : Language.tr("En el panel", "In panel")
+                text: gallery.outputName ? (ControlCenter.inBar(choice.modelData.id,gallery.outputName) ? Language.tr("En esta barra", "On this bar") : Language.tr("Añadir a ", "Add to ")+gallery.outputName) : ControlCenter.location(choice.modelData.id) === "gallery" ? Language.tr("Disponible", "Available") : ControlCenter.location(choice.modelData.id) === "both" ? Language.tr("Panel y barra", "Panel and bar") : ControlCenter.inBar(choice.modelData.id) ? Language.tr("En la barra", "In menu bar") : Language.tr("En el panel", "In panel")
                 horizontalAlignment: Text.AlignHCenter
                 color: Theme.muted
                 font.family: "Google Sans Flex"
@@ -146,7 +151,7 @@ GlassSurface {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 15
         width: parent.width - 110
-        text: ControlCenter.error || (gallery.barOnly ? Language.tr("Arrastra un control a la barra superior.", "Drag a control to the menu bar.") : Language.tr("Arrastra un control al panel o a la barra superior.", "Drag a control to the panel or menu bar."))
+        text: ControlCenter.error || gallery.hint || (gallery.barOnly ? Language.tr("Arrastra un control a la barra superior.", "Drag a control to the menu bar.") : Language.tr("Arrastra un control al panel o a la barra superior.", "Drag a control to the panel or menu bar."))
         wrapMode: Text.Wrap
         color: ControlCenter.error ? Theme.red : Theme.muted
         font.family: "Google Sans Flex"

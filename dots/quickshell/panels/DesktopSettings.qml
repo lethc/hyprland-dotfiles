@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import Quickshell
+import Quickshell.Hyprland
 import QtQuick
 import "../core"
 import "../widgets"
@@ -7,30 +8,71 @@ import "../widgets"
 FloatingWindow {
     id: settings
     required property var barWindow
-    signal colorsRequested()
-    signal controlsRequested()
+    required property var controlProvider
+    property string page: "personalization"
+    property var monitorList: []
+    readonly property var detectedMonitors: Hyprland.monitors.values.map(m => ({
+                name: m.name,
+                width: m.lastIpcObject?.width,
+                height: m.lastIpcObject?.height
+            }))
+    function syncMonitors() {
+        // IPC refreshes may replace monitor objects without changing a display.
+        // Keep delegates alive while they hold a pointer grab.
+        if (JSON.stringify(monitorList) !== JSON.stringify(detectedMonitors))
+            monitorList = detectedMonitors;
+    }
+    onDetectedMonitorsChanged: syncMonitors()
+    Component.onCompleted: syncMonitors()
+    onVisibleChanged: if (!visible && controlPage)
+        controlPage.cancelDrag()
+    signal colorsRequested
+    signal controlsRequested
     // Stable identity for the narrowly scoped floating/decoration rules.
     title: "Quickshell Settings"
     screen: barWindow.screen
     visible: false
     color: "transparent"
-    minimumSize: Qt.size(640,420)
-    implicitWidth: Math.min(900,barWindow.screen.width-48)
-    implicitHeight: Math.min(640,barWindow.screen.height-96)
-    onClosed: visible=false
+    minimumSize: Qt.size(640, page === "controls" ? 560 : 420)
+    implicitWidth: Math.min(900, barWindow.screen.width - 48)
+    implicitHeight: Math.min(640, barWindow.screen.height - 96)
+    onClosed: visible = false
     GlassSurface {
-        anchors.fill:parent
-        radius:16
-        color:Theme.alpha(Theme.background,.97)
-        focus:true
-        Keys.onEscapePressed:settings.visible=false
-        DesktopPersonalization {
-            anchors.fill:parent
-            onMoveRequested:settings.startSystemMove()
-            onCloseRequested:settings.visible=false
-            onColorsRequested:{settings.visible=false;settings.colorsRequested()}
-            onControlsRequested:{settings.visible=false;settings.controlsRequested()}
+        anchors.fill: parent
+        radius: 16
+        color: Theme.alpha(Theme.background, .97)
+        focus: true
+        Keys.onEscapePressed: {
+            if (settings.page === "controls")
+                settings.page = "personalization";
+            else
+                settings.visible = false;
         }
-        WindowResizeHandles {anchors.fill:parent;window:settings;z:100}
+        DesktopPersonalization {
+            anchors.fill: parent
+            visible: settings.page === "personalization"
+            onMoveRequested: settings.startSystemMove()
+            onCloseRequested: settings.visible = false
+            onColorsRequested: {
+                settings.visible = false;
+                settings.colorsRequested();
+            }
+            onControlsRequested: settings.page = "controls"
+        }
+        ControlSettingsPage {
+            id: controlPage
+            anchors.fill: parent
+            visible: settings.page === "controls"
+            provider: settings.controlProvider
+            monitors: settings.monitorList
+            onMoveRequested: settings.startSystemMove()
+            onCloseRequested: settings.visible = false
+            onBackRequested: settings.page = "personalization"
+        }
+        WindowResizeHandles {
+            anchors.fill: parent
+            window: settings
+            z: 100
+        }
     }
 }

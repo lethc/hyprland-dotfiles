@@ -82,5 +82,31 @@ function valid(snapshot) {
     if(["order","barOrder"].some(key=>snapshot[key]!==undefined&&(!Array.isArray(snapshot[key])||!snapshot[key].every(id=>typeof id==="string"))))return false;
     if(Object.values(snapshot.controls).some(c=>!c || typeof c!=="object" || c.location!==undefined&&!["panel","bar","both","gallery"].includes(c.location) || c.shape!==undefined&&!["circle","square","pill","wide"].includes(c.shape)))return false;
     if(snapshot.remembered!==undefined && (!snapshot.remembered || typeof snapshot.remembered!=="object" || Array.isArray(snapshot.remembered)))return false;
+    if(snapshot.monitorBars!==undefined && (!snapshot.monitorBars || typeof snapshot.monitorBars!=="object" || Array.isArray(snapshot.monitorBars)
+        || Object.entries(snapshot.monitorBars).some(([output,ids])=>!output || !Array.isArray(ids) || ids.some(id=>typeof id!=="string" || !id) || new Set(ids).size!==ids.length)))return false;
     return Object.entries(snapshot.remembered||{}).every(([id,c])=>c && c.id===id && typeof c.name==="string" && typeof c.icon==="string" && typeof c.category==="string" && ["system","app","audio","player"].includes(c.kind));
+}
+
+// Optional per-output control bars. Old snapshots retain their global defaults.
+function monitorIds(snapshot,output,fallback) {
+    return Object.prototype.hasOwnProperty.call(snapshot.monitorBars || {},output) ? snapshot.monitorBars[output].slice() : fallback.slice();
+}
+function monitorMove(snapshot,output,id,before,enabled,fallback) {
+    if(typeof output!=="string" || !output || output.length>256 || typeof id!=="string" || !id)return null;
+    const original=monitorIds(snapshot,output,fallback);
+    if(enabled && before===id && original.includes(id))return snapshot;
+    const values=original.filter(value=>value!==id);
+    if(enabled){const index=before?values.indexOf(before):-1;values.splice(index<0?values.length:index,0,id);}
+    return Object.assign({},snapshot,{version:1,monitorBars:Object.assign({},snapshot.monitorBars,{[output]:values})});
+}
+function monitorOrder(snapshot,output,keys) {
+    const saved=snapshot.monitorBars?.[output];
+    if(!saved)return keys;
+    const pending=saved.map(barKey).filter(key=>keys.includes(key));
+    return keys.map(key=>saved.includes(controlId(key))?pending.shift():key);
+}
+function resetMonitor(snapshot,output) {
+    if(!Object.prototype.hasOwnProperty.call(snapshot.monitorBars || {},output))return null;
+    const monitorBars=Object.assign({},snapshot.monitorBars);delete monitorBars[output];
+    return Object.assign({},snapshot,{monitorBars});
 }

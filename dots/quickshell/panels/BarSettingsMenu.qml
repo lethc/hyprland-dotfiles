@@ -97,8 +97,10 @@ PopupWindow {
                                     BarLayout.setUnlocked(!BarLayout.unlocked);
                                 else if (action === "controls")
                                     menu.controlsRequested();
-                                else
+                                else {
+                                    ControlCenter.resetMonitorBar(barWindow.screen.name);
                                     BarLayout.resetOrder();
+                                }
                             });
                         }
                     }

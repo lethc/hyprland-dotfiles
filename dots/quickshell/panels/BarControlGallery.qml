@@ -56,6 +56,7 @@ PanelWindow {
             onClicked: panel.opened = false
         }
         ControlGallery {
+            outputName: panel.barWindow.screen.name
             id: gallery
             provider: panel.provider
             barOnly: true
@@ -67,7 +68,7 @@ PanelWindow {
             onCloseRequested: panel.opened = false
             onSelected: id => {
                 if (BarLayout.unlocked)
-                    ControlCenter.move(id, "bar");
+                    ControlCenter.moveBarControl(panel.barWindow.screen.name,id);
             }
             onDragBegin: (id, item, x, y) => {
                 const p = panel.point(item, x, y);

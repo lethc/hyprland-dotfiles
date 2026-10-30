@@ -148,7 +148,7 @@ ShellRoot {
         }
 
         function open(page: string): void {
-            if (["overview", "theme", "language", "controls", "desktop"].includes(page))
+            if (["overview", "theme", "language", "controls", "desktop", "desktop-controls"].includes(page))
                 shell.openSettings(page);
         }
         function close(): void { shell.closeSettings(); }

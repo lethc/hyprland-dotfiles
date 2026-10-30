@@ -758,7 +758,7 @@ PanelWindow {
                         width: optionList.width
                         text: modelData.label
                         onClicked: {
-                            ControlCenter.move(panel.selectedControl, modelData.id);
+                            ControlCenter.placeFromMonitor(panel.screen.name,panel.selectedControl,modelData.id);
                             panel.selectedControl = "";
                         }
                     }

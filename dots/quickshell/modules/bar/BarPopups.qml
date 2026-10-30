@@ -29,6 +29,7 @@ Scope {
     DesktopSettings {
         id: desktopSettings
         barWindow: popups.barWindow
+        controlProvider: quickSettings
         onColorsRequested: popups.commands.openSettings("theme")
         onControlsRequested: popups.commands.openSettings("controls")
     }
@@ -403,7 +404,7 @@ Scope {
         }
         function onOpenSettings(page) {
             if (!popups.barWindow.isFocused) return;
-            if (page === "desktop") { popups.openDesktopSettings(); return; }
+            if (page === "desktop" || page === "desktop-controls") { desktopSettings.page=page==="desktop-controls"?"controls":"personalization"; popups.openDesktopSettings(); return; }
             popups.hidePanels([themePopup, trayMenu, systemPopup, batteryPopup, notificationCenter, powerMenu]);
             quickSettings.resetDetails();
             quickSettings.visible = true;
