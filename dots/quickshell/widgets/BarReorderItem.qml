@@ -22,13 +22,12 @@ Item {
     }
     DragHandler {
         id: controlDrag
-        enabled: slot.managedControl
+        enabled: slot.managedControl && BarLayout.unlocked
         target: null
         cursorShape: Qt.ClosedHandCursor
         acceptedModifiers: Qt.KeyboardModifierMask
-        // Locked bars still allow pulling a control out vertically. Horizontal
-        // reordering keeps using the bar's unlock/editor setting.
-        xAxis.enabled: BarLayout.unlocked || ControlCenter.editing || active
+        // Both axes obey the same bar movement preference.
+        xAxis.enabled: true
         acceptedButtons: Qt.LeftButton
         dragThreshold: 8
         property bool ownsDrag: false

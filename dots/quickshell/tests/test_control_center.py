@@ -153,11 +153,44 @@ TestCase {
   gallery.visible=false;
  }
  function test_plain_bar_click_remains_a_click(){mouseClick(slot,12,10);compare(clicks,1);compare(ControlCenter.drag,null);compare(ControlCenter.location("theme"),"both");}
+ function test_locked_bar_drag_does_not_retire_control(){
+  ControlCenter.editing=true;
+  mouseDrag(slot,12,10,150,100,Qt.LeftButton,Qt.NoModifier);
+  compare(ControlCenter.drag,null);compare(ControlCenter.snapshot,{});
+ }
+ function test_locked_bar_rejects_direct_drag_even_with_ctrl_and_panel_editing(){
+  ControlCenter.editing=true;ControlCenter.modifier("left",true);
+  ControlCenter.beginDrag("theme","bar","eDP-1",1950,525);
+  compare(ControlCenter.drag,null);compare(ControlCenter.snapshot,{});
+ }
+ function test_locked_bar_rejects_incoming_control(){
+  ControlCenter.setRegion("eDP-1","bar",{x:1920,y:515,width:1366,height:24});
+  ControlCenter.beginDrag("bluetooth","panel","eDP-1",2100,750);ControlCenter.finishDrag(2100,525);
+  tryCompare(ControlCenter,"drag",null);compare(ControlCenter.snapshot,{});
+  compare(ControlCenter.lastDragEnd.reason,"bar movement locked");
+ }
+ function test_locking_before_deferred_drop_preserves_control(){
+  BarLayout.unlocked=true;
+  ControlCenter.beginDrag("theme","bar","eDP-1",1950,525);
+  ControlCenter.finishDrag(2100,800);BarLayout.unlocked=false;
+  tryCompare(ControlCenter,"drag",null);compare(ControlCenter.snapshot,{});
+ }
+ function test_locked_bar_keeps_shared_control_when_panel_copy_is_dragged_out(){
+  ControlCenter.beginDrag("theme","panel","eDP-1",2100,750);ControlCenter.finishDrag(2100,800);
+  tryCompare(ControlCenter,"drag",null);compare(ControlCenter.snapshot,{});
+ }
+ function test_locked_bar_allows_reordering_shared_control_inside_panel(){
+  ControlCenter.setRegion("eDP-1","panel",{x:2100,y:650,width:400,height:500});
+  ControlCenter.beginDrag("theme","panel","eDP-1",2200,750);ControlCenter.finishDrag(2200,700);
+  tryCompare(ControlCenter,"drag",null);compare(ControlCenter.location("theme"),"both");
+ }
  function test_plain_bar_drag_retires_control_after_mouse_release(){
+  BarLayout.unlocked=true;
   mouseDrag(slot,12,10,150,100,Qt.LeftButton,Qt.NoModifier);
   tryCompare(ControlCenter,"drag",null);tryVerify(()=>ControlCenter.location("theme")==="gallery");compare(clicks,0);
  }
  function test_optional_ctrl_is_still_accepted_without_keyboard_focus(){
+  BarLayout.unlocked=true;
   ControlCenter.modifier("left",true);
   mouseDrag(slot,12,10,150,100,Qt.LeftButton,Qt.NoModifier);
   tryVerify(()=>ControlCenter.location("theme")==="gallery");compare(clicks,0);
@@ -169,6 +202,7 @@ TestCase {
   tryVerify(()=>ControlCenter.location("theme")==="gallery");compare(clicks,0);
  }
  function test_releasing_optional_ctrl_does_not_cancel_the_drag(){
+  BarLayout.unlocked=true;
   ControlCenter.modifier("left",true);
   ControlCenter.beginDrag("theme","bar","eDP-1",1950,525);
   ControlCenter.modifier("left",false);
@@ -177,6 +211,7 @@ TestCase {
   tryVerify(()=>ControlCenter.location("theme")==="gallery");
  }
  function test_ctrl_release_after_mouse_release_keeps_the_accepted_drop(){
+  BarLayout.unlocked=true;
   ControlCenter.modifier("left",true);
   ControlCenter.beginDrag("theme","bar","eDP-1",1950,525);
   ControlCenter.finishDrag(2100,800);ControlCenter.modifier("left",false);
@@ -187,6 +222,7 @@ TestCase {
   verify(ControlCenter.controlHeld);ControlCenter.modifier("right",false);verify(!ControlCenter.controlHeld);
  }
  function test_drag_cancellation_does_not_retire(){
+  BarLayout.unlocked=true;
   ControlCenter.beginDrag("theme","bar","eDP-1",1952,535);
   ControlCenter.finishDrag(2100,800);ControlCenter.cancelDrag();wait(10);
   compare(ControlCenter.location("theme"),"both");compare(ControlCenter.snapshot,{});
@@ -212,16 +248,19 @@ TestCase {
   tryCompare(ControlCenter,"drag",null);tryVerify(()=>ControlCenter.location("bluetooth")==="gallery");compare(clicks,0);
  }
  function test_drag_to_registered_panel(){
+  BarLayout.unlocked=true;
   ControlCenter.setRegion("eDP-1","panel",{x:2100,y:650,width:400,height:500});
   ControlCenter.beginDrag("theme","bar","eDP-1",1950,525);ControlCenter.finishDrag(2200,700);
   tryVerify(()=>ControlCenter.location("theme")==="panel");
  }
  function test_drop_just_below_the_thin_bar_is_accepted(){
+  BarLayout.unlocked=true;
   ControlCenter.setRegion("eDP-1","bar",{x:1920,y:515,width:1366,height:24,dropHeight:36});
   ControlCenter.beginDrag("bluetooth","panel","eDP-1",2100,750);ControlCenter.finishDrag(2100,546);
   tryVerify(()=>ControlCenter.location("bluetooth")==="bar");
  }
  function test_drag_to_other_monitor_bar(){
+  BarLayout.unlocked=true;
   ControlCenter.setRegion("HDMI-A-1","bar",{x:0,y:0,width:1920,height:24});
   ControlCenter.beginDrag("bluetooth","panel","eDP-1",2100,750);ControlCenter.finishDrag(1200,12);
   tryVerify(()=>ControlCenter.location("bluetooth")==="bar");

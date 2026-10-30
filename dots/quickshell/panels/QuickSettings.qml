@@ -443,7 +443,7 @@ PanelWindow {
             z: 990
             color: Theme.alpha(Theme.accent, .18)
             enabled: false
-            visible: ControlCenter.drag !== null && ControlCenter.destination(ControlCenter.drag.x, ControlCenter.drag.y).place === "bar"
+            visible: BarLayout.unlocked && ControlCenter.drag !== null && ControlCenter.destination(ControlCenter.drag.x, ControlCenter.drag.y).place === "bar"
         }
         focus: true
         Keys.onEscapePressed: panel.handleEscape()

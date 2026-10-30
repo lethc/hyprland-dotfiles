@@ -133,7 +133,7 @@ Scope {
             cancelDrag();
     }
     function beginDrag(id, source, output, x, y) {
-        if (!ready || !meta(id))
+        if (!ready || !meta(id) || (source === "bar" && !BarLayout.unlocked))
             return;
         drag = {
             id,
@@ -186,6 +186,13 @@ Scope {
         Qt.callLater(() => {
             if (!drag || drag.token !== request.token)
                 return;
+            // Check again after release: the bar may have been locked while
+            // dragging. Panel-only rearrangement remains independent of it.
+            const changesBar = request.source === "bar" || target.place === "bar" || (request.source !== target.place && inBar(request.id));
+            if (changesBar && !BarLayout.unlocked) {
+                cancelDrag("bar movement locked");
+                return;
+            }
             if (request.source === target.place && target.place !== "gallery") {
                 if (target.place === "panel") {
                     const old = location(request.id);

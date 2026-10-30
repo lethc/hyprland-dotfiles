@@ -34,13 +34,16 @@ Los controles de aplicación dependen de lo que publique cada aplicación: acces
 de apertura, volumen de sus streams PipeWire y reproducción mediante MPRIS.
 
 - Arrastra los controles desde Quicksettings hacia la barra superior sin necesidad
-  de entrar en edición. La barra se ilumina al aceptar el control y muestra una
+  de entrar en edición del panel, con «Permitir mover los elementos» activado
+  en la barra. La barra se ilumina al aceptar el control y muestra una
   versión compacta. En edición puedes también ordenarlos y llevarlos a la galería.
 - Arrastra la esquina inferior derecha para cambiar entre círculo, cuadrado,
   pastilla y pastilla ancha. Clic derecho ofrece también las formas y destinos.
 - En la barra, tira del control hacia abajo para llevarlo al panel o retirarlo,
   **sin mantener Ctrl**. Soltarlo fuera de ambas zonas lo guarda en la galería.
-  El reordenamiento horizontal respeta el bloqueo de la barra. Dentro del panel,
+  Tanto retirarlos como trasladarlos al panel o reordenarlos requieren
+  «Permitir mover los elementos». Con la barra bloqueada no se aceptan
+  arrastres que cambien sus controles. Dentro del panel,
   Escape cancela el arrastre.
 - Los iconos externos de la bandeja conservan sus propios menús y el reordenamiento
   habitual de la barra; no se convierten en controles del catálogo.
