@@ -27,6 +27,11 @@ Item {
         view.contentX = Math.max(0, Math.min(view.contentWidth-view.width, px + Math.max(0, (view.width-imageWidth)/2) - x));
         view.contentY = Math.max(0, Math.min(view.contentHeight-view.height, py + Math.max(0, (view.height-imageHeight)/2) - y));
     }
+    function wheelZoom(delta, inverted, x, y) {
+        // Wheel-up always enlarges, independent of the system's natural scrolling.
+        const direction = inverted ? -delta : delta;
+        if (direction) setZoom(zoom * Math.pow(1.2, direction / 120), x, y);
+    }
     onSourceChanged: reset()
     onVisibleChanged: if (!visible) reset()
     onWidthChanged: reset()
@@ -60,7 +65,7 @@ Item {
             target: null
             onWheel: event => {
                 const delta = event.angleDelta.y || event.angleDelta.x;
-                if (delta) viewer.setZoom(viewer.zoom * Math.pow(1.2, delta/120), event.x, event.y);
+                viewer.wheelZoom(delta, event.inverted, event.x, event.y);
                 event.accepted = true;
             }
         }

@@ -44,6 +44,14 @@ TestCase {
   const after=(view.contentX+100-Math.max(0,(view.width-viewer.imageWidth)/2))/viewer.imageWidth;
   verify(Math.abs(before-after)<0.001,JSON.stringify({before:before,after:after,x:view.contentX,w:viewer.imageWidth,zoom:viewer.zoom}));
  }
+ function test_wheel_up_increases_down_decreases(){
+  const view=findChild(viewer,"image-preview-viewport");
+  mouseWheel(view,200,150,0,120);tryCompare(viewer,"zoom",1.2);
+  mouseWheel(view,200,150,0,-120);tryCompare(viewer,"zoom",1);
+  // Natural scrolling reverses the delivered delta; undo it for zoom direction.
+  viewer.wheelZoom(-120,true,200,150);compare(viewer.zoom,1.2);
+  viewer.wheelZoom(120,true,200,150);compare(viewer.zoom,1);
+ }
  function test_pan_clamps_and_zoom_limits(){
   const view=findChild(viewer,"image-preview-viewport");
   viewer.setZoom(100);compare(viewer.zoom,8);verify(view.contentX>=0);verify(view.contentY>=0);
