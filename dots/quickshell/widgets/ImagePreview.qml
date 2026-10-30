@@ -43,7 +43,7 @@ Item {
         clip: true
         contentWidth: Math.max(width, viewer.imageWidth)
         contentHeight: Math.max(height, viewer.imageHeight)
-        interactive: viewer.zoom > 1
+        interactive: false
         boundsBehavior: Flickable.StopAtBounds
         Image {
             id: picture
@@ -59,17 +59,31 @@ Item {
             onStatusChanged: if (status === Image.Ready) viewer.reset()
         }
     }
-    Item {
+    MouseArea {
         anchors.fill: view
-        WheelHandler {
-            target: null
-            onWheel: event => {
-                const delta = event.angleDelta.y || event.angleDelta.x;
-                viewer.wheelZoom(delta, event.inverted, event.x, event.y);
-                event.accepted = true;
-            }
+        id: imageInput
+        // Own wheel and pan input above the launcher's background MouseArea.
+        // This keeps both gestures on the image instead of the search dialog.
+        property point pressPoint
+        property point pressOffset
+        acceptedButtons: Qt.LeftButton
+        onPressed: mouse => {
+            pressPoint = Qt.point(mouse.x, mouse.y);
+            pressOffset = Qt.point(view.contentX, view.contentY);
         }
-        HoverHandler { cursorShape: !viewer.ready ? Qt.ArrowCursor : viewer.zoom > 1 ? (view.dragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor) : Qt.ArrowCursor }
+        onPositionChanged: mouse => {
+            if (!pressed || viewer.zoom <= 1) return;
+            view.contentX = Math.max(0, Math.min(view.contentWidth-view.width, pressOffset.x + pressPoint.x-mouse.x));
+            view.contentY = Math.max(0, Math.min(view.contentHeight-view.height, pressOffset.y + pressPoint.y-mouse.y));
+        }
+        hoverEnabled: true
+        scrollGestureEnabled: true
+        cursorShape: !viewer.ready ? Qt.ArrowCursor : viewer.zoom > 1 ? (imageInput.pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor) : Qt.ArrowCursor
+        onWheel: event => {
+            const delta = event.angleDelta.y || event.angleDelta.x || event.pixelDelta.y * 3 || event.pixelDelta.x * 3;
+            viewer.wheelZoom(delta, event.inverted, event.x, event.y);
+            event.accepted = true;
+        }
     }
     Row {
         id: controls
