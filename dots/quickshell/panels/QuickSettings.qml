@@ -374,7 +374,9 @@ PanelWindow {
                 })));
     }
     // Do not steal the bar's native pointer grab while it is dragging into this surface.
-    WlrLayershell.keyboardFocus: ControlCenter.drag?.source === "bar" ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
+    // Keep native keyboard interactivity stable while the button is held.
+    // Changing it on drag start makes Hyprland release the bar's pointer grab.
+    WlrLayershell.keyboardFocus: openedForDrag ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-settings"
     screen: barWindow.screen
