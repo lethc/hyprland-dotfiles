@@ -13,6 +13,36 @@ Rectangle {
     property int selectedId: -1
     required property string title
 
+    readonly property var entriesById: {
+        const result = {};
+        for (const item of entries)
+            result[item.id] = item;
+        return result;
+    }
+    ListModel { id: entryRows }
+    function syncEntries() {
+        if (!entryRows)
+            return;
+        const ids = entries.map(item => item.id);
+        for (let i = 0; i < ids.length; ++i) {
+            let found = -1;
+            for (let j = i; j < entryRows.count; ++j) {
+                if (entryRows.get(j).entryId === ids[i]) {
+                    found = j;
+                    break;
+                }
+            }
+            if (found < 0)
+                entryRows.insert(i, {entryId: ids[i]});
+            else if (found !== i)
+                entryRows.move(found, i, 1);
+        }
+        while (entryRows.count > ids.length)
+            entryRows.remove(entryRows.count - 1);
+    }
+    onEntriesChanged: syncEntries()
+    Component.onCompleted: syncEntries()
+
     signal chosen(var item, real rowY)
     signal hovered(var item, real rowY)
     signal scrolled
@@ -30,6 +60,7 @@ Rectangle {
 
     Flickable {
         id: scroll
+        objectName: "global-menu-scroll"
 
         anchors.fill: parent
         anchors.margins: 8
@@ -58,12 +89,14 @@ Rectangle {
                 width: parent.width
             }
             Repeater {
-                model: column.entries
+                model: entryRows
 
                 Rectangle {
                     id: row
 
-                    required property var modelData
+                    required property int entryId
+                    readonly property var modelData: column.entriesById[entryId] || {id: entryId, label: "", enabled: false, separator: false, submenu: false, children: [], shortcut: ""}
+                    objectName: "global-menu-row-" + entryId
 
                     color: (mouse.containsMouse || column.selectedId === modelData.id) && modelData.enabled && !modelData.separator ? Theme.accent : "transparent"
                     height: modelData.separator ? 7 : 24
@@ -96,7 +129,7 @@ Rectangle {
                             font.family: "Material Symbols Rounded"
                             font.pixelSize: 15
                             text: row.modelData.toggle === "radio" ? "radio_button_checked" : "check"
-                            visible: row.modelData.checked
+                            visible: !!row.modelData.checked
                             x: 7
                         }
                         Text {
@@ -119,7 +152,7 @@ Rectangle {
                             color: (mouse.containsMouse || column.selectedId === row.modelData.id) ? Theme.onAccent : Theme.muted
                             font.family: "Google Sans Flex"
                             font.pixelSize: 12
-                            text: row.modelData.submenu ? "›" : row.modelData.shortcut
+                            text: row.modelData.submenu ? "›" : (row.modelData.shortcut || "")
                             textFormat: Text.PlainText
                         }
                     }

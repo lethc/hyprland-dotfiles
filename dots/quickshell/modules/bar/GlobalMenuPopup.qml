@@ -78,13 +78,18 @@ PopupWindow {
             return;
         if (!item.submenu && expandedIds.length <= level)
             return;
-        trim(level);
         if (item.submenu) {
-            // Align to the parent row, leaving enough height to enter the child.
-            offsets = offsets.concat([Math.max(0, Math.min(levels[level].y + rowY, maximumHeight - 160))]);
-            expandedIds = expandedIds.concat([item.id]);
+            // Replace the branch without briefly removing its parent/child depth.
+            const rowOffset = Math.max(0, Math.min(levels[level].y + rowY, maximumHeight - 160));
+            if (openedToken === menus.token) {
+                for (const id of expandedIds.slice(level).reverse())
+                    menus.request("close", id);
+            }
+            offsets = offsets.slice(0, level).concat([rowOffset]);
+            expandedIds = expandedIds.slice(0, level).concat([item.id]);
             menus.request("open", item.id);
-        }
+        } else
+            trim(level);
     }
     function trim(level) {
         if (openedToken === menus.token) {
@@ -94,6 +99,20 @@ PopupWindow {
         expandedIds = expandedIds.slice(0, level);
         offsets = offsets.slice(0, level);
     }
+
+    // A JSON refresh or a new descendant must not reset a Repeater model and
+    // destroy every visible ancestor. Only add/remove the changed depths.
+    ListModel { id: columnRows }
+    function syncColumns() {
+        if (!columnRows)
+            return;
+        while (columnRows.count > levels.length)
+            columnRows.remove(columnRows.count - 1);
+        while (columnRows.count < levels.length)
+            columnRows.append({depth: columnRows.count});
+    }
+    onLevelsChanged: syncColumns()
+    Component.onCompleted: syncColumns()
 
     // Keep the native surface fixed for the complete menu session. Moving an
     // xdg_popup reuses its old buffer until the new configure/paint arrives.
@@ -175,30 +194,30 @@ PopupWindow {
             onClicked: popup.visible = false
         }
         Repeater {
-            model: popup.levels
+            model: columnRows
 
             GlobalMenuColumn {
-                required property int index
-                required property var modelData
-
-                entries: modelData.entries
+                required property int depth
+                readonly property var levelData: popup.levels[depth] || {title: "", entries: [], y: 0}
+                objectName: "global-menu-column-" + depth
+                entries: levelData.entries
                 maximumHeight: popup.maximumHeight - y
-                selectedId: popup.expandedIds[index] ?? -1
-                title: modelData.title
+                selectedId: popup.expandedIds[depth] ?? -1
+                title: levelData.title
                 width: popup.columnWidth
-                x: (popup.growLeft ? popup.levels.length - 1 - index : index) * popup.step
-                y: modelData.y
+                x: (popup.growLeft ? popup.levels.length - 1 - depth : depth) * popup.step
+                y: levelData.y
 
                 onChosen: (item, rowY) => {
                     if (item.submenu)
-                        popup.select(index, item, rowY);
+                        popup.select(depth, item, rowY);
                     else {
                         popup.menus.request("trigger", item.id);
                         popup.visible = false;
                     }
                 }
-                onHovered: (item, rowY) => popup.select(index, item, rowY)
-                onScrolled: popup.trim(index)
+                onHovered: (item, rowY) => popup.select(depth, item, rowY)
+                onScrolled: popup.trim(depth)
             }
         }
     }

@@ -476,7 +476,7 @@ workspace antes de actuar; rechaza menús abiertos sobre un espacio que ya cambi
 
 ### Compatibilidad de repintado
 
-En este equipo Hyprland usa `debug.damage_tracking = 1` en `~/.config/hypr/hyprland.lua`: al cambiar algo repinta el monitor completo, evitando restos rectangulares de menús y paneles. Mantiene VFR y omite las pantallas sin cambios, con mayor trabajo gráfico durante cada actualización que el modo parcial predeterminado. El menú global conserva fija su superficie nativa y mueve la cascada dentro de una máscara de entrada para evitar saltos al cambiar de categoría. Véase [diagnóstico del menú global](modules/bar/GLOBAL_MENU.md#rastros-rectangulares-al-actualizar-superficies).
+En este equipo Hyprland usa `debug.damage_tracking = 1` en `~/.config/hypr/hyprland.lua`: al cambiar algo repinta el monitor completo, evitando restos rectangulares de menús y paneles. Mantiene VFR y omite las pantallas sin cambios, con mayor trabajo gráfico durante cada actualización que el modo parcial predeterminado. El menú global conserva fija su superficie nativa y mueve la cascada dentro de una máscara de entrada para evitar saltos al cambiar de categoría. Las columnas se conservan por nivel y las filas por su ID D-Bus; abrir submenús o refrescar sus datos no reconstruye los menús que ya están visibles ni reinicia su desplazamiento. Véase [diagnóstico del menú global](modules/bar/GLOBAL_MENU.md#rastros-rectangulares-al-actualizar-superficies).
 
 ### Orden predeterminado e indicadores
 
