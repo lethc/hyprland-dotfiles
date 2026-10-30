@@ -174,7 +174,7 @@ def apply(destination):
     autostart.write_text(text)
     # The old bar was restricted to HDMI; recovery must also work laptop-only.
     bar=REPO/'dots/waybar/config.jsonc'
-    bar.write_text(bar.read_text().replace('"output": "HDMI-A-1"', '"output": "*"'))
+    bar.write_text(bar.read_text().replace('"output": "HDMI-A-1"', '"output": ["*"]'))
     for name in ('rofi','waybar','swaync'):
         path=CONFIG/name
         if path.is_symlink() and path.resolve()==(REPO/'dots'/name).resolve(): continue
@@ -182,6 +182,13 @@ def apply(destination):
     activate('legacy',destination)
 
 def activate(mode, destination):
+    if mode=='legacy':
+        # Waybar accepts the wildcard as an array entry, not a string output name.
+        # Repair snapshots written by earlier versions of this recovery script.
+        bar=REPO/'dots/waybar/config.jsonc'
+        text=bar.read_text()
+        fixed=text.replace('"output": "*"','"output": ["*"]')
+        if fixed!=text: bar.write_text(fixed)
     for path in FILES[:4]: command('luac','-p',str(REPO/path))
     result=command('hyprctl','reload')
     errors=command('hyprctl','configerrors').stdout.strip()

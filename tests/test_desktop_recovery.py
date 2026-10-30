@@ -24,6 +24,7 @@ class RecoveryTests(unittest.TestCase):
             p=self.repo/name;p.parent.mkdir(parents=True,exist_ok=True)
             p.write_text('current '+name)
         for name in r.FILES[:4]: (self.repo/name).write_bytes((ROOT/name).read_bytes())
+        key=self.repo/'config/keybind.lua';key.write_text(r.route_keys(key.read_text(),'quickshell'))
         (self.repo/'config/autostart.lua').write_text('hl.exec_cmd([[quickshell]])\n')
         (self.repo/'dots/waybar/config.jsonc').write_text('{"output": "HDMI-A-1"}')
         for name in ('rofi','waybar','swaync'):
@@ -45,7 +46,7 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual((self.repo/'config/window_rule.lua').read_text().count('geometry.on_open'),1)
         self.assertIn('[[waybar]]',(self.repo/'config/autostart.lua').read_text())
         self.assertIn('[[swaync]]',(self.repo/'config/autostart.lua').read_text())
-        self.assertIn('"*"',(self.repo/'dots/waybar/config.jsonc').read_text())
+        self.assertIn('"output": ["*"]',(self.repo/'dots/waybar/config.jsonc').read_text())
         r.restore(backup)
         for name,data in originals.items():self.assertEqual((self.repo/name).read_bytes(),data)
         for name in ('rofi','waybar','swaync'):
@@ -96,6 +97,13 @@ class RecoveryTests(unittest.TestCase):
                 r.switch_profile('quickshell')
         self.assertFalse(r.BACKUPS.exists())
 
+    def test_existing_legacy_snapshots_repair_output_wildcard(self):
+        bar=self.repo/'dots/waybar/config.jsonc'
+        bar.write_text('{"output": "*"}')
+        with patch.object(r,'command',side_effect=self.fake_command),patch.object(r,'start'):
+            r.activate('legacy',self.repo)
+        self.assertEqual(bar.read_text(),'{"output": ["*"]}')
+
     def test_missing_dependencies_fail_before_mutation(self):
         with patch.object(r.shutil,'which',return_value=None):
             with self.assertRaisesRegex(ValueError,'Faltan:'):r.preflight()
@@ -111,7 +119,7 @@ class RecoveryTests(unittest.TestCase):
         self.assertIsNone(r.saved_profile(r.load_profiles(),'legacy'))
 
     def test_router_keeps_current_shortcuts_and_custom_bindings(self):
-        text=(ROOT/'config/keybind.lua').read_text()+'\n-- personal shortcut\nhl.bind("SUPER + F12",hl.dsp.window.close())\n'
+        text=r.route_keys((ROOT/'config/keybind.lua').read_text(),'quickshell')+'\n-- personal shortcut\nhl.bind("SUPER + F12",hl.dsp.window.close())\n'
         legacy=r.route_keys(text,'legacy')
         self.assertEqual(r.route_keys(legacy,'quickshell'),text)
         self.assertIn('super .. " + SPACE"',legacy)
