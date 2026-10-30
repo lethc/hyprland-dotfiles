@@ -50,6 +50,50 @@ class RecoveryTests(unittest.TestCase):
             self.assertTrue((self.config/name).is_symlink())
             self.assertEqual((self.config/name/'personal').read_text(),'preserve me')
 
+    def fake_command(self,*args,**kwargs):
+        return subprocess.CompletedProcess(args,0,'ok\n' if len(args)>1 and args[1]=='reload' else '', '')
+
+    def test_repeated_switches_preserve_edits_in_both_profiles(self):
+        modern=(self.repo/'config/keybind.lua').read_bytes()
+        with patch.object(r,'preflight'),patch.object(r,'stop_shell'),patch.object(r,'unpark'),patch.object(r,'command',side_effect=self.fake_command),patch.object(r,'start'),patch.object(r.shutil,'which',return_value='/usr/bin/qs'):
+            r.switch_profile('legacy')
+            self.assertEqual(r.current_mode(),'legacy')
+            legacy_key=self.repo/'config/keybind.lua'
+            legacy_key.write_text(legacy_key.read_text()+'\n-- my legacy customization\n')
+            customized=legacy_key.read_bytes()
+            r.switch_profile('quickshell')
+            self.assertEqual(r.current_mode(),'quickshell')
+            self.assertEqual(legacy_key.read_bytes(),modern)
+            legacy_key.write_text(legacy_key.read_text()+'\n-- my modern customization\n')
+            modern=legacy_key.read_bytes()
+            r.switch_profile('legacy')
+            self.assertEqual(legacy_key.read_bytes(),customized)
+            r.switch_profile('quickshell')
+            self.assertEqual(legacy_key.read_bytes(),modern)
+            before=len(list(r.BACKUPS.glob('*/manifest.json')))
+            r.switch_profile('quickshell')
+            self.assertEqual(len(list(r.BACKUPS.glob('*/manifest.json'))),before)
+
+    def test_failed_activation_rolls_back_files_and_profile_pointers(self):
+        original=(self.repo/'config/keybind.lua').read_bytes()
+        real_apply=r.apply
+        def fail(destination):
+            real_apply(destination)
+            raise RuntimeError('simulated activation failure')
+        with patch.object(r,'preflight'),patch.object(r,'stop_shell'),patch.object(r,'unpark'),patch.object(r,'command',side_effect=self.fake_command),patch.object(r,'start'),patch.object(r,'apply',side_effect=fail),patch.object(r.shutil,'which',return_value='/usr/bin/qs'):
+            with self.assertRaisesRegex(RuntimeError,'simulated'):
+                r.switch_profile('legacy')
+        self.assertEqual(r.current_mode(),'quickshell')
+        self.assertEqual((self.repo/'config/keybind.lua').read_bytes(),original)
+        self.assertFalse((r.BACKUPS/'profiles.json').exists())
+
+    def test_missing_quickshell_snapshot_never_overwrites_current_profile(self):
+        (self.repo/'config/autostart.lua').write_text('hl.exec_cmd([[waybar]])\n')
+        with patch.object(r.shutil,'which',return_value='/usr/bin/qs'):
+            with self.assertRaisesRegex(ValueError,'No hay un respaldo'):
+                r.switch_profile('quickshell')
+        self.assertFalse(r.BACKUPS.exists())
+
     def test_missing_dependencies_fail_before_mutation(self):
         with patch.object(r.shutil,'which',return_value=None):
             with self.assertRaisesRegex(ValueError,'Faltan:'):r.preflight()

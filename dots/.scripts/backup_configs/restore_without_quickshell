@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Restore the legacy desktop only when explicitly invoked with --apply."""
+"""Switch desktop profiles with private snapshots and explicit activation."""
 import argparse
 import datetime
 import fcntl
@@ -49,15 +49,66 @@ def snapshot():
     (destination/'manifest.json').write_text(json.dumps(records,indent=2))
     return destination
 
-def restore(destination):
+def validate_snapshot(destination):
     destination=destination.resolve()
     if destination.parent!=BACKUPS.resolve(): raise ValueError('El respaldo debe estar en '+str(BACKUPS))
     records=json.loads((destination/'manifest.json').read_text())
     allowed={name for name,_ in targets()}
-    if any(r['path'] not in allowed or not r['slot'].isdigit() for r in records): raise ValueError('Respaldo no válido')
+    if not isinstance(records,list) or len(records)!=len(allowed): raise ValueError('Respaldo incompleto')
+    if {r.get('path') for r in records}!=allowed: raise ValueError('Rutas de respaldo no válidas')
+    for r in records:
+        if not isinstance(r.get('slot'),str) or not r['slot'].isdigit() or type(r.get('exists')) is not bool:
+            raise ValueError('Respaldo no válido')
+        if r['exists'] and not path_exists(destination/r['slot']): raise ValueError('Falta un archivo del respaldo')
+    return records
+
+def restore(destination):
+    records=validate_snapshot(destination)
     for record in records:
         path=Path(record['path']);remove(path)
         if record['exists']: copy(destination/record['slot'],path)
+
+def mode_from_text(text):
+    active=[line.strip() for line in text.splitlines() if not line.lstrip().startswith('--')]
+    qs=any('hl.exec_cmd([[quickshell]])' in line for line in active)
+    legacy=any('hl.exec_cmd([[waybar]])' in line for line in active)
+    if qs==legacy: raise ValueError('No se reconoce un perfil único en autostart.lua; revisa el archivo.')
+    return 'quickshell' if qs else 'legacy'
+
+def current_mode():
+    return mode_from_text((REPO/'config/autostart.lua').read_text())
+
+def snapshot_mode(destination):
+    records=validate_snapshot(destination)
+    entry=next(r for r in records if r['path']==str(REPO/'config/autostart.lua'))
+    return mode_from_text((destination/entry['slot']).read_text())
+
+def load_profiles():
+    path=BACKUPS/'profiles.json'
+    if path.exists():
+        data=json.loads(path.read_text())
+        if not isinstance(data,dict) or data.get('version')!=1 or not isinstance(data.get('profiles'),dict):
+            raise ValueError('Estado de perfiles no válido; utiliza --undo con un respaldo explícito.')
+        return data['profiles']
+    return {}
+
+def save_profiles(profiles):
+    path=BACKUPS/'profiles.json'
+    temporary=path.with_suffix('.tmp')
+    temporary.write_text(json.dumps(dict(version=1,profiles=profiles),indent=2))
+    temporary.replace(path)
+
+def saved_profile(profiles, mode):
+    if mode in profiles:
+        path=Path(profiles[mode])
+        if snapshot_mode(path)!=mode: raise ValueError('El respaldo no coincide con el perfil '+mode)
+        return path
+    # Support backups made by the original --apply/--undo implementation.
+    for path in sorted(BACKUPS.glob('*/manifest.json'),reverse=True):
+        try:
+            if snapshot_mode(path.parent)==mode: return path.parent
+        except (OSError,ValueError,KeyError,TypeError): continue
+    return None
 
 def preflight():
     missing=[name for name in ('python3','hyprctl','luac','waybar','rofi','swaync','swaync-client','clipse-gui') if not shutil.which(name)]
@@ -66,8 +117,6 @@ def preflight():
     for name in ('rofi','waybar','swaync'):
         if not (REPO/'dots'/name).is_dir(): raise ValueError('Falta dots/'+name)
     for path in (HERE/'legacy/config').rglob('*.lua'): command('luac','-p',str(path))
-    if 'hl.exec_cmd([[quickshell]])' not in (REPO/'config/autostart.lua').read_text():
-        raise ValueError('autostart.lua cambió o ya está en modo legado; revisa antes de continuar.')
 
 def start(program, destination, *args):
     with (destination/(Path(program).name+'.log')).open('a') as log:
@@ -112,48 +161,75 @@ def apply(destination):
         path=CONFIG/name
         if path.is_symlink() and path.resolve()==(REPO/'dots'/name).resolve(): continue
         remove(path);path.symlink_to(REPO/'dots'/name,target_is_directory=True)
+    activate('legacy',destination)
+
+def activate(mode, destination):
     for path in FILES[:4]: command('luac','-p',str(REPO/path))
     result=command('hyprctl','reload')
     errors=command('hyprctl','configerrors').stdout.strip()
     if result.stdout.strip()!='ok' or errors: raise RuntimeError('Error de Hyprland: '+errors+result.stdout)
-    for program in ('waybar','swaync'):
-        if command('pgrep','-u',str(os.getuid()),'-x',program,check=False).returncode: start(program,destination)
+    if mode=='legacy':
+        for program in ('waybar','swaync'):
+            if command('pgrep','-u',str(os.getuid()),'-x',program,check=False).returncode: start(program,destination)
+    else:
+        for program in ('waybar','swaync'):
+            command('pkill','-u',str(os.getuid()),'-x',program,check=False)
+        binary=shutil.which('qs') or shutil.which('quickshell')
+        if not binary: raise ValueError('Falta el ejecutable de Quickshell.')
+        start(binary,destination,'--no-duplicate','-d','-p',str(CONFIG/'quickshell/shell.qml'))
+
+def switch_profile(target, source=None):
+    current=current_mode()
+    if target==current and source is None:
+        print('El perfil '+target+' ya está activo.');return
+    if target=='legacy': preflight()
+    elif not (shutil.which('qs') or shutil.which('quickshell')): raise ValueError('Falta Quickshell.')
+    profiles=load_profiles()
+    destination=Path(source) if source else saved_profile(profiles,target)
+    if destination is not None and snapshot_mode(destination)!=target: raise ValueError('Perfil de respaldo incorrecto')
+    if target=='quickshell' and destination is None:
+        raise ValueError('No hay un respaldo de Quickshell. Usa --undo con su ruta; no se inventará una configuración.')
+    safety=snapshot()
+    print('Respaldo de '+current+': '+str(safety),flush=True)
+    try:
+        if current=='quickshell': stop_shell();unpark()
+        if destination is None: apply(safety)
+        else: restore(destination);activate(target,safety)
+        # Save both sides, including edits made while using the legacy desktop.
+        profiles[current]=str(safety)
+        profiles[target]=str(snapshot())
+        save_profiles(profiles)
+    except Exception:
+        if current=='legacy':
+            try: stop_shell()
+            except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as error:
+                print('Aviso al detener Quickshell durante la recuperación: '+str(error),file=sys.stderr)
+        restore(safety)
+        activate(current,safety)
+        raise
+    print('Perfil activo: '+target+'. Para alternar: '+str(HERE/'restore_without_quickshell')+' --toggle')
 
 def main():
-    parser=argparse.ArgumentParser(description='Respaldo Waybar + Rofi + SwayNC + Clipse; no cambia nada sin --apply.')
+    parser=argparse.ArgumentParser(description='Alternar Quickshell y Waybar/Rofi/SwayNC/Clipse; sin argumentos solo comprueba.')
     mode=parser.add_mutually_exclusive_group()
-    mode.add_argument('--apply',action='store_true',help='respaldar, restaurar configuraciones y activar escritorio legado')
-    mode.add_argument('--undo',metavar='RESPALDO',help='recuperar el estado anterior desde el respaldo indicado')
-    mode.add_argument('--check',action='store_true',help='comprobar dependencias sin cambiar la sesión (predeterminado)')
+    mode.add_argument('--apply','--legacy',dest='apply',action='store_true',help='activar aplicaciones anteriores')
+    mode.add_argument('--quickshell',action='store_true',help='volver al último perfil Quickshell guardado')
+    mode.add_argument('--toggle',action='store_true',help='alternar entre Quickshell y las aplicaciones anteriores')
+    mode.add_argument('--status',action='store_true',help='mostrar el perfil configurado sin cambiar nada')
+    mode.add_argument('--undo',metavar='RESPALDO',help='restaurar un respaldo explícito')
+    mode.add_argument('--check',action='store_true',help='comprobar dependencias del modo legado (predeterminado)')
     args=parser.parse_args()
     if os.geteuid()==0: raise ValueError('Ejecuta como tu usuario, sin sudo.')
-    if not args.undo:
-        preflight()
-        if not args.apply:
-            print('Comprobaciones correctas. Para activar: '+str(HERE/'restore_without_quickshell')+' --apply');return
+    if args.status:
+        print(current_mode());return
+    if not any((args.apply,args.quickshell,args.toggle,args.undo)):
+        preflight();print('Comprobaciones correctas. Activa el respaldo con --legacy o alterna con --toggle.');return
     BACKUPS.mkdir(parents=True,exist_ok=True,mode=0o700)
     with (BACKUPS/'recovery.lock').open('w') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        if args.undo:
-            safety=snapshot()
-            restore(Path(args.undo));command('hyprctl','reload')
-            command('pkill','-u',str(os.getuid()),'-x','waybar',check=False)
-            command('pkill','-u',str(os.getuid()),'-x','swaync',check=False)
-            binary=shutil.which('qs') or shutil.which('quickshell')
-            if binary: start(binary,safety,'--no-duplicate','-d','-p',str(CONFIG/'quickshell/shell.qml'))
-            print('Restaurado. Copia de seguridad adicional: '+str(safety));return
-        destination=snapshot()
-        print('Respaldo: '+str(destination),flush=True)
-        try:
-            stop_shell();unpark();apply(destination)
-        except Exception:
-            restore(destination);command('hyprctl','reload',check=False)
-            for program in ('waybar','swaync'):
-                command('pkill','-u',str(os.getuid()),'-x',program,check=False)
-            binary=shutil.which('qs') or shutil.which('quickshell')
-            if binary: start(binary,destination,'--no-duplicate','-d','-p',str(CONFIG/'quickshell/shell.qml'))
-            raise
-        print('Modo legado activo. Revertir: '+str(HERE/'restore_without_quickshell')+' --undo '+str(destination))
+        target=snapshot_mode(Path(args.undo)) if args.undo else 'quickshell' if args.quickshell else 'legacy'
+        if args.toggle: target='legacy' if current_mode()=='quickshell' else 'quickshell'
+        switch_profile(target,args.undo)
 
 if __name__=='__main__':
     try: main()

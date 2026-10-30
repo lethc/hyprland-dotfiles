@@ -4,8 +4,27 @@ Ejecutar como el usuario de la sesión, **sin sudo**:
 
 ```bash
 ~/.scripts/backup_configs/restore_without_quickshell --check
-~/.scripts/backup_configs/restore_without_quickshell --apply
+~/.scripts/backup_configs/restore_without_quickshell --toggle
 ```
+
+`--toggle` detecta el perfil configurado y activa el otro. También puedes elegirlo:
+
+```bash
+~/.scripts/backup_configs/restore_without_quickshell --legacy      # alias: --apply
+~/.scripts/backup_configs/restore_without_quickshell --quickshell
+~/.scripts/backup_configs/restore_without_quickshell --status
+```
+
+El primer cambio a legado usa las plantillas incluidas. Los siguientes recuperan
+el último estado guardado de cada perfil, conservando los cambios que hagas en
+ambos. `--quickshell` no exige instalar SwayNC. Elegir el perfil ya configurado no
+reescribe archivos ni crea copias adicionales. `--status` informa la configuración
+de autostart, no comprueba que los procesos estén funcionando.
+
+Las referencias se guardan atómicamente en `backups/desktop-recovery/profiles.json`,
+fuera de Git. Si no existen, se buscan respaldos anteriores compatibles. Si no hay
+un respaldo válido de Quickshell, el script se detiene sin sustituir los archivos.
+
 
 Sin argumentos equivale a `--check` y no modifica archivos ni procesos. Primero
 comprueba dependencias y sintaxis. Actualmente falta SwayNC en este equipo:
@@ -28,7 +47,8 @@ El comando inverso se imprime al terminar:
 ~/.scripts/backup_configs/restore_without_quickshell --undo ~/.config/hypr/backups/desktop-recovery/FECHA
 ```
 
-También guarda una copia del estado legado antes de deshacer. No hay `git reset`,
+También guarda una copia del perfil actual antes de deshacer y registra el perfil
+restaurado para poder alternar después. No hay `git reset`,
 no se eliminan datos personales de Quickshell/Clipse, no se instalan paquetes y
 no se cambia el tema, monitor, idioma o versión de Hyprland. Al activar el perfil,
 Git mostrará las configuraciones sustituidas como cambios locales: es intencional;
