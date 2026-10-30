@@ -43,7 +43,10 @@ de apertura, volumen de sus streams PipeWire y reproducción mediante MPRIS.
   versión compacta. En edición puedes también ordenarlos y llevarlos a la galería.
 - Arrastra la esquina inferior derecha para cambiar entre círculo, cuadrado,
   pastilla y pastilla ancha. Clic derecho ofrece también las formas y destinos.
-- En la barra, tira del control hacia abajo para llevarlo al panel o retirarlo,
+- En la barra desbloqueada, el cursor es una mano abierta y se cierra al pulsar.
+  Puedes arrastrar inmediatamente o mantener pulsado para sujetar el control;
+  la captura se conserva al salir del borde de la barra.
+  Tira del control hacia abajo para llevarlo al panel o retirarlo,
   **sin mantener Ctrl**. Soltarlo fuera de ambas zonas lo guarda en la galería.
   Tanto retirarlos como trasladarlos al panel o reordenarlos requieren
   «Permitir mover los elementos». Con la barra bloqueada no se aceptan

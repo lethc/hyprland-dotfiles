@@ -12,53 +12,34 @@ Item {
     readonly property string controlId: reorderKey.startsWith("cc:") ? reorderKey.slice(3) : reorderKey
     readonly property bool managedControl: !!controlWindow && ControlCenter.managed(reorderKey)
     readonly property var controlWindow: reorderSurface.barWindow || null
-    function controlPoint() {
-        const p = slot.mapToItem(controlWindow.contentItem, controlDrag.centroid.position.x, controlDrag.centroid.position.y);
+    property bool controlDragging: false
+    property int dragToken: -1
+    function controlPoint(x, y) {
+        const p = handle.mapToItem(controlWindow.contentItem, x, y);
         const origin = controlWindow.monitor?.lastIpcObject || {
             x: 0,
             y: 0
         };
         return Qt.point(origin.x + p.x, origin.y + p.y);
     }
-    DragHandler {
-        id: controlDrag
-        enabled: slot.managedControl && BarLayout.unlocked
-        target: null
-        cursorShape: Qt.ClosedHandCursor
-        acceptedModifiers: Qt.KeyboardModifierMask
-        // Both axes obey the same bar movement preference.
-        xAxis.enabled: true
-        acceptedButtons: Qt.LeftButton
-        dragThreshold: 8
-        property bool ownsDrag: false
-        property int token: -1
-        onActiveChanged: {
-            if (active) {
-                const p = slot.controlPoint();
-                ownsDrag = true;
-                ControlCenter.beginDrag(slot.controlId, "bar", slot.controlWindow.screen.name, p.x, p.y);
-                token = ControlCenter.drag?.token ?? -1;
-            } else if (ownsDrag) {
-                ownsDrag = false;
-                const p = slot.controlPoint();
-                ControlCenter.finishDrag(p.x, p.y);
-            }
-        }
-        onCentroidChanged: if (active) {
-            const p = slot.controlPoint();
-            ControlCenter.updateDrag(p.x, p.y);
-        }
-        onCanceled: {
-            ownsDrag = false;
-            if (ControlCenter.drag?.token === token)
-                ControlCenter.cancelDrag("bar pointer grab cancelled");
-        }
+    function startControlDrag(x, y) {
+        if (!managedControl || !BarLayout.unlocked || controlDragging)
+            return;
+        const p = controlPoint(x, y);
+        ControlCenter.beginDrag(controlId, "bar", controlWindow.screen.name, p.x, p.y);
+        controlDragging = ControlCenter.drag?.source === "bar" && ControlCenter.drag.id === controlId;
+        dragToken = ControlCenter.drag?.token ?? -1;
+    }
+    function cancelControlDrag() {
+        if (controlDragging && ControlCenter.drag?.token === dragToken)
+            ControlCenter.cancelDrag("bar pointer grab cancelled");
+        controlDragging = false;
     }
     property bool moved: false
-    readonly property bool dragging: handle.drag.active || controlDrag.active
+    readonly property bool dragging: handle.drag.active || controlDragging
     // Bound the movement of long labels and offset neighbours so edit mode
     // resembles icon rearrangement without changing layout or pointer targets.
-    readonly property bool editingMotion: BarLayout.unlocked && visible && !handle.pressed && !controlDrag.active
+    readonly property bool editingMotion: BarLayout.unlocked && visible && !handle.pressed && !controlDragging
     readonly property int motionSeed: Array.from(reorderKey).reduce((sum, ch) => sum + ch.charCodeAt(0), 0)
     readonly property real wiggleAngle: Math.min(2.5, 75 / Math.max(1, width))
     readonly property int wiggleDirection: motionSeed % 2 ? -1 : 1
@@ -93,8 +74,8 @@ Item {
         }
         width: slot.width
         height: slot.height
-        enabled: !BarLayout.unlocked && !controlDrag.active
-        opacity: controlDrag.active ? .45 : handle.drag.active ? 0.7 : 1
+        enabled: !BarLayout.unlocked && !controlDragging
+        opacity: controlDragging ? .45 : handle.drag.active ? 0.7 : 1
     }
     Rectangle {
         anchors.fill: parent
@@ -113,31 +94,60 @@ Item {
     MouseArea {
         id: handle
         anchors.fill: parent
-        visible: BarLayout.unlocked && !slot.managedControl
+        objectName: "bar-edit-handle"
+        visible: BarLayout.unlocked
         enabled: visible
         acceptedButtons: Qt.LeftButton
         hoverEnabled: BarLayout.unlocked
         // A disabled MouseArea can still contribute a cursor to its window.
         // Remove the edit overlay entirely when locked, including its cursor.
         cursorShape: !BarLayout.unlocked ? Qt.ArrowCursor : pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-        drag.target: visual
-        drag.axis: Drag.XAxis
+        // Own the press before it leaves the 24px native bar surface. Passive
+        // handlers can miss their threshold when the cursor crosses its edge.
+        preventStealing: true
+        drag.target: slot.managedControl ? null : visual
+        drag.axis: slot.managedControl ? Drag.XAndYAxis : Drag.XAxis
+        property point pressPoint
         drag.threshold: 6
-        onPressed: slot.moved = false
-        onPositionChanged: if (drag.active)
-            slot.moved = true
-        onReleased: event => {
-            const point = mapToItem(slot.reorderSurface, event.x, event.y);
-            visual.x = 0;
-            visual.y = 0;
-            if (slot.moved)
-                slot.dropped(slot.reorderKey, point.x);
+        onPressed: event => {
+            slot.moved = false;
+            pressPoint = Qt.point(event.x, event.y);
         }
-        onCanceled: {
+        onPressAndHold: event => slot.startControlDrag(event.x, event.y)
+        onPositionChanged: event => {
+            if (!pressed)
+                return;
+            if (slot.managedControl) {
+                if (Math.hypot(event.x - pressPoint.x, event.y - pressPoint.y) >= 6)
+                    slot.startControlDrag(event.x, event.y);
+                if (slot.controlDragging) {
+                    const p = slot.controlPoint(event.x, event.y);
+                    ControlCenter.updateDrag(p.x, p.y);
+                }
+            } else if (drag.active)
+                slot.moved = true;
+        }
+        onReleased: event => {
+            if (slot.controlDragging) {
+                const p = slot.controlPoint(event.x, event.y);
+                slot.controlDragging = false;
+                ControlCenter.finishDrag(p.x, p.y);
+            } else if (slot.moved) {
+                const point = mapToItem(slot.reorderSurface, event.x, event.y);
+                slot.dropped(slot.reorderKey, point.x);
+            }
             visual.x = 0;
             visual.y = 0;
             slot.moved = false;
         }
+        onCanceled: {
+            slot.cancelControlDrag();
+            visual.x = 0;
+            visual.y = 0;
+            slot.moved = false;
+        }
+        onVisibleChanged: if (!visible)
+            slot.cancelControlDrag()
         onWheel: event => event.accepted = false
     }
     BarTooltip {

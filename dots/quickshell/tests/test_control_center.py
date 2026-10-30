@@ -200,6 +200,47 @@ TestCase {
   ControlCenter.beginDrag("theme","panel","eDP-1",2200,750);ControlCenter.finishDrag(2200,700);
   tryCompare(ControlCenter,"drag",null);compare(ControlCenter.location("theme"),"both");
  }
+ function test_edit_cursor_closes_on_press_and_opens_after_release(){
+  BarLayout.unlocked=true;
+  const handle=findChild(slot,"bar-edit-handle");
+  compare(handle.cursorShape,Qt.OpenHandCursor);
+  mousePress(slot,12,10);compare(handle.cursorShape,Qt.ClosedHandCursor);
+  mouseRelease(slot,12,10);compare(handle.cursorShape,Qt.OpenHandCursor);
+  compare(clicks,0);compare(ControlCenter.drag,null);
+ }
+ function test_holding_bar_control_then_moving_outside_keeps_pointer_grab(){
+  ControlCenter.editing=true;
+  mousePress(slot,12,10);tryVerify(()=>ControlCenter.drag!==null,1500);
+  compare(ControlCenter.drag.source,"bar");compare(ControlCenter.drag.id,"theme");
+  mouseMove(slot,180,100);
+  compare(ControlCenter.drag.x,2120);compare(ControlCenter.drag.y,625);
+  mouseRelease(slot,180,100);
+  tryVerify(()=>ControlCenter.location("theme")==="gallery");compare(clicks,0);
+ }
+ function test_pointer_drop_from_bar_into_quick_settings(){
+  ControlCenter.editing=true;
+  ControlCenter.setRegion("eDP-1","panel",{x:2100,y:600,width:400,height:500});
+  mouseDrag(slot,12,10,180,110,Qt.LeftButton,Qt.NoModifier);
+  tryVerify(()=>ControlCenter.location("theme")==="panel");
+  compare(ControlCenter.lastDragEnd.target,"panel");compare(clicks,0);
+ }
+ function test_horizontal_drag_is_delivered_to_bar_reorder(){
+  BarLayout.unlocked=true;
+  ControlCenter.setRegion("eDP-1","bar",{x:1920,y:515,width:1366,height:24});
+  const spy=Qt.createQmlObject('import QtTest; SignalSpy {}',test);
+  spy.target=ControlCenter;spy.signalName="barDrop";
+  mouseDrag(slot,12,10,130,0,Qt.LeftButton,Qt.NoModifier);
+  tryCompare(spy,"count",1);
+  compare(spy.signalArguments[0][0],"theme");compare(spy.signalArguments[0][1],"eDP-1");
+  compare(ControlCenter.location("theme"),"both");compare(clicks,0);spy.destroy();
+ }
+ function test_locking_bar_during_pointer_drag_cancels_without_retiring(){
+  BarLayout.unlocked=true;
+  mousePress(slot,12,10);mouseMove(slot,40,60);
+  verify(ControlCenter.drag!==null);
+  BarLayout.unlocked=false;mouseRelease(slot,40,60);
+  tryCompare(ControlCenter,"drag",null);compare(ControlCenter.snapshot,{});
+ }
  function test_plain_bar_drag_retires_control_after_mouse_release(){
   BarLayout.unlocked=true;
   mouseDrag(slot,12,10,150,100,Qt.LeftButton,Qt.NoModifier);
