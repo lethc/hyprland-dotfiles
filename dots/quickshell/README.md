@@ -43,6 +43,9 @@ de apertura, volumen de sus streams PipeWire y reproducción mediante MPRIS.
   versión compacta. En edición puedes también ordenarlos y llevarlos a la galería.
 - Arrastra la esquina inferior derecha para cambiar entre círculo, cuadrado,
   pastilla y pastilla ancha. Clic derecho ofrece también las formas y destinos.
+- «Permitir mover los elementos», desde el menú de la barra, permite ordenar y
+  retirar controles sin abrir Ajustes rápidos. «Añadir controles a la barra…»
+  abre la galería por separado; sus controles se arrastran únicamente a la barra.
 - En la barra desbloqueada, el cursor es una mano abierta y se cierra al pulsar.
   Puedes arrastrar inmediatamente o mantener pulsado para sujetar el control;
   la captura se conserva al salir del borde de la barra.
@@ -210,6 +213,7 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | `panels/AppLauncher.qml` | Búsqueda, lanzamiento y fijación de aplicaciones. |
 | `panels/Launchpad.qml` | Cuadrícula de todas las aplicaciones a pantalla completa, con búsqueda y navegación por teclado. |
 | `panels/WindowSwitcher.qml` | Selector de ventanas abiertas. |
+| `panels/BarControlGallery.qml` | Galería independiente para añadir controles a la barra y previsualización sin entrada durante el arrastre manual. |
 | `panels/QuickSettings.qml` | Ajustes rápidos; integra `panels/WifiPane.qml` y `panels/VpnPane.qml`. |
 | `panels/CalendarContent.qml` | Calendario compartido e incrustable con vistas Año/Mes/Semana/Día. |
 | `panels/CalendarPopup.qml` | Envoltura opcional del calendario independiente. |

@@ -7,6 +7,7 @@ import "../widgets"
 GlassSurface {
     id: gallery
     required property var provider
+    property bool barOnly: false
     property string category: "all"
     property string query: ""
     signal selected(string id)
@@ -145,7 +146,7 @@ GlassSurface {
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 15
         width: parent.width - 110
-        text: ControlCenter.error || Language.tr("Arrastra un control al panel o a la barra superior.", "Drag a control to the panel or menu bar.")
+        text: ControlCenter.error || (gallery.barOnly ? Language.tr("Arrastra un control a la barra superior.", "Drag a control to the menu bar.") : Language.tr("Arrastra un control al panel o a la barra superior.", "Drag a control to the panel or menu bar."))
         wrapMode: Text.Wrap
         color: ControlCenter.error ? Theme.red : Theme.muted
         font.family: "Google Sans Flex"

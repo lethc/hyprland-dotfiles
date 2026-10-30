@@ -33,3 +33,5 @@ Launchpad 1.0 Launchpad.qml
 CalendarContent 1.0 CalendarContent.qml
 ClockMenu 1.0 ClockMenu.qml
 ControlGallery 1.0 ControlGallery.qml
+
+BarControlGallery 1.0 BarControlGallery.qml

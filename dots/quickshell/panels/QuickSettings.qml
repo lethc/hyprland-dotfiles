@@ -426,7 +426,7 @@ PanelWindow {
     Connections {
         target: ControlCenter
         function onDragStarted(output) {
-            if (output !== panel.screen.name)
+            if (output !== panel.screen.name || ControlCenter.drag?.barOnly)
                 return;
             panel.openedForDrag = !panel.visible;
             panel.visible = true;

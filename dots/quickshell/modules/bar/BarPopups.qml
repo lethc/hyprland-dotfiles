@@ -44,6 +44,7 @@ Scope {
 
     // Preserve each action's closing policy without repeating visibility assignments.
     function hidePanels(panels, keepScriptMenu = false) {
+        barControls.opened = false;
         if (!keepScriptMenu && scriptMenu.opened)
             scriptMenu.cancel();
         updatesPopup.visible = false;
@@ -275,6 +276,15 @@ Scope {
     BarSettingsMenu {
         id: barSettingsMenu
         barWindow: popups.barWindow
+        onControlsRequested: {
+            BarLayout.setUnlocked(true);
+            barControls.opened = true;
+        }
+    }
+    BarControlGallery {
+        id: barControls
+        barWindow: popups.barWindow
+        provider: quickSettings
     }
     WorkspaceLayoutMenu {
         id: workspaceLayoutMenu

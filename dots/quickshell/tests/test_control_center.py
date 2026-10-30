@@ -241,6 +241,25 @@ TestCase {
   BarLayout.unlocked=false;mouseRelease(slot,40,60);
   tryCompare(ControlCenter,"drag",null);compare(ControlCenter.snapshot,{});
  }
+ function test_manual_bar_edit_drops_outside_without_targeting_quick_settings(){
+  BarLayout.unlocked=true;
+  ControlCenter.setRegion("eDP-1","panel",{x:2100,y:650,width:400,height:500});
+  ControlCenter.beginDrag("theme","bar","eDP-1",1950,525);
+  verify(ControlCenter.drag.barOnly);compare(ControlCenter.editing,false);
+  ControlCenter.finishDrag(2200,700);
+  tryVerify(()=>ControlCenter.location("theme")==="gallery");
+ }
+ function test_standalone_gallery_only_accepts_the_bar(){
+  BarLayout.unlocked=true;
+  ControlCenter.setRegion("eDP-1","panel",{x:2100,y:650,width:400,height:500});
+  ControlCenter.beginDrag("theme","bar-gallery","eDP-1",2200,700);
+  ControlCenter.finishDrag(2200,700);
+  tryCompare(ControlCenter,"drag",null);compare(ControlCenter.snapshot,{});
+  ControlCenter.setRegion("eDP-1","bar",{x:1920,y:515,width:1366,height:24});
+  ControlCenter.beginDrag("bluetooth","bar-gallery","eDP-1",2200,700);
+  ControlCenter.finishDrag(2100,525);
+  tryVerify(()=>ControlCenter.location("bluetooth")==="bar");compare(ControlCenter.editing,false);
+ }
  function test_plain_bar_drag_retires_control_after_mouse_release(){
   BarLayout.unlocked=true;
   mouseDrag(slot,12,10,150,100,Qt.LeftButton,Qt.NoModifier);
@@ -305,7 +324,7 @@ TestCase {
   tryCompare(ControlCenter,"drag",null);tryVerify(()=>ControlCenter.location("bluetooth")==="gallery");compare(clicks,0);
  }
  function test_drag_to_registered_panel(){
-  BarLayout.unlocked=true;
+  ControlCenter.editing=true;
   ControlCenter.setRegion("eDP-1","panel",{x:2100,y:650,width:400,height:500});
   ControlCenter.beginDrag("theme","bar","eDP-1",1950,525);ControlCenter.finishDrag(2200,700);
   tryVerify(()=>ControlCenter.location("theme")==="panel");

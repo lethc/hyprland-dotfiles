@@ -139,6 +139,7 @@ Scope {
         drag = {
             id,
             source,
+            barOnly: source === "bar-gallery" || (source === "bar" && !editing),
             output,
             x,
             y,
@@ -164,7 +165,8 @@ Scope {
         dragCompleted("cancel");
     }
     function destination(x, y) {
-        return Layout.dropTarget(regions, x, y);
+        const target = Layout.dropTarget(regions, x, y);
+        return drag?.barOnly && target.place === "panel" ? {place: "gallery", output: ""} : target;
     }
     function finishDrag(x, y) {
         if (!drag)
@@ -179,6 +181,10 @@ Scope {
             y
         });
         const target = destination(x, y);
+        if (request.source === "bar-gallery" && target.place !== "bar") {
+            cancelDrag("bar gallery accepts bar drops only");
+            return;
+        }
         lastDragEnd = Object.assign({}, request, {
             target: target.place,
             targetOutput: target.output

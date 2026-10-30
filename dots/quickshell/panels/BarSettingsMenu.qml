@@ -8,6 +8,7 @@ PopupWindow {
     id: menu
     required property var barWindow
     property real positionX: 8
+    signal controlsRequested
     anchor.window: barWindow
     anchor.rect.x: Math.max(8, Math.min(positionX, barWindow.width - implicitWidth - 8))
     anchor.rect.y: barWindow.height + 6
@@ -43,6 +44,11 @@ PopupWindow {
                         icon: BarLayout.unlocked ? "lock" : "drag_indicator",
                         name: Language.t(BarLayout.unlocked ? "Bloquear posición de los elementos" : "Permitir mover los elementos"),
                         action: "lock"
+                    },
+                    {
+                        icon: "add_circle",
+                        name: Language.tr("Añadir controles a la barra…", "Add controls to menu bar…"),
+                        action: "controls"
                     },
                     {
                         icon: "restart_alt",
@@ -86,6 +92,8 @@ PopupWindow {
                             Qt.callLater(() => {
                                 if (action === "lock")
                                     BarLayout.setUnlocked(!BarLayout.unlocked);
+                                else if (action === "controls")
+                                    menu.controlsRequested();
                                 else
                                     BarLayout.resetOrder();
                             });
