@@ -23,6 +23,7 @@ class RecoveryTests(unittest.TestCase):
         for name in r.FILES:
             p=self.repo/name;p.parent.mkdir(parents=True,exist_ok=True)
             p.write_text('current '+name)
+        for name in r.FILES[:4]: (self.repo/name).write_bytes((ROOT/name).read_bytes())
         (self.repo/'config/autostart.lua').write_text('hl.exec_cmd([[quickshell]])\n')
         (self.repo/'dots/waybar/config.jsonc').write_text('{"output": "HDMI-A-1"}')
         for name in ('rofi','waybar','swaync'):
@@ -39,8 +40,9 @@ class RecoveryTests(unittest.TestCase):
             r.apply(backup)
         key=(self.repo/'config/keybind.lua').read_text()
         self.assertNotIn('quickshell ipc',key)
-        self.assertIn('rofi -show drun',key)
-        self.assertIn('window_picker.py',key)
+        self.assertIn('legacy_actions.py',key)
+        self.assertEqual(r.route_keys(key,'quickshell').encode(),originals['config/keybind.lua'])
+        self.assertEqual((self.repo/'config/window_rule.lua').read_text().count('geometry.on_open'),1)
         self.assertIn('[[waybar]]',(self.repo/'config/autostart.lua').read_text())
         self.assertIn('[[swaync]]',(self.repo/'config/autostart.lua').read_text())
         self.assertIn('"*"',(self.repo/'dots/waybar/config.jsonc').read_text())
@@ -63,11 +65,11 @@ class RecoveryTests(unittest.TestCase):
             customized=legacy_key.read_bytes()
             r.switch_profile('quickshell')
             self.assertEqual(r.current_mode(),'quickshell')
-            self.assertEqual(legacy_key.read_bytes(),modern)
+            self.assertEqual(legacy_key.read_bytes(),r.route_keys(customized.decode(),'quickshell').encode())
             legacy_key.write_text(legacy_key.read_text()+'\n-- my modern customization\n')
             modern=legacy_key.read_bytes()
             r.switch_profile('legacy')
-            self.assertEqual(legacy_key.read_bytes(),customized)
+            self.assertEqual(legacy_key.read_bytes(),r.route_keys(modern.decode(),'legacy').encode())
             r.switch_profile('quickshell')
             self.assertEqual(legacy_key.read_bytes(),modern)
             before=len(list(r.BACKUPS.glob('*/manifest.json')))
@@ -102,9 +104,38 @@ class RecoveryTests(unittest.TestCase):
     def test_restore_rejects_untrusted_locations(self):
         with self.assertRaises(ValueError):r.restore(Path(self.temp.name))
 
+    def test_old_legacy_profile_is_never_reused(self):
+        r.BACKUPS.mkdir(parents=True)
+        (r.BACKUPS/'profiles.json').write_text('{"version":1,"profiles":{"quickshell":"modern","legacy":"historical"}}')
+        self.assertEqual(r.load_profiles(),{'quickshell':'modern'})
+        self.assertIsNone(r.saved_profile(r.load_profiles(),'legacy'))
+
+    def test_router_keeps_current_shortcuts_and_custom_bindings(self):
+        text=(ROOT/'config/keybind.lua').read_text()+'\n-- personal shortcut\nhl.bind("SUPER + F12",hl.dsp.window.close())\n'
+        legacy=r.route_keys(text,'legacy')
+        self.assertEqual(r.route_keys(legacy,'quickshell'),text)
+        self.assertIn('super .. " + SPACE"',legacy)
+        self.assertIn('super .. " + S"',legacy)
+        self.assertIn('SUPER + F12',legacy)
+
+    def test_gui_routes_use_alternatives_without_running_them(self):
+        path=r.HERE/'legacy_actions.py'
+        spec=importlib.util.spec_from_file_location('legacy_actions',path)
+        actions=importlib.util.module_from_spec(spec);spec.loader.exec_module(actions)
+        for args,expected in [
+            (['launcher','toggle'],'rofi'),
+            (['search','open','clipboard'],'clipse-gui.sh'),
+            (['search','open','web'],'websearch'),
+            (['search','open','herdr'],'herdr_session'),
+            (['settings','toggle'],'swaync-client'),
+        ]:
+            command=actions.dispatch(args)
+            self.assertTrue(any(expected in arg for arg in command))
+            self.assertNotIn('quickshell ipc',' '.join(command))
+        self.assertEqual(actions.dispatch(['controls','finishEditing']),[])
+        with self.assertRaises(ValueError):actions.dispatch(['unknown','action'])
+
     def test_legacy_templates_parse(self):
-        for path in (r.HERE/'legacy/config').rglob('*.lua'):
-            subprocess.run(['luac','-p',str(path)],check=True)
         for path in (r.HERE/'legacy/rofi').iterdir():
             subprocess.run(['bash','-n',str(path)],check=True)
 

@@ -1,100 +1,71 @@
-# Escritorio de emergencia sin Quickshell
-
-Ejecutar como el usuario de la sesión, **sin sudo**:
+# Alternar interfaces conservando los atajos actuales
 
 ```bash
 ~/.scripts/backup_configs/restore_without_quickshell --check
 ~/.scripts/backup_configs/restore_without_quickshell --toggle
 ```
 
-`--toggle` detecta el perfil configurado y activa el otro. También puedes elegirlo:
+También admite `--legacy` (alias `--apply`), `--quickshell`, `--status` y
+`--undo RUTA_RESPALDO`. Sin argumentos solo comprueba dependencias. Ejecutar como
+el usuario de la sesión, sin sudo. Instalar lo que indique la comprobación; las
+aplicaciones principales son `waybar`, `rofi`, `swaync` y `clipse-gui`.
 
-```bash
-~/.scripts/backup_configs/restore_without_quickshell --legacy      # alias: --apply
-~/.scripts/backup_configs/restore_without_quickshell --quickshell
-~/.scripts/backup_configs/restore_without_quickshell --status
-```
+## Qué cambia
 
-El primer cambio a legado usa las plantillas incluidas. Los siguientes recuperan
-el último estado guardado de cada perfil, conservando los cambios que hagas en
-ambos. `--quickshell` no exige instalar SwayNC. Elegir el perfil ya configurado no
-reescribe archivos ni crea copias adicionales. `--status` informa la configuración
-de autostart, no comprueba que los procesos estén funcionando.
+El modo alternativo cambia el arranque de Quickshell por Waybar/SwayNC y conecta
+los **atajos actuales** a `legacy_actions.py`. Conserva combinaciones, descripciones,
+aplicaciones personales, reglas y geometría actuales. No instala mapas históricos
+de teclado ni restaura estilos antiguos de Hyprbar. Al volver a Quickshell conserva
+también las modificaciones de atajos que hayas hecho en el otro modo.
 
-Las referencias se guardan atómicamente en `backups/desktop-recovery/profiles.json`,
-fuera de Git. Si no existen, se buscan respaldos anteriores compatibles. Si no hay
-un respaldo válido de Quickshell, el script se detiene sin sustituir los archivos.
-
-
-Sin argumentos equivale a `--check` y no modifica archivos ni procesos. Primero
-comprueba dependencias y sintaxis. Actualmente falta SwayNC en este equipo:
-
-```bash
-sudo pacman -S --needed waybar rofi swaync
-```
-
-`--apply` copia antes todos los archivos/enlaces que va a reemplazar a
-`~/.config/hypr/backups/desktop-recovery/FECHA/`, fuera de Git. Después detiene solo
-la configuración principal de Quickshell, descarga su puente nativo (conserva
-Hyprbars), devuelve las ventanas minimizadas a su origen, cambia configuraciones,
-recarga Hyprland y arranca Waybar/SwayNC. Los cambios de autostart persisten al
-reiniciar. Los registros de arranque quedan en ese respaldo. Si falla la recarga,
-restaura los archivos y trata de arrancar otra vez Quickshell.
-
-El comando inverso se imprime al terminar:
-
-```bash
-~/.scripts/backup_configs/restore_without_quickshell --undo ~/.config/hypr/backups/desktop-recovery/FECHA
-```
-
-También guarda una copia del perfil actual antes de deshacer y registra el perfil
-restaurado para poder alternar después. No hay `git reset`,
-no se eliminan datos personales de Quickshell/Clipse, no se instalan paquetes y
-no se cambia el tema, monitor, idioma o versión de Hyprland. Al activar el perfil,
-Git mostrará las configuraciones sustituidas como cambios locales: es intencional;
-`--undo` recupera sus contenidos anteriores, incluidos cambios sin commit.
-
-## Origen y compatibilidad
-
-No es un downgrade completo del repositorio: los archivos anteriores a la primera
-incorporación de Quickshell usaban `hyprland.conf`, incompatible con este escritorio
-Lua de Hyprland 0.57. El perfil recupera la interfaz de Waybar/Rofi/SwayNC que sigue
-en `dots/` y los atajos/reglas/Hyprbars históricos de `e72e357` (antes del desarrollo
-actual). Los seis selectores Rofi se recuperaron de `5f64d8f`, antes de que se
-convirtieran en redirecciones a Quickshell. Las copias están incluidas aquí, por
-lo que no se necesita descargar nada ni consultar el historial al recuperar.
-
-Adaptaciones: lanzador Rofi, selector de ventanas Wayland basado en IPC y Rofi,
-`group.lock()` en lugar de `lock_active()`, acciones de Hyprbar con `hyprctl eval`
-y `hl.dispatch`, desplazamiento de columnas antiguo sustituido por foco lateral.
-Waybar se habilita para todos los monitores, también cuando solo está la laptop.
-Se conservan los helpers actuales de temas/idioma/wallpaper y aplicaciones externas.
-El dock y Snap de Quickshell no forman parte de este perfil; Hyprbar recupera sus
-acciones antiguas (el botón «−» fijaba la ventana, no la aparcaba en el dock).
-
-Atajos principales recuperados:
-
-| Atajo | Acción |
+| Función actual | Alternativa con el mismo atajo |
 | --- | --- |
-| Super + N | Aplicaciones con Rofi |
-| Super + Shift + N | Ventanas Wayland con Rofi |
-| Super + V | Clipse GUI |
-| Super + B | Marcadores con Rofi |
-| Super + Shift + O | Configuraciones con Rofi |
-| Super + I | Sesiones Herdr con Rofi |
-| Super + Shift + P | Lugares con Rofi |
-| Super + Ctrl + P | Wallpapers con Rofi |
-| Super + Shift + M | Elegir buscador web |
-| Super + M / Y / U | Google / Yandex / Bing |
-| Super + Shift + U | Brave |
-| Super + Shift + B | Reiniciar Waybar |
+| Lanzador universal / Apps | Rofi drun |
+| Ventanas | Selector Wayland con Rofi |
+| Portapapeles | Clipse GUI |
+| Web, Herdr, marcadores, configuraciones, lugares, fondos | Selectores Rofi |
+| Ajustes rápidos | Panel de SwayNC |
+| Opciones de sesión | Selector Rofi con confirmación |
+| Lista de atajos | Rofi, consultando los atajos vigentes de Hyprland |
+| Minimizar | Aparcamiento del adaptador existente; restauración desde el selector de ventanas |
+| Reiniciar barra | Reiniciar Waybar |
 
-Los demás atajos históricos están en `legacy/config/keybind.lua`. Los scripts
-personales externos siguen requiriendo las aplicaciones/rutas que ya utilizaban.
-Para ejecutar la activación desde una TTY, exporta primero el
-`HYPRLAND_INSTANCE_SIGNATURE` y `WAYLAND_DISPLAY` de la sesión correspondiente.
+Escape deja de enviar instrucciones al editor de controles de Quickshell. Los
+botones de Hyprbar conservan sus acciones actuales: minimizar pasa por el adaptador
+alternativo. Se habilitan las solicitudes nativas de maximizar en ausencia del
+puente de Quickshell. Las reservas de barra corresponden a Waybar; sus paneles no
+replican todas las funciones del dock, buscador universal o Snap visual de Quickshell.
 
-Verificación sin cambiar el escritorio:
+Solo se incluyen las copias históricas de los seis selectores de Rofi (`5f64d8f`),
+porque los scripts habituales se habían convertido en redirecciones a Quickshell.
+Los perfiles antiguos que restauraban atajos históricos ya no se reutilizan al
+activar el modo alternativo. `--undo` sigue permitiendo una restauración explícita
+exacta de un respaldo elegido por el usuario.
+
+## Respaldos y reversión
+
+Antes de cambiar se copian archivos/enlaces a
+`~/.config/hypr/backups/desktop-recovery/FECHA/` (ignorado por Git). El script detiene
+solo la configuración principal de Quickshell y descarga su puente nativo,
+conserva Hyprbars y devuelve las ventanas minimizadas a su origen. Las referencias
+de perfiles se guardan atómicamente en `profiles.json` dentro de ese directorio.
+Los cambios de autostart persisten tras reiniciar; `--status` describe la
+configuración, no la salud de los procesos. Las preferencias personales de
+Quickshell/Clipse no se borran, y no se cambian temas, idiomas o monitores.
+
+Los cambios de configuración se verán como modificaciones locales en Git mientras
+esté activo el modo alternativo. No se realiza `git reset`. Para volver:
+
+```bash
+~/.scripts/backup_configs/restore_without_quickshell --quickshell
+```
+
+Si falla una activación, el script recupera la copia previa e intenta arrancar la
+interfaz anterior. No inventa una configuración de Quickshell cuando falta un
+respaldo válido. Para usarlo desde una TTY, exporta primero los valores correctos
+de `HYPRLAND_INSTANCE_SIGNATURE` y `WAYLAND_DISPLAY` de la sesión.
+
+Pruebas sin tocar la sesión:
 
 ```bash
 cd ~/.config/hypr

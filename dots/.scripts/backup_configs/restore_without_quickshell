@@ -87,15 +87,16 @@ def load_profiles():
     path=BACKUPS/'profiles.json'
     if path.exists():
         data=json.loads(path.read_text())
-        if not isinstance(data,dict) or data.get('version')!=1 or not isinstance(data.get('profiles'),dict):
+        if not isinstance(data,dict) or data.get('version') not in (1,2) or not isinstance(data.get('profiles'),dict):
             raise ValueError('Estado de perfiles no válido; utiliza --undo con un respaldo explícito.')
-        return data['profiles']
+        # v1 restored whole historical keymaps; never reactivate that legacy profile.
+        return data['profiles'] if data['version']==2 else {k:v for k,v in data['profiles'].items() if k=='quickshell'}
     return {}
 
 def save_profiles(profiles):
     path=BACKUPS/'profiles.json'
     temporary=path.with_suffix('.tmp')
-    temporary.write_text(json.dumps(dict(version=1,profiles=profiles),indent=2))
+    temporary.write_text(json.dumps(dict(version=2,profiles=profiles),indent=2))
     temporary.replace(path)
 
 def saved_profile(profiles, mode):
@@ -103,7 +104,8 @@ def saved_profile(profiles, mode):
         path=Path(profiles[mode])
         if snapshot_mode(path)!=mode: raise ValueError('El respaldo no coincide con el perfil '+mode)
         return path
-    # Support backups made by the original --apply/--undo implementation.
+    # Old snapshots are safe for recovering Quickshell, never for legacy keymaps.
+    if mode=='legacy': return None
     for path in sorted(BACKUPS.glob('*/manifest.json'),reverse=True):
         try:
             if snapshot_mode(path.parent)==mode: return path.parent
@@ -116,7 +118,7 @@ def preflight():
         raise ValueError('Faltan: '+', '.join(missing)+'. Instala los faltantes; para la barra/menús/notificaciones: sudo pacman -S waybar rofi swaync')
     for name in ('rofi','waybar','swaync'):
         if not (REPO/'dots'/name).is_dir(): raise ValueError('Falta dots/'+name)
-    for path in (HERE/'legacy/config').rglob('*.lua'): command('luac','-p',str(path))
+    for name in FILES[:4]: command('luac','-p',str(REPO/name))
 
 def start(program, destination, *args):
     with (destination/(Path(program).name+'.log')).open('a') as log:
@@ -139,6 +141,8 @@ def unpark():
     clients=json.loads(command('hyprctl','-j','clients').stdout)
     state=REPO/'dots/quickshell/state/dock-state.json'
     origins=json.loads(state.read_text()).get('origins',{}) if state.exists() else {}
+    legacy=BACKUPS/'legacy-minimized.json'
+    if legacy.exists(): origins.update(json.loads(legacy.read_text()))
     for w in clients:
         if w.get('workspace',{}).get('name')!='special:quickshell-dock': continue
         record=origins.get(w['address'])
@@ -147,9 +151,23 @@ def unpark():
         result=subprocess.run(['python3',str(REPO/'dots/quickshell/scripts/dock-window.py')],input=json.dumps(request)+'\n',text=True,capture_output=True,timeout=20,check=True)
         if not json.loads(result.stdout).get('ok'): raise RuntimeError('No se pudo restaurar una ventana: '+result.stdout)
 
+QS_IPC='quickshell ipc -p ~/.config/quickshell call '
+LEGACY_IPC='python3 ~/.scripts/backup_configs/legacy_actions.py '
+
+def route_keys(text, mode):
+    if QS_IPC not in text and LEGACY_IPC not in text:
+        raise ValueError('El archivo de atajos no usa el formato actual. No se reemplazará por un mapa histórico.')
+    if mode=='legacy':return text.replace(QS_IPC,LEGACY_IPC).replace('restartBar quickshell','restartBar waybar')
+    return text.replace(LEGACY_IPC,QS_IPC).replace('restartBar waybar','restartBar quickshell')
+
 def apply(destination):
-    for path in (HERE/'legacy/config').rglob('*.lua'):
-        shutil.copy2(path,REPO/path.relative_to(HERE/'legacy'))
+    keys=REPO/'config/keybind.lua'
+    keys.write_text(route_keys(keys.read_text(),'legacy'))
+    # Keep current appearance, rules and geometry; only replace the GUI calls.
+    bar=REPO/'config/plugin/bar.lua'
+    bar.write_text(bar.read_text().replace(QS_IPC,LEGACY_IPC))
+    rules=REPO/'config/window_rule.lua'
+    rules.write_text(rules.read_text().replace('suppress_event = "maximize",','-- Native maximise requests are handled by Hyprland in the alternative UI.'))
     for path in (HERE/'legacy/rofi').iterdir(): shutil.copy2(path,REPO/'dots/.scripts/rofi'/path.name)
     autostart=REPO/'config/autostart.lua'
     text=autostart.read_text().replace('hl.exec_cmd([[quickshell]])','hl.exec_cmd([[waybar]])\n\thl.exec_cmd([[swaync]])')
@@ -193,8 +211,14 @@ def switch_profile(target, source=None):
     print('Respaldo de '+current+': '+str(safety),flush=True)
     try:
         if current=='quickshell': stop_shell();unpark()
+        if target=='quickshell' and current=='legacy': unpark()
+        if source is None:
+            keys=route_keys((REPO/'config/keybind.lua').read_text(),target)
         if destination is None: apply(safety)
-        else: restore(destination);activate(target,safety)
+        else:
+            restore(destination)
+            if source is None: (REPO/'config/keybind.lua').write_text(keys)
+            activate(target,safety)
         # Save both sides, including edits made while using the legacy desktop.
         profiles[current]=str(safety)
         profiles[target]=str(snapshot())
