@@ -22,6 +22,22 @@ Scope {
     required property var updates
     required property var vpn
 
+    function openDesktopSettings() {
+        hidePanels([appLauncher,windowSwitcher,shortcutGuide,quickSettings,themePopup,trayMenu,notificationCenter,powerMenu,systemPopup,batteryPopup]);
+        desktopSettings.visible=true;
+    }
+    DesktopSettings {
+        id: desktopSettings
+        barWindow: popups.barWindow
+        onColorsRequested: popups.commands.openSettings("theme")
+        onControlsRequested: popups.commands.openSettings("controls")
+    }
+    Connections {
+        target: DesktopStyle
+        function onStyleNameChanged() {
+            popups.hidePanels([appLauncher,windowSwitcher,shortcutGuide,quickSettings,themePopup,trayMenu,notificationCenter,powerMenu,systemPopup,batteryPopup,taskMenu]);
+        }
+    }
     function activateControl(id, details) {
         hidePanels([themePopup, trayMenu, systemPopup, batteryPopup, notificationCenter, powerMenu, appLauncher, windowSwitcher, shortcutGuide]);
         if (details)
@@ -271,6 +287,7 @@ Scope {
     BarSettingsMenu {
         id: barSettingsMenu
         barWindow: popups.barWindow
+        onSettingsRequested: popups.openDesktopSettings()
         onControlsRequested: {
             BarLayout.setUnlocked(true);
             barControls.opened = true;
@@ -356,6 +373,7 @@ Scope {
         resolveIcon: popups.desktop.appIcon
     }
     Connections {
+        function onCloseSettings() { desktopSettings.visible=false; quickSettings.visible=false; }
         function onTogglePower() {
             if (popups.barWindow.isFocused)
                 popups.togglePower();
@@ -384,8 +402,8 @@ Scope {
                 appLauncher.opened = false;
         }
         function onOpenSettings(page) {
-            if (!popups.barWindow.isFocused)
-                return;
+            if (!popups.barWindow.isFocused) return;
+            if (page === "desktop") { popups.openDesktopSettings(); return; }
             popups.hidePanels([themePopup, trayMenu, systemPopup, batteryPopup, notificationCenter, powerMenu]);
             quickSettings.resetDetails();
             quickSettings.visible = true;

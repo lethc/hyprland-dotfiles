@@ -139,13 +139,28 @@ GridLayout {
         reorderSurface: left
         visible: tasks.hasApps
         onDropped: (key, positionX) => left.drop(key, positionX)
-        control: Taskbar {
+        control: Item {
             id: tasks
-            availableWidth: Math.max(0, left.contentBudget - 260)
-            barWindow: left.barWindow
-            desktop: left.desktop
-            onActivationRequested: left.activationRequested()
-            onContextMenuRequested: (target, positionX) => left.contextMenuRequested(target, positionX)
+            readonly property bool hasApps: DesktopStyle.bottom ? bottomTasks.hasApps : currentTasks.hasApps
+            implicitWidth: DesktopStyle.bottom ? bottomTasks.implicitWidth : currentTasks.implicitWidth
+            height: Appearance.barControlHeight
+            Taskbar {
+                id: currentTasks
+                visible: !DesktopStyle.bottom
+                availableWidth: Math.max(0, left.contentBudget - 260)
+                barWindow: left.barWindow
+                desktop: left.desktop
+                onActivationRequested: left.activationRequested()
+                onContextMenuRequested: (target, positionX) => left.contextMenuRequested(target, positionX)
+            }
+            BottomTasks {
+                id: bottomTasks
+                visible: DesktopStyle.bottom
+                width: implicitWidth
+                availableWidth: Math.max(0,left.contentBudget - 120)
+                barWindow: left.barWindow
+                desktop: left.desktop
+            }
         }
     }
     BarReorderItem {

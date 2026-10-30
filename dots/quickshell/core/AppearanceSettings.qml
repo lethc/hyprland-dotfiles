@@ -30,6 +30,14 @@ Scope {
         storage.setText(JSON.stringify(snapshot,null,2));
     }
 
+    readonly property string desktopStyle: snapshot.desktopStyle === "bottom" ? "bottom" : "current"
+    function setDesktopStyle(style) {
+        if (!ready || !["current","bottom"].includes(style)) return;
+        ControlCenter.finishEditing();
+        snapshot=Object.assign({},snapshot,{version:1,desktopStyle:style});
+        storage.setText(JSON.stringify(snapshot,null,2));
+    }
+
     function setBarMaterial(mode) {
         if (!ready || !["standard", "transparent", "clear"].includes(mode))
             return;

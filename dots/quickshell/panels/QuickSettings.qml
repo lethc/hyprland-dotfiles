@@ -30,13 +30,13 @@ PanelWindow {
             y: 0
         })
     readonly property var availableArea: Geometry.bounds(width, height, barWindow.height, {
-        enabled: DockConfig.enabled && (DockConfig.monitor === "all" || DockConfig.monitor === "focused" || DockConfig.monitor === screen.name),
+        enabled: !DesktopStyle.bottom && DockConfig.enabled && (DockConfig.monitor === "all" || DockConfig.monitor === "focused" || DockConfig.monitor === screen.name),
         position: DockConfig.position,
         iconSize: DockConfig.iconSize,
         magnification: DockConfig.magnification,
         padding: DockConfig.padding,
         margin: DockConfig.margin
-    })
+    }, DesktopStyle.bottom)
     property bool vpnOpen: false
     property bool wifiOpen: false
     property bool themeOpen: false
@@ -391,7 +391,7 @@ PanelWindow {
     visible: false
     mask: Region {
         x: 0
-        y: panel.barWindow.height
+        y: DesktopStyle.bottom ? 0 : panel.barWindow.height
         width: panel.width
         height: panel.height - panel.barWindow.height
     }
@@ -446,6 +446,7 @@ PanelWindow {
         Rectangle {
             width: panel.width
             height: panel.barWindow.height
+            y: DesktopStyle.barY(panel.height,panel.barWindow.height)
             z: 990
             color: Theme.alpha(Theme.accent, .18)
             enabled: false
@@ -464,8 +465,8 @@ PanelWindow {
             id: column
             width: panel.height < 850 ? 312 : 344
             x: panel.availableArea.x + panel.availableArea.width - width
-            y: panel.barWindow.height + 14
-            height: Math.max(120, Math.min(panel.availableArea.y + panel.availableArea.height - y, panel.detailOpen ? panel.height : controlGrid.height + 94))
+            y: DesktopStyle.bottom ? Math.max(14,panel.height-panel.barWindow.height-height-14) : panel.barWindow.height + 14
+            height: Math.max(120, Math.min(DesktopStyle.bottom ? panel.availableArea.height : panel.availableArea.y + panel.availableArea.height - panel.barWindow.height - 14, panel.detailOpen ? panel.height : controlGrid.height + 94))
             onXChanged: Qt.callLater(panel.updateRegions)
             onYChanged: Qt.callLater(panel.updateRegions)
             onHeightChanged: Qt.callLater(panel.updateRegions)

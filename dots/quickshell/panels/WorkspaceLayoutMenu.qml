@@ -15,7 +15,7 @@ PopupWindow {
     readonly property bool hovered: pointer.hovered
     anchor.window: barWindow
     anchor.rect.x: Math.max(6, Math.min(positionX, barWindow.width - implicitWidth - 6))
-    anchor.rect.y: barWindow.height + 6
+    anchor.rect.y: DesktopStyle.popupY(barWindow.height, implicitHeight, 6)
     implicitWidth: 272
     implicitHeight: content.implicitHeight + 12
     color: "transparent"

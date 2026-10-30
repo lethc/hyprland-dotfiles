@@ -14,13 +14,13 @@ PanelWindow {
     property bool opened: false
     readonly property var origin: barWindow.monitor?.lastIpcObject || ({x: 0, y: 0})
     readonly property var area: Geometry.bounds(width, height, barWindow.height, {
-        enabled: DockConfig.enabled && (DockConfig.monitor === "all" || DockConfig.monitor === "focused" || DockConfig.monitor === screen.name),
+        enabled: !DesktopStyle.bottom && DockConfig.enabled && (DockConfig.monitor === "all" || DockConfig.monitor === "focused" || DockConfig.monitor === screen.name),
         position: DockConfig.position,
         iconSize: DockConfig.iconSize,
         magnification: DockConfig.magnification,
         padding: DockConfig.padding,
         margin: DockConfig.margin
-    })
+    }, DesktopStyle.bottom)
     readonly property bool dragging: !!ControlCenter.drag?.barOnly && ControlCenter.drag.output === barWindow.screen.name
     function point(item, x, y) {
         const p = item.mapToItem(panel.contentItem, x, y);
@@ -42,7 +42,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: opened ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
     visible: opened || dragging
     mask: Region {
-        y: panel.barWindow.height
+        y: DesktopStyle.bottom ? 0 : panel.barWindow.height
         width: panel.opened ? panel.width : 0
         height: panel.opened ? panel.height - panel.barWindow.height : 0
     }

@@ -206,7 +206,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     implicitHeight: horizontal ? Math.ceil(extent) : screen.height
     implicitWidth: horizontal ? screen.width : Math.ceil(extent + 300)
-    visible: DockConfig.enabled && (DockConfig.monitor === "all" || DockConfig.monitor === screen.name || (DockConfig.monitor === "focused" && dock.isFocused))
+    visible: !DesktopStyle.bottom && DockConfig.enabled && (DockConfig.monitor === "all" || DockConfig.monitor === screen.name || (DockConfig.monitor === "focused" && dock.isFocused))
 
     mask: Region {
         item: inputArea

@@ -9,7 +9,7 @@ PopupWindow {
     required property var barWindow
     property real positionX: 0
     anchor.rect.x: Math.max(8, Math.min(positionX, barWindow.width - implicitWidth - 12))
-    anchor.rect.y: barWindow.height + 6
+    anchor.rect.y: DesktopStyle.popupY(barWindow.height, implicitHeight, 6)
     anchor.window: barWindow
     color: "transparent"
     grabFocus: true

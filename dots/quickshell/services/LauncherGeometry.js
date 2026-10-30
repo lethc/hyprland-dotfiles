@@ -1,8 +1,8 @@
 // Logical screen coordinates; reserve the dock even while it is auto-hidden so
 // revealing it never covers a search result or preview control.
-function bounds(width, height, barHeight, dock) {
+function bounds(width, height, barHeight, dock, bottomBar = false) {
     const gap = 24;
-    let left = gap, right = gap, top = barHeight + gap, bottom = gap;
+    let left = gap, right = gap, top = (bottomBar ? 0 : barHeight) + gap, bottom = (bottomBar ? barHeight : 0) + gap;
     if (dock.enabled) {
         // Use the configured maximum icon size: the actual dock can shrink to
         // fit many pins, but may grow again when entries change or on hover.

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
+import "../../core"
 
 PanelWindow {
     id: toasts
@@ -24,7 +25,7 @@ PanelWindow {
     }
     margins {
         right: 12
-        top: toasts.barWindow.height + 12
+        top: DesktopStyle.bottom ? 12 : toasts.barWindow.height + 12
     }
     Column {
         id: toastColumn

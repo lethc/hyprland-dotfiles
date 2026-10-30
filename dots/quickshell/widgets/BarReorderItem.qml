@@ -20,7 +20,7 @@ Item {
             x: 0,
             y: 0
         };
-        return Qt.point(origin.x + p.x, origin.y + p.y);
+        return Qt.point(origin.x + p.x, origin.y + (controlWindow.barOffsetY || 0) + p.y);
     }
     function startControlDrag(x, y) {
         if (!managedControl || !BarLayout.unlocked || controlDragging)

@@ -8,10 +8,11 @@ PopupWindow {
     id: menu
     required property var barWindow
     property real positionX: 8
+    signal settingsRequested
     signal controlsRequested
     anchor.window: barWindow
     anchor.rect.x: Math.max(8, Math.min(positionX, barWindow.width - implicitWidth - 8))
-    anchor.rect.y: barWindow.height + 6
+    anchor.rect.y: DesktopStyle.popupY(barWindow.height, implicitHeight, 6)
     implicitWidth: 280
     implicitHeight: content.implicitHeight + 12
     color: "transparent"
@@ -33,13 +34,14 @@ PopupWindow {
                 height: 24
                 leftPadding: 8
                 verticalAlignment: Text.AlignVCenter
-                text: Language.t(BarLayout.unlocked ? "Barra superior · edición" : "Barra superior · bloqueada")
+                text: DesktopStyle.bottom ? Language.tr("Barra inferior", "Taskbar") : Language.t(BarLayout.unlocked ? "Barra superior · edición" : "Barra superior · bloqueada")
                 color: Theme.muted
                 font.family: "Google Sans Flex"
                 font.pixelSize: 11
             }
             Repeater {
                 model: [
+                    {icon:"settings", name:Language.tr("Ajustes del escritorio…", "Desktop settings…"),action:"desktop"},
                     {
                         icon: BarLayout.unlocked ? "lock" : "drag_indicator",
                         name: Language.t(BarLayout.unlocked ? "Bloquear posición de los elementos" : "Permitir mover los elementos"),
@@ -90,7 +92,8 @@ PopupWindow {
                             const action = row.modelData.action;
                             menu.visible = false;
                             Qt.callLater(() => {
-                                if (action === "lock")
+                                if (action === "desktop") menu.settingsRequested();
+                                else if (action === "lock")
                                     BarLayout.setUnlocked(!BarLayout.unlocked);
                                 else if (action === "controls")
                                     menu.controlsRequested();

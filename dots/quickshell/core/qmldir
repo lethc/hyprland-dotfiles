@@ -6,3 +6,4 @@ singleton BarLayout 1.0 BarLayout.qml
 singleton DockConfig 1.0 DockConfig.qml
 singleton Language 1.0 Language.qml
 singleton ControlCenter 1.0 ControlCenter.qml
+singleton DesktopStyle 1.0 DesktopStyle.qml

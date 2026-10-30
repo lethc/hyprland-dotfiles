@@ -118,7 +118,7 @@ PopupWindow {
     // xdg_popup reuses its old buffer until the new configure/paint arrives.
     // Only the QML cascade moves, so category changes are painted atomically.
     anchor.rect.x: 0
-    anchor.rect.y: barWindow.height + 6
+    anchor.rect.y: DesktopStyle.popupY(barWindow.height, implicitHeight, 6)
     anchor.window: barWindow
     color: "transparent"
     // An xdg_popup grab suppresses hover events on the parent bar in Qt.
@@ -176,7 +176,7 @@ PopupWindow {
         id: cascade
 
         x: popup.menuX
-        y: 0
+        y: DesktopStyle.bottom ? popup.maximumHeight-height : 0
         width: popup.menuWidth
         height: popup.menuHeight
         boundsBehavior: Flickable.StopAtBounds

@@ -689,3 +689,34 @@ al tamaño ajustado al panel (100%); se amplía hasta 800%. Arrastra la imagen
 ampliada para recorrerla y pulsa **Ajustar** para verla entera. Cambiar de imagen,
 cerrar la vista o redimensionarla restablece el ajuste. Se mantiene la resolución
 original de la imagen, sujeta al límite de memoria del decodificador de Qt.
+
+
+### Estilos globales del escritorio
+
+Clic derecho en un espacio libre de la barra → **Ajustes del escritorio…**, o:
+
+```bash
+qs ipc -p ~/.config/quickshell call settings open desktop
+```
+
+La primera opción alterna entre **Actual · barra superior** y **Nuevo · barra
+inferior**. Es una base para desarrollar otra composición, no una copia terminada
+de Windows. El estilo inferior incorpora las aplicaciones fijadas y las ventanas
+abiertas/minimizadas a su barra de tareas y oculta el dock separado. Ambos estilos
+comparten Snap, paleta clara/oscura, servicios, preferencias y edición/transferencia
+de controles; al cambiar se termina el arrastre activo y se conservan ubicaciones,
+formas, orden y aplicaciones fijadas. Los menús se abren desde el borde correcto.
+
+`config/desktop-styles.json` contiene los tamaños, radios y opacidad de cada base.
+`core/DesktopStyles.js` valida los valores y aporta defaults seguros; `DesktopStyle`
+selecciona el perfil sin ejecutar aplicaciones externas ni cambiar el tema de color.
+`Appearance` publica sus tokens. La elección personal se guarda únicamente en
+`state/appearance.json`, no en el archivo versionado. El perfil inicial sigue siendo
+el actual. Las reglas de las ventanas de Hyprland y sus esquinas no se modifican
+al alternar estilos; los nuevos radios corresponden a las superficies de Quickshell.
+Los controles no se duplican en un segundo backend. `BottomTasks.qml` es la primera
+composición de tareas y puede ampliarse sin cambiar DockState ni su lógica de foco.
+
+También se puede elegir `settings style current` o `settings style bottom` por IPC;
+`settings close` cierra las ventanas de ajustes. Estas opciones pertenecen a
+Quickshell, no al script que alterna Waybar/Rofi/SwayNC.

@@ -1,0 +1,20 @@
+pragma Singleton
+pragma ComponentBehavior: Bound
+import Quickshell
+import Quickshell.Io
+import QtQuick
+import "DesktopStyles.js" as Styles
+
+Scope {
+    readonly property string styleName: AppearanceSettings.desktopStyle
+    readonly property var profile: Styles.profile(styleName, definitions.profiles[styleName])
+    readonly property bool bottom: profile.bottom
+    function barY(height, barHeight) {return Styles.barY(height,barHeight,bottom);}
+    function popupY(barHeight, popupHeight, gap=6) {return Styles.popupY(barHeight,popupHeight,bottom,gap);}
+    FileView {
+        path: Quickshell.shellPath("config/desktop-styles.json")
+        watchChanges: true
+        onFileChanged: reload()
+        JsonAdapter {id:definitions;property var profiles: ({})}
+    }
+}

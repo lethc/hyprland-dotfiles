@@ -23,7 +23,7 @@ PopupWindow {
 
     function refresh() { if (!probe.running) probe.running = true; }
     anchor.rect.x: Math.max(8, Math.min(positionX, barWindow.width - implicitWidth - 8))
-    anchor.rect.y: barWindow.height + 8
+    anchor.rect.y: DesktopStyle.popupY(barWindow.height, implicitHeight, 8)
     anchor.window: barWindow
     color: "transparent"
     grabFocus: true

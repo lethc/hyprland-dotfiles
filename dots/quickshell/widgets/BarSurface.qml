@@ -6,10 +6,10 @@ import "../core"
 Rectangle {
     id: surface
     property bool editing: false
-    readonly property bool clearGlass: AppearanceSettings.barMaterial === "transparent"
+    readonly property bool clearGlass: !DesktopStyle.bottom && AppearanceSettings.barMaterial === "transparent"
     // Hide the entire material, including the edit tint and both edge lines.
     // Pointer handling and bar geometry belong to BarWindow, not this item.
-    visible: AppearanceSettings.barMaterial !== "clear"
+    visible: DesktopStyle.bottom || AppearanceSettings.barMaterial !== "clear"
     implicitHeight: Appearance.barHeight
     gradient: Gradient {
         GradientStop {

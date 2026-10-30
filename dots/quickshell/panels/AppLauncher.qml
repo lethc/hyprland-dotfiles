@@ -19,13 +19,13 @@ PanelWindow {
     required property var state
     readonly property var universal: state.universal
     readonly property var searchArea: LauncherGeometry.bounds(width, height, barWindow.height, {
-        enabled: DockConfig.enabled && (DockConfig.monitor === "all" || DockConfig.monitor === "focused" || DockConfig.monitor === screen.name),
+        enabled: !DesktopStyle.bottom && DockConfig.enabled && (DockConfig.monitor === "all" || DockConfig.monitor === "focused" || DockConfig.monitor === screen.name),
         position: DockConfig.position,
         iconSize: DockConfig.iconSize,
         magnification: DockConfig.magnification,
         padding: DockConfig.padding,
         margin: DockConfig.margin
-    })
+    }, DesktopStyle.bottom)
     property string requestedMode: "all"
     property string mode: "all"
     property string scopePath: ""

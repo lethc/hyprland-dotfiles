@@ -56,7 +56,7 @@ GridLayout {
         ControlCenter.setRegion(barWindow.screen.name, "barControls", children.filter(child => child.managedControl && child.visible).map(child => ({
                     id: child.controlId,
                     x: origin.x + group.x + child.x,
-                    y: origin.y + group.y + child.y,
+                    y: origin.y + (barWindow.barOffsetY || 0) + group.y + child.y,
                     width: child.width,
                     height: child.height
                 })));

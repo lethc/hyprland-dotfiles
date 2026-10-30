@@ -12,6 +12,7 @@ import "../../widgets"
 PanelWindow {
     id: bar
 
+    readonly property real barOffsetY: DesktopStyle.barY(screen.height,height)
     required property var commands
     required property var desktop
     required property var dockState
@@ -40,7 +41,7 @@ PanelWindow {
         };
         ControlCenter.setRegion(screen.name, "bar", {
             x: origin.x,
-            y: origin.y,
+            y: origin.y + DesktopStyle.barY(screen.height,height) - (DesktopStyle.bottom ? 12 : 0),
             width: width,
             height: height,
             dropHeight: height + 12
@@ -49,6 +50,10 @@ PanelWindow {
     Component.onCompleted: Qt.callLater(registerControlBar)
     onWidthChanged: Qt.callLater(registerControlBar)
     onHeightChanged: Qt.callLater(registerControlBar)
+    Connections {
+        target: DesktopStyle
+        function onBottomChanged() { Qt.callLater(bar.registerControlBar); }
+    }
     onMonitorChanged: Qt.callLater(registerControlBar)
     Component.onDestruction: if (screen)
         ControlCenter.removeOutput(screen.name)
@@ -65,7 +70,8 @@ PanelWindow {
     anchors {
         left: true
         right: true
-        top: true
+        top: !DesktopStyle.bottom
+        bottom: DesktopStyle.bottom
     }
     WorkspaceLayoutState {
         id: workspaceLayoutState

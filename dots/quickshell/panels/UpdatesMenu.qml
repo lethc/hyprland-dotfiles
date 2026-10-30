@@ -11,7 +11,7 @@ PopupWindow {
     property real positionX: 8
     anchor.window: barWindow
     anchor.rect.x: Math.max(6, Math.min(positionX, barWindow.width - implicitWidth - 6))
-    anchor.rect.y: barWindow.height + 6
+    anchor.rect.y: DesktopStyle.popupY(barWindow.height, implicitHeight, 6)
     implicitWidth: 260
     implicitHeight: content.implicitHeight + 12
     color: "transparent"

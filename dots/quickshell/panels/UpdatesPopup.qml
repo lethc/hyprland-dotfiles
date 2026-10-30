@@ -18,7 +18,7 @@ PopupWindow {
         .concat(state.packages.filter(item => item.source === source)), [])
     anchor.window: barWindow
     anchor.rect.x: Math.max(8, Math.min(positionX, barWindow.width - implicitWidth - 8))
-    anchor.rect.y: barWindow.height + 6
+    anchor.rect.y: DesktopStyle.popupY(barWindow.height, implicitHeight, 6)
     implicitWidth: Math.min(420, barWindow.screen.width - 24)
     implicitHeight: Math.min(580, barWindow.screen.height - barWindow.height - 100)
     color: "transparent"

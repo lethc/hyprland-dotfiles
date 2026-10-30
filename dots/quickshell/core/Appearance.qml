@@ -5,16 +5,16 @@ import QtQuick
 // Sequoia-inspired materials. Every color follows the current desktop palette;
 // these are presentation tokens, not another theme or persistent preference.
 QtObject {
-    readonly property int barHeight: 24
-    readonly property int barControlHeight: 20
+    readonly property int barHeight: DesktopStyle.profile.barHeight
+    readonly property int barControlHeight: DesktopStyle.profile.controlHeight
     readonly property int barControlSpacing: 8
-    readonly property int panelRadius: 20
-    readonly property int controlRadius: 9
+    readonly property int panelRadius: DesktopStyle.profile.panelRadius
+    readonly property int controlRadius: DesktopStyle.profile.controlRadius
     readonly property bool light: Theme.mode === "light"
-    readonly property color bar: Theme.alpha(Theme.background, light ? 0.72 : 0.66)
-    readonly property color panel: Theme.alpha(Theme.background, light ? 0.82 : 0.78)
+    readonly property color bar: Theme.alpha(Theme.background, DesktopStyle.bottom ? DesktopStyle.profile.panelOpacity : light ? 0.72 : 0.66)
+    readonly property color panel: Theme.alpha(Theme.background, DesktopStyle.bottom ? DesktopStyle.profile.panelOpacity : light ? 0.82 : 0.78)
     readonly property color notification: Theme.alpha(Theme.background, light ? 0.62 : 0.54)
-    readonly property color dock: Theme.alpha(Theme.background, light ? 0.82 : 0.78)
+    readonly property color dock: Theme.alpha(Theme.background, DesktopStyle.bottom ? DesktopStyle.profile.panelOpacity : light ? 0.82 : 0.78)
     readonly property color card: Theme.alpha(Theme.surfaceAlt, light ? 0.62 : 0.58)
     readonly property color control: Theme.alpha(Theme.text, light ? 0.055 : 0.065)
     readonly property color hover: Theme.alpha(Theme.text, light ? 0.10 : 0.11)

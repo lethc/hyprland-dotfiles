@@ -17,6 +17,7 @@ ShellRoot {
     signal toggleLauncher
     signal toggleSettings
     signal openSettings(string page)
+    signal closeSettings
     signal toggleShortcuts
     signal togglePower
     signal toggleWindows
@@ -147,9 +148,11 @@ ShellRoot {
         }
 
         function open(page: string): void {
-            if (["overview", "theme", "language", "controls"].includes(page))
+            if (["overview", "theme", "language", "controls", "desktop"].includes(page))
                 shell.openSettings(page);
         }
+        function close(): void { shell.closeSettings(); }
+        function style(name: string): void { AppearanceSettings.setDesktopStyle(name); }
         target: "settings"
     }
     IpcHandler {
