@@ -29,7 +29,7 @@ Scope {
     readonly property var candidates: assist?.candidates || []
     readonly property var zones: assist ? Assist.remaining(assist.anchorRect, assist.baseZones, assist.fixed) : []
     property point cursor: Qt.point(0, 0)
-    readonly property var layouts: definitions.layouts
+    readonly property var layouts: Logic.options(definitions.layouts, monitorData)
     readonly property var monitor: Hyprland.monitors.values.find(m => m.name === monitorName)
     readonly property var monitorData: monitor?.lastIpcObject
 
@@ -118,6 +118,7 @@ Scope {
             const dropped = m ? Logic.drop(layouts, width, Number(values[6]) - m.x, Number(values[7]) - m.y, shown) : null;
             if (shown && dropped && Logic.sameDrag(drag, next) && monitorName === next.monitor && !state.busy) {
                 pending = Object.assign({}, next, dropped, {
+                    layout: layouts[dropped.layout].sourceIndex,
                     serial: serial
                 });
                 worker.running = true;
@@ -284,6 +285,7 @@ Scope {
                 shown: state.shown,
                 monitor: state.monitorName,
                 selection: state.selection,
+                layouts: state.layouts.map(l => ({name: l.name, sourceIndex: l.sourceIndex})),
                 drag: state.drag,
                 assist: state.assist ? {
                     monitor: state.assist.monitor,

@@ -1,7 +1,21 @@
 .pragma library
 
+// Keep backend indices stable: the picker may hide or reorder definitions.
+function options(layouts, monitor) {
+    const usable = area(monitor);
+    const selected = [];
+    const full = [];
+    layouts.forEach((layout, sourceIndex) => {
+        const option = Object.assign({}, layout, {sourceIndex: sourceIndex});
+        if (complete([layout])) full.push(option);
+        else if (layout.zones.length && layout.zones.every(z =>
+                     z[2]*usable.width >= 480 && z[3]*usable.height >= 240))
+            selected.push(option);
+    });
+    return selected.concat(full);
+}
 function picker(width, count) {
-    const w = Math.min(820, width - 32);
+    const w = Math.max(1, Math.min(820, width - 32, 32 + count*100 + (count-1)*10));
     return {x: (width-w)/2, y: 40, width: w, height: 124, cardWidth: (w-32-(count-1)*10)/count};
 }
 function zoneBox(zone, width, height, gap) {
