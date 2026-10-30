@@ -671,3 +671,10 @@ antes/después de la fecha. Siempre queda al menos un componente visible para
 poder recuperar el menú. Las opciones se combinan sin cerrarlo y se guardan en
 `state/appearance.json`, preservando las demás preferencias y el idioma. Los
 segundos activan el reloj por segundo solo mientras también se muestra la hora.
+
+Las imágenes de la vista previa del buscador (incluido el portapapeles) admiten
+zoom con la rueda sobre la imagen y los botones −/+. El porcentaje corresponde
+al tamaño ajustado al panel (100%); se amplía hasta 800%. Arrastra la imagen
+ampliada para recorrerla y pulsa **Ajustar** para verla entera. Cambiar de imagen,
+cerrar la vista o redimensionarla restablece el ajuste. Se mantiene la resolución
+original de la imagen, sujeta al límite de memoria del decodificador de Qt.

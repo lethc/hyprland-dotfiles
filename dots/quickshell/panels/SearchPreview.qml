@@ -36,13 +36,10 @@ Rectangle {
     Item {
         id: content
         x: 12; y: 48; width: parent.width - 24; height: parent.height - 150
-        Image {
+        ImagePreview {
             anchors.fill: parent
             source: pane.previewData.image || ""
-            asynchronous: true
-            fillMode: Image.PreserveAspectFit
-            visible: player.playbackState !== MediaPlayer.PlayingState
-            sourceSize.width: 1200; sourceSize.height: 1200
+            visible: !!pane.previewData.image && player.playbackState !== MediaPlayer.PlayingState
         }
         VideoOutput {
             id: video

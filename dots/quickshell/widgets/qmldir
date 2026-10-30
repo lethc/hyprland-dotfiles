@@ -23,3 +23,4 @@ ControlHandle 1.0 ControlHandle.qml
 ControlGrid 1.0 ControlGrid.qml
 SurfaceEdge 1.0 SurfaceEdge.qml
 BarSurface 1.0 BarSurface.qml
+ImagePreview 1.0 ImagePreview.qml
