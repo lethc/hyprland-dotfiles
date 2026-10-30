@@ -5,8 +5,16 @@ function tracker.attach(g,ops)
     local placed,detached={},{}
     local gesture,timer
     local placement=require('config.window_placement')
+    -- Lua windows expose stable IDs as hexadecimal strings on 0.57, while
+    -- the native drag bridge returns the same ID as an integer.
+    local function stable(value)
+        if type(value)=='number' then return value end
+        if type(value)=='string' and value:match('^%x+$') then return tonumber(value,16) end
+        return nil
+    end
     local function identity(w,r)
-        return w and r and w.pid==r.pid and w.stable_id==r.stable_id
+        local id=w and stable(w.stable_id)
+        return id~=nil and r and w.pid==r.pid and id==stable(r.stable_id)
     end
     local function record(w)
         return {pid=w.pid,stable_id=w.stable_id,rect=ops.frame(w),
@@ -51,7 +59,11 @@ function tracker.attach(g,ops)
     function g.seed_drag()
         for _,w in ipairs(hl.get_windows({mapped=true})) do
             if eligible(w) and not g.is_detached(w) and not is_free(w) then
-                local r,a=ops.frame(w),g.area(w.monitor)
+                local flush=false
+                for _,tag in ipairs(w.tags or {}) do
+                    if tag:gsub('%*$','')=='geometry-snap-flush' then flush=true end
+                end
+                local r,a=ops.frame(w),g.area(w.monitor,flush)
                 local horizontal=math.abs(r.x-a.x)<=3 or math.abs(r.x+r.width-a.x-a.width)<=3
                 local vertical=math.abs(r.y-a.y)<=3 or math.abs(r.y+r.height-a.y-a.height)<=3
                 -- A normal 80% frame may reach a corner in a cascade; it

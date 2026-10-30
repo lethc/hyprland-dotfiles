@@ -88,3 +88,36 @@ local before_a,before_b=save(a),save(b);local count=#operations
 detach(b);g.update_drag(nil,bridge)
 same(a,before_a);same(b,before_b);assert(#operations==count and not g.is_detached(b))
 print('PASS: dragging free cascaded windows does not invoke Snap restoration or neighbour reflow')
+
+
+-- Real 0.57 Lua windows use hex strings; C++ drag_state publishes integers.
+for _,flush in ipairs({false,true}) do
+ reset();a=make(10);b=make(11)
+ a.stable_id='1800000a';b.stable_id='1800000b'
+ g.set_snap_flush(flush);g.on_open(a);g.on_open(b);snap_pair(a,b)
+ -- Test the cold reload path before Quickshell reapplies the style preference.
+ g=dofile('config/window_geometry.lua');g.remember_existing()
+ assert(g.is_arranged(a) and g.is_arranged(b),'Flush cells must seed at their real edges')
+ local calls=0
+ local native={rebase_drag=function(address,pid,id)
+  assert(address==b.address and pid==b.pid and id==b.stable_id);calls=calls+1
+ end}
+ local press=snapshot(b,false);press.stable_id=tonumber(b.stable_id,16)
+ local motion=snapshot(b,true,30);motion.stable_id=press.stable_id
+ g.update_drag(press,native);g.update_drag(motion,native)
+ assert(calls==1 and g.is_detached(b))
+ assert(b.size.x==math.floor(monitor.width*.8) and b.size.y==math.floor(monitor.height*.8))
+ for _,tag in ipairs(b.tags) do
+  assert(tag~='geometry-snap-flush' and tag:sub(1,19)~='geometry-snap-cell-','Detached windows recover normal corners')
+ end
+ g.update_drag(nil,native)
+end
+-- Reused/malformed identities cannot move a window even when ID types differ.
+for _,id in ipairs({tonumber('1800000b',16)+1,'not-hex'}) do
+ reset();b=make(11);b.stable_id='1800000b';g.snap(b,monitor,0,0,1,1)
+ local before=save(b);local count=#operations
+ local s=snapshot(b,false);s.stable_id=id;g.update_drag(s,bridge)
+ s=snapshot(b,true,30);s.stable_id=id;g.update_drag(s,bridge);g.update_drag(nil,bridge)
+ same(b,before);assert(#operations==count)
+end
+print('PASS: 0.57 mixed hex/integer drag identities, flush reload seeding, corner restoration and stale-ID rejection')
