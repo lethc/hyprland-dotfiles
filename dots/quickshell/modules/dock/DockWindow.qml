@@ -106,6 +106,7 @@ PanelWindow {
     readonly property real pointerX: dockHover.point.position.x
     readonly property real pointerY: dockHover.point.position.y
     property bool preview: false
+    property bool launchPreview: false
     // Reserve the resting body plus its screen margin, not the taller envelope
     // needed by magnification/tooltips. The visual layer ignores this spacer.
     readonly property int reservedSpace: !DockConfig.autoHide && !fullscreenOnScreen ? Math.ceil(thickness + DockConfig.margin + 6) : 0
@@ -226,6 +227,8 @@ PanelWindow {
             revealTimer.stop();
             revealed = false;
             preview = false;
+            launchPreview = false;
+            previewTimer.stop();
             dockMenu.visible = false;
             settingsMenu.visible = false;
             tooltipText = "";
@@ -249,7 +252,10 @@ PanelWindow {
                 return;
             dock.pendingLaunches = [...new Set(dock.pendingLaunches.concat([appId]))];
             dock.preview = true;
+            dock.launchPreview = true;
             dock.revealed = true;
+            // 180ms to materialize the icon, then its 700ms bounce.
+            previewTimer.interval = 900;
             previewTimer.restart();
             if (!launchFeedback.running)
                 launchFeedback.start();
@@ -258,12 +264,16 @@ PanelWindow {
             dockMenu.visible = false;
             settingsMenu.visible = false;
             dock.preview = false;
+            dock.launchPreview = false;
+            previewTimer.stop();
             dock.revealed = false;
         }
         function onRevealRequested() {
             if (dock.isFocused && !dock.fullscreenOnScreen) {
                 dock.preview = true;
+                dock.launchPreview = false;
                 dock.revealed = true;
+                previewTimer.interval = 3500;
                 previewTimer.restart();
             }
         }
@@ -293,7 +303,16 @@ PanelWindow {
 
         interval: 3500
 
-        onTriggered: dock.preview = false
+        onTriggered: {
+            // Do not add the regular hide delay after launch feedback.
+            if (dock.launchPreview && DockConfig.autoHide && !dockHover.hovered && !edgeHover.hovered && !dock.menuOpen && !dock.dragging) {
+                dock.revealed = false;
+                dock.tooltipText = "";
+                dock.tooltipSource = null;
+            }
+            dock.launchPreview = false;
+            dock.preview = false;
+        }
     }
     Timer {
         id: revealTimer

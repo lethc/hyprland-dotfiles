@@ -24,6 +24,10 @@ Las aplicaciones sin entrada `.desktop` también aparecen mientras están abiert
 
 El orden de recientes depende del uso y no se arrastra. Clic derecho → **Excluir de recientes** oculta esa aplicación de esta sección, incluso si se vuelve a abrir. La lista se guarda en `excludedRecents` dentro de `state/dock-state.json`; los estados anteriores se cargan con una lista vacía. La exclusión no afecta a las fijadas, las ventanas minimizadas ni el historial del launcher. Para recuperarla, busca la aplicación en el launcher y usa clic derecho → **Mostrar en recientes**; también está disponible en el menú de un icono fijado del dock. El límite de miniaturas evita que muchas ventanas ocupen toda la pantalla; las restantes se restauran desde «Más ventanas minimizadas».
 
+Al abrir una aplicación desde el dock, el salto del icono mantiene el dock visible
+unos 900 ms. Si el cursor ya salió, se oculta al terminar ese efecto sin sumar
+el retraso normal de ocultamiento. Si sigues sobre el dock, conserva su interacción.
+
 ## Personalización
 
 Clic derecho en una línea separadora o en el margen vacío del dock abre sus ajustes: **Ocultar automáticamente**, **Ampliar iconos al pasar el cursor** y **Posición en la pantalla → Izquierda / Abajo / Derecha**. Las marcas muestran el estado actual. Los cambios se guardan en `config/dock.json` para ambas pantallas. El menú del icono de una aplicación sigue mostrando sus propias acciones.
