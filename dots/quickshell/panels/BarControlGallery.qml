@@ -28,6 +28,10 @@ PanelWindow {
     }
     onOpenedChanged: if (!opened && ControlCenter.drag?.source === "bar-gallery" && dragging)
         ControlCenter.cancelDrag("bar gallery closed")
+    Connections {
+        target: ControlCenter
+        function onEditingFinished() { panel.opened = false; }
+    }
     screen: barWindow.screen
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
@@ -45,12 +49,7 @@ PanelWindow {
     Item {
         anchors.fill: parent
         focus: true
-        Keys.onEscapePressed: {
-            if (ControlCenter.drag)
-                ControlCenter.cancelDrag();
-            else
-                panel.opened = false;
-        }
+        Keys.onEscapePressed: ControlCenter.finishEditing()
         MouseArea {
             anchors.fill: parent
             enabled: panel.opened

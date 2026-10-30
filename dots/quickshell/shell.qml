@@ -122,6 +122,9 @@ ShellRoot {
         function modifier(side: string, pressed: bool): void {
             ControlCenter.modifier(side, pressed);
         }
+        function finishEditing(): void {
+            ControlCenter.finishEditing();
+        }
         function edit(): void {
             shell.openSettings("controls");
         }

@@ -16,6 +16,16 @@ Scope {
     property string error: ""
     property bool editing: false
     onEditingChanged: BarLayout.setUnlocked(editing)
+    signal editingFinished
+    function finishEditing() {
+        if (!editing && !BarLayout.unlocked && !drag)
+            return;
+        if (drag)
+            cancelDrag("edit mode finished");
+        editing = false;
+        BarLayout.setUnlocked(false);
+        editingFinished();
+    }
     property bool leftControl: false
     property bool rightControl: false
     readonly property bool controlHeld: leftControl || rightControl

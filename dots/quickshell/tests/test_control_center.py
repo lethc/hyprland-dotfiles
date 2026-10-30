@@ -166,6 +166,24 @@ TestCase {
   ControlCenter.editing=false;compare(BarLayout.unlocked,false);
   tryCompare(ControlCenter,"drag",null);compare(ControlCenter.snapshot,{});
  }
+ function test_escape_finishes_manual_bar_editing(){
+  BarLayout.unlocked=true;
+  ControlCenter.finishEditing();
+  compare(BarLayout.unlocked,false);compare(ControlCenter.editing,false);
+ }
+ function test_escape_finishes_panel_editing_and_cancels_pending_drop(){
+  ControlCenter.editing=true;
+  ControlCenter.beginDrag("theme","bar","eDP-1",1950,525);ControlCenter.finishDrag(2100,800);
+  ControlCenter.finishEditing();wait(10);
+  compare(BarLayout.unlocked,false);compare(ControlCenter.editing,false);
+  compare(ControlCenter.drag,null);compare(ControlCenter.snapshot,{});
+ }
+ function test_repeated_escape_after_editing_is_a_noop(){
+  const spy=Qt.createQmlObject('import QtTest; SignalSpy {}',test);
+  spy.target=ControlCenter;spy.signalName="editingFinished";
+  ControlCenter.editing=true;ControlCenter.finishEditing();ControlCenter.finishEditing();
+  compare(spy.count,1);spy.destroy();
+ }
  function test_regular_panel_drag_does_not_unlock_bar_or_enter_edit_mode(){
   ControlCenter.beginDrag("bluetooth","panel","eDP-1",2100,750);
   compare(ControlCenter.editing,false);compare(BarLayout.unlocked,false);

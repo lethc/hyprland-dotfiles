@@ -55,8 +55,8 @@ PanelWindow {
     signal powerRequested
     signal systemRequested(string id)
     function handleEscape() {
-        if (ControlCenter.drag) {
-            ControlCenter.cancelDrag();
+        if (ControlCenter.editing || BarLayout.unlocked || ControlCenter.drag) {
+            ControlCenter.finishEditing();
             return;
         }
         if (selectedControl)
@@ -425,6 +425,10 @@ PanelWindow {
     }
     Connections {
         target: ControlCenter
+        function onEditingFinished() {
+            panel.galleryOpen = false;
+            panel.selectedControl = "";
+        }
         function onDragStarted(output) {
             if (output !== panel.screen.name || ControlCenter.drag?.barOnly)
                 return;

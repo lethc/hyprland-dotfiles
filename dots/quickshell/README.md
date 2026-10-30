@@ -46,6 +46,8 @@ de apertura, volumen de sus streams PipeWire y reproducción mediante MPRIS.
 - «Permitir mover los elementos», desde el menú de la barra, permite ordenar y
   retirar controles sin abrir Ajustes rápidos. «Añadir controles a la barra…»
   abre la galería por separado; sus controles se arrastran únicamente a la barra.
+  Escape termina la edición de ambos, bloquea la barra y cancela cualquier
+  arrastre pendiente; también cierra las galerías de controles abiertas.
 - En la barra desbloqueada, el cursor es una mano abierta y se cierra al pulsar.
   Puedes arrastrar inmediatamente o mantener pulsado para sujetar el control;
   la captura se conserva al salir del borde de la barra.
