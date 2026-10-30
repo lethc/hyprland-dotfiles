@@ -11,7 +11,8 @@ local snap_flush = false
 local snap_cells = {}
 local flush_tag = "geometry-snap-flush"
 function geometry.install_snap_rule()
-    hl.window_rule({name="quickshell-snap-flush",match={tag="^"..flush_tag.."$",float=true},rounding=0,border_size=0})
+    -- TagMatchEngine compares literal names; unlike class/title, this is not RE2.
+    hl.window_rule({name="quickshell-snap-flush",match={tag=flush_tag,float=true},rounding=0,border_size=0})
 end
 local cell_prefix = "geometry-snap-cell-"
 local function cell_tag(window, zone)

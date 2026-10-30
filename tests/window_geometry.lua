@@ -190,3 +190,11 @@ geometry=dofile('config/window_geometry.lua');geometry.set_snap_flush(true)
 same(b,{1920,539,1366,744});assert(tagged(b));same(a,free);same(child,child_before)
 geometry.set_snap_flush(false);assert(not tagged(b));assert(b.at.x==1929 and b.at.y==548)
 print('PASS: explicit cell tags survive reload and preferences remain reversible')
+
+-- Hyprland's tag match engine uses an exact tag, not a class/title RE2 pattern.
+local registered
+hl.window_rule=function(spec) registered=spec end
+geometry.install_snap_rule()
+assert(registered.match.tag=='geometry-snap-flush','Tag selectors must not contain regex anchors')
+assert(registered.match.float==true and registered.rounding==0 and registered.border_size==0)
+print('PASS: literal Snap tag selector limits square corners to tagged floating cells')
