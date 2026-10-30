@@ -89,7 +89,7 @@ TestCase {
   id:bar;x:20;y:10;width:500;height:20
   property var barWindow:fakeWindow
   BarReorderItem {
-   id:slot;width:28;height:20;column:0;reorderKey:"theme";reorderSurface:bar
+   id:slot;width:28;height:20;column:0;reorderKey:"volume";reorderSurface:bar
    control:BarTile{interactive:true;icon:"palette";onClicked:test.clicks++}
   }
  }
@@ -152,7 +152,7 @@ TestCase {
   grid.visible=true;tile.visible=true;preview.visible=true;bar.visible=true;
   gallery.visible=false;
  }
- function test_plain_bar_click_remains_a_click(){mouseClick(slot,12,10);compare(clicks,1);compare(ControlCenter.drag,null);compare(ControlCenter.location("theme"),"both");}
+ function test_plain_bar_click_remains_a_click(){mouseClick(slot,12,10);compare(clicks,1);compare(ControlCenter.drag,null);compare(ControlCenter.location("volume"),"both");}
  function test_panel_edit_mode_unlocks_bar_and_accepts_gallery_control(){
   ControlCenter.editing=true;compare(BarLayout.unlocked,true);
   ControlCenter.setRegion("eDP-1","bar",{x:1920,y:515,width:1366,height:24});
@@ -162,7 +162,7 @@ TestCase {
  }
  function test_exiting_panel_edit_mode_cancels_deferred_bar_transfer(){
   ControlCenter.editing=true;
-  ControlCenter.beginDrag("theme","bar","eDP-1",1950,525);ControlCenter.finishDrag(2100,800);
+  ControlCenter.beginDrag("volume","bar","eDP-1",1950,525);ControlCenter.finishDrag(2100,800);
   ControlCenter.editing=false;compare(BarLayout.unlocked,false);
   tryCompare(ControlCenter,"drag",null);compare(ControlCenter.snapshot,{});
  }
@@ -173,7 +173,7 @@ TestCase {
  }
  function test_escape_finishes_panel_editing_and_cancels_pending_drop(){
   ControlCenter.editing=true;
-  ControlCenter.beginDrag("theme","bar","eDP-1",1950,525);ControlCenter.finishDrag(2100,800);
+  ControlCenter.beginDrag("volume","bar","eDP-1",1950,525);ControlCenter.finishDrag(2100,800);
   ControlCenter.finishEditing();wait(10);
   compare(BarLayout.unlocked,false);compare(ControlCenter.editing,false);
   compare(ControlCenter.drag,null);compare(ControlCenter.snapshot,{});
@@ -194,7 +194,7 @@ TestCase {
  }
  function test_locked_bar_rejects_direct_drag_even_with_ctrl(){
   ControlCenter.modifier("left",true);
-  ControlCenter.beginDrag("theme","bar","eDP-1",1950,525);
+  ControlCenter.beginDrag("volume","bar","eDP-1",1950,525);
   compare(ControlCenter.drag,null);compare(ControlCenter.snapshot,{});
  }
  function test_locked_bar_rejects_incoming_control(){
@@ -205,18 +205,18 @@ TestCase {
  }
  function test_locking_before_deferred_drop_preserves_control(){
   BarLayout.unlocked=true;
-  ControlCenter.beginDrag("theme","bar","eDP-1",1950,525);
+  ControlCenter.beginDrag("volume","bar","eDP-1",1950,525);
   ControlCenter.finishDrag(2100,800);BarLayout.unlocked=false;
   tryCompare(ControlCenter,"drag",null);compare(ControlCenter.snapshot,{});
  }
  function test_locked_bar_keeps_shared_control_when_panel_copy_is_dragged_out(){
-  ControlCenter.beginDrag("theme","panel","eDP-1",2100,750);ControlCenter.finishDrag(2100,800);
+  ControlCenter.beginDrag("volume","panel","eDP-1",2100,750);ControlCenter.finishDrag(2100,800);
   tryCompare(ControlCenter,"drag",null);compare(ControlCenter.snapshot,{});
  }
  function test_locked_bar_allows_reordering_shared_control_inside_panel(){
   ControlCenter.setRegion("eDP-1","panel",{x:2100,y:650,width:400,height:500});
-  ControlCenter.beginDrag("theme","panel","eDP-1",2200,750);ControlCenter.finishDrag(2200,700);
-  tryCompare(ControlCenter,"drag",null);compare(ControlCenter.location("theme"),"both");
+  ControlCenter.beginDrag("volume","panel","eDP-1",2200,750);ControlCenter.finishDrag(2200,700);
+  tryCompare(ControlCenter,"drag",null);compare(ControlCenter.location("volume"),"both");
  }
  function test_edit_cursor_closes_on_press_and_opens_after_release(){
   BarLayout.unlocked=true;
@@ -229,17 +229,17 @@ TestCase {
  function test_holding_bar_control_then_moving_outside_keeps_pointer_grab(){
   ControlCenter.editing=true;
   mousePress(slot,12,10);tryVerify(()=>ControlCenter.drag!==null,1500);
-  compare(ControlCenter.drag.source,"bar");compare(ControlCenter.drag.id,"theme");
+  compare(ControlCenter.drag.source,"bar");compare(ControlCenter.drag.id,"volume");
   mouseMove(slot,180,100);
   compare(ControlCenter.drag.x,2120);compare(ControlCenter.drag.y,625);
   mouseRelease(slot,180,100);
-  tryVerify(()=>ControlCenter.location("theme")==="gallery");compare(clicks,0);
+  tryVerify(()=>ControlCenter.location("volume")==="gallery");compare(clicks,0);
  }
  function test_pointer_drop_from_bar_into_quick_settings(){
   ControlCenter.editing=true;
   ControlCenter.setRegion("eDP-1","panel",{x:2100,y:600,width:400,height:500});
   mouseDrag(slot,12,10,180,110,Qt.LeftButton,Qt.NoModifier);
-  tryVerify(()=>ControlCenter.location("theme")==="panel");
+  tryVerify(()=>ControlCenter.location("volume")==="panel");
   compare(ControlCenter.lastDragEnd.target,"panel");compare(clicks,0);
  }
  function test_horizontal_drag_is_delivered_to_bar_reorder(){
@@ -249,8 +249,8 @@ TestCase {
   spy.target=ControlCenter;spy.signalName="barDrop";
   mouseDrag(slot,12,10,130,0,Qt.LeftButton,Qt.NoModifier);
   tryCompare(spy,"count",1);
-  compare(spy.signalArguments[0][0],"theme");compare(spy.signalArguments[0][1],"eDP-1");
-  compare(ControlCenter.location("theme"),"both");compare(clicks,0);spy.destroy();
+  compare(spy.signalArguments[0][0],"volume");compare(spy.signalArguments[0][1],"eDP-1");
+  compare(ControlCenter.location("volume"),"both");compare(clicks,0);spy.destroy();
  }
  function test_locking_bar_during_pointer_drag_cancels_without_retiring(){
   BarLayout.unlocked=true;
@@ -262,15 +262,15 @@ TestCase {
  function test_manual_bar_edit_drops_outside_without_targeting_quick_settings(){
   BarLayout.unlocked=true;
   ControlCenter.setRegion("eDP-1","panel",{x:2100,y:650,width:400,height:500});
-  ControlCenter.beginDrag("theme","bar","eDP-1",1950,525);
+  ControlCenter.beginDrag("volume","bar","eDP-1",1950,525);
   verify(ControlCenter.drag.barOnly);compare(ControlCenter.editing,false);
   ControlCenter.finishDrag(2200,700);
-  tryVerify(()=>ControlCenter.location("theme")==="gallery");
+  tryVerify(()=>ControlCenter.location("volume")==="gallery");
  }
  function test_standalone_gallery_only_accepts_the_bar(){
   BarLayout.unlocked=true;
   ControlCenter.setRegion("eDP-1","panel",{x:2100,y:650,width:400,height:500});
-  ControlCenter.beginDrag("theme","bar-gallery","eDP-1",2200,700);
+  ControlCenter.beginDrag("volume","bar-gallery","eDP-1",2200,700);
   ControlCenter.finishDrag(2200,700);
   tryCompare(ControlCenter,"drag",null);compare(ControlCenter.snapshot,{});
   ControlCenter.setRegion("eDP-1","bar",{x:1920,y:515,width:1366,height:24});
@@ -281,35 +281,35 @@ TestCase {
  function test_plain_bar_drag_retires_control_after_mouse_release(){
   BarLayout.unlocked=true;
   mouseDrag(slot,12,10,150,100,Qt.LeftButton,Qt.NoModifier);
-  tryCompare(ControlCenter,"drag",null);tryVerify(()=>ControlCenter.location("theme")==="gallery");compare(clicks,0);
+  tryCompare(ControlCenter,"drag",null);tryVerify(()=>ControlCenter.location("volume")==="gallery");compare(clicks,0);
  }
  function test_optional_ctrl_is_still_accepted_without_keyboard_focus(){
   BarLayout.unlocked=true;
   ControlCenter.modifier("left",true);
   mouseDrag(slot,12,10,150,100,Qt.LeftButton,Qt.NoModifier);
-  tryVerify(()=>ControlCenter.location("theme")==="gallery");compare(clicks,0);
+  tryVerify(()=>ControlCenter.location("volume")==="gallery");compare(clicks,0);
   ControlCenter.modifier("left",false);compare(ControlCenter.controlHeld,false);
  }
  function test_plain_drag_also_works_in_legacy_bar_reorder_mode(){
   BarLayout.unlocked=true;
   mouseDrag(slot,12,10,150,100,Qt.LeftButton,Qt.NoModifier);
-  tryVerify(()=>ControlCenter.location("theme")==="gallery");compare(clicks,0);
+  tryVerify(()=>ControlCenter.location("volume")==="gallery");compare(clicks,0);
  }
  function test_releasing_optional_ctrl_does_not_cancel_the_drag(){
   BarLayout.unlocked=true;
   ControlCenter.modifier("left",true);
-  ControlCenter.beginDrag("theme","bar","eDP-1",1950,525);
+  ControlCenter.beginDrag("volume","bar","eDP-1",1950,525);
   ControlCenter.modifier("left",false);
   verify(ControlCenter.drag!==null);
   ControlCenter.finishDrag(2100,800);
-  tryVerify(()=>ControlCenter.location("theme")==="gallery");
+  tryVerify(()=>ControlCenter.location("volume")==="gallery");
  }
  function test_ctrl_release_after_mouse_release_keeps_the_accepted_drop(){
   BarLayout.unlocked=true;
   ControlCenter.modifier("left",true);
-  ControlCenter.beginDrag("theme","bar","eDP-1",1950,525);
+  ControlCenter.beginDrag("volume","bar","eDP-1",1950,525);
   ControlCenter.finishDrag(2100,800);ControlCenter.modifier("left",false);
-  tryVerify(()=>ControlCenter.location("theme")==="gallery");
+  tryVerify(()=>ControlCenter.location("volume")==="gallery");
  }
  function test_two_control_keys_are_independent(){
   ControlCenter.modifier("left",true);ControlCenter.modifier("right",true);ControlCenter.modifier("left",false);
@@ -317,9 +317,9 @@ TestCase {
  }
  function test_drag_cancellation_does_not_retire(){
   BarLayout.unlocked=true;
-  ControlCenter.beginDrag("theme","bar","eDP-1",1952,535);
+  ControlCenter.beginDrag("volume","bar","eDP-1",1952,535);
   ControlCenter.finishDrag(2100,800);ControlCenter.cancelDrag();wait(10);
-  compare(ControlCenter.location("theme"),"both");compare(ControlCenter.snapshot,{});
+  compare(ControlCenter.location("volume"),"both");compare(ControlCenter.snapshot,{});
  }
  function test_panel_drag_works_outside_edit_mode_and_does_not_click(){
   tile.editing=false;mouseDrag(tile,35,35,180,140,Qt.LeftButton);
@@ -332,7 +332,7 @@ TestCase {
  }
  function test_locked_bar_does_not_reorder_on_a_horizontal_drag(){
   mouseDrag(slot,12,10,100,0,Qt.LeftButton,Qt.NoModifier);
-  compare(ControlCenter.drag,null);compare(ControlCenter.location("theme"),"both");
+  compare(ControlCenter.drag,null);compare(ControlCenter.location("volume"),"both");
  }
  function test_regular_click_still_activates_a_control(){
   tile.editing=false;mouseClick(tile,35,35);compare(clicks,1);compare(ControlCenter.drag,null);
@@ -344,8 +344,8 @@ TestCase {
  function test_drag_to_registered_panel(){
   ControlCenter.editing=true;
   ControlCenter.setRegion("eDP-1","panel",{x:2100,y:650,width:400,height:500});
-  ControlCenter.beginDrag("theme","bar","eDP-1",1950,525);ControlCenter.finishDrag(2200,700);
-  tryVerify(()=>ControlCenter.location("theme")==="panel");
+  ControlCenter.beginDrag("volume","bar","eDP-1",1950,525);ControlCenter.finishDrag(2200,700);
+  tryVerify(()=>ControlCenter.location("volume")==="panel");
  }
  function test_drop_just_below_the_thin_bar_is_accepted(){
   BarLayout.unlocked=true;

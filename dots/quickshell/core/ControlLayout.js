@@ -1,21 +1,24 @@
 .pragma library
 
 var nativeBar = ["vpn","sunset","battery","ram","disk","cpu","updates","theme","power","volume","network","settings","clock"];
-var panelDefaults = ["network","media","bluetooth","microphone","theme","vpn","notifications","brightness","volume","language","lock","power","system"];
+// Native slot identities remain stable when optional controls are added again.
+var barDefaults = ["sunset","vpn","ram","disk","cpu","updates","volume","battery","network","settings","clock"];
+var panelDefaults = ["network","microphone","media","vpn","notifications","brightness","volume","theme","lock","language","system"];
+var defaultShapes = {system:"pill"};
 function barKey(id) { return nativeBar.includes(id) ? id : "cc:" + id; }
 function controlId(key) { return key.startsWith("cc:") ? key.slice(3) : key; }
 function location(snapshot,id) {
     const saved=snapshot.controls?.[id]?.location;
     if (["panel","bar","both","gallery"].includes(saved)) return saved;
-    return panelDefaults.includes(id) ? (nativeBar.includes(id) ? "both" : "panel") : nativeBar.includes(id) ? "bar" : "gallery";
+    return panelDefaults.includes(id) ? (barDefaults.includes(id) ? "both" : "panel") : barDefaults.includes(id) ? "bar" : "gallery";
 }
 function inPlace(snapshot,id,place) { const l=location(snapshot,id);return l===place || l==="both"; }
 function shape(snapshot,id,meta) {
-    const value=snapshot.controls?.[id]?.shape || meta?.shape || (["app","player"].includes(meta?.kind) ? "square" : meta?.kind === "audio" ? "wide" : "circle");
+    const value=snapshot.controls?.[id]?.shape || defaultShapes[id] || meta?.shape || (["app","player"].includes(meta?.kind) ? "square" : meta?.kind === "audio" ? "wide" : "circle");
     return ["circle","square","pill","wide"].includes(value) ? value : "circle";
 }
 function order(snapshot,ids,place) {
-    const saved=place==="panel" ? snapshot.order || panelDefaults : snapshot.barOrder || nativeBar;
+    const saved=place==="panel" ? snapshot.order || panelDefaults : snapshot.barOrder || barDefaults;
     return [...new Set(saved.concat(ids))].filter(id=>ids.includes(id) && inPlace(snapshot,id,place));
 }
 function configure(snapshot,id,patch,meta) {
@@ -32,7 +35,7 @@ function move(snapshot,id,place,before,meta) {
     let next=configure(snapshot,id,{location:place},meta);
     if (!next) return null;
     const field=place==="panel" ? "order" : "barOrder";
-    const seed=place==="panel" ? panelDefaults : nativeBar;
+    const seed=place==="panel" ? panelDefaults : barDefaults;
     const values=[...new Set((next[field] || seed).concat([id]))].filter(value=>value!==id);
     const index=before ? values.indexOf(before) : -1;
     values.splice(index<0 ? values.length : index,0,id);

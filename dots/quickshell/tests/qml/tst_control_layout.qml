@@ -12,6 +12,18 @@ TestCase {
         verify(!Controls.inPlace({},"notifications","bar"));verify(Controls.inPlace({},"notifications","panel"));
         compare(Controls.location({},"app:example"),"gallery");
     }
+    function test_reference_bar_and_quick_settings_defaults() {
+        const ids=Catalog.base(false).map(c=>c.id);
+        compare(Controls.order({},ids,"bar"),["sunset","vpn","ram","disk","cpu","updates","volume","battery","network","settings","clock"]);
+        compare(Controls.order({},ids,"panel"),["network","microphone","media","vpn","notifications","brightness","volume","theme","lock","language","system"]);
+        compare(Controls.location({},"power"),"gallery");compare(Controls.location({},"theme"),"panel");
+        compare(Controls.location({},"bluetooth"),"gallery");
+        compare(Controls.shape({},"system",Catalog.base(false).find(c=>c.id==="system")),"pill");
+        const custom={controls:{power:{location:"bar"},theme:{location:"both"},system:{shape:"circle"}}};
+        compare(Controls.location(custom,"power"),"bar");compare(Controls.location(custom,"theme"),"both");
+        compare(Controls.shape(custom,"system",{}),"circle");
+        compare(Controls.barKey("power"),"power");compare(Controls.barKey("theme"),"theme");
+    }
     function test_moves_are_exclusive_and_keep_other_preferences() {
         let old={version:1,controls:{volume:{shape:"wide",location:"both"}},custom:"preserved"};
         const before=JSON.stringify(old);
