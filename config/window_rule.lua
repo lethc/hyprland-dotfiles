@@ -40,14 +40,6 @@ hl.window_rule({
 	},
 	border_color = "rgb(FF0000) rgb(880808)",
 })
--- Match the shared 20 px panel corners; tiled windows still omit shadows.
-hl.window_rule({
-	match = {
-		float = false,
-	},
-	rounding = 20,
-	no_shadow = true,
-})
 -- Workspaces modifications
 hl.window_rule({
 	match = {
@@ -311,6 +303,15 @@ hl.window_rule({
 -- 	},
 -- 	workspace = config.workspace9,
 -- })
+
+-- Apply after workspace/app appearance rules: every native tiled layout has
+-- square corners, while floating windows/dialogs retain their normal rounding.
+hl.window_rule({
+    name = "square-tiled-windows",
+    match = { float = false },
+    rounding = 0,
+    no_shadow = true,
+})
 
 -- Snap corners override appearance-only app rules only while its tag is active.
 geometry.install_snap_rule()
