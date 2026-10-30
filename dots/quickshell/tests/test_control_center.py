@@ -41,7 +41,7 @@ QtObject {
                 'Pipewire':'property var nodes: ({values:[]})',
                 'Mpris':'property var players: ({values:[]})',
                 'Paths':'property string controlCenterState:"unused"',
-                'BarLayout':'property bool unlocked:false;function move(key,before,keys){}',
+                'BarLayout':'property bool unlocked:false;function setUnlocked(value){unlocked=value;}function move(key,before,keys){}',
                 'Language':'''property bool english:false;function tr(es,en){return english?en:es;}function t(text){return text;}''',
                 'Theme':'''property color red:"#ff6478";property color background:"#17171a";property color surface:"#25262a";property color surfaceAlt:"#34373e";property color text:"#eeeeee";property color muted:"#acb4c2";property color accent:"#78abff";readonly property color onAccent:Qt.rgba(.09,.09,.1,1);property color accentHover:accent;property color pressed:"#345070";function alpha(c,a){return Qt.rgba(c.r,c.g,c.b,a);}''',
                 'Appearance':'''property int panelRadius:20;property int controlRadius:9;property int barControlHeight:20;property color panel:"#d017171a";property color control:"#282a2d";property color hover:"#34363d";property color pressed:"#454850";property color selection:"#344866";property color sheen:"#505050";property color hairline:"#555555";'''
@@ -153,13 +153,29 @@ TestCase {
   gallery.visible=false;
  }
  function test_plain_bar_click_remains_a_click(){mouseClick(slot,12,10);compare(clicks,1);compare(ControlCenter.drag,null);compare(ControlCenter.location("theme"),"both");}
- function test_locked_bar_drag_does_not_retire_control(){
+ function test_panel_edit_mode_unlocks_bar_and_accepts_gallery_control(){
+  ControlCenter.editing=true;compare(BarLayout.unlocked,true);
+  ControlCenter.setRegion("eDP-1","bar",{x:1920,y:515,width:1366,height:24});
+  ControlCenter.beginDrag("bluetooth","gallery","eDP-1",2100,750);ControlCenter.finishDrag(2100,525);
+  tryVerify(()=>ControlCenter.location("bluetooth")==="bar");
+  ControlCenter.editing=false;compare(BarLayout.unlocked,false);
+ }
+ function test_exiting_panel_edit_mode_cancels_deferred_bar_transfer(){
   ControlCenter.editing=true;
+  ControlCenter.beginDrag("theme","bar","eDP-1",1950,525);ControlCenter.finishDrag(2100,800);
+  ControlCenter.editing=false;compare(BarLayout.unlocked,false);
+  tryCompare(ControlCenter,"drag",null);compare(ControlCenter.snapshot,{});
+ }
+ function test_regular_panel_drag_does_not_unlock_bar_or_enter_edit_mode(){
+  ControlCenter.beginDrag("bluetooth","panel","eDP-1",2100,750);
+  compare(ControlCenter.editing,false);compare(BarLayout.unlocked,false);
+ }
+ function test_locked_bar_drag_does_not_retire_control(){
   mouseDrag(slot,12,10,150,100,Qt.LeftButton,Qt.NoModifier);
   compare(ControlCenter.drag,null);compare(ControlCenter.snapshot,{});
  }
- function test_locked_bar_rejects_direct_drag_even_with_ctrl_and_panel_editing(){
-  ControlCenter.editing=true;ControlCenter.modifier("left",true);
+ function test_locked_bar_rejects_direct_drag_even_with_ctrl(){
+  ControlCenter.modifier("left",true);
   ControlCenter.beginDrag("theme","bar","eDP-1",1950,525);
   compare(ControlCenter.drag,null);compare(ControlCenter.snapshot,{});
  }

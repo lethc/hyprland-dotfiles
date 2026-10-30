@@ -33,6 +33,10 @@ reproductores MPRIS disponibles. «Sin usar» permite recuperar controles retira
 Los controles de aplicación dependen de lo que publique cada aplicación: acceso
 de apertura, volumen de sus streams PipeWire y reproducción mediante MPRIS.
 
+- Activar la edición de Quicksettings (también al abrir la galería de controles)
+  activa «Permitir mover los elementos» en la barra. Al terminar la edición o
+  cerrar Quicksettings, la barra vuelve a bloquearse. Un arrastre normal no
+  activa el modo edición por sí solo.
 - Arrastra los controles desde Quicksettings hacia la barra superior sin necesidad
   de entrar en edición del panel, con «Permitir mover los elementos» activado
   en la barra. La barra se ilumina al aceptar el control y muestra una

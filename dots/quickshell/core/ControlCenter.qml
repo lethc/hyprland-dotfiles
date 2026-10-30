@@ -15,6 +15,7 @@ Scope {
     property bool ready: false
     property string error: ""
     property bool editing: false
+    onEditingChanged: BarLayout.setUnlocked(editing)
     property bool leftControl: false
     property bool rightControl: false
     readonly property bool controlHeld: leftControl || rightControl
@@ -143,7 +144,7 @@ Scope {
             y,
             token: ++dragSerial
         };
-        editing = true;
+        // A pointer gesture alone must not enter edit mode and unlock the bar.
         dragStarted(output);
     }
     function updateDrag(x, y) {
