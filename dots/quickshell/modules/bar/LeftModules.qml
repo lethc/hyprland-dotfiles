@@ -29,7 +29,7 @@ GridLayout {
     signal desktopActionRequested(string action, var item)
     columns: defaultKeys.length
     rows: 1
-    columnSpacing: 6
+    columnSpacing: Appearance.barControlSpacing
     rowSpacing: 0
     height: Appearance.barControlHeight
 

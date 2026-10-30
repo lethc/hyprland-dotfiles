@@ -43,7 +43,7 @@ GridLayout {
     readonly property var orderedKeys: BarLayout.arrange(defaultKeys)
     columns: Math.max(1, orderedKeys.length)
     rows: 1
-    columnSpacing: 5
+    columnSpacing: Appearance.barControlSpacing
     rowSpacing: 0
     height: Appearance.barControlHeight
 

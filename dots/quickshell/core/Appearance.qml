@@ -7,6 +7,7 @@ import QtQuick
 QtObject {
     readonly property int barHeight: 24
     readonly property int barControlHeight: 20
+    readonly property int barControlSpacing: 8
     readonly property int panelRadius: 20
     readonly property int controlRadius: 9
     readonly property bool light: Theme.mode === "light"
