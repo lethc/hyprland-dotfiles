@@ -135,6 +135,18 @@ las reglas de bordes de las ventanas de aplicaciones de Hyprland.
 
 La raíz contiene el punto de entrada y la documentación. Cada carpeta QML tiene su propio `qmldir` e importa explícitamente las carpetas que necesita. `core/Theme.qml` se registra una sola vez como singleton, y `core/Paths.qml` resuelve los recursos y adaptadores desde la raíz de la configuración.
 
+La distribución inicial de controles sigue la barra de referencia: luz nocturna,
+VPN, RAM, disco, CPU, actualizaciones, volumen, batería, red, Ajustes rápidos y fecha.
+Tema aparece únicamente en Ajustes rápidos; Energía y Bluetooth quedan disponibles
+en la galería. Ctrl+Alt+Suprimir abre el panel de sesión y energía en el centro del
+monitor activo; Escape o un clic fuera lo cierran. Cerrar sesión, reiniciar o
+apagar requieren un segundo clic de confirmación.
+
+Ajustes rápidos parte de la distribución actual: Wi-Fi en pastilla, micrófono,
+reproducción, VPN, notificaciones, brillo, volumen, tema, bloqueo, idioma y resumen
+del sistema (en pastilla). Estos valores se aplican cuando no hay preferencias
+personales; las ubicaciones y tamaños guardados en `state/` tienen prioridad.
+
 ## Estructura de carpetas
 
 ```text
@@ -224,7 +236,7 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | `panels/TaskMenu.qml` | Acciones sobre una ventana concreta. |
 | `panels/ThemePopup.qml` | Temas separados en claros/oscuros y elección del tema para cada tramo del horario. |
 | `panels/TrayMenu.qml` | Menús D-Bus de aplicaciones de la bandeja. |
-| `panels/PowerMenu.qml` | Cerrar sesión, reiniciar y apagar, con confirmación mediante un segundo clic. |
+| `panels/PowerMenu.qml` | Panel centrado de sesión y energía: Ctrl+Alt+Suprimir lo abre; Escape cancela; segundo clic confirma cada acción. |
 
 ### Notificaciones
 

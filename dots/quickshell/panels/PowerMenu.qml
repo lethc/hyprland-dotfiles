@@ -1,121 +1,125 @@
 pragma ComponentBehavior: Bound
 import Quickshell
+import Quickshell.Wayland
 import QtQuick
 import "../core"
 import "../widgets"
 
-PopupWindow {
+PanelWindow {
     id: menu
-
-    // Row awaiting a confirmatory second click; reset whenever the menu closes.
-    property string armed: ""
     required property var barWindow
-    property real positionX: 0
+    property string armed: ""
 
-    // Fully native: no external scripts. The first click arms a row, the
-    // second click on the same row executes it.
+    // A second click confirms the selected action; no command runs on opening.
     function run(option) {
-        if (menu.armed !== option) {
-            menu.armed = option;
+        if (!["--logout", "--reboot", "--shutdown"].includes(option))
+            return;
+        if (armed !== option) {
+            armed = option;
             return;
         }
-        menu.armed = "";
+        armed = "";
         visible = false;
         if (option === "--logout")
             Language.execDetached(["hyprctl", "eval", "hl.dispatch(hl.dsp.exit())"]);
-        else if (option === "--reboot")
-            Language.execDetached(["systemctl", "reboot"]);
-        else if (option === "--shutdown")
-            Language.execDetached(["systemctl", "poweroff"]);
+        else
+            Language.execDetached(["systemctl", option === "--reboot" ? "reboot" : "poweroff"]);
     }
-
-    anchor.rect.x: Math.max(8, Math.min(positionX, barWindow.width - implicitWidth - 8))
-    anchor.rect.y: barWindow.height + 6 // Top bar: open below the bar.
-    anchor.window: barWindow
+    screen: barWindow.screen
     color: "transparent"
-    grabFocus: true
-    implicitHeight: 110
-    implicitWidth: 246
+    exclusionMode: ExclusionMode.Ignore
+    anchors { top: true; bottom: true; left: true; right: true }
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.namespace: "quickshell-power"
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
     visible: false
+    onVisibleChanged: armed = ""
 
-    onVisibleChanged: {
-        if (!visible)
-            armed = "";
-    }
-
-    GlassSurface {
+    Item {
         anchors.fill: parent
-        border.color: Appearance.hairline
-        color: Appearance.panel
-        radius: 12
-
-        Column {
-            spacing: 2
-            width: parent.width - 16
-            x: 8
-            y: 8
-
-            Repeater {
-                model: [
-                    {
-                        text: Language.t("Cerrar sesión"),
-                        icon: "logout",
-                        option: "--logout"
-                    },
-                    {
-                        text: Language.t("Reiniciar"),
-                        icon: "restart_alt",
-                        option: "--reboot"
-                    },
-                    {
-                        text: Language.t("Apagar"),
-                        icon: "power_settings_new",
-                        option: "--shutdown"
-                    }
-                ]
-
-                Rectangle {
-                    readonly property bool armed: menu.armed === modelData.option
-                    required property var modelData
-
-                    color: armed ? Appearance.selection : mouse.pressed ? Appearance.pressed : mouse.containsMouse ? Appearance.hover : "transparent"
-                    height: 30
-                    radius: 8
+        focus: true
+        Keys.onEscapePressed: menu.visible = false
+        MouseArea {
+            anchors.fill: parent
+            onClicked: menu.visible = false
+        }
+        GlassSurface {
+            anchors.centerIn: parent
+            width: Math.min(520, menu.width - 48)
+            height: content.implicitHeight + 48
+            radius: Appearance.panelRadius
+            MouseArea { anchors.fill: parent }
+            Column {
+                id: content
+                x: 24; y: 24
+                width: parent.width - 48
+                spacing: 20
+                Text {
+                    text: Language.tr("Sesión y energía", "Session and power")
+                    color: Theme.text
+                    font.family: "Google Sans Flex"
+                    font.pixelSize: 22
+                    font.bold: true
+                }
+                Text {
                     width: parent.width
-
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: mouse.pressed && !armed ? 0 : 100
+                    text: menu.armed ? Language.tr("Pulsa de nuevo para confirmar la acción.", "Click again to confirm the action.") : Language.tr("¿Qué quieres hacer?", "What would you like to do?")
+                    color: Theme.muted
+                    font.family: "Google Sans Flex"
+                    font.pixelSize: 12
+                    wrapMode: Text.Wrap
+                }
+                Row {
+                    width: parent.width
+                    spacing: 8
+                    Repeater {
+                        model: [
+                            {text: Language.t("Cerrar sesión"), icon: "logout", option: "--logout"},
+                            {text: Language.t("Reiniciar"), icon: "restart_alt", option: "--reboot"},
+                            {text: Language.t("Apagar"), icon: "power_settings_new", option: "--shutdown"}
+                        ]
+                        Rectangle {
+                            id: action
+                            required property var modelData
+                            readonly property bool armed: menu.armed === modelData.option
+                            width: (content.width - 16) / 3
+                            height: 124
+                            radius: 16
+                            color: armed ? Appearance.selection : mouse.pressed ? Appearance.pressed : mouse.containsMouse ? Appearance.hover : Appearance.control
+                            SurfaceEdge { anchors.fill: parent; radius: action.radius }
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                y: 22
+                                text: action.modelData.icon
+                                color: action.armed ? Theme.accent : Theme.text
+                                font.family: "Material Symbols Rounded"
+                                font.pixelSize: 36
+                            }
+                            Text {
+                                x: 8; y: 78
+                                width: parent.width - 16
+                                text: action.modelData.text
+                                color: Theme.text
+                                font.family: "Google Sans Flex"
+                                font.pixelSize: 13
+                                font.bold: action.armed
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.Wrap
+                            }
+                            MouseArea {
+                                id: mouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: menu.run(action.modelData.option)
+                            }
                         }
                     }
-
-                    Row {
-                        anchors.verticalCenter: parent.verticalCenter
-                        spacing: 10
-                        x: 10
-
-                        Text {
-                            color: parent.parent.armed ? Theme.accent : Theme.text
-                            font.family: "Material Symbols Rounded"
-                            font.pixelSize: 15
-                            text: parent.parent.modelData.icon
-                        }
-                        Text {
-                            color: Theme.text
-                            font.family: "Google Sans Flex"
-                            font.pixelSize: 12
-                            text: parent.parent.armed ? Language.t("¿Confirmar ") + parent.parent.modelData.text.toLowerCase() + "?" : parent.parent.modelData.text
-                        }
-                    }
-                    MouseArea {
-                        id: mouse
-
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        hoverEnabled: true
-
-                        onClicked: menu.run(parent.modelData.option)
-                    }
+                }
+                ChoiceChip {
+                    width: parent.width
+                    text: Language.tr("Cancelar · Esc", "Cancel · Esc")
+                    onClicked: menu.visible = false
                 }
             }
         }

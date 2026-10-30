@@ -244,6 +244,7 @@ run(media, "XF86MonBrightnessDown", "Bajar brillo", config.scripts .. "utils/bri
 local system = "07 Sistema, apariencia y ayuda"
 -- Also leave editing when only the bar is active; preserve Escape for apps.
 run(system, "Escape", "Terminar edición de controles", ipc .. "controls finishEditing", { non_consuming = true })
+run(system, "CTRL + ALT + Delete", "Abrir opciones de sesión y energía", ipc .. "power toggle")
 run(system, super .. " + L", "Bloquear sesión (Lock)", "hyprlock")
 run(system, "SUPER + CTRL + SPACE", "Abrir ajustes rápidos", ipc .. "settings toggle")
 run(system, super .. " + F1", "Mostrar todos los atajos de Hyprland", ipc .. "shortcuts toggle")

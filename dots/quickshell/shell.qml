@@ -18,6 +18,7 @@ ShellRoot {
     signal toggleSettings
     signal openSettings(string page)
     signal toggleShortcuts
+    signal togglePower
     signal toggleWindows
 
     HyprlandStartup {
@@ -163,6 +164,10 @@ ShellRoot {
         }
 
         target: "launcher"
+    }
+    IpcHandler {
+        target: "power"
+        function toggle(): void { shell.togglePower(); }
     }
     IpcHandler {
         target: "shortcuts"

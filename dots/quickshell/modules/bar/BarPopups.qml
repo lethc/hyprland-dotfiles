@@ -193,9 +193,9 @@ Scope {
     }
     function togglePower() {
         shortcutGuide.visible = false;
-        popups.hidePanels([quickSettings, notificationCenter]);
-        powerMenu.positionX = barWindow.width - powerMenu.implicitWidth - 12;
-        powerMenu.visible = !powerMenu.visible;
+        const wasVisible = powerMenu.visible;
+        popups.hidePanels([appLauncher, windowSwitcher, quickSettings, notificationCenter, themePopup, trayMenu, systemPopup, batteryPopup, taskMenu]);
+        powerMenu.visible = !wasVisible;
     }
     function toggleSettingsPanel() {
         shortcutGuide.visible = false;
@@ -356,6 +356,12 @@ Scope {
         resolveIcon: popups.desktop.appIcon
     }
     Connections {
+        function onTogglePower() {
+            if (popups.barWindow.isFocused)
+                popups.togglePower();
+            else
+                powerMenu.visible = false;
+        }
         function onToggleShortcuts() {
             if (popups.barWindow.isFocused)
                 popups.toggleShortcuts();
@@ -460,8 +466,7 @@ Scope {
             menu.visible = true;
         }
         onPowerRequested: {
-            powerMenu.positionX = popups.barWindow.width - powerMenu.implicitWidth - 12;
-            powerMenu.visible = true;
+            popups.togglePower();
         }
     }
     TaskMenu {
