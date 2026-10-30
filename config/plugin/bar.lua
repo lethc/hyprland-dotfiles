@@ -24,7 +24,7 @@ if hl.plugin and hl.plugin.hyprbars then
 
 		plugin = {
 			hyprbars = {
-				bar_height = 40,
+				bar_height = 32,
 				bar_text_size = 0,
 				bar_text_font = "Maple Mono NF CN",
 				bar_button_padding = 12,
