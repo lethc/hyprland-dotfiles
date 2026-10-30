@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+
+source $HOME/.config/hypr/dots/.scripts/variables
+
+# Define search engines and their URLs
+declare -A search_engines=(
+    ["g"]="https://www.google.com/search?q="
+    ["b"]="https://www.bing.com/search?q="
+    ["br"]="https://search.brave.com/search?q="
+    ["y"]="https://yandex.com/search/?text="
+    ["im"]="https://yandex.com/images/?text="
+    ["d"]="https://duckduckgo.com/?q="
+    ["rd"]="https://www.reddit.com/search?q="
+    ["sp"]="https://www.startpage.com/do/search?query="
+    ["we"]="https://en.wikipedia.org/wiki/"
+    ["ws"]="https://es.wikipedia.org/wiki/"
+    ["so"]="https://stackoverflow.com/search?q="
+    ["dl"]="https://www.deepl.com/translator#en/pt/"
+    # ["gt"]="https://translate.google.com/?hl=es&sl=auto&tl=es&text="
+    ["gt"]="https://translate.google.com/?sl=auto&tl=es&text="
+    ["gteng"]="https://translate.google.com/?sl=auto&tl=en&text="
+    ["aw"]="https://wiki.archlinux.org/index.php?search="
+    ["gh"]="https://github.com/search?utf8=%E2%9C%93&q="
+    ["yt"]="https://www.youtube.com/results?search_query="
+)
+
+# Display search engine choices in rofi
+engine_choice=$(printf "%s\n" \
+    "g    $(hypr_text search.google)" \
+    "b   Bing" \
+    "br  Brave" \
+    "y   Yandex" \
+    "im  $(hypr_text search.yandex_images)" \
+    "d   DuckDuckGo" \
+    "rd   $(hypr_text search.reddit)" \
+    "sp   StartPage" \
+    "we   Wikipedia (en)" \
+    "ws   Wikipedia (es)" \
+    "so   Stack Overflow" \
+    "dl   $(hypr_text search.deepl)" \
+    "gt   $(hypr_text search.translate)" \
+    "gteng $(hypr_text search.translate)" \
+    "aw   Arch Wiki" \
+    "gh   $(hypr_text search.github)" \
+    "yt   YouTube" | rofi -dmenu -i -p "$(hypr_text search.engine)" -theme $LAUNCHER_THEME)
+    # "rd   Reverso Context Dictionary" \
+
+# Extract the selected engine's key (first column)
+engine_key=$(echo "$engine_choice" | awk '{print $1}')
+
+# Exit if no engine was selected
+if [[ -z "$engine_key" || -z "${search_engines[$engine_key]}" ]]; then
+    exit 1
+fi
+
+# Prompt the user for the search query
+query=$(rofi -theme-str "window { width: 40%; }"  -dmenu -i -p "$(hypr_text search.query)" -theme $LAUNCHER_THEME)
+
+# Exit if the query is empty
+if [[ -z "$query" ]]; then
+    exit 1
+fi
+
+# Encode the query for use in a URL (replace spaces with '+')
+encoded_query=$(echo "$query" | sed 's/ /+/g')
+
+# Open the search in the default browser
+xdg-open "${search_engines[$engine_key]}${encoded_query}"
+
+exit 0
+
+

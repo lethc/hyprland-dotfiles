@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Restore the legacy desktop only when explicitly invoked with --apply."""
+import argparse
+import datetime
+import fcntl
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import time
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[2]
+BACKUPS = REPO/'backups/desktop-recovery'
+CONFIG = Path(os.environ.get('XDG_CONFIG_HOME', str(Path.home()/'.config')))
+FILES = ['config/keybind.lua','config/autostart.lua','config/window_rule.lua','config/plugin/bar.lua']
+FILES += ['dots/waybar/config.jsonc']
+FILES += ['dots/.scripts/rofi/'+p.name for p in (HERE/'legacy/rofi').iterdir()]
+
+def command(*args, check=True):
+    return subprocess.run(args,text=True,capture_output=True,timeout=20,check=check)
+
+def path_exists(path):
+    return path.exists() or path.is_symlink()
+
+def copy(source, target):
+    target.parent.mkdir(parents=True,exist_ok=True)
+    if source.is_symlink(): target.symlink_to(os.readlink(source))
+    elif source.is_dir(): shutil.copytree(source,target,symlinks=True)
+    else: shutil.copy2(source,target)
+
+def remove(path):
+    if path.is_symlink() or path.is_file(): path.unlink()
+    elif path.is_dir(): shutil.rmtree(path)
+
+def targets():
+    return [(str(REPO/p),REPO/p) for p in FILES]+[(str(CONFIG/name),CONFIG/name) for name in ('rofi','waybar','swaync')]
+
+def snapshot():
+    destination=BACKUPS/datetime.datetime.now().strftime('%Y%m%d-%H%M%S-%f')
+    destination.mkdir(parents=True,mode=0o700)
+    records=[]
+    for i,(name,path) in enumerate(targets()):
+        exists=path_exists(path)
+        if exists: copy(path,destination/str(i))
+        records.append(dict(path=name,slot=str(i),exists=exists))
+    (destination/'manifest.json').write_text(json.dumps(records,indent=2))
+    return destination
+
+def restore(destination):
+    destination=destination.resolve()
+    if destination.parent!=BACKUPS.resolve(): raise ValueError('El respaldo debe estar en '+str(BACKUPS))
+    records=json.loads((destination/'manifest.json').read_text())
+    allowed={name for name,_ in targets()}
+    if any(r['path'] not in allowed or not r['slot'].isdigit() for r in records): raise ValueError('Respaldo no válido')
+    for record in records:
+        path=Path(record['path']);remove(path)
+        if record['exists']: copy(destination/record['slot'],path)
+
+def preflight():
+    missing=[name for name in ('python3','hyprctl','luac','waybar','rofi','swaync','swaync-client','clipse-gui') if not shutil.which(name)]
+    if missing:
+        raise ValueError('Faltan: '+', '.join(missing)+'. Instala los faltantes; para la barra/menús/notificaciones: sudo pacman -S waybar rofi-wayland swaync')
+    for name in ('rofi','waybar','swaync'):
+        if not (REPO/'dots'/name).is_dir(): raise ValueError('Falta dots/'+name)
+    for path in (HERE/'legacy/config').rglob('*.lua'): command('luac','-p',str(path))
+    if 'hl.exec_cmd([[quickshell]])' not in (REPO/'config/autostart.lua').read_text():
+        raise ValueError('autostart.lua cambió o ya está en modo legado; revisa antes de continuar.')
+
+def start(program, destination, *args):
+    with (destination/(Path(program).name+'.log')).open('a') as log:
+        subprocess.Popen([program,*args],stdout=log,stderr=log,start_new_session=True)
+
+def stop_shell():
+    binary=shutil.which('qs') or shutil.which('quickshell')
+    if binary:
+        command(binary,'kill','--path',str(CONFIG/'quickshell/shell.qml'),check=False)
+        time.sleep(.5)
+    # Remove only the custom Quickshell native bridge, leaving Hyprbars loaded.
+    plugins=json.loads(command('hyprctl','-j','plugin','list').stdout)
+    if any(p.get('name')=='quickshell-snap' for p in plugins):
+        stamp=Path(os.environ.get('XDG_CACHE_HOME',str(Path.home()/'.cache')))/'quickshell/snap/loaded-path'
+        library=stamp.read_text().strip()
+        result=command('hyprctl','plugin','unload',library)
+        if result.stdout.strip()!='ok': raise RuntimeError('No se pudo descargar el puente: '+result.stdout)
+
+def unpark():
+    clients=json.loads(command('hyprctl','-j','clients').stdout)
+    state=REPO/'dots/quickshell/state/dock-state.json'
+    origins=json.loads(state.read_text()).get('origins',{}) if state.exists() else {}
+    for w in clients:
+        if w.get('workspace',{}).get('name')!='special:quickshell-dock': continue
+        record=origins.get(w['address'])
+        if not record: raise ValueError('Hay una ventana minimizada sin origen guardado: restáurala antes de continuar.')
+        request=dict(action='restore',address=w['address'],expectedPid=w['pid'],record=record)
+        result=subprocess.run(['python3',str(REPO/'dots/quickshell/scripts/dock-window.py')],input=json.dumps(request)+'\n',text=True,capture_output=True,timeout=20,check=True)
+        if not json.loads(result.stdout).get('ok'): raise RuntimeError('No se pudo restaurar una ventana: '+result.stdout)
+
+def apply(destination):
+    for path in (HERE/'legacy/config').rglob('*.lua'):
+        shutil.copy2(path,REPO/path.relative_to(HERE/'legacy'))
+    for path in (HERE/'legacy/rofi').iterdir(): shutil.copy2(path,REPO/'dots/.scripts/rofi'/path.name)
+    autostart=REPO/'config/autostart.lua'
+    text=autostart.read_text().replace('hl.exec_cmd([[quickshell]])','hl.exec_cmd([[waybar]])\n\thl.exec_cmd([[swaync]])')
+    autostart.write_text(text)
+    # The old bar was restricted to HDMI; recovery must also work laptop-only.
+    bar=REPO/'dots/waybar/config.jsonc'
+    bar.write_text(bar.read_text().replace('"output": "HDMI-A-1"', '"output": "*"'))
+    for name in ('rofi','waybar','swaync'):
+        path=CONFIG/name
+        if path.is_symlink() and path.resolve()==(REPO/'dots'/name).resolve(): continue
+        remove(path);path.symlink_to(REPO/'dots'/name,target_is_directory=True)
+    for path in FILES[:4]: command('luac','-p',str(REPO/path))
+    result=command('hyprctl','reload')
+    errors=command('hyprctl','configerrors').stdout.strip()
+    if result.stdout.strip()!='ok' or errors: raise RuntimeError('Error de Hyprland: '+errors+result.stdout)
+    for program in ('waybar','swaync'):
+        if command('pgrep','-u',str(os.getuid()),'-x',program,check=False).returncode: start(program,destination)
+
+def main():
+    parser=argparse.ArgumentParser(description='Respaldo Waybar + Rofi + SwayNC + Clipse; no cambia nada sin --apply.')
+    mode=parser.add_mutually_exclusive_group()
+    mode.add_argument('--apply',action='store_true',help='respaldar, restaurar configuraciones y activar escritorio legado')
+    mode.add_argument('--undo',metavar='RESPALDO',help='recuperar el estado anterior desde el respaldo indicado')
+    mode.add_argument('--check',action='store_true',help='comprobar dependencias sin cambiar la sesión (predeterminado)')
+    args=parser.parse_args()
+    if os.geteuid()==0: raise ValueError('Ejecuta como tu usuario, sin sudo.')
+    if not args.undo:
+        preflight()
+        if not args.apply:
+            print('Comprobaciones correctas. Para activar: '+str(HERE/'restore_without_quickshell')+' --apply');return
+    BACKUPS.mkdir(parents=True,exist_ok=True,mode=0o700)
+    with (BACKUPS/'recovery.lock').open('w') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        if args.undo:
+            safety=snapshot()
+            restore(Path(args.undo));command('hyprctl','reload')
+            command('pkill','-u',str(os.getuid()),'-x','waybar',check=False)
+            command('pkill','-u',str(os.getuid()),'-x','swaync',check=False)
+            binary=shutil.which('qs') or shutil.which('quickshell')
+            if binary: start(binary,safety,'--no-duplicate','-d','-p',str(CONFIG/'quickshell/shell.qml'))
+            print('Restaurado. Copia de seguridad adicional: '+str(safety));return
+        destination=snapshot()
+        print('Respaldo: '+str(destination),flush=True)
+        try:
+            stop_shell();unpark();apply(destination)
+        except Exception:
+            restore(destination);command('hyprctl','reload',check=False)
+            for program in ('waybar','swaync'):
+                command('pkill','-u',str(os.getuid()),'-x',program,check=False)
+            binary=shutil.which('qs') or shutil.which('quickshell')
+            if binary: start(binary,destination,'--no-duplicate','-d','-p',str(CONFIG/'quickshell/shell.qml'))
+            raise
+        print('Modo legado activo. Revertir: '+str(HERE/'restore_without_quickshell')+' --undo '+str(destination))
+
+if __name__=='__main__':
+    try: main()
+    except (OSError,ValueError,RuntimeError,subprocess.SubprocessError) as error:
+        sys.exit(str(error))
