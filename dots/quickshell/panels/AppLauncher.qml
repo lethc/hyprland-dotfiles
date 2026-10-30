@@ -154,7 +154,6 @@ PanelWindow {
             else if (previewOpen) previewOpen=false;
             else if (preferencesOpen) preferencesOpen=false;
             else if (choosingDefault) { choosingDefault=false; query.text=savedWebQuery; }
-            else if (scopePath || chosenEngine || mode !== "all") setMode("all");
             else opened=false;
         } else if (ctrl && event.key === Qt.Key_R) { const item=matches[selected]; if (item?.path) accept(item,"reveal"); }
         else if (ctrl && event.key === Qt.Key_P && matches[selected]?.source === "app") state.togglePin(matches[selected].app);
