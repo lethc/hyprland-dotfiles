@@ -51,7 +51,6 @@ Scope {
         updatesMenu.visible = false;
         statsMenu.visible = false;
         clockMenu.visible = false;
-        launchpad.opened = false;
         barSettingsMenu.visible = false;
         workspaceNameMenu.visible = false;
         workspaceLayoutMenu.visible = false;
@@ -98,7 +97,6 @@ Scope {
         updatesMenu.visible = false;
         statsMenu.visible = false;
         clockMenu.visible = false;
-        launchpad.opened = false;
         trayMenu.open(item, positionX);
     }
     function openWifi() {
@@ -163,7 +161,6 @@ Scope {
         updatesMenu.visible = false;
         statsMenu.visible = false;
         clockMenu.visible = false;
-        launchpad.opened = false;
         shortcutGuide.visible = false;
         appLauncher.requestedMode = "all";
         appLauncher.opened = !appLauncher.opened;
@@ -212,7 +209,6 @@ Scope {
         updatesMenu.visible = false;
         statsMenu.visible = false;
         clockMenu.visible = false;
-        launchpad.opened = false;
         if (taskMenu.visible && taskMenu.target === target) {
             taskMenu.visible = false;
             return;
@@ -261,7 +257,6 @@ Scope {
             updatesMenu.visible = false;
             statsMenu.visible = false;
             clockMenu.visible = false;
-            launchpad.opened = false;
             workspaceLayoutMenu.visible = false;
             workspaceNameMenu.visible = false;
             taskMenu.visible = false;
@@ -329,20 +324,21 @@ Scope {
             }
         }
     }
-    Launchpad {
-        id: launchpad
-        barWindow: popups.barWindow
-        state: popups.launcherState
-        resolveIcon: popups.desktop.appIcon
-    }
     Connections {
         target: popups.dockState
         function onLaunchpadRequested(output) {
             if (output !== popups.barWindow.screen.name)
                 return;
-            const wasVisible = launchpad.opened;
-            popups.hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, systemPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
-            launchpad.opened = !wasVisible;
+            const closeApps = appLauncher.opened && appLauncher.mode === "apps";
+            popups.hidePanels([windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, systemPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
+            if (closeApps)
+                appLauncher.opened = false;
+            else if (appLauncher.opened)
+                appLauncher.setMode("apps");
+            else {
+                appLauncher.requestedMode = "apps";
+                appLauncher.opened = true;
+            }
         }
     }
     AppLauncher {
@@ -373,7 +369,6 @@ Scope {
             updatesMenu.visible = false;
             statsMenu.visible = false;
             clockMenu.visible = false;
-            launchpad.opened = false;
             shortcutGuide.visible = false;
             windowSwitcher.visible = false;
             if (popups.barWindow.isFocused) {
@@ -409,7 +404,6 @@ Scope {
             updatesMenu.visible = false;
             statsMenu.visible = false;
             clockMenu.visible = false;
-            launchpad.opened = false;
             shortcutGuide.visible = false;
             appLauncher.opened = false;
             if (popups.barWindow.isFocused)

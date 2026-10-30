@@ -213,7 +213,6 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | Archivo | Responsabilidad |
 | --- | --- |
 | `panels/AppLauncher.qml` | Búsqueda, lanzamiento y fijación de aplicaciones. |
-| `panels/Launchpad.qml` | Cuadrícula de todas las aplicaciones a pantalla completa, con búsqueda y navegación por teclado. |
 | `panels/WindowSwitcher.qml` | Selector de ventanas abiertas. |
 | `panels/BarControlGallery.qml` | Galería independiente para añadir controles a la barra y previsualización sin entrada durante el arrastre manual. |
 | `panels/QuickSettings.qml` | Ajustes rápidos; integra `panels/WifiPane.qml` y `panels/VpnPane.qml`. |
@@ -595,23 +594,20 @@ un segundo clic, y el selector de layouts conserva sus acciones y cierre por hov
 
 ### Launchpad y dock
 
-El primer icono del dock abre **Launchpad** en ese mismo monitor. Muestra las
-aplicaciones visibles del menú de escritorio en una cuadrícula a pantalla
-completa, por orden alfabético, con búsqueda por nombre y palabras clave.
-Se puede recorrer con scroll, flechas y RePág/AvPág; Enter abre la selección,
-Escape o el botón × cierran la vista, igual que pulsar en su fondo vacío.
-`qs ipc call launcher launchpad` alterna la misma vista en el monitor activo.
-La entrada sale al cambiar de monitor o abrir otro panel y conserva la animación
-de aparición/salida, liberando teclado y ratón al cerrarse.
+El icono **Launchpad** del dock abre el buscador universal en modo **Apps**
+en ese mismo monitor. Si ya está abierto en otra categoría, cambia a Apps;
+si ya muestra Apps, vuelve a cerrarlo. `qs ipc call launcher launchpad`
+conserva el mismo comportamiento en el monitor activo. La cuadrícula a pantalla
+completa se ha retirado; se usa la búsqueda, navegación, animación y menú de
+fijadas del buscador universal. Super+Espacio sigue abriendo el modo Todo.
+Las fijadas y su orden se conservan.
 
-Launchpad reutiliza `LauncherState`: abrir una aplicación respeta el idioma y
-registra su uso habitual. Las fijadas y su orden no se modifican. No reemplaza
-Super+Espacio ni requiere otro launcher o paquete. El dock usa ahora el material
+El dock usa ahora el material
 de los paneles, sin borde, esquinas de 24 px, ampliación suave al pasar el cursor y una pequeña marca
 alargada en la aplicación activa. Las capturas minimizadas conservan sus IDs,
 sus destinos de animación y sus metadatos de restauración.
 
-Al iniciar una aplicación desde el dock, Launchpad o el buscador, su icono hace
+Al iniciar una aplicación directamente desde el dock, su icono hace
 dos saltos decrecientes (700 ms) en el monitor de origen. El dock se muestra para
 que la animación sea visible; los iconos recientes se incorporan antes del salto.
 La animación mueve solo el dibujo, manteniendo estables el clic, el arrastre y los

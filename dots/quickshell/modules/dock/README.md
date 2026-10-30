@@ -4,14 +4,14 @@ Dock integrado con la paleta del escritorio, disponible por defecto en ambas pan
 
 ## Secciones y controles
 
-1. **Launchpad:** acceso fijo al inicio para abrir todas las aplicaciones a pantalla completa, con búsqueda, scroll y navegación por teclado. No altera las fijadas.
+1. **Launchpad:** acceso fijo al buscador universal en modo Apps, con búsqueda y navegación por teclado. No altera las fijadas.
 2. **Fijadas:** al iniciarse por primera vez copia las aplicaciones fijadas del launcher. Después conserva su propia lista y orden.
 3. **Recientes:** aplicaciones usadas o abiertas, excluyendo las fijadas. El punto indica que siguen ejecutándose; las aplicaciones recientes cerradas pueden abrirse de nuevo.
 4. **Descargas, ventanas minimizadas y Papelera:** Descargas inicia esta sección; cada ventana minimizada muestra una captura estática con el icono de su aplicación en la esquina inferior derecha. Papelera siempre queda al final.
 
 | Acción | Resultado |
 | --- | --- |
-| Clic en Launchpad | Abre/cierra la cuadrícula de aplicaciones en ese monitor. Escape cierra; Enter lanza la selección. |
+| Clic en Launchpad | Abre/cierra el buscador universal en modo Apps en ese monitor; si estaba en otra categoría, cambia a Apps. Enter lanza la selección. |
 | Clic en una aplicación | La abre si está cerrada o recupera su última ventana utilizada y la trae al frente si es flotante, conservando su tamaño y posición. Clics sucesivos recorren sus ventanas; en Telegram, un visor multimedia abierto conserva la prioridad sobre la ventana principal de su mismo proceso y workspace. |
 | Mayús + clic | Solicita otra ventana/instancia a la aplicación mediante su entrada de escritorio. Cada aplicación decide si permite otra instancia. |
 | Clic derecho | Abre el menú para fijar/quitar, activar o minimizar sus ventanas. |
@@ -166,7 +166,7 @@ resuelven por identificador, incluyendo el espacio del nuevo icono en la fila.
 
 El fondo rectangular de hover está desactivado; se conserva la ampliación de los
 iconos y la indicación de destino durante un arrastre. Al iniciar una aplicación
-por el dock, Launchpad o el buscador universal, el icono salta dos veces hacia el
+directamente por el dock, el icono salta dos veces hacia el
 interior de la pantalla, con el segundo salto más corto. Funciona también con el
 dock a izquierda/derecha. La solicitud se dirige solo al monitor donde se inició
 la aplicación y espera 180 ms a que aparezca su icono y se cierre el launcher.

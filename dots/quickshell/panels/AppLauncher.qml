@@ -221,7 +221,7 @@ PanelWindow {
             Text { text:launcher.currentMode.icon;color:Theme.accent;font.family:"Material Symbols Rounded";font.pixelSize:28;anchors.verticalCenter:parent.verticalCenter }
             Item {
                 width:dialog.width-200;height:36
-                Text { anchors.verticalCenter:parent.verticalCenter;visible:!query.text;text:launcher.chosenEngine ? WebSearch.engine(launcher.universal.engines,launcher.chosenEngine)?.label || "Web" : launcher.scopePath ? launcher.scopePath.split("/").pop() : Language.tr("Buscar en todas partes…", "Search everywhere…");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:21 }
+                Text { anchors.verticalCenter:parent.verticalCenter;visible:!query.text;text:launcher.chosenEngine ? WebSearch.engine(launcher.universal.engines,launcher.chosenEngine)?.label || "Web" : launcher.scopePath ? launcher.scopePath.split("/").pop() : launcher.mode === "apps" ? Language.tr("Buscar aplicaciones…", "Search applications…") : Language.tr("Buscar en todas partes…", "Search everywhere…");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:21 }
                 TextInput {
                     id:query;objectName:"universal-search-query"
                     anchors.fill:parent;color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:21
