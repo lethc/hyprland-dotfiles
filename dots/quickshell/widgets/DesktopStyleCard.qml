@@ -1,0 +1,105 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+import "../core"
+
+AbstractButton {
+    id: card
+    required property string styleId
+    required property string title
+    required property string subtitle
+    property bool selected: false
+    readonly property bool bottomStyle: styleId === "bottom"
+    implicitHeight: width * .57 + 58
+    hoverEnabled: true
+    focusPolicy: Qt.StrongFocus
+    Accessible.role: Accessible.RadioButton
+    Accessible.name: title
+    Accessible.checked: selected
+    background: Item {}
+    contentItem: Item {
+        Rectangle {
+            id: preview
+            width: parent.width; height: width * .57
+            radius: 12
+            clip: true
+            gradient: Gradient {
+                GradientStop {position:0;color:Theme.alpha(Theme.blue,.72)}
+                GradientStop {position:1;color:Theme.alpha(Theme.purple,.62)}
+            }
+            Rectangle {
+                x: parent.width*.48; y: parent.height*.14
+                width: parent.width*.66; height: parent.height*.80; radius: width/2
+                rotation: -22; color: Theme.alpha(Theme.accent,.24)
+            }
+            Rectangle {
+                x: preview.width*.14; y: preview.height*.22
+                width: preview.width*.48; height: preview.height*.55
+                radius: card.bottomStyle ? 3 : 7
+                color: Theme.surface
+                Rectangle {x:8;y:8;width:parent.width*.32;height:4;radius:2;color:Theme.accent}
+                Rectangle {x:8;y:20;width:parent.width-16;height:parent.height-28;radius:3;color:Theme.alpha(Theme.text,.06)}
+            }
+            Rectangle {
+                x: preview.width*.44; y: preview.height*.32
+                width: preview.width*.39; height: preview.height*.48
+                radius: card.bottomStyle ? 3 : 7
+                color: Theme.surfaceAlt
+                Rectangle {x:8;y:8;width:parent.width*.34;height:4;radius:2;color:Theme.accent}
+                Column {
+                    id: previewLines
+                    x:8;y:22;width:parent.width-16;spacing:5
+                    Repeater {model:3;Rectangle {required property int index;width:(previewLines?.width || 0)*(index===2?.6:1);height:3;radius:1;color:Theme.alpha(Theme.text,.20)}}
+                }
+            }
+            Rectangle {
+                width: parent.width
+                height: card.bottomStyle ? 18 : 10
+                y: card.bottomStyle ? parent.height-height : 0
+                color: Theme.alpha(Theme.background,.88)
+                Row {
+                    x:6;anchors.verticalCenter:parent.verticalCenter;spacing:4
+                    Repeater {model:card.bottomStyle ? 5 : 1;Rectangle {width:card.bottomStyle?8:5;height:width;radius:card.bottomStyle?2:width/2;color:Theme.accent}}
+                }
+                Row {
+                    anchors {right:parent.right;rightMargin:6;verticalCenter:parent.verticalCenter}
+                    spacing:3
+                    Repeater {model:3;Rectangle {width:5;height:3;radius:1;color:Theme.muted}}
+                }
+            }
+            Rectangle {
+                visible: !card.bottomStyle
+                width: parent.width*.56;height:20;radius:7
+                anchors {horizontalCenter:parent.horizontalCenter;bottom:parent.bottom;bottomMargin:5}
+                color: Theme.alpha(Theme.background,.80)
+                Row {
+                    anchors.centerIn:parent;spacing:5
+                    Repeater {model:5;Rectangle {required property int index;width:12;height:12;radius:4;color:index%2?Theme.accent:Theme.blue}}
+                }
+            }
+        }
+        Rectangle {
+            width:preview.width;height:preview.height;radius:12
+            color:"transparent"
+            border.width:card.selected || card.activeFocus ? 2 : 1
+            border.color:card.selected || card.activeFocus ? Theme.accent : Theme.alpha(Theme.text,card.hovered?.35:.14)
+        }
+        Rectangle {
+            visible:card.selected
+            width:24;height:24;radius:12
+            x:preview.width-width-8;y:preview.height-height-8
+            color:Theme.accent
+            Text {anchors.centerIn:parent;text:"✓";color:Theme.onAccent;font.pixelSize:14;font.bold:true}
+        }
+        Text {
+            y:preview.height+9;width:parent.width
+            text:card.title;elide:Text.ElideRight
+            color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:13;font.bold:card.selected
+        }
+        Text {
+            y:preview.height+29;width:parent.width
+            text:card.subtitle;elide:Text.ElideRight
+            color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11
+        }
+    }
+}

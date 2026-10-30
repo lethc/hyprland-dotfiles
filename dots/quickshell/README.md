@@ -699,8 +699,10 @@ Clic derecho en un espacio libre de la barra → **Ajustes del escritorio…**, 
 qs ipc -p ~/.config/quickshell call settings open desktop
 ```
 
-La primera opción alterna entre **Actual · barra superior** y **Nuevo · barra
-inferior**. Es una base para desarrollar otra composición, no una copia terminada
+La página **Personalización** muestra dos tarjetas con una vista previa: **Escritorio
+actual** (barra superior y dock) y **Escritorio inferior** (barra de tareas). Seleccionar
+una tarjeta aplica el estilo; también se puede elegir con Tab y Espacio. El buscador
+filtra las tarjetas y opciones, y la columna lateral da acceso a colores y controles. Es una base para desarrollar otra composición, no una copia terminada
 de Windows. El estilo inferior incorpora las aplicaciones fijadas y las ventanas
 abiertas/minimizadas a su barra de tareas y oculta el dock separado. Ambos estilos
 comparten Snap, paleta clara/oscura, servicios, preferencias y edición/transferencia

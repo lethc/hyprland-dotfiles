@@ -35,3 +35,4 @@ ControlGallery 1.0 ControlGallery.qml
 
 BarControlGallery 1.0 BarControlGallery.qml
 DesktopSettings 1.0 DesktopSettings.qml
+DesktopPersonalization 1.0 DesktopPersonalization.qml
