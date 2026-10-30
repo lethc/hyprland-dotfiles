@@ -33,6 +33,25 @@ Scope {
     readonly property var monitor: Hyprland.monitors.values.find(m => m.name === monitorName)
     readonly property var monitorData: monitor?.lastIpcObject
 
+    Timer {
+        id: styleDelay
+        interval: 80
+        running: true
+        onTriggered: {
+            if (styleWorker.running) { restart(); return; }
+            if (AppearanceSettings.ready) styleWorker.running=true;
+        }
+    }
+    Connections {
+        target: AppearanceSettings
+        function onSnapFlushChanged() { styleDelay.restart(); }
+        function onReadyChanged() { styleDelay.restart(); }
+    }
+    Process {
+        id: styleWorker
+        command: ["hyprctl","eval",'require("config.window_geometry").set_snap_flush('+ (AppearanceSettings.snapFlush ? "true" : "false") +')']
+        stdout: StdioCollector { onStreamFinished: if (text.trim()!=="ok") console.warn("Snap style: " + text) }
+    }
     function retryBridge() {
         if (state.enabled && !loader.running) {
             state.error = "";
@@ -167,8 +186,10 @@ Scope {
     Connections {
         target: Hyprland
         function onRawEvent(event) {
-            if (event.name === "configreloaded" && !state.available)
-                state.retryBridge();
+            if (event.name === "configreloaded") {
+                styleDelay.restart();
+                if (!state.available) state.retryBridge();
+            }
             else if (event.name === "custom")
                 state.consume(event.data);
             else if (event.name === "closewindow" || event.name === "movewindow" || event.name === "movewindowv2") {

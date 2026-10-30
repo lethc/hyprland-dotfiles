@@ -311,3 +311,6 @@ hl.window_rule({
 -- 	},
 -- 	workspace = config.workspace9,
 -- })
+
+-- Snap corners override appearance-only app rules only while its tag is active.
+geometry.install_snap_rule()

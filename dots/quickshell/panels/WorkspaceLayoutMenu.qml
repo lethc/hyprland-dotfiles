@@ -10,6 +10,7 @@ PopupWindow {
     required property var barWindow
     required property var state
     property real positionX: 8
+    property bool floatingOptions: false
     property bool triggerHovered: false
     readonly property bool hovered: pointer.hovered
     anchor.window: barWindow
@@ -62,7 +63,7 @@ PopupWindow {
                     required property var modelData
                     readonly property bool selected: menu.state.mode === modelData.id
                     width: content.width
-                    height: 46
+                    height: 46 + (modelData.id === "auto" && menu.floatingOptions ? 34 : 0)
                     radius: 9
                     color: mouse.containsMouse ? Appearance.hover : row.selected ? Appearance.selection : "transparent"
                     opacity: menu.state.busy ? 0.55 : 1
@@ -72,7 +73,7 @@ PopupWindow {
                     Accessible.onPressAction: mouse.choose()
                     Text {
                         x: 8
-                        anchors.verticalCenter: parent.verticalCenter
+                        y: (46-height)/2
                         text: row.selected ? "check" : row.modelData.icon
                         color: row.selected ? Theme.accent : Theme.muted
                         font.family: "Material Symbols Rounded"
@@ -80,7 +81,7 @@ PopupWindow {
                     }
                     Column {
                         x: 34
-                        anchors.verticalCenter: parent.verticalCenter
+                        y: (46-height)/2
                         spacing: 2
                         Text {
                             text: row.modelData.name
@@ -96,9 +97,26 @@ PopupWindow {
                             font.pixelSize: 10
                         }
                     }
+                    DesktopButton {
+                        anchors.right: parent.right; anchors.rightMargin: 4
+                        y: 10; width: 26; height: 26
+                        visible: row.modelData.id === "auto"
+                        text: menu.floatingOptions ? "⌄" : "›"
+                        onClicked: menu.floatingOptions = !menu.floatingOptions
+                        z: 2
+                    }
+                    DesktopButton {
+                        x: 28; y: 46; width: parent.width-34; height: 30
+                        visible: row.modelData.id === "auto" && menu.floatingOptions
+                        enabled: AppearanceSettings.ready
+                        text: (AppearanceSettings.snapFlush ? "✓  " : "") + Language.tr("Snap sin márgenes ni esquinas", "Edge-to-edge Snap")
+                        onClicked: AppearanceSettings.setSnapFlush(!AppearanceSettings.snapFlush)
+                        z: 2
+                    }
                     MouseArea {
                         id: mouse
-                        anchors.fill: parent
+                        width: parent.width
+                        height: 46
                         hoverEnabled: true
                         enabled: !menu.state.busy
                         cursorShape: Qt.PointingHandCursor

@@ -7,6 +7,29 @@ local pending = {}
 local opening_roles, solitary_checks = {}, {}
 local opening_sequence = 0
 local maximized_frames = {}
+local snap_flush = false
+local snap_cells = {}
+local flush_tag = "geometry-snap-flush"
+function geometry.install_snap_rule()
+    hl.window_rule({name="quickshell-snap-flush",match={tag="^"..flush_tag.."$",float=true},rounding=0,border_size=0})
+end
+local cell_prefix = "geometry-snap-cell-"
+local function cell_tag(window, zone)
+    for _,tag in ipairs(window.tags or {}) do
+        tag=tag:gsub("%*$","")
+        if tag:sub(1,#cell_prefix)==cell_prefix then
+            hl.dispatch(hl.dsp.window.tag({window="address:"..window.address,tag="-"..tag}))
+        end
+    end
+    if zone then
+        local marker=cell_prefix..string.format("%.17f_%.17f_%.17f_%.17f",table.unpack(zone))
+        hl.dispatch(hl.dsp.window.tag({window="address:"..window.address,tag="+"..marker}))
+    end
+end
+local function flush_style(window, enabled)
+    hl.dispatch(hl.dsp.window.tag({window="address:"..window.address,tag=(enabled and "+" or "-")..flush_tag}))
+    hl.exec_scheduled_prop_refresh_immediately()
+end
 
 -- Explicit geometry in window_rule.lua wins over automatic placement. Mirror
 -- matching through native dynamic tags: Hyprland remains responsible for RE2,
@@ -70,12 +93,12 @@ function geometry.hyprbar_height(window)
 end
 
 -- Coordinates describe the complete usable frame, including external title bars.
-function geometry.area(monitor)
+function geometry.area(monitor, flush)
     local width, height = monitor.width / monitor.scale, monitor.height / monitor.scale
     if monitor.transform % 2 == 1 then width, height = height, width end
     local reserved = monitor.reserved
     local border = math.max(0, hl.get_config("general:border_size") or 1)
-    local inset = margin + border
+    local inset = flush and 0 or margin + border
     return {
         x = monitor.x + reserved.left + inset,
         y = monitor.y + reserved.top + inset,
@@ -99,12 +122,17 @@ local function prepare(window)
     hl.exec_scheduled_prop_refresh_immediately()
 end
 
-local function place(window, rect, settle, arranged)
+local function place(window, rect, settle, arranged, snapped)
     if not live(window) then return end
+    if not snapped then
+        snap_cells[window.address] = nil
+        cell_tag(window,nil)
+        flush_style(window,false)
+    end
     prepare(window)
     local selector = "address:" .. window.address
     local bar = geometry.hyprbar_height(window)
-    local area = geometry.area(window.monitor)
+    local area = geometry.area(window.monitor, snapped and snap_flush)
     local width = math.max(1,math.floor(math.min(rect.width,area.width)))
     local height = math.max(1,math.floor(math.min(rect.height,area.height)-bar))
     hl.dispatch(hl.dsp.window.resize({window=selector,x=width,y=height}))
@@ -131,13 +159,13 @@ local function place(window, rect, settle, arranged)
             if not live(current) or current.pid ~= record.pid or current.stable_id ~= record.stable_id
                 or current.monitor.id ~= record.monitor or current.workspace.name ~= record.workspace
                 or not current.floating or current.fullscreen ~= 0 or geometry.uses_native_layout(current.workspace) then return end
-            local bounds = geometry.area(current.monitor)
+            local bounds = geometry.area(current.monitor, snapped and snap_flush)
             local titlebar = geometry.hyprbar_height(current)
             if current.size.x > width or current.size.y > height
                 or current.at.x < bounds.x or current.at.y-titlebar < bounds.y
                 or current.at.x+current.size.x > bounds.x+bounds.width
                 or current.at.y+current.size.y > bounds.y+bounds.height then
-                place(current,rect,false,arranged)
+                place(current,rect,false,arranged,snapped)
             end
         end,{timeout=180,type="oneshot"})
     end
@@ -343,6 +371,7 @@ function geometry.remember_existing()
 end
 
 function geometry.on_close(window)
+    if window then snap_cells[window.address]=nil end
     if not window then return end
     maximized_frames[window.stable_id] = nil
     local address = window.address
@@ -398,7 +427,7 @@ function geometry.on_close(window)
             or math.abs(survivor.size.x-original.width)>2 or math.abs(survivor.size.y-original.height)>2 then return end
         -- Identical to Snap Layout's complete zone, without raising the parent
         -- above any remaining dialogs or activating an unfocused workspace.
-        place(survivor,geometry.area(survivor.monitor))
+        geometry.snap(survivor,survivor.monitor,0,0,1,1,false)
     end,{timeout=120,type="oneshot"})
 end
 
@@ -448,10 +477,14 @@ function geometry.toggle_float(window)
 end
 
 -- Apply one validated Snap Layout cell after the compositor ends its drag.
-function geometry.snap(window, monitor, x, y, width, height)
+function geometry.snap(window, monitor, x, y, width, height, raise)
     if not live(window) or not monitor or window.monitor.id ~= monitor.id then return end
     if geometry.on_snap then geometry.on_snap(window) end
-    local area = geometry.area(monitor)
+    snap_cells[window.address] = {pid=window.pid,stable_id=window.stable_id,monitor=monitor.id,workspace=window.workspace.name,zone={x,y,width,height}}
+    cell_tag(window,{x,y,width,height})
+    flush_style(window,snap_flush)
+    local area = geometry.area(monitor,snap_flush)
+    local gap = snap_flush and 0 or gap
     local left = x > 0 and gap/2 or 0
     local top = y > 0 and gap/2 or 0
     local right = x+width < 0.999 and gap/2 or 0
@@ -461,15 +494,48 @@ function geometry.snap(window, monitor, x, y, width, height)
         y=area.y+math.floor(area.height*y+top),
         width=math.floor(area.width*width-left-right),
         height=math.floor(area.height*height-top-bottom),
-    })
-    hl.dispatch(hl.dsp.window.alter_zorder({window="address:"..window.address,mode="top"}))
+    },true,true,true)
+    if raise ~= false then hl.dispatch(hl.dsp.window.alter_zorder({window="address:"..window.address,mode="top"})) end
+end
+
+function geometry.snap_flush_enabled() return snap_flush end
+
+function geometry.set_snap_flush(enabled)
+    assert(type(enabled)=="boolean")
+    -- Window-owned zone tags survive a configuration/Quickshell reload without
+    -- claiming ordinary floating windows or guessing from their geometry.
+    local recovered=false
+    for _,w in ipairs(hl.get_windows({mapped=true})) do
+        if live(w) and not snap_cells[w.address] then
+            for _,tag in ipairs(w.tags or {}) do
+                local value=tag:sub(1,#cell_prefix)==cell_prefix and tag:sub(#cell_prefix+1) or ""
+                local x,y,width,height=value:match("^([%d.]+)_([%d.]+)_([%d.]+)_([%d.]+)%*?$")
+                if x then
+                    snap_cells[w.address]={pid=w.pid,stable_id=w.stable_id,monitor=w.monitor.id,workspace=w.workspace.name,
+                        zone={tonumber(x),tonumber(y),tonumber(width),tonumber(height)}}
+                    recovered=true
+                end
+            end
+        end
+    end
+    if snap_flush==enabled and not recovered then return end
+    snap_flush=enabled
+    local records={}
+    for address,record in pairs(snap_cells) do records[address]=record end
+    for address,record in pairs(records) do
+        local w=hl.get_window("address:"..address)
+        if live(w) and w.pid==record.pid and w.stable_id==record.stable_id
+            and w.monitor.id==record.monitor and w.workspace.name==record.workspace and w.floating then
+            geometry.snap(w,w.monitor,record.zone[1],record.zone[2],record.zone[3],record.zone[4],false)
+        else snap_cells[address]=nil end
+    end
 end
 
 -- Native title-bar maximise uses the same floating full zone as a top drop.
 -- Client-only maximised state updates CSD restore icons without native tiling.
 function geometry.maximize(window, requested)
     if not live(window) or geometry.is_fullscreen(window) then return end
-    local area, rect = geometry.area(window.monitor), frame(window)
+    local area, rect = geometry.area(window.monitor,snap_flush), frame(window)
     local complete = window.floating and math.abs(rect.x-area.x)<=2 and math.abs(rect.y-area.y)<=2
         and math.abs(rect.width-area.width)<=2 and math.abs(rect.height-area.height)<=2
     local saved = maximized_frames[window.stable_id]
@@ -513,7 +579,12 @@ function geometry.restore_dock(window,x,y,width,height,origin_x,origin_y,floatin
     local bar=geometry.hyprbar_height(window)
     local arranged
     if free then arranged=false end
-    place(window,{x=window.monitor.x+x-origin_x,y=window.monitor.y+y-origin_y-bar,width=width,height=height+bar},false,arranged)
+    local snapped=false
+    if not free then
+        for _,tag in ipairs(window.tags or {}) do if tag:sub(1,#cell_prefix)==cell_prefix then snapped=true end end
+    end
+    if snapped then flush_style(window,snap_flush) end
+    place(window,{x=window.monitor.x+x-origin_x,y=window.monitor.y+y-origin_y-bar,width=width,height=height+bar},false,arranged,snapped)
 end
 
 function geometry.cancel_pending(window)

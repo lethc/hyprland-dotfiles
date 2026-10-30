@@ -14,7 +14,7 @@ PanelWindow {
     required property var state
     required property string outputName
     readonly property var context: state.assist
-    readonly property var availableArea: Snap.area(state.monitorData)
+    readonly property var availableArea: Snap.area(state.monitorData, AppearanceSettings.snapFlush)
     property int highlighted: 0
     WlrLayershell.namespace: "quickshell-snap-assist"
     WlrLayershell.layer: WlrLayer.Overlay
@@ -65,7 +65,7 @@ PanelWindow {
             required property var modelData
             required property int index
             readonly property bool chosen: panel.state.activeSlot === index
-            readonly property var box: Snap.zoneBox(modelData, panel.availableArea.width, panel.availableArea.height, 12)
+            readonly property var box: Snap.zoneBox(modelData, panel.availableArea.width, panel.availableArea.height, AppearanceSettings.snapFlush ? 0 : 12)
             x: panel.availableArea.x + box.x
             y: panel.availableArea.y + box.y
             width: box.width

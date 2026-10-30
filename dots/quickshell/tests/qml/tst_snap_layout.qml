@@ -53,6 +53,8 @@ TestCase {
     function test_scaled_rotated_monitor_and_reservations() {
         const a=Logic.area({width:1920,height:1080,scale:1.5,transform:1,reserved:[10,24,20,60]});
         compare(a,{x:19,y:33,width:672,height:1178});
+        const flush=Logic.area({width:1920,height:1080,scale:1.5,transform:1,reserved:[10,24,20,60]},true);
+        compare(flush,{x:10,y:24,width:690,height:1196});
         const left=Logic.zoneBox([0,0,.5,1],a.width,a.height,12);
         const right=Logic.zoneBox([.5,0,.5,1],a.width,a.height,12);
         compare(right.x-left.width,12);

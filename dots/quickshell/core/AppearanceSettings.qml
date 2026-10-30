@@ -23,6 +23,13 @@ Scope {
     property bool ready: false
     property var snapshot: ({})
 
+    readonly property bool snapFlush: snapshot.snapFlush === true
+    function setSnapFlush(enabled) {
+        if (!ready || typeof enabled !== "boolean") return;
+        snapshot = Object.assign({}, snapshot, {version:1,snapFlush:enabled});
+        storage.setText(JSON.stringify(snapshot,null,2));
+    }
+
     function setBarMaterial(mode) {
         if (!ready || !["standard", "transparent", "clear"].includes(mode))
             return;

@@ -85,11 +85,18 @@ function tracker.attach(g,ops)
             if a.at.x~=b.at.x then return a.at.x<b.at.x end
             return a.address<b.address
         end)
-        local area=g.area(monitor)
-        local free=placement.free(area,obstacles,12)
+        local flush=g.snap_flush_enabled and g.snap_flush_enabled()
+        local gap=flush and 0 or 12
+        local area=g.area(monitor,flush)
+        local free=placement.free(area,obstacles,gap)
         if not free[1] then return end
-        local cells=placement.grid(free[1],#windows,12)
-        for i,w in ipairs(windows) do ops.place(w,cells[i]) end
+        local cells=placement.grid(free[1],#windows,gap)
+        for i,w in ipairs(windows) do
+            if flush then
+                local r=cells[i]
+                g.snap(w,monitor,(r.x-area.x)/area.width,(r.y-area.y)/area.height,r.width/area.width,r.height/area.height,false)
+            else ops.place(w,cells[i]) end
+        end
     end
     local function restore(w,state,bridge)
         local a=g.area(w.monitor)

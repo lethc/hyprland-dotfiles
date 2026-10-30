@@ -434,6 +434,16 @@ Las ventanas minimizadas en `special:quickshell-dock` quedan fuera; se restauran
 
 Arrastra una ventana por Hyprbar, por su barra propia o con Super y el botón izquierdo hasta los primeros 24 px del monitor. Baja al selector, elige una zona y suelta el botón: mitades, proporciones 1/3–2/3, tercios, cuadrantes, área completa y dos variantes para tres ventanas (una mitad completa a la izquierda o a la derecha y dos cuartos apilados al lado contrario). La vista previa respeta la barra, el dock y la barra de título; alejarse hacia abajo o soltar fuera de las zonas cancela. Cada monitor usa sus propias coordenadas, sin nombres de pantalla fijos.
 
+En el menú del layout, la flecha de **Flotante (cascada)** despliega **Snap sin
+márgenes ni esquinas**. Es una preferencia global opcional, desactivada inicialmente,
+guardada en `state/appearance.json`. Solo las ventanas ajustadas mediante Snap o
+Completa reciben la etiqueta de estilo: ocupan el área útil sin separaciones ni
+borde del compositor y con esquinas rectas. Las flotantes libres y los diálogos
+mantienen su apariencia; extraer o centrar una ventana elimina su etiqueta. Las
+reservas de la barra y de un dock fijo se respetan. Cambiar la opción reajusta las
+celdas existentes sin cambiar el foco ni elevar las ventanas; sus zonas sobreviven
+a una recarga de configuración mediante etiquetas, sin guardar datos en Git.
+
 El selector superior de Snap deja **Completa al extremo derecho**. Filtra los otros
 diseños según el área útil del monitor del arrastre (escala, rotación y reservas
 incluidas): cada zona debe disponer de al menos 480 × 240 píxeles lógicos. Así,

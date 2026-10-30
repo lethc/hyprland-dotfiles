@@ -65,10 +65,11 @@ function sameDrag(a,b) {
     return !!a && !!b && a.address===b.address && a.expectedPid===b.expectedPid
         && a.stableId===b.stableId && a.monitor===b.monitor;
 }
-function area(m) {
+function area(m, flush = false) {
     if (!m) return {x:0,y:0,width:1,height:1};
     let w=m.width/m.scale, h=m.height/m.scale;
     if (m.transform%2) {const value=w;w=h;h=value;}
     const r=m.reserved || [0,0,0,0];
-    return {x:r[0]+9,y:r[1]+9,width:w-r[0]-r[2]-18,height:h-r[1]-r[3]-18};
+    const inset = flush ? 0 : 9;
+    return {x:r[0]+inset,y:r[1]+inset,width:w-r[0]-r[2]-2*inset,height:h-r[1]-r[3]-2*inset};
 }

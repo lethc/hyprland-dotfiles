@@ -162,3 +162,31 @@ assert(overlapping.size.x>=420 and overlapping.size.y>=260)
 geometry=dofile('config/window_geometry.lua');geometry.remember_existing()
 assert(not geometry.is_arranged(overlapping),'Cascades retain their free role after a reload')
 print('PASS: small manually resized owners stay accessible; proportional cascade role survives configuration reload')
+
+-- Flush Snap is opt-in and affects only explicit cells, never auxiliary/free windows.
+windows={};geometry=dofile('config/window_geometry.lua')
+monitor={id=1,width=1366,height=768,scale=1,transform=0,x=1920,y=515,reserved={left=0,top=24,right=0,bottom=0}}
+local a=make('401','normal-app',6001,500,400)
+local b=make('402','normal-app',6002,500,400)
+local child=make('403','dialog',6003,320,240);child.parent_address=a.address
+geometry.on_open(child);local child_before=save(child)
+geometry.snap(a,monitor,0,0,.5,1)
+geometry.snap(b,monitor,.5,0,.5,1)
+geometry.set_snap_flush(true)
+same(a,{1920,539,683,744});same(b,{2603,539,683,744});same(child,child_before)
+local function tagged(w)
+ for _,tag in ipairs(w.tags) do if tag=='geometry-snap-flush' then return true end end
+ return false
+end
+assert(tagged(a) and tagged(b) and not tagged(child))
+geometry.snap(a,monitor,0,0,1,1);same(a,{1920,539,1366,744})
+geometry.center(a);assert(not tagged(a));local free=save(a)
+geometry.set_snap_flush(false);same(a,free);assert(not tagged(b));same(child,child_before)
+assert(b.at.x>2603 and b.size.x<683)
+print('PASS: flush Snap cells, complete zone, per-window corner tag, free/dialog isolation and reversible preference')
+
+geometry.set_snap_flush(true);geometry.snap(b,monitor,0,0,1,1)
+geometry=dofile('config/window_geometry.lua');geometry.set_snap_flush(true)
+same(b,{1920,539,1366,744});assert(tagged(b));same(a,free);same(child,child_before)
+geometry.set_snap_flush(false);assert(not tagged(b));assert(b.at.x==1929 and b.at.y==548)
+print('PASS: explicit cell tags survive reload and preferences remain reversible')
