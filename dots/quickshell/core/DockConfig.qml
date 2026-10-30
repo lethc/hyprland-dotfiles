@@ -11,7 +11,10 @@ Scope {
     readonly property bool autoHide: values.autoHide !== false
     readonly property int edgeSize: number("edgeSize", 2, 1, 8)
     readonly property bool enabled: values.enabled !== false
-    property string error: ""
+    property string defaultsError: ""
+    property string settingsError: ""
+    property string saveError: ""
+    readonly property string error: defaultsError || settingsError || saveError
     readonly property int hideDelay: number("hideDelay", 650, 100, 5000)
     readonly property bool horizontal: position === "bottom"
     readonly property int iconSize: number("iconSize", 48, 24, 80)
@@ -24,12 +27,16 @@ Scope {
     readonly property int padding: number("padding", 10, 6, 24)
     readonly property string position: ["bottom", "left", "right"].includes(values.position) ? values.position : "bottom"
     readonly property int radius: number("radius", 24, 0, 40)
-    property bool ready: false
+    property bool defaultsReady: false
+    property bool settingsReady: false
+    readonly property bool ready: defaultsReady && settingsReady
     readonly property int recentLimit: number("recentLimit", 5, 0, 12)
     readonly property int separatorWidth: number("separatorWidth", 28, 16, 64)
     readonly property int showDelay: number("showDelay", 100, 0, 2000)
     readonly property int spacing: number("spacing", 12, 6, 24)
-    property var values: ({})
+    property var defaults: ({})
+    property var preferences: ({})
+    readonly property var values: Object.assign({}, defaults, preferences)
 
     function number(key, fallback, minimum, maximum) {
         const value = values[key];
@@ -55,45 +62,72 @@ Scope {
             });
     }
 
-    // Merge only the setting being changed; preserve pins, unrelated options
-    // and custom zoom strength. Never save before a successful initial read.
+    // Save only personal overrides. Bundled defaults are always read-only.
     function update(patch) {
         if (!ready)
             return;
-        error = "";
-        values = Object.assign({}, values, patch);
-        settings.setText(JSON.stringify(values, null, 2) + "\n");
+        saveError = "";
+        preferences = Object.assign({}, preferences, patch);
+        settings.setText(JSON.stringify(preferences, null, 2) + "\n");
     }
-
-    Component.onCompleted: settings.text()
-
+    function parse(text) {
+        const value = JSON.parse(text);
+        if (!value || typeof value !== "object" || Array.isArray(value))
+            throw new Error("Se esperaba un objeto JSON.");
+        return value;
+    }
+    Component.onCompleted: {
+        defaultsFile.text();
+        settings.text();
+    }
     FileView {
-        id: settings
-
+        id: defaultsFile
         blockLoading: true
-        path: Paths.dockConfig
+        path: Paths.dockDefaults
         printErrors: false
         watchChanges: true
-
         onFileChanged: reload()
-        onLoadFailed: failure => {
-            config.ready = failure === FileViewError.FileNotFound;
-            if (!config.ready)
-                config.error = "No se pudo cargar config/dock.json.";
+        onLoadFailed: {
+            config.defaultsReady = false;
+            config.defaultsError = Language.tr("No se pudieron cargar los valores predeterminados del dock.", "Could not load dock defaults.");
         }
         onLoaded: {
             try {
-                const value = JSON.parse(text());
-                if (!value || typeof value !== "object" || Array.isArray(value))
-                    throw new Error("Se esperaba un objeto JSON.");
-                config.values = value;
-                config.ready = true;
-                config.error = "";
+                config.defaults = config.parse(text());
+                config.defaultsReady = true;
+                config.defaultsError = "";
             } catch (e) {
-                config.ready = false;
-                config.error = Language.t("Configuración del dock: ") + e;
+                config.defaultsReady = false;
+                config.defaultsError = Language.t("Configuración del dock: ") + e;
             }
         }
-        onSaveFailed: config.error = "No se pudieron guardar los ajustes del dock."
+    }
+    FileView {
+        id: settings
+        blockLoading: true
+        atomicWrites: true
+        path: Paths.dockConfig
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoadFailed: failure => {
+            config.settingsReady = failure === FileViewError.FileNotFound;
+            if (config.settingsReady) {
+                config.preferences = {};
+                config.settingsError = "";
+            } else
+                config.settingsError = Language.tr("No se pudieron cargar los ajustes personales del dock.", "Could not load personal dock settings.");
+        }
+        onLoaded: {
+            try {
+                config.preferences = config.parse(text());
+                config.settingsReady = true;
+                config.settingsError = "";
+            } catch (e) {
+                config.settingsReady = false;
+                config.settingsError = Language.t("Configuración del dock: ") + e;
+            }
+        }
+        onSaveFailed: config.saveError = Language.tr("No se pudieron guardar los ajustes del dock.", "Could not save dock settings.")
     }
 }

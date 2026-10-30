@@ -141,7 +141,7 @@ La raíz contiene el punto de entrada y la documentación. Cada carpeta QML tien
 quickshell/
 ├── shell.qml                 # Arranque y comandos IPC
 ├── README.md                 # Guía de edición
-├── config/                   # Preferencias editables, incluido dock.json
+├── config/                   # Valores predeterminados versionados (dock.json)
 ├── core/                     # Theme y Paths: servicios comunes a toda la interfaz
 ├── services/                 # Audio/RAM, launcher, red, VPN y filtro de luz azul
 ├── modules/
@@ -167,7 +167,7 @@ El estado existente se conserva en `state/launcher-state.json` y `state/notifica
 
 El dock inferior muestra, en orden, aplicaciones fijadas, recientes, Descargas, miniaturas de ventanas minimizadas y Papelera. Cada miniatura lleva el icono de su aplicación en la esquina inferior derecha. Acerca el cursor al borde inferior para mostrarlo; clic derecho abre sus acciones y los iconos fijados se pueden arrastrar para reordenarlos.
 
-Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento, ampliación y posición. Los separadores tienen una zona de clic más amplia. También puedes personalizar `config/dock.json`: posición (`bottom`, `left`, `right`), pantalla, tamaño, ampliación y ocultamiento. La [guía del dock](modules/dock/README.md) documenta todos los controles, la minimización mediante un workspace especial y los comandos IPC.
+Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento, ampliación y posición. Los separadores tienen una zona de clic más amplia. Las preferencias personales se guardan en `state/dock-config.json`, ignorado por Git; `config/dock.json` contiene solo los valores predeterminados. Puedes personalizar posición (`bottom`, `left`, `right`), pantalla, tamaño, ampliación y ocultamiento. La [guía del dock](modules/dock/README.md) documenta todos los controles, la minimización mediante un workspace especial y los comandos IPC.
 
 ## Mapa del código
 

@@ -30,9 +30,13 @@ el retraso normal de ocultamiento. Si sigues sobre el dock, conserva su interacc
 
 ## Personalización
 
-Clic derecho en una línea separadora o en el margen vacío del dock abre sus ajustes: **Ocultar automáticamente**, **Ampliar iconos al pasar el cursor** y **Posición en la pantalla → Izquierda / Abajo / Derecha**. Las marcas muestran el estado actual. Los cambios se guardan en `config/dock.json` para ambas pantallas. El menú del icono de una aplicación sigue mostrando sus propias acciones.
+Clic derecho en una línea separadora o en el margen vacío del dock abre sus ajustes: **Ocultar automáticamente**, **Ampliar iconos al pasar el cursor** y **Posición en la pantalla → Izquierda / Abajo / Derecha**. Las marcas muestran el estado actual. Los cambios se guardan en `state/dock-config.json` para ambas pantallas, fuera del control de versiones. El menú del icono de una aplicación sigue mostrando sus propias acciones.
 
-Edita **`config/dock.json`**, relativo a la raíz de Quickshell. Los cambios se recargan automáticamente. La paleta sigue `core/Theme.qml`; no hace falta duplicar los colores del tema.
+Para editar tus preferencias manualmente, usa **`state/dock-config.json`**, relativo a la raíz de Quickshell. Solo necesita contener las opciones que quieras cambiar. Los valores restantes proceden de **`config/dock.json`**, que se mantiene versionado como base y nunca se escribe desde la interfaz. Ambos archivos se recargan automáticamente. Un archivo personal inválido se conserva y bloquea el guardado hasta corregirlo.
+
+Por ejemplo, para desactivar la ampliación basta con `{"magnificationEnabled": false}` en el archivo personal. La regla existente de `.gitignore` para `state/` cubre este archivo; no se versionan preferencias individuales. La paleta sigue `core/Theme.qml`; no hace falta duplicar los colores del tema.
+
+La configuración completa admite estas opciones:
 
 ```json
 {
@@ -114,7 +118,7 @@ La creación del dock no modifica tus atajos existentes.
 
 | Archivo | Responsabilidad |
 | --- | --- |
-| `core/DockConfig.qml` | Preferencias, validación, seguimiento y guardado del JSON; conserva opciones ajenas y no guarda una configuración ilegible. |
+| `core/DockConfig.qml` | Combina valores predeterminados de solo lectura con preferencias personales; valida y guarda únicamente el JSON ignorado de `state/`. |
 | `services/DockState.qml` | Aplicaciones, orden persistido, recientes, ventanas minimizadas y cola de acciones. Una instancia para todo el escritorio. |
 | `services/DockAnimation.js` | Selección del monitor de destino, coordenadas locales y reserva/orden de miniaturas para los efectos. |
 | `services/NativeMinimize.js` | Validación de solicitudes nativas, identidades y detección de duplicados. |
