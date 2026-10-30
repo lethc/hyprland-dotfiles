@@ -130,4 +130,10 @@ if hl.plugin and hl.plugin.hyprbars then
 		},
 		["hyprbars:no_bar"] = true,
 	})
+    -- Settings has its own draggable header and resize handles.
+    geometry.hyprbar_rule({
+        match={class="^(org[.]quickshell|quickshell)$",title="^Quickshell Settings$"},
+        ["hyprbars:no_bar"]=true,
+    })
+
 end

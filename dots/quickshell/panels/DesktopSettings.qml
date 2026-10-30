@@ -1,41 +1,36 @@
 pragma ComponentBehavior: Bound
 import Quickshell
-import Quickshell.Wayland
 import QtQuick
 import "../core"
 import "../widgets"
 
-PanelWindow {
+FloatingWindow {
     id: settings
     required property var barWindow
     signal colorsRequested()
     signal controlsRequested()
+    // Stable identity for the narrowly scoped floating/decoration rules.
+    title: "Quickshell Settings"
     screen: barWindow.screen
     visible: false
     color: "transparent"
-    anchors {top:true;bottom:true;left:true;right:true}
-    exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.namespace: "quickshell-desktop-settings"
-    WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    Item {
-        anchors.fill: parent
-        focus: true
-        Keys.onEscapePressed: settings.visible=false
-        MouseArea {anchors.fill:parent;onClicked:settings.visible=false}
-        GlassSurface {
-            width: Math.min(900,settings.width-48)
-            height: Math.min(640,settings.height-72)
-            radius: 16
-            color: Theme.alpha(Theme.background,.97)
-            anchors.centerIn: parent
-            MouseArea {anchors.fill:parent}
-            DesktopPersonalization {
-                anchors.fill:parent
-                onCloseRequested:settings.visible=false
-                onColorsRequested:{settings.visible=false;settings.colorsRequested()}
-                onControlsRequested:{settings.visible=false;settings.controlsRequested()}
-            }
+    minimumSize: Qt.size(640,420)
+    implicitWidth: Math.min(900,barWindow.screen.width-48)
+    implicitHeight: Math.min(640,barWindow.screen.height-96)
+    onClosed: visible=false
+    GlassSurface {
+        anchors.fill:parent
+        radius:16
+        color:Theme.alpha(Theme.background,.97)
+        focus:true
+        Keys.onEscapePressed:settings.visible=false
+        DesktopPersonalization {
+            anchors.fill:parent
+            onMoveRequested:settings.startSystemMove()
+            onCloseRequested:settings.visible=false
+            onColorsRequested:{settings.visible=false;settings.colorsRequested()}
+            onControlsRequested:{settings.visible=false;settings.controlsRequested()}
         }
+        WindowResizeHandles {anchors.fill:parent;window:settings;z:100}
     }
 }

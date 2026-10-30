@@ -25,3 +25,4 @@ SurfaceEdge 1.0 SurfaceEdge.qml
 BarSurface 1.0 BarSurface.qml
 ImagePreview 1.0 ImagePreview.qml
 DesktopStyleCard 1.0 DesktopStyleCard.qml
+WindowResizeHandles 1.0 WindowResizeHandles.qml

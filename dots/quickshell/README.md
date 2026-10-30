@@ -722,3 +722,15 @@ composición de tareas y puede ampliarse sin cambiar DockState ni su lógica de 
 También se puede elegir `settings style current` o `settings style bottom` por IPC;
 `settings close` cierra las ventanas de ajustes. Estas opciones pertenecen a
 Quickshell, no al script que alterna Waybar/Rofi/SwayNC.
+
+
+La ventana de Ajustes es una **FloatingWindow** normal (título estable
+`Quickshell Settings`, app-id `org.quickshell`), no una capa de pantalla completa.
+Se mueve arrastrando su cabecera y se redimensiona desde sus cuatro bordes u ocho
+zonas contando las esquinas. Usa las operaciones nativas `startSystemMove` y
+`startSystemResize`, con un mínimo de 640 × 420 y tamaño inicial de hasta 900 × 640.
+La página adapta las tarjetas y desplaza el contenido si falta altura. Escape o
+el botón de cerrar ocultan solo Ajustes; Quickshell sigue funcionando. Hyprland
+la centra como utilidad flotante y la excluye del reparto automático, incluso en
+workspaces con layout nativo. Hyprbar se oculta únicamente en esta ventana, que
+ya tiene cabecera y cierre propios. El resto de paneles conserva su tipo original.

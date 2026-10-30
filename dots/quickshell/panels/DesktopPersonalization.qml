@@ -6,6 +6,7 @@ import "../widgets"
 
 Item {
     id: page
+    signal moveRequested()
     signal closeRequested()
     signal colorsRequested()
     signal controlsRequested()
@@ -21,6 +22,12 @@ Item {
         radius:16
         color:Theme.alpha(Theme.accent,Appearance.light?.09:.07)
         Rectangle {anchors.right:parent.right;width:16;height:parent.height;color:parent.color}
+        MouseArea {
+            objectName:"desktop-settings-sidebar-titlebar"
+            width:parent.width;height:64
+            cursorShape:pressed?Qt.ClosedHandCursor:Qt.OpenHandCursor
+            onPressed:page.moveRequested()
+        }
         Text {x:22;y:24;text:"settings";font.family:"Material Symbols Rounded";font.pixelSize:30;color:Theme.text}
         Text {x:62;y:30;text:Language.tr("Ajustes", "Settings");font.family:"Google Sans Flex";font.pixelSize:17;font.bold:true;color:Theme.text}
         TextField {
@@ -62,6 +69,12 @@ Item {
     Rectangle {x:sidebarWidth-1;width:1;height:parent.height;color:Appearance.divider}
     Item {
         x:page.sidebarWidth;y:0;width:page.width-x;height:parent.height
+        MouseArea {
+            objectName:"desktop-settings-titlebar"
+            x:0;y:0;width:parent.width-58;height:64
+            cursorShape:pressed?Qt.ClosedHandCursor:Qt.OpenHandCursor
+            onPressed:page.moveRequested()
+        }
         Text {x:28;y:27;text:Language.tr("Personalización", "Personalisation");color:Theme.accent;font.family:"Google Sans Flex";font.pixelSize:16}
         DesktopButton {objectName:"desktop-settings-close";x:parent.width-width-18;y:18;width:32;height:30;text:"×";flat:true;onClicked:page.closeRequested();Accessible.name:Language.tr("Cerrar", "Close")}
         ScrollView {

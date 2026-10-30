@@ -16,7 +16,7 @@ class PersonalizationTests(unittest.TestCase):
             root=Path(directory)
             for folder in ['panels','widgets','core']:(root/folder).mkdir()
             shutil.copyfile(ROOT/'panels/DesktopPersonalization.qml',root/'panels/DesktopPersonalization.qml')
-            for name in ['DesktopStyleCard','DesktopButton']:
+            for name in ['DesktopStyleCard','DesktopButton','WindowResizeHandles']:
                 shutil.copyfile(ROOT/'widgets'/f'{name}.qml',root/'widgets'/f'{name}.qml')
             (root/'widgets/SurfaceEdge.qml').write_text('import QtQuick\nItem{property real radius:0;property real strength:1}')
             defs={
@@ -49,20 +49,31 @@ import QtQuick
 import QtTest
 import "core"
 import "panels"
+import "widgets"
 TestCase {
  id:test;name:"Personalization";when:windowShown;visible:true;width:900;height:640
  Rectangle{anchors.fill:parent;color:Theme.background}
  DesktopPersonalization{id:page;anchors.fill:parent}
+ QtObject{id:nativeWindow;property var edges:[];function startSystemResize(edge){edges=edges.concat([edge])}}
+ WindowResizeHandles{anchors.fill:parent;window:nativeWindow}
+ SignalSpy{id:moved;target:page;signalName:"moveRequested"}
  SignalSpy{id:colors;target:page;signalName:"colorsRequested"}
  SignalSpy{id:controls;target:page;signalName:"controlsRequested"}
  SignalSpy{id:closed;target:page;signalName:"closeRequested"}
- function init(){test.width=900;test.height=640;Language.english=false;Theme.mode="dark";AppearanceSettings.ready=true;AppearanceSettings.desktopStyle="current";findChild(page,"personalization-search").clear();colors.clear();controls.clear();closed.clear();wait(20);waitForPolish(page);}
+ function init(){test.width=900;test.height=640;Language.english=false;Theme.mode="dark";AppearanceSettings.ready=true;AppearanceSettings.desktopStyle="current";findChild(page,"personalization-search").clear();colors.clear();controls.clear();closed.clear();moved.clear();nativeWindow.edges=[];wait(20);waitForPolish(page);}
  function test_cards_switch_by_mouse_and_keyboard(){
   const current=findChild(page,"desktop-style-current"),bottom=findChild(page,"desktop-style-bottom");
   verify(current.selected);verify(!bottom.selected);verify(current.width>200);verify(bottom.x>current.x);
   mouseClick(bottom);compare(AppearanceSettings.desktopStyle,"bottom");verify(bottom.selected);
   current.forceActiveFocus();keyClick(Qt.Key_Space);compare(AppearanceSettings.desktopStyle,"current");
   AppearanceSettings.ready=false;mouseClick(bottom);compare(AppearanceSettings.desktopStyle,"current");
+ }
+ function test_native_move_and_resize_requests(){
+  const header=findChild(page,"desktop-settings-titlebar");
+  mousePress(header,100,24);compare(moved.count,1);mouseRelease(header,100,24);
+  const edges=[Qt.LeftEdge,Qt.RightEdge,Qt.TopEdge,Qt.BottomEdge,Qt.TopEdge|Qt.LeftEdge,Qt.TopEdge|Qt.RightEdge,Qt.BottomEdge|Qt.LeftEdge,Qt.BottomEdge|Qt.RightEdge];
+  for(const edge of edges){const grip=findChild(test,"resize-edge-"+edge);verify(grip.width>0 && grip.height>0);mouseClick(grip);compare(nativeWindow.edges[nativeWindow.edges.length-1],edge);}
+  compare(nativeWindow.edges.length,8);
  }
  function test_search_filters_and_recovers(){
   const input=findChild(page,"personalization-search");

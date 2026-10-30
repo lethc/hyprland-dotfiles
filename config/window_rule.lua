@@ -315,3 +315,12 @@ hl.window_rule({
 
 -- Snap corners override appearance-only app rules only while its tag is active.
 geometry.install_snap_rule()
+
+-- The settings app is an independent floating window in every workspace layout.
+-- Its explicit placement excludes it from automatic cascade/reflow policies.
+hl.window_rule({
+    name="quickshell-settings-window",
+    match={class="^(org[.]quickshell|quickshell)$",title="^Quickshell Settings$"},
+    float=true,
+    center=true,
+})
