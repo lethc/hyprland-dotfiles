@@ -113,7 +113,7 @@ def saved_profile(profiles, mode):
 def preflight():
     missing=[name for name in ('python3','hyprctl','luac','waybar','rofi','swaync','swaync-client','clipse-gui') if not shutil.which(name)]
     if missing:
-        raise ValueError('Faltan: '+', '.join(missing)+'. Instala los faltantes; para la barra/menús/notificaciones: sudo pacman -S waybar rofi-wayland swaync')
+        raise ValueError('Faltan: '+', '.join(missing)+'. Instala los faltantes; para la barra/menús/notificaciones: sudo pacman -S waybar rofi swaync')
     for name in ('rofi','waybar','swaync'):
         if not (REPO/'dots'/name).is_dir(): raise ValueError('Falta dots/'+name)
     for path in (HERE/'legacy/config').rglob('*.lua'): command('luac','-p',str(path))

@@ -30,7 +30,7 @@ Sin argumentos equivale a `--check` y no modifica archivos ni procesos. Primero
 comprueba dependencias y sintaxis. Actualmente falta SwayNC en este equipo:
 
 ```bash
-sudo pacman -S --needed waybar rofi-wayland swaync
+sudo pacman -S --needed waybar rofi swaync
 ```
 
 `--apply` copia antes todos los archivos/enlaces que va a reemplazar a
