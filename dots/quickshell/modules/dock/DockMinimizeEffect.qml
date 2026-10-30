@@ -48,7 +48,7 @@ PanelWindow {
     }
     function prepare(window, token, restoring, anchor) {
         const monitor = dockWindow.monitor?.lastIpcObject;
-        if (!monitor || monitor.name !== outputName || screen?.name !== outputName || !dockWindow.visible || dockWindow.fullscreenOnScreen || dockWindow.dragging)
+        if (!monitor || monitor.name !== outputName || !dockWindow.visible || dockWindow.fullscreenOnScreen || dockWindow.dragging)
             return;
         const rect = Geometry.localRect(window.lastIpcObject, monitor);
         if (!rect || !state.claimAnimation(token, outputName))

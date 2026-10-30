@@ -9,6 +9,8 @@
 #include <lua.hpp>
 #include <hyprland/src/desktop/state/LayerState.hpp>
 #include <hyprland/src/desktop/view/LayerSurface.hpp>
+#include <hyprland/src/protocols/LayerShell.hpp>
+#include <hyprland/src/protocols/core/Compositor.hpp>
 #include <hyprland/src/managers/fullscreen/FullscreenController.hpp>
 #include <chrono>
 #include <format>
@@ -231,7 +233,7 @@ static int syncDockVisuals(lua_State* L) {
 }
 // Focus/decoration refreshes may retarget opacity during a workspace switch.
 // Keep only the weak, explicitly masked windows at zero until their tag is gone.
-static void holdDockMasks() {
+static void holdDockMasks(PHLMONITOR renderingMonitor) {
     for (auto it=dockMasks.begin(); it!=dockMasks.end();) {
         const auto window=it->second.window.lock();
         if (!window || !SnapBridge::mapped(window) || SnapBridge::stable(window)!=it->first) {
@@ -259,6 +261,16 @@ static void holdDockMasks() {
             return mask.second.layer.lock() == layer;
         });
         dockLayerOpacity(layer, held ? 1.f : 0.f);
+        // Invisible preparation buffers are deliberately omitted from rendering.
+        // Still acknowledge their frame requests on their own output: Qt needs
+        // subsequent commits to freeze and publish the texture before handoff.
+        // Without these callbacks, preparation waits on a frame that an alpha-0
+        // layer can never receive and the dock falls back to an instant move.
+        if (!held && layer->m_monitor.lock() == renderingMonitor) {
+            const auto role = layer->m_layerSurface.lock();
+            const auto surface = role ? role->m_surface.lock() : nullptr;
+            if (surface) surface->frame(Time::steadyNow());
+        }
     }
 }
 APICALL EXPORT std::string PLUGIN_API_VERSION() { return HYPRLAND_API_VERSION; }
@@ -294,9 +306,9 @@ APICALL EXPORT PLUGIN_DESCRIPTION_INFO PLUGIN_INIT(HANDLE handle) {
         observeButton(event);
         schedule();
     });
-    dockPreRender = Event::bus()->m_events.render.preChecks.listen([](PHLMONITOR) { holdDockMasks(); });
+    dockPreRender = Event::bus()->m_events.render.preChecks.listen([](PHLMONITOR monitor) { holdDockMasks(monitor); });
     dockMinimize.start();
-    return {"quickshell-snap", "Drag/release and native window controls", "Local configuration", "1.8"};
+    return {"quickshell-snap", "Drag/release and native window controls", "Local configuration", "1.9"};
 }
 APICALL EXPORT void PLUGIN_EXIT() {
     dockMinimize.stop();
