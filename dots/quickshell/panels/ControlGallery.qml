@@ -10,6 +10,7 @@ GlassSurface {
     property string outputName: ""
     property string hint: ""
     signal dragCancel()
+    property bool dragEnabled: true
     property bool barOnly: false
     property string category: "all"
     property string query: ""
@@ -109,6 +110,7 @@ GlassSurface {
                 info: gallery.provider.dataFor(controlId)
                 shape: previewShape
                 previewOnly: true
+                dragEnabled:gallery.dragEnabled
                 onMenuRequested: gallery.selected(controlId)
                 onDragBegin: (item, x, y) => gallery.dragBegin(controlId, item, x, y)
                 onDragMove: (item, x, y) => gallery.dragMove(item, x, y)

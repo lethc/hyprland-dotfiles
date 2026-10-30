@@ -19,6 +19,15 @@ TestCase {
         compare(Order.arrange(["clock", "cpu", "theme", "volume"], ["cpu", "updates", "theme", "volume", "clock"]),
             ["clock", "cpu", "updates", "theme", "volume"]);
     }
+    function test_output_orders_preserve_global_and_other_displays() {
+        const old={leftOrder:["b","a"],monitorOrders:{"HDMI-A-1":{leftOrder:["a","b"]}},custom:"keep"};
+        const profiles=Order.moveOutput(old,"eDP-1","left",["a","b"],"a","b");
+        compare(profiles["eDP-1"].leftOrder,["a","b"]);compare(profiles["HDMI-A-1"].leftOrder,["a","b"]);
+        compare(old.monitorOrders["eDP-1"],undefined);compare(old.leftOrder,["b","a"]);
+        verify(Order.validMonitors(profiles));verify(!Order.validMonitors({"bad":{order:["clock","clock"]}}));
+        verify(!Order.validMonitors({"bad":{leftOrder:"clock"}}));verify(!Order.validMonitors([]));
+        compare(Order.outputOrder({monitorOrders:profiles},"eDP-1","left"),["a","b"]);
+    }
     function test_default_order() {
         compare(Order.arrange([], ["tray:a", "vpn", "network", "clock"]), ["tray:a", "vpn", "network", "clock"]);
     }

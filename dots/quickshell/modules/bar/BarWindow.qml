@@ -55,8 +55,10 @@ PanelWindow {
         function onBottomChanged() { Qt.callLater(bar.registerControlBar); }
     }
     onMonitorChanged: Qt.callLater(registerControlBar)
-    Component.onDestruction: if (screen)
-        ControlCenter.removeOutput(screen.name)
+    Component.onDestruction: if (screen) {
+        ControlCenter.removeOutput(screen.name);
+        BarLayout.removePreview(screen.name);
+    }
     Connections {
         target: bar.monitor
         function onLastIpcObjectChanged() {

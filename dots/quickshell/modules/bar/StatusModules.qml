@@ -35,12 +35,37 @@ GridLayout {
 
     readonly property var extraControls: ControlCenter.barIdsFor(barWindow.screen.name).filter(id => !Defaults.status.includes(id))
     readonly property var defaultKeys: {
-        const keys = Defaults.right(SystemTray.items.values.map((item, index) => trayKey(item, index))).filter(key => key.startsWith("tray:") || ControlCenter.inBar(key,barWindow.screen.name));
+        const keys = Defaults.right(SystemTray.items.values.map((item, index) => trayKey(item, index))).filter(key => key.startsWith("tray:") || ControlCenter.inBar(key, barWindow.screen.name));
         const extras = extraControls.map(id => ControlCenter.barKey(id));
         keys.splice(Math.max(0, keys.indexOf("clock")), 0, ...extras);
         return keys;
     }
-    readonly property var orderedKeys: ControlCenter.arrangeBar(BarLayout.arrange(defaultKeys),barWindow.screen.name)
+    readonly property var orderedKeys: BarLayout.arrangeOutput(ControlCenter.arrangeBar(BarLayout.arrange(defaultKeys), barWindow.screen.name), "right", barWindow.screen.name)
+    readonly property var previewItems: orderedKeys.map(key => {
+        if (key.startsWith("tray:")) {
+            const index = SystemTray.items.values.findIndex((item, index) => trayKey(item, index) === key), item = SystemTray.items.values[index];
+            return {
+                key,
+                id: "",
+                icon: "apps",
+                iconSource: item?.icon || "",
+                name: item?.title || item?.tooltipTitle || Language.tr("Bandeja del sistema", "System tray")
+            };
+        }
+        const id = ControlCenter.controlIdForKey(key), info = controlProvider.dataFor(id);
+        return {
+            key,
+            id,
+            icon: info.icon || "widgets",
+            iconSource: info.iconSource || "",
+            name: info.name || id
+        };
+    })
+    function publishPreview() {
+        BarLayout.publishPreview(barWindow.screen.name, "right", previewItems);
+    }
+    onPreviewItemsChanged: Qt.callLater(publishPreview)
+    Component.onCompleted: Qt.callLater(publishPreview)
     columns: Math.max(1, orderedKeys.length)
     rows: 1
     columnSpacing: Appearance.barControlSpacing
@@ -126,8 +151,9 @@ GridLayout {
         const before = next ? next.reorderKey : "";
         // Keep the object holding the pointer grab alive until release finishes.
         Qt.callLater(() => {
-            if(ControlCenter.managed(key))ControlCenter.moveBarControl(barWindow.screen.name,ControlCenter.controlIdForKey(key),ControlCenter.controlIdForKey(before));
-            else BarLayout.move(key,before,status.defaultKeys);
+            if (ControlCenter.managed(key))
+                ControlCenter.moveBarControl(barWindow.screen.name, ControlCenter.controlIdForKey(key), ControlCenter.controlIdForKey(before));
+            BarLayout.move(key, before, status.orderedKeys, "right", barWindow.screen.name);
         });
     }
     Repeater {
@@ -149,7 +175,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "vpn"
-        visible: ControlCenter.inBar("vpn",barWindow.screen.name)
+        visible: ControlCenter.inBar("vpn", barWindow.screen.name)
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
@@ -165,7 +191,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "sunset"
-        visible: ControlCenter.inBar("sunset",barWindow.screen.name)
+        visible: ControlCenter.inBar("sunset", barWindow.screen.name)
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
@@ -185,7 +211,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "volume"
-        visible: ControlCenter.inBar("volume",barWindow.screen.name)
+        visible: ControlCenter.inBar("volume", barWindow.screen.name)
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
@@ -207,7 +233,7 @@ GridLayout {
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
-        visible: ControlCenter.inBar("battery",barWindow.screen.name) && UPower.displayDevice.isLaptopBattery
+        visible: ControlCenter.inBar("battery", barWindow.screen.name) && UPower.displayDevice.isLaptopBattery
         control: StatusTile {
             id: batteryTile
 
@@ -235,7 +261,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "ram"
-        visible: ControlCenter.inBar("ram",barWindow.screen.name)
+        visible: ControlCenter.inBar("ram", barWindow.screen.name)
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
@@ -256,7 +282,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "disk"
-        visible: ControlCenter.inBar("disk",barWindow.screen.name)
+        visible: ControlCenter.inBar("disk", barWindow.screen.name)
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
@@ -276,7 +302,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "cpu"
-        visible: ControlCenter.inBar("cpu",barWindow.screen.name)
+        visible: ControlCenter.inBar("cpu", barWindow.screen.name)
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
@@ -296,7 +322,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "updates"
-        visible: ControlCenter.inBar("updates",barWindow.screen.name)
+        visible: ControlCenter.inBar("updates", barWindow.screen.name)
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
@@ -316,7 +342,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "theme"
-        visible: ControlCenter.inBar("theme",barWindow.screen.name)
+        visible: ControlCenter.inBar("theme", barWindow.screen.name)
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
@@ -340,7 +366,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "power"
-        visible: ControlCenter.inBar("power",barWindow.screen.name)
+        visible: ControlCenter.inBar("power", barWindow.screen.name)
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
@@ -361,7 +387,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "network"
-        visible: ControlCenter.inBar("network",barWindow.screen.name)
+        visible: ControlCenter.inBar("network", barWindow.screen.name)
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
@@ -379,7 +405,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "settings"
-        visible: ControlCenter.inBar("settings",barWindow.screen.name)
+        visible: ControlCenter.inBar("settings", barWindow.screen.name)
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
@@ -402,7 +428,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "clock"
-        visible: ControlCenter.inBar("clock",barWindow.screen.name)
+        visible: ControlCenter.inBar("clock", barWindow.screen.name)
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)

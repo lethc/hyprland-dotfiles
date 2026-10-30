@@ -53,14 +53,15 @@ import "widgets"
 TestCase {
  id:test;name:"Personalization";when:windowShown;visible:true;width:900;height:640
  Rectangle{anchors.fill:parent;color:Theme.background}
- DesktopPersonalization{id:page;anchors.fill:parent}
+ DesktopPersonalization{id:page;anchors.fill:parent;onPersonalizationRequested:controlsActive=false}
+ Item{id:controlsContent;parent:page.contentItem;anchors.fill:parent;visible:page.controlsActive}
  QtObject{id:nativeWindow;property var edges:[];function startSystemResize(edge){edges=edges.concat([edge])}}
  WindowResizeHandles{anchors.fill:parent;window:nativeWindow}
  SignalSpy{id:moved;target:page;signalName:"moveRequested"}
  SignalSpy{id:colors;target:page;signalName:"colorsRequested"}
  SignalSpy{id:controls;target:page;signalName:"controlsRequested"}
  SignalSpy{id:closed;target:page;signalName:"closeRequested"}
- function init(){test.width=900;test.height=640;Language.english=false;Theme.mode="dark";AppearanceSettings.ready=true;AppearanceSettings.desktopStyle="current";findChild(page,"personalization-search").clear();colors.clear();controls.clear();closed.clear();moved.clear();nativeWindow.edges=[];wait(20);waitForPolish(page);}
+ function init(){page.controlsActive=false;test.width=900;test.height=640;Language.english=false;Theme.mode="dark";AppearanceSettings.ready=true;AppearanceSettings.desktopStyle="current";findChild(page,"personalization-search").clear();colors.clear();controls.clear();closed.clear();moved.clear();nativeWindow.edges=[];wait(20);waitForPolish(page);}
  function test_cards_switch_by_mouse_and_keyboard(){
   const current=findChild(page,"desktop-style-current"),bottom=findChild(page,"desktop-style-bottom");
   verify(current.selected);verify(!bottom.selected);verify(current.width>200);verify(bottom.x>current.x);
@@ -86,6 +87,14 @@ TestCase {
   mouseClick(findChild(page,"desktop-nav-colors"));compare(colors.count,1);
   mouseClick(findChild(page,"personalization-controls"));compare(controls.count,1);
   mouseClick(findChild(page,"desktop-settings-close"));compare(closed.count,1);
+ }
+ function test_controls_keep_sidebar_and_selected_navigation(){
+  page.controlsActive=true;waitForPolish(page);
+  const nav=findChild(page,"desktop-nav-controls"),personal=findChild(page,"desktop-nav-personalization");
+  verify(nav.visible);verify(personal.visible);verify(controlsContent.visible);
+  compare(nav.background.color,Theme.accent);verify(!findChild(page,"desktop-style-current").visible);
+  compare(controlsContent.width,page.width-page.sidebarWidth);
+  mouseClick(personal);verify(!page.controlsActive);verify(!controlsContent.visible);verify(findChild(page,"desktop-style-current").visible);
  }
  function test_light_dark_and_short_screen_render(){
   for(const mode of ["light","dark"]){Theme.mode=mode;waitForPolish(page);verify(grabImage(page).width===900);}

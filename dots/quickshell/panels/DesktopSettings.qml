@@ -43,14 +43,17 @@ FloatingWindow {
         color: Theme.alpha(Theme.background, .97)
         focus: true
         Keys.onEscapePressed: {
-            if (settings.page === "controls")
+            if(BarLayout.unlocked){ControlCenter.finishEditing();controlPage.cancelDrag();}
+            else if (settings.page === "controls")
                 settings.page = "personalization";
             else
                 settings.visible = false;
         }
         DesktopPersonalization {
+            id: personalization
             anchors.fill: parent
-            visible: settings.page === "personalization"
+            controlsActive: settings.page === "controls"
+            onPersonalizationRequested: settings.page = "personalization"
             onMoveRequested: settings.startSystemMove()
             onCloseRequested: settings.visible = false
             onColorsRequested: {
@@ -61,6 +64,7 @@ FloatingWindow {
         }
         ControlSettingsPage {
             id: controlPage
+            parent: personalization.contentItem
             anchors.fill: parent
             visible: settings.page === "controls"
             provider: settings.controlProvider

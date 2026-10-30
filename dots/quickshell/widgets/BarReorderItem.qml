@@ -101,7 +101,7 @@ Item {
         hoverEnabled: BarLayout.unlocked
         // A disabled MouseArea can still contribute a cursor to its window.
         // Remove the edit overlay entirely when locked, including its cursor.
-        cursorShape: !BarLayout.unlocked ? Qt.ArrowCursor : pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+        cursorShape: !BarLayout.unlocked ? Qt.ArrowCursor : pressed && slot.moved ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         // Own the press before it leaves the 24px native bar surface. Passive
         // handlers can miss their threshold when the cursor crosses its edge.
         preventStealing: true
@@ -118,8 +118,10 @@ Item {
             if (!pressed)
                 return;
             if (slot.managedControl) {
-                if (Math.hypot(event.x - pressPoint.x, event.y - pressPoint.y) >= 6)
+                if (Math.hypot(event.x - pressPoint.x, event.y - pressPoint.y) >= 6) {
+                    slot.moved = true;
                     slot.startControlDrag(event.x, event.y);
+                }
                 if (slot.controlDragging) {
                     const p = slot.controlPoint(event.x, event.y);
                     ControlCenter.updateDrag(p.x, p.y);

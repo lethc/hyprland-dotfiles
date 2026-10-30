@@ -6,6 +6,9 @@ import "../widgets"
 
 Item {
     id: page
+    property bool controlsActive:false
+    property alias contentItem:body
+    signal personalizationRequested()
     signal moveRequested()
     signal closeRequested()
     signal colorsRequested()
@@ -55,12 +58,12 @@ Item {
                     onClicked: {
                         if (modelData.id==="colors")page.colorsRequested();
                         else if (modelData.id==="controls")page.controlsRequested();
-                        else search.clear();
+                        else {search.clear();page.personalizationRequested();}
                     }
-                    background:Rectangle {radius:9;color:nav.modelData.id==="personalization"?Theme.accent:nav.hovered?Appearance.hover:"transparent"}
+                    background:Rectangle {radius:9;color:nav.modelData.id===(page.controlsActive?"controls":"personalization")?Theme.accent:nav.hovered?Appearance.hover:"transparent"}
                     contentItem:Item {
-                        Text {x:10;anchors.verticalCenter:parent.verticalCenter;text:nav.modelData.icon;color:nav.modelData.id==="personalization"?Theme.onAccent:Theme.muted;font.family:"Material Symbols Rounded";font.pixelSize:21}
-                        Text {x:40;width:parent.width-44;anchors.verticalCenter:parent.verticalCenter;text:nav.modelData.title;elide:Text.ElideRight;color:nav.modelData.id==="personalization"?Theme.onAccent:Theme.text;font.family:"Google Sans Flex";font.pixelSize:12}
+                        Text {x:10;anchors.verticalCenter:parent.verticalCenter;text:nav.modelData.icon;color:nav.modelData.id===(page.controlsActive?"controls":"personalization")?Theme.onAccent:Theme.muted;font.family:"Material Symbols Rounded";font.pixelSize:21}
+                        Text {x:40;width:parent.width-44;anchors.verticalCenter:parent.verticalCenter;text:nav.modelData.title;elide:Text.ElideRight;color:nav.modelData.id===(page.controlsActive?"controls":"personalization")?Theme.onAccent:Theme.text;font.family:"Google Sans Flex";font.pixelSize:12}
                     }
                 }
             }
@@ -68,16 +71,20 @@ Item {
     }
     Rectangle {x:sidebarWidth-1;width:1;height:parent.height;color:Appearance.divider}
     Item {
+        id:body
+        objectName:"desktop-settings-content"
         x:page.sidebarWidth;y:0;width:page.width-x;height:parent.height
         MouseArea {
+            visible:!page.controlsActive
             objectName:"desktop-settings-titlebar"
             x:0;y:0;width:parent.width-58;height:64
             cursorShape:pressed?Qt.ClosedHandCursor:Qt.OpenHandCursor
             onPressed:page.moveRequested()
         }
-        Text {x:28;y:27;text:Language.tr("Personalización", "Personalisation");color:Theme.accent;font.family:"Google Sans Flex";font.pixelSize:16}
-        DesktopButton {objectName:"desktop-settings-close";x:parent.width-width-18;y:18;width:32;height:30;text:"×";flat:true;onClicked:page.closeRequested();Accessible.name:Language.tr("Cerrar", "Close")}
+        Text {visible:!page.controlsActive;x:28;y:27;text:Language.tr("Personalización", "Personalisation");color:Theme.accent;font.family:"Google Sans Flex";font.pixelSize:16}
+        DesktopButton {visible:!page.controlsActive;objectName:"desktop-settings-close";x:parent.width-width-18;y:18;width:32;height:30;text:"×";flat:true;onClicked:page.closeRequested();Accessible.name:Language.tr("Cerrar", "Close")}
         ScrollView {
+            visible:!page.controlsActive
             id:scroll;x:26;y:76;width:parent.width-52;height:parent.height-y-24
             clip:true
             contentWidth:availableWidth

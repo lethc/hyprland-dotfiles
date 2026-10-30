@@ -48,7 +48,7 @@ de apertura, volumen de sus streams PipeWire y reproducción mediante MPRIS.
   abre la galería por separado; sus controles se arrastran únicamente a la barra.
   Escape termina la edición de ambos, bloquea la barra y cancela cualquier
   arrastre pendiente; también cierra las galerías de controles abiertas.
-- En la barra desbloqueada, el cursor es una mano abierta y se cierra al pulsar.
+- En la barra desbloqueada, el cursor es una mano abierta y se cierra al empezar a arrastrar.
   Puedes arrastrar inmediatamente o mantener pulsado para sujetar el control;
   la captura se conserva al salir del borde de la barra.
   Tira del control hacia abajo para llevarlo al panel o retirarlo,
@@ -74,11 +74,18 @@ Los tooltips y botones pequeños usan superficies redondeadas opacas para manten
 el contraste. La galería reserva un único bloque de hasta dos líneas por nombre.
 **Ajustes del escritorio → Controles** integra también la galería dentro de la
 ventana normal de configuración, sin sustituir la galería de Ajustes rápidos.
-Muestra los monitores conectados y una vista previa editable de la barra de cada
-uno. Arrastra un control desde la galería a una vista previa para añadirlo, entre
+La barra lateral permanece visible en esta página. Muestra los monitores
+conectados y una vista previa de cada barra, con los módulos de la izquierda,
+la bandeja y los controles de la derecha. El botón «Permitir mover elementos»
+o el menú contextual de la vista previa activa el mismo modo edición que la
+barra real. El cursor se cierra únicamente después de comenzar a arrastrar.
+Los módulos de la izquierda y la bandeja solo se reordenan dentro de su sección
+y monitor; no se trasladan a Ajustes rápidos ni se eliminan desde la galería.
+Su orden se guarda por salida en `state/bar-layout.json`, también ignorado por Git.
+Arrastra un control desde la galería a una vista previa para añadirlo, entre
 posiciones de la barra para ordenarlo o de un monitor a otro para trasladarlo.
-Devuélvelo a la galería o haz clic derecho en su icono de la vista previa para
-quitarlo de esa barra. Un clic en un control de la galería lo añade al monitor
+Devuélvelo a la galería o elige «Quitar de esta barra» en el menú contextual de
+su icono para quitarlo de esa barra. Un clic en un control de la galería lo añade al monitor
 seleccionado. Los cambios se aplican inmediatamente a la barra real; cada monitor
 conserva su composición por separado, incluso después de desconectarlo. Cada
 vista previa permite restablecer únicamente la composición de ese monitor.

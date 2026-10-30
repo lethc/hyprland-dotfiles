@@ -27,16 +27,40 @@ Item {
             cancelDrag();
     }
     function begin(id, output, item, x, y) {
-        if (!ControlCenter.ready || !ControlCenter.meta(id))
+        if (!ControlCenter.ready || !BarLayout.unlocked || !ControlCenter.meta(id))
             return;
         const p = item.mapToItem(page, x, y);
         drag = {
             id,
+            key: ControlCenter.barKey(id),
+            side: "right",
             output,
             x: p.x,
             y: p.y,
             token: ++dragSerial
         };
+    }
+    function beginBar(entry, output, item, x, y) {
+        if (!BarLayout.unlocked || !BarLayout.ready)
+            return;
+        const p = item.mapToItem(page, x, y);
+        drag = {
+            id: entry.id || "",
+            key: entry.key,
+            name: entry.name,
+            side: entry.key.startsWith("left:") ? "left" : "right",
+            output,
+            x: p.x,
+            y: p.y,
+            token: ++dragSerial
+        };
+    }
+    Connections {
+        target: BarLayout
+        function onUnlockedChanged() {
+            if (!BarLayout.unlocked)
+                page.cancelDrag();
+        }
     }
     function move(item, x, y) {
         if (!drag)
@@ -57,18 +81,13 @@ Item {
                 continue;
             const p = card.mapFromItem(page, x, y);
             if (p.x >= 0 && p.x < card.width && p.y >= 30 && p.y < 100) {
-                const point = card.list.mapFromItem(page, x, y);
-                const ids = ControlCenter.barIdsFor(card.modelData.name);
-                let index = card.list.indexAt(point.x + card.list.contentX, card.list.height / 2);
-                if (index >= 0) {
-                    const item = card.list.itemAtIndex(index);
-                    if (item && point.x + card.list.contentX > item.x + item.width / 2)
-                        index++;
-                }
-                return {
-                    output: card.modelData.name,
-                    before: index >= 0 ? ids[index] || "" : ""
-                };
+                const point = card.preview.mapFromItem(page, x, y);
+                const target = card.preview.target(point.x, point.y, page.drag?.side || "right");
+                if (target)
+                    return Object.assign({
+                        output: card.modelData.name,
+                        preview: card.preview
+                    }, target);
             }
         }
         return null;
@@ -82,14 +101,23 @@ Item {
         const remove = request.output && p.x >= 0 && p.y >= 0 && p.x < gallery.width && p.y < gallery.height;
         drag = null;
         Qt.callLater(() => {
-            if (request.token !== dragSerial || !page.visible)
+            if (request.token !== dragSerial || !page.visible || !BarLayout.unlocked)
                 return;
             if (destination && monitors.some(m => m.name === destination.output)) {
-                if (request.output && request.output !== destination.output)
-                    ControlCenter.moveBarControl(request.output, request.id, "", false);
-                ControlCenter.moveBarControl(destination.output, request.id, destination.before);
+                if (!request.id) {
+                    if (request.output !== destination.output || request.side !== destination.side)
+                        return;
+                } else {
+                    if (request.output && request.output !== destination.output)
+                        ControlCenter.moveBarControl(request.output, request.id, "", false);
+                    ControlCenter.moveBarControl(destination.output, request.id, destination.beforeId);
+                }
+                const keys = destination.preview.items(destination.side).map(e => e.key);
+                if (!keys.includes(request.key))
+                    keys.push(request.key);
+                BarLayout.move(request.key, destination.before, keys, destination.side, destination.output);
                 selectedOutput = destination.output;
-            } else if (remove)
+            } else if (remove && request.id)
                 ControlCenter.moveBarControl(request.output, request.id, "", false);
         });
     }
@@ -99,17 +127,10 @@ Item {
         cursorShape: Qt.OpenHandCursor
         onPressed: page.moveRequested()
     }
-    DesktopButton {
-        x: 18
-        y: 14
-        width: 32
-        height: 28
-        text: "‹"
-        onClicked: page.backRequested()
-        Accessible.name: Language.tr("Volver", "Back")
-    }
     Text {
-        x: 60
+        x: 22
+        width: Math.max(70, parent.width - 252)
+        elide: Text.ElideRight
         y: 20
         text: Language.tr("Controles y monitores", "Controls and monitors")
         color: Theme.text
@@ -125,22 +146,34 @@ Item {
         text: "×"
         onClicked: page.closeRequested()
     }
+    ChoiceChip {
+        objectName: "preview-edit-toggle"
+        x: parent.width - 224
+        y: 14
+        width: 164
+        height: 28
+        text: BarLayout.unlocked ? Language.tr("Bloquear elementos", "Lock items") : Language.tr("Permitir mover elementos", "Allow moving items")
+        enabled: BarLayout.ready && ControlCenter.ready
+        chosen: BarLayout.unlocked
+        onClicked: BarLayout.setUnlocked(!BarLayout.unlocked)
+    }
     Flickable {
         id: displays
         x: 18
         y: 58
         width: parent.width - 36
-        height: 138
-        contentWidth: monitorRow.width
-        contentHeight: height
+        height: Math.min(256, Math.max(124, page.monitors.length * 128))
+        contentWidth: width
+        contentHeight: monitorRow.height
         clip: true
-        flickableDirection: Flickable.HorizontalFlick
-        ScrollBar.horizontal: ScrollBar {
+        flickableDirection: Flickable.VerticalFlick
+        ScrollBar.vertical: ScrollBar {
             policy: ScrollBar.AsNeeded
         }
-        Row {
+        Column {
             id: monitorRow
-            spacing: 12
+            width: displays.width
+            spacing: 6
             Repeater {
                 id: monitorCards
                 model: page.monitors
@@ -148,9 +181,9 @@ Item {
                     id: card
                     objectName: "monitor-card-" + modelData.name
                     required property var modelData
-                    readonly property alias list: barList
+                    readonly property alias preview: barPreview
                     readonly property var destination: page.drag ? page.target(page.drag.x, page.drag.y) : null
-                    width: Math.max(290, Math.min(430, (displays.width - 12) / Math.min(2, Math.max(1, page.monitors.length))))
+                    width: displays.width
                     height: 122
                     radius: 10
                     color: Appearance.card
@@ -173,112 +206,26 @@ Item {
                         flat: true
                         text: Language.tr("Restablecer", "Reset")
                         font.pixelSize: 10
-                        onClicked: ControlCenter.resetMonitorBar(card.modelData.name)
+                        onClicked: {
+                            ControlCenter.resetMonitorBar(card.modelData.name);
+                            BarLayout.resetMonitor(card.modelData.name);
+                        }
                     }
-                    Rectangle {
+                    SettingsBarPreview {
+                        id: barPreview
                         x: 8
                         y: 32
                         width: parent.width - 16
                         height: 64
-                        radius: 6
-                        color: Theme.alpha(Theme.blue, .12)
-                        border.width: card.destination?.output === card.modelData.name ? 2 : 0
+                        output: card.modelData.name
+                        provider: page.provider
+                        border.width: card.destination?.output === output ? 2 : 0
                         border.color: Theme.accent
-                        MouseArea {
-                            anchors.fill: parent
-                            onClicked: page.selectedOutput = card.modelData.name
-                        }
-                        Rectangle {
-                            x: 20
-                            y: 18
-                            width: parent.width * .25
-                            height: 34
-                            radius: 4
-                            color: Theme.alpha(Theme.surface, .60)
-                        }
-                        Rectangle {
-                            width: parent.width
-                            height: 34
-                            y: DesktopStyle.bottom ? parent.height - height : 0
-                            color: Appearance.bar
-                            radius: 4
-                            ListView {
-                                id: barList
-                                x: 6
-                                y: 1
-                                width: parent.width - 12
-                                height: 32
-                                clip: true
-                                orientation: ListView.Horizontal
-                                spacing: 4
-                                model: ControlCenter.barIdsFor(card.modelData.name)
-                                delegate: Rectangle {
-                                    id: control
-                                    objectName: "monitor-control-" + card.modelData.name + "-" + modelData
-                                    required property string modelData
-                                    readonly property var info: page.provider.dataFor(modelData)
-                                    width: 30
-                                    height: 30
-                                    radius: 5
-                                    color: mouse.containsMouse ? Appearance.hover : Appearance.control
-                                    opacity: page.drag?.id === modelData && page.drag?.output === card.modelData.name ? .35 : 1
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: control.info.iconSource ? "" : control.info.icon || "widgets"
-                                        font.family: "Material Symbols Rounded"
-                                        font.pixelSize: 17
-                                        color: Theme.text
-                                    }
-                                    Image {
-                                        anchors.centerIn: parent
-                                        width: 18
-                                        height: 18
-                                        source: control.info.iconSource || ""
-                                        fillMode: Image.PreserveAspectFit
-                                    }
-                                    MouseArea {
-                                        id: mouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        preventStealing: true
-                                        acceptedButtons: Qt.LeftButton | Qt.RightButton
-                                        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                                        property point pressPoint
-                                        property bool moving: false
-                                        onPressed: event => {
-                                            pressPoint = Qt.point(event.x, event.y);
-                                            moving = false;
-                                        }
-                                        onPositionChanged: event => {
-                                            if (!pressed || pressedButtons !== Qt.LeftButton)
-                                                return;
-                                            if (!moving && Math.hypot(event.x - pressPoint.x, event.y - pressPoint.y) > 6) {
-                                                moving = true;
-                                                page.begin(control.modelData, card.modelData.name, mouse, event.x, event.y);
-                                            }
-                                            if (moving)
-                                                page.move(mouse, event.x, event.y);
-                                        }
-                                        onReleased: event => {
-                                            if (moving) {
-                                                moving = false;
-                                                page.drop(mouse, event.x, event.y);
-                                            } else if (event.button === Qt.RightButton)
-                                                Qt.callLater(() => ControlCenter.moveBarControl(card.modelData.name, control.modelData, "", false));
-                                        }
-                                        onCanceled: {
-                                            moving = false;
-                                            page.cancelDrag();
-                                        }
-                                    }
-                                    ControlToolTip {
-                                        visible: mouse.containsMouse && !mouse.pressed
-                                        text: ControlCenter.meta(control.modelData)?.name || control.modelData
-                                        delay: 600
-                                    }
-                                }
-                            }
-                        }
+                        movingKey: page.drag?.output === output ? page.drag.key : ""
+                        onDragBegin: (entry, item, x, y) => page.beginBar(entry, output, item, x, y)
+                        onDragMove: (item, x, y) => page.move(item, x, y)
+                        onDragEnd: (item, x, y) => page.drop(item, x, y)
+                        onDragCancel: page.cancelDrag()
                     }
                     Text {
                         x: 12
@@ -303,15 +250,16 @@ Item {
     ControlGallery {
         id: gallery
         x: 12
-        y: 204
+        y: displays.y + displays.height + 8
         width: parent.width - 24
         height: Math.max(160, parent.height - y - 12)
         provider: page.provider
+        dragEnabled: BarLayout.unlocked
         outputName: page.selectedOutput
-        hint: Language.tr("Arrastra a una barra para añadir o reordenar; devuelve aquí un control para quitarlo.", "Drag onto a bar to add or reorder; drag a control back here to remove it.")
+        hint: !BarLayout.unlocked ? Language.tr("Activa «Permitir mover elementos» para editar las barras.", "Enable Allow moving items to edit the bars.") : Language.tr("Arrastra a una barra para añadir o reordenar; devuelve aquí un control para quitarlo.", "Drag onto a bar to add or reorder; drag a control back here to remove it.")
         onSelected: id => {
             const output = page.selectedOutput;
-            if (output && !ControlCenter.inBar(id, output))
+            if (BarLayout.unlocked && output && !ControlCenter.inBar(id, output))
                 Qt.callLater(() => ControlCenter.moveBarControl(output, id));
         }
         onCloseRequested: page.backRequested()
@@ -334,7 +282,7 @@ Item {
             anchors.centerIn: parent
             width: parent.width - 16
             elide: Text.ElideRight
-            text: ControlCenter.meta(page.drag?.id || "")?.name || ""
+            text: page.drag?.name || ControlCenter.meta(page.drag?.id || "")?.name || ""
             color: Theme.onAccent
             font.family: "Google Sans Flex"
             font.pixelSize: 12

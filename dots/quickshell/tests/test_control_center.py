@@ -15,14 +15,14 @@ class ControlCenterTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
             for folder in ['core','widgets','services','panels']:(root/folder).mkdir()
-            for name in ['ControlLayout.js','ControlCatalog.js']:
+            for name in ['ControlLayout.js','ControlCatalog.js','BarOrder.js','BarPreview.js']:
                 shutil.copyfile(ROOT/'core'/name,root/'core'/name)
             shutil.copyfile(ROOT/'services/AudioMixerLogic.js',root/'services/AudioMixerLogic.js')
             source=(ROOT/'core/ControlCenter.qml').read_text()
             source='\n'.join(line for line in source.splitlines() if not line.startswith('import Quickshell'))
             source=source.replace('Scope {','Item {',1).replace('FileViewError.FileNotFound','2').replace('id: storage','id: storage\n        objectName:"storage"')
             (root/'core/ControlCenter.qml').write_text(source)
-            for name in ['SurfaceEdge','ControlTile','ControlGrid','ControlHandle','ControlToolTip','BarReorderItem','BarTile','GlassSurface','ChoiceChip','DesktopButton']:
+            for name in ['SurfaceEdge','ControlTile','ControlGrid','ControlHandle','ControlToolTip','BarReorderItem','BarTile','GlassSurface','ChoiceChip','DesktopButton','SettingsBarPreview']:
                 shutil.copyfile(ROOT/'widgets'/f'{name}.qml',root/'widgets'/f'{name}.qml')
             for name in ['ControlGallery','ControlSettingsPage']:
                 shutil.copyfile(ROOT/'panels'/f'{name}.qml',root/'panels'/f'{name}.qml')
@@ -43,13 +43,18 @@ QtObject {
                 'Mpris':'property var players: ({values:[]})',
                 'Paths':'property string controlCenterState:"unused"',
                 'DesktopStyle':'property bool bottom:false',
-                'BarLayout':'function arrange(keys){return keys;}property bool unlocked:false;function setUnlocked(value){unlocked=value;}function move(key,before,keys){}',
+                'BarLayout':'''property var snapshot:({});property var previews:({});property bool ready:true;property bool unlocked:false;
+ function arrange(keys,side="right",output=""){const field=side==="left"?"leftOrder":"order";return Order.arrange(Order.outputOrder(snapshot,output,side)||snapshot[field]||[],keys);}
+ function arrangeOutput(keys,side,output){const saved=Order.outputOrder(snapshot,output,side);return saved?Order.arrange(saved,keys):keys;}
+ function resetMonitor(output){const next=Object.assign({},snapshot.monitorOrders);delete next[output];snapshot=Object.assign({},snapshot,{monitorOrders:next});}
+ function setUnlocked(value){unlocked=value;}
+ function move(key,before,keys,side="right",output=""){if(unlocked)snapshot=Object.assign({},snapshot,{monitorOrders:Order.moveOutput(snapshot,output,side,keys,key,before)});}''',
                 'Language':'''property bool english:false;function tr(es,en){return english?en:es;}function t(text){return text;}''',
                 'Theme':'''property color blue:accent;property color red:"#ff6478";property color background:"#17171a";property color surface:"#25262a";property color surfaceAlt:"#34373e";property color text:"#eeeeee";property color muted:"#acb4c2";property color accent:"#78abff";readonly property color onAccent:Qt.rgba(.09,.09,.1,1);property color accentHover:accent;property color pressed:"#345070";function alpha(c,a){return Qt.rgba(c.r,c.g,c.b,a);}''',
                 'Appearance':'''property color card:panel;property color bar:panel;property int panelRadius:20;property int controlRadius:9;property int barControlHeight:20;property color panel:"#d017171a";property color control:"#282a2d";property color hover:"#34363d";property color pressed:"#454850";property color selection:"#344866";property color sheen:"#505050";property color hairline:"#555555";'''
             }
             for name,body in definitions.items():
-                (root/'core'/f'{name}.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject{'+body+'}')
+                (root/'core'/f'{name}.qml').write_text('pragma Singleton\nimport QtQuick\n'+('import "BarOrder.js" as Order\n' if name=='BarLayout' else '')+'QtObject{'+body+'}')
             (root/'core/qmldir').write_text('\n'.join(f'singleton {name} 1.0 {name}.qml' for name in ['ControlCenter']+list(definitions)))
             (root/'tst_controls.qml').write_text('''pragma ComponentBehavior: Bound
 import QtQuick
@@ -113,7 +118,7 @@ TestCase {
  }
  }
  function initTestCase(){storage=findChild(ControlCenter,"storage");tryCompare(ControlCenter,"ready",true);}
- function init(){ControlCenter.cancelDrag();ControlCenter.leftControl=false;ControlCenter.rightControl=false;ControlCenter.snapshot={};ControlCenter.ready=true;ControlCenter.editing=false;BarLayout.unlocked=false;ControlCenter.regions={};clicks=0;resizeRequests=0;valueChanges=0;lastShape="";gallery.visible=false;settingsPage.visible=false;tile.editing=true;grid.entries=[{id:"first",shape:"circle"},{id:"second",shape:"circle"}];}
+ function init(){ControlCenter.cancelDrag();ControlCenter.leftControl=false;ControlCenter.rightControl=false;ControlCenter.snapshot={};ControlCenter.ready=true;ControlCenter.editing=false;BarLayout.unlocked=false;BarLayout.snapshot={};BarLayout.previews={};ControlCenter.regions={};clicks=0;resizeRequests=0;valueChanges=0;lastShape="";gallery.visible=false;settingsPage.visible=false;tile.editing=true;grid.entries=[{id:"first",shape:"circle"},{id:"second",shape:"circle"}];}
  function cleanup(){ControlCenter.cancelDrag();wait(5);}
  function test_monitor_compositions_are_independent_and_persist(){
   const untouched=JSON.stringify(ControlCenter.snapshot);ControlCenter.resetMonitorBar("eDP-1");compare(JSON.stringify(ControlCenter.snapshot),untouched);
@@ -143,6 +148,7 @@ TestCase {
   verify(!ControlCenter.inBar("bluetooth","eDP-1"));verify(!ControlCenter.inBar("bluetooth","HDMI-A-1"));
  }
  function test_settings_gallery_drag_to_monitor_and_between_previews(){
+  BarLayout.unlocked=true;
   settingsPage.visible=true;wait(30);waitForPolish(settingsPage);
   const cardA=findChild(settingsPage,"monitor-card-eDP-1"),cardB=findChild(settingsPage,"monitor-card-HDMI-A-1");
   const tile=findChild(settingsPage,"gallery-control-bluetooth");verify(!!tile);
@@ -150,7 +156,7 @@ TestCase {
   mouseDrag(tile,tile.width/2,tile.height/2,end.x-tile.width/2,end.y-tile.height/2,Qt.LeftButton);
   tryVerify(()=>ControlCenter.inBar("bluetooth","eDP-1"));verify(!ControlCenter.inBar("bluetooth","HDMI-A-1"));
   const chip=findChild(settingsPage,"monitor-control-eDP-1-bluetooth");verify(!!chip);
-  const destination=cardB.mapToItem(chip,30,50);
+  const destination=cardB.mapToItem(chip,cardB.width-24,50);
   mouseDrag(chip,15,15,destination.x-15,destination.y-15,Qt.LeftButton);
   tryVerify(()=>ControlCenter.inBar("bluetooth","HDMI-A-1"));verify(!ControlCenter.inBar("bluetooth","eDP-1"));
   const moved=findChild(settingsPage,"monitor-control-HDMI-A-1-bluetooth");
@@ -159,7 +165,66 @@ TestCase {
   tryVerify(()=>!ControlCenter.inBar("bluetooth","HDMI-A-1"));
   settingsPage.visible=false;
  }
+ function test_preview_left_reorder_is_local_locked_and_reorder_only(){
+  settingsPage.visible=true;wait(30);waitForPolish(settingsPage);
+  const handle=findChild(settingsPage,"preview-item-handle-eDP-1-left:arch");verify(!!handle);
+  compare(handle.cursorShape,Qt.ArrowCursor);const before=JSON.stringify(BarLayout.snapshot);
+  mouseDrag(handle,10,10,80,0,Qt.LeftButton);compare(JSON.stringify(BarLayout.snapshot),before);
+  mouseClick(findChild(settingsPage,"preview-edit-toggle"));verify(BarLayout.unlocked);compare(handle.cursorShape,Qt.OpenHandCursor);
+  mousePress(handle,10,10);compare(handle.cursorShape,Qt.OpenHandCursor);
+  mouseMove(handle,22,10);compare(handle.cursorShape,Qt.ClosedHandCursor);mouseRelease(handle,22,10);
+  wait(20);const source=findChild(settingsPage,"preview-item-handle-eDP-1-left:arch");
+  const destination=findChild(settingsPage,"preview-item-handle-eDP-1-left:separator");
+  const end=destination.mapToItem(source,1,10);
+  mouseDrag(source,10,10,end.x-10,end.y-10,Qt.LeftButton);
+  tryVerify(()=>!!BarLayout.snapshot.monitorOrders?.["eDP-1"]?.leftOrder);
+  const order=BarLayout.snapshot.monitorOrders["eDP-1"].leftOrder;
+  verify(order.indexOf("left:arch")>order.indexOf("left:workspaces"));verify(!BarLayout.snapshot.monitorOrders["HDMI-A-1"]);
+  waitForPolish(settingsPage);wait(20);
+  const current=JSON.stringify(BarLayout.snapshot),controlState=JSON.stringify(ControlCenter.snapshot);
+  const again=findChild(settingsPage,"preview-item-handle-eDP-1-left:arch"),out=settingsPage.mapToItem(again,850,580);
+  mouseDrag(again,10,10,out.x-10,out.y-10,Qt.LeftButton);
+  compare(JSON.stringify(BarLayout.snapshot),current);compare(JSON.stringify(ControlCenter.snapshot),controlState);
+  settingsPage.beginBar({key:"left:arch",name:"Apps"},"eDP-1",settingsPage,100,80);
+  BarLayout.setUnlocked(false);compare(settingsPage.drag,null);settingsPage.visible=false;
+ }
+ function test_preview_context_menu_locks_and_removes_only_controls(){
+  settingsPage.visible=true;wait(30);waitForPolish(settingsPage);
+  const card=findChild(settingsPage,"monitor-card-eDP-1"),left=findChild(settingsPage,"preview-item-handle-eDP-1-left:arch");
+  mouseClick(left,10,10,Qt.RightButton);
+  const menu=findChild(card.preview,"preview-context-menu");tryCompare(menu,"visible",true);
+  verify(!findChild(card.preview,"preview-context-remove").visible);
+  mouseClick(findChild(card.preview,"preview-context-edit"));verify(BarLayout.unlocked);tryCompare(menu,"visible",false);
+  const volume=findChild(settingsPage,"preview-item-handle-eDP-1-volume");
+  mouseClick(volume,10,10,Qt.RightButton);tryCompare(menu,"visible",true);
+  const remove=findChild(card.preview,"preview-context-remove");verify(remove.visible);
+  mouseClick(remove);tryVerify(()=>!ControlCenter.inBar("volume","eDP-1"));verify(ControlCenter.inBar("volume","HDMI-A-1"));settingsPage.visible=false;
+ }
+ function test_preview_scaled_hit_targets_and_bottom_bar(){
+  settingsPage.width=474;settingsPage.visible=true;wait(30);waitForPolish(settingsPage);
+  const card=findChild(settingsPage,"monitor-card-eDP-1"),preview=card.preview;
+  for(const bottom of [false,true]){
+   DesktopStyle.bottom=bottom;waitForPolish(preview);
+   const y=bottom?preview.height-16:16;
+   verify(preview.target(preview.width-6,y,"right")!==null);
+   compare(preview.target(preview.width-6,y,"left"),null);
+   compare(preview.target(-1,y,"right"),null);
+  }
+  DesktopStyle.bottom=false;settingsPage.width=1000;settingsPage.visible=false;
+ }
+ function test_preview_metadata_refresh_keeps_the_pointer_grab(){
+  BarLayout.unlocked=true;settingsPage.visible=true;wait(30);waitForPolish(settingsPage);
+  const card=findChild(settingsPage,"monitor-card-eDP-1"),handle=findChild(settingsPage,"preview-item-handle-eDP-1-left:arch");
+  mousePress(handle,10,10);
+  const changed=card.preview.leftItems.map(e=>Object.assign({},e,{name:e.name+" updated"}));
+  BarLayout.previews={"eDP-1":{left:changed}};
+  compare(findChild(settingsPage,"preview-item-handle-eDP-1-left:arch"),handle);
+  mouseMove(handle,24,10);verify(settingsPage.drag!==null);compare(handle.cursorShape,Qt.ClosedHandCursor);
+  settingsPage.cancelDrag();mouseRelease(handle,24,10);wait(20);
+  compare(card.preview.leftItems[0].name,changed[0].name);settingsPage.visible=false;
+ }
  function test_settings_cancel_and_monitor_unplug_do_not_commit(){
+  BarLayout.unlocked=true;
   settingsPage.visible=true;wait(20);
   const before=JSON.stringify(ControlCenter.snapshot);
   settingsPage.begin("bluetooth","eDP-1",settingsPage,200,80);
@@ -277,13 +342,14 @@ TestCase {
   ControlCenter.beginDrag("volume","panel","eDP-1",2200,750);ControlCenter.finishDrag(2200,700);
   tryCompare(ControlCenter,"drag",null);compare(ControlCenter.location("volume"),"both");
  }
- function test_edit_cursor_closes_on_press_and_opens_after_release(){
+ function test_edit_cursor_closes_only_after_drag_starts(){
   BarLayout.unlocked=true;
   const handle=findChild(slot,"bar-edit-handle");
   compare(handle.cursorShape,Qt.OpenHandCursor);
-  mousePress(slot,12,10);compare(handle.cursorShape,Qt.ClosedHandCursor);
-  mouseRelease(slot,12,10);compare(handle.cursorShape,Qt.OpenHandCursor);
-  compare(clicks,0);compare(ControlCenter.drag,null);
+  mousePress(slot,12,10);compare(handle.cursorShape,Qt.OpenHandCursor);
+  mouseMove(slot,30,10);compare(handle.cursorShape,Qt.ClosedHandCursor);
+  mouseRelease(slot,30,10);compare(handle.cursorShape,Qt.OpenHandCursor);
+  compare(clicks,0);tryCompare(ControlCenter,"drag",null);
  }
  function test_holding_bar_control_then_moving_outside_keeps_pointer_grab(){
   ControlCenter.editing=true;

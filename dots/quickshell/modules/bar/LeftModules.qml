@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Layouts
 import "../../core"
 import "../../core/BarDefaults.js" as Defaults
+import "../../core/BarPreview.js" as Preview
 import "../../widgets"
 
 GridLayout {
@@ -16,7 +17,14 @@ GridLayout {
     required property var workspaceLayouts
     property real availableWidth: 0
     readonly property var defaultKeys: Defaults.left
-    readonly property var orderedKeys: BarLayout.arrange(defaultKeys, "left")
+    readonly property var orderedKeys: BarLayout.arrange(defaultKeys, "left", barWindow.screen.name)
+    readonly property var previewItems: Preview.leftItems(Language.english, workspaces.namedWorkspaceLabels[barWindow.taskWorkspaceName] || workspaces.names[Number(barWindow.taskWorkspaceName)] || barWindow.taskWorkspaceName, Hyprland.toplevels.values.filter(w => w.workspace?.name === barWindow.taskWorkspaceName && w.wayland).map(w => DesktopEntries.heuristicLookup(w.wayland.appId)?.name || w.wayland.appId).join(" · "), globalMenu.items.map(item => item.label).slice(0, 3).join(" "), workspaceLayouts.selected.shortName)
+    function publishPreview() {
+        BarLayout.publishPreview(barWindow.screen.name, "left", orderedKeys.map(key => previewItems.find(item => item.key === key)));
+    }
+    onPreviewItemsChanged: Qt.callLater(publishPreview)
+    onOrderedKeysChanged: Qt.callLater(publishPreview)
+    Component.onCompleted: Qt.callLater(publishPreview)
     readonly property real chromeWidth: logoSlot.implicitWidth + spacesSlot.implicitWidth + nameSlot.implicitWidth + layoutSlot.implicitWidth + separatorSlot.implicitWidth + (notesSlot.visible ? notesSlot.implicitWidth : 0) + (todosSlot.visible ? todosSlot.implicitWidth : 0)
     readonly property real contentBudget: Math.max(0, availableWidth - chromeWidth - (defaultKeys.length - 1) * columnSpacing)
     signal launcherRequested
@@ -43,7 +51,7 @@ GridLayout {
         const candidates = children.filter(child => child.reorderKey !== undefined && child.reorderKey !== key && child.visible).sort((a, b) => a.x - b.x);
         const next = candidates.find(child => positionX < child.x + child.width / 2);
         const before = next ? next.reorderKey : "";
-        Qt.callLater(() => BarLayout.move(key, before, left.defaultKeys, "left"));
+        Qt.callLater(() => BarLayout.move(key, before, left.defaultKeys, "left", barWindow.screen.name));
     }
     WorkspaceGroup {
         id: workspaces
@@ -157,7 +165,7 @@ GridLayout {
                 id: bottomTasks
                 visible: DesktopStyle.bottom
                 width: implicitWidth
-                availableWidth: Math.max(0,left.contentBudget - 120)
+                availableWidth: Math.max(0, left.contentBudget - 120)
                 barWindow: left.barWindow
                 desktop: left.desktop
             }

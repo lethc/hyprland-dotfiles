@@ -99,6 +99,7 @@ PopupWindow {
                                     menu.controlsRequested();
                                 else {
                                     ControlCenter.resetMonitorBar(barWindow.screen.name);
+                                    BarLayout.resetMonitor(barWindow.screen.name);
                                     BarLayout.resetOrder();
                                 }
                             });

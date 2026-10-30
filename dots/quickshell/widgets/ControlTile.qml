@@ -10,6 +10,7 @@ Item {
     property var info: ({})
     property string shape: "circle"
     property bool editing: false
+    property bool dragEnabled: true
     property bool previewOnly: false
     property bool ghost: false
     property bool geometryReady: false
@@ -323,12 +324,12 @@ Item {
     DragHandler {
         id: mover
         target: null
-        enabled: !tile.ghost && (active || (!level.pressed && !detailsHandle.down && !removeHandle.down && !resizer.pressed && !mediaButtons.children.some(child => child.down === true)))
+        enabled: tile.dragEnabled && !tile.ghost && (active || (!level.pressed && !detailsHandle.down && !removeHandle.down && !resizer.pressed && !mediaButtons.children.some(child => child.down === true)))
         acceptedButtons: Qt.LeftButton
         acceptedModifiers: Qt.KeyboardModifierMask
         dragThreshold: 8
         grabPermissions: PointerHandler.CanTakeOverFromItems | PointerHandler.CanTakeOverFromHandlersOfDifferentType
-        cursorShape: Qt.ClosedHandCursor
+        cursorShape: active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         property bool ownsDrag: false
         property int token: -1
         onActiveChanged: {
@@ -355,7 +356,7 @@ Item {
         anchors.fill: parent
         visible: tile.editing || tile.previewOnly
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        cursorShape: Qt.OpenHandCursor
+        cursorShape: tile.dragEnabled ? Qt.OpenHandCursor : Qt.PointingHandCursor
         onClicked: tile.menuRequested()
     }
     MouseArea {
