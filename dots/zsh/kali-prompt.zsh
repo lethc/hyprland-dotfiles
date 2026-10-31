@@ -18,7 +18,21 @@ typeset -g _hypr_kali_frame='#81b3b2' _hypr_kali_accent='#2f8bfe'
 typeset -g _hypr_kali_path_style='%f' _hypr_kali_git_colour='#5f87af' _hypr_kali_error='#ff0000'
 typeset -g _hypr_kali_git='' _hypr_kali_yazi=''
 
+_hypr_kali_root_colours() {
+    # Root never reads another user's palette or executes a user-owned helper.
+    _hypr_kali_frame='#3d68b2'
+    _hypr_kali_accent='#d01020'
+    _hypr_kali_path_style='%f'
+    _hypr_kali_git_colour='#3d68b2'
+    _hypr_kali_error='#d01020'
+    return 0
+}
+
 _hypr_kali_colours() {
+    if (( EUID == 0 )); then
+        _hypr_kali_root_colours
+        return 0
+    fi
     local palette_file="${XDG_STATE_HOME:-$HOME/.local/state}/hypr-theme/current.json"
     local preferences_file="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/state/appearance.json"
     local colour_helper="${XDG_CONFIG_HOME:-$HOME/.config}/hypr/theme/prompt-colors.py"

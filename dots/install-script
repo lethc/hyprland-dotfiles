@@ -288,10 +288,14 @@ echo "##############################"
 echo "##  Installing ZSH plugins  ##"
 echo "##############################" 
 
+# Install a root-owned copy instead of sourcing a user's writable dotfiles.
+# The regular user's .zshrc link above loads the same theme with live palettes.
+sudo python3 "${HOME}/.config/hypr/theme/install-zsh-root.py" || exit 1
+
 echo "Change shell root"
 sudo usermod --shell /usr/bin/zsh root
 echo "Change shell user"
-sudo usermod --shell /usr/bin/zsh $user
+sudo usermod --shell /usr/bin/zsh "${user:-$(id -un)}"
 
 echo "########################################"
 echo "##  Installing Hyprland dependencies  ##"

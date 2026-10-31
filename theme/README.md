@@ -182,3 +182,27 @@ el comando después de cambiar de tema.
 `zsh-syntax-highlighting` se carga al final de `.zshrc`, después de Atuin, los
 widgets personalizados y el tema. Así conserva sus hooks de redibujado incluso
 cuando se desactiva P10k al recargar una terminal que ya estaba abierta.
+
+## Variante de root e instalación en otras PC
+
+El prompt de root usa siempre rojo `#d01020` para el usuario, `#` y directorios,
+marco azul `#3d68b2` y ruta en el color normal de la terminal. No consulta las
+preferencias del escritorio ni ejecuta el adaptador Python de colores como root.
+
+`dots/install-script` enlaza `.zshrc` para el usuario y ejecuta el instalador de
+root, además de seleccionar Zsh como shell. El tema compartido se copia a
+`/usr/local/share/hypr-zsh/kali-prompt.zsh`, propiedad de root; no se enlaza a una
+ruta que el usuario pueda modificar. Se añade un bloque al final de `/root/.zshrc`
+y se conserva una copia anterior en `/root/.zshrc.before-hypr-kali`. Si el archivo
+anterior era un enlace a una configuración de usuario, se respalda el enlace y
+se crea una configuración independiente. Ejecutar el instalador varias veces
+actualiza la copia sin duplicar el bloque ni sobrescribir el primer respaldo.
+
+Para actualizar solo la configuración de root en una PC ya instalada:
+
+```bash
+sudo python3 ~/.config/hypr/theme/install-zsh-root.py
+```
+
+Después abre una nueva sesión de root (`sudo -i`). No hace falta reinstalar toda
+la configuración. Las futuras ejecuciones de `install-script` incluyen este paso.
