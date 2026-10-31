@@ -170,3 +170,10 @@ Abre una terminal nueva o ejecuta `source ~/.zshrc` para activar el nuevo prompt
 También se desactivan los hooks de P10k si ya estaban cargados. La configuración
 anterior `.p10k.zsh` se conserva, pero no se carga ni se instala su paquete desde
 `install-script`. No se añaden dependencias: Zsh, Git y Python ya estaban declarados.
+
+El color de los directorios e iconos de `lsd` (alias `ls`, `ll`, `la`, `lla`),
+GNU `ls` y el autocompletado de Zsh sigue también el acento mediante `LS_COLORS`.
+En modo original usa el azul de Kali. Solo se sustituye la regla `di`: se
+conservan las reglas de ejecutables, enlaces, extensiones y directorios con
+permisos especiales. Los listados ya impresos no se recolorean; ejecuta de nuevo
+el comando después de cambiar de tema.

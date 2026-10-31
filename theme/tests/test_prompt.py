@@ -67,6 +67,29 @@ print -P -- "$PROMPT"
             self.assertIn('└─', result.stdout)
             self.assertNotIn('powerlevel', result.stdout.lower())
 
+    @unittest.skipUnless(shutil.which('zsh') and shutil.which('lsd'), 'Zsh/lsd unavailable')
+    def test_directory_colours_preserve_other_rules_and_reach_lsd(self):
+        env = {**os.environ, 'TERM': 'xterm-256color', 'COLORTERM': 'truecolor'}
+        env.pop('NO_COLOR', None)
+        script = '''source "$1"
+LS_COLORS='ex=01;32:di=01;34:*.zip=01;31:ln=01;36:ow=34;42'
+_hypr_kali_accent='#abcdef'
+_hypr_kali_directory_colours
+print -r -- "$LS_COLORS"
+lsd --color=always --icon=always -d config
+_hypr_kali_accent='#005fff'
+_hypr_kali_directory_colours
+print -r -- "$LS_COLORS"
+'''
+        result = subprocess.run(['zsh', '-dfc', script, 'test', str(ROOT / 'dots/zsh/kali-prompt.zsh')], env=env, cwd=ROOT, text=True, capture_output=True, check=True)
+        lines = result.stdout.splitlines()
+        for value in ('ex=01;32', '*.zip=01;31', 'ln=01;36', 'ow=34;42'):
+            self.assertIn(value, lines[0])
+        self.assertIn('di=01;38;2;171;205;239', lines[0])
+        self.assertEqual(lines[0].count('di='), 1)
+        self.assertIn('\x1b[38;2;171;205;239m', lines[1])
+        self.assertIn('di=01;38;2;0;95;255', lines[2])
+
     @unittest.skipUnless(shutil.which('zsh'), 'Zsh unavailable')
     def test_interactive_error_status_survives_existing_precmd(self):
         commands = 'precmd(){ :; }\nsource "$PROMPT_TEST_THEME"\nfalse\nexit\n'

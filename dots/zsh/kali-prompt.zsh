@@ -52,8 +52,25 @@ _hypr_kali_colours() {
     return 0
 }
 
+_hypr_kali_directory_colours() {
+    local rgb=$_hypr_kali_accent
+    local rule="01;38;2;$((16#${rgb[2,3]}));$((16#${rgb[4,5]}));$((16#${rgb[6,7]}))"
+    [[ ":${LS_COLORS-}:" == *":di=${rule}:"* ]] && return 0
+    local entry
+    local -a kept
+    for entry in "${(@s.:.)LS_COLORS}"; do
+        [[ -n "$entry" && "$entry" != di=* ]] && kept+=("$entry")
+    done
+    # Preserve executable, archive, symlink and special writable-dir rules.
+    kept+=("di=$rule")
+    export LS_COLORS="${(j.:.)kept}"
+    zstyle ':completion:*:default' list-colors "${(@s.:.)LS_COLORS}"
+    return 0
+}
+
 _hypr_kali_precmd() {
     _hypr_kali_colours
+    _hypr_kali_directory_colours
     vcs_info
     _hypr_kali_git=''
     if [[ -n "$vcs_info_msg_0_" ]]; then
