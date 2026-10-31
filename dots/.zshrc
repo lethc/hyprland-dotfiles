@@ -115,7 +115,6 @@ alias cm='camb'
 alias myprompt='cat ~/prompt'
 
 ###### Plugins  ######
-source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
 source /usr/share/zsh/plugins/zsh-sudo/sudo.plugin.zsh
 # source /usr/share/zsh/plugins/fzf-tab-git/fzf-tab.zsh
@@ -490,3 +489,6 @@ eval "$(atuin init zsh)"
 
 # Shared palette + Arch-logo colour preference; replaces Powerlevel10k.
 source "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/dots/zsh/kali-prompt.zsh"
+
+# Must be last: Atuin, custom ZLE widgets and P10k teardown can replace hooks.
+source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh

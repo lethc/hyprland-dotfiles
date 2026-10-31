@@ -177,3 +177,7 @@ En modo original usa el azul de Kali. Solo se sustituye la regla `di`: se
 conservan las reglas de ejecutables, enlaces, extensiones y directorios con
 permisos especiales. Los listados ya impresos no se recolorean; ejecuta de nuevo
 el comando después de cambiar de tema.
+
+`zsh-syntax-highlighting` se carga al final de `.zshrc`, después de Atuin, los
+widgets personalizados y el tema. Así conserva sus hooks de redibujado incluso
+cuando se desactiva P10k al recargar una terminal que ya estaba abierta.
