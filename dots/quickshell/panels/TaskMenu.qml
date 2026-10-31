@@ -39,7 +39,7 @@ PopupWindow {
     anchor.window: barWindow
     color: "transparent"
     grabFocus: true
-    implicitHeight: 110
+    implicitHeight: DesktopStyle.deepin ? 98 : 110
     implicitWidth: 246
     visible: false
 
@@ -48,11 +48,11 @@ PopupWindow {
             visible = false;
     }
 
-    GlassSurface {
+    MenuSurface {
         anchors.fill: parent
         border.color: Appearance.hairline
         color: Appearance.panel
-        radius: 12
+        legacyRadius: 12
 
         Column {
             spacing: 2
@@ -82,9 +82,9 @@ PopupWindow {
                 Rectangle {
                     required property var modelData
 
-                    color: mouse.pressed ? Appearance.pressed : mouse.containsMouse ? Appearance.hover : "transparent"
-                    height: 30
-                    radius: 8
+                    color: Appearance.menuFill(mouse.containsMouse, mouse.pressed ? Appearance.pressed : mouse.containsMouse ? Appearance.hover : "transparent")
+                    height: DesktopStyle.deepin ? 26 : 30
+                    radius: DesktopStyle.deepin ? 5 : 8
                     width: parent.width
 
                     Behavior on color {
@@ -99,13 +99,13 @@ PopupWindow {
                         x: 10
 
                         Text {
-                            color: Theme.muted
+                            color: Appearance.menuInk(mouse.containsMouse, Theme.muted)
                             font.family: "Material Symbols Rounded"
                             font.pixelSize: 15
                             text: parent.parent.modelData.icon
                         }
                         Text {
-                            color: Theme.text
+                            color: Appearance.menuInk(mouse.containsMouse, Theme.text)
                             font.family: "Google Sans Flex"
                             font.pixelSize: 12
                             text: parent.parent.modelData.text

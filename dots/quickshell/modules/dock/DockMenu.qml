@@ -129,11 +129,11 @@ PopupWindow {
     implicitWidth: 252
     visible: false
 
-    GlassSurface {
+    MenuSurface {
         anchors.fill: parent
         border.color: Appearance.hairline
         color: Appearance.panel
-        radius: 12
+        legacyRadius: 12
 
         Text {
             color: Theme.muted
@@ -159,14 +159,14 @@ PopupWindow {
 
                 required property var modelData
 
-                color: mouse.containsMouse ? Appearance.hover : "transparent"
+                color: Appearance.menuFill(mouse.containsMouse, mouse.containsMouse ? Appearance.hover : "transparent")
                 height: 24
                 radius: 4
                 width: ListView.view.width
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    color: row.modelData.destructive ? Theme.red : Theme.muted
+                    color: Appearance.menuInk(mouse.containsMouse, row.modelData.destructive ? Theme.red : Theme.muted)
                     font.family: "Material Symbols Rounded"
                     font.pixelSize: 15
                     text: row.modelData.icon
@@ -174,7 +174,7 @@ PopupWindow {
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    color: row.modelData.destructive ? Theme.red : Theme.text
+                    color: Appearance.menuInk(mouse.containsMouse, row.modelData.destructive ? Theme.red : Theme.text)
                     elide: Text.ElideRight
                     font.family: "Google Sans Flex"
                     font.pixelSize: 12

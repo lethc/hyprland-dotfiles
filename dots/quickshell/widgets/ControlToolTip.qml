@@ -8,7 +8,7 @@ import "../core"
 ToolTip {
     id: tip
     popupType: Popup.Item
-    padding: 10
+    padding: DesktopStyle.deepin ? 6 : 10
     margins: 8
     delay: 650
     focus: false
@@ -24,15 +24,10 @@ ToolTip {
         color: Theme.text
         wrapMode: Text.Wrap
     }
-    background: Rectangle {
+    background: MenuSurface {
         radius: DesktopStyle.deepin ? 6 : 12
-        color: Theme.alpha(Theme.background, 1)
-        border.width: 0
-        SurfaceEdge {
-            anchors.fill: parent
-            radius: parent.radius
-            strength: .8
-        }
+        legacyColor: Theme.alpha(Theme.background, 1)
+        legacyEdgeStrength: .8
     }
     enter: Transition {
         NumberAnimation {

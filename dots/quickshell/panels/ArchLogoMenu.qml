@@ -21,9 +21,9 @@ PopupWindow {
     implicitWidth: 216
     visible: false
 
-    GlassSurface {
+    MenuSurface {
         anchors.fill: parent
-        radius: 12
+        legacyRadius: 12
 
         Column {
             id: content
@@ -67,7 +67,7 @@ PopupWindow {
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        color: mouse.containsMouse ? Theme.onAccent : Theme.text
+                        color: Appearance.menuInk(mouse.containsMouse, mouse.containsMouse ? Theme.onAccent : Theme.text)
                         font.family: "Material Symbols Rounded"
                         font.pixelSize: 15
                         text: "check"
@@ -76,7 +76,7 @@ PopupWindow {
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        color: mouse.containsMouse ? Theme.onAccent : Theme.text
+                        color: Appearance.menuInk(mouse.containsMouse, mouse.containsMouse ? Theme.onAccent : Theme.text)
                         font.family: "Google Sans Flex"
                         font.pixelSize: 12
                         text: row.modelData.label

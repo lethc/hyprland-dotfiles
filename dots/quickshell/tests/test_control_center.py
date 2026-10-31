@@ -22,7 +22,7 @@ class ControlCenterTests(unittest.TestCase):
             source='\n'.join(line for line in source.splitlines() if not line.startswith('import Quickshell'))
             source=source.replace('Scope {','Item {',1).replace('FileViewError.FileNotFound','2').replace('id: storage','id: storage\n        objectName:"storage"')
             (root/'core/ControlCenter.qml').write_text(source)
-            for name in ['SurfaceEdge','ControlTile','ControlGrid','ControlHandle','ControlToolTip','BarReorderItem','BarTile','GlassSurface','ChoiceChip','DesktopButton','SettingsBarPreview','DeepinControlFace','DeepinCalendar']:
+            for name in ['SurfaceEdge','ControlTile','ControlGrid','ControlHandle','ControlToolTip','BarReorderItem','BarTile','GlassSurface','MenuSurface','ChoiceChip','DesktopButton','SettingsBarPreview','DeepinControlFace','DeepinCalendar']:
                 shutil.copyfile(ROOT/'widgets'/f'{name}.qml',root/'widgets'/f'{name}.qml')
             for name in ['ControlGallery','ControlSettingsPage']:
                 shutil.copyfile(ROOT/'panels'/f'{name}.qml',root/'panels'/f'{name}.qml')
@@ -51,7 +51,7 @@ QtObject {
  function move(key,before,keys,side="right",output=""){if(unlocked)snapshot=Object.assign({},snapshot,{monitorOrders:Order.moveOutput(snapshot,output,side,keys,key,before)});}''',
                 'Language':'''property bool english:false;readonly property var locale:Qt.locale(english?"en_GB":"es_PE");function tr(es,en){return english?en:es;}function t(text){return text;}''',
                 'Theme':'''property color blue:accent;property color red:"#ff6478";property color background:"#17171a";property color surface:"#25262a";property color surfaceAlt:"#34373e";property color text:"#eeeeee";property color muted:"#acb4c2";property color accent:"#78abff";readonly property color onAccent:Qt.rgba(.09,.09,.1,1);property color accentHover:accent;property color pressed:"#345070";function alpha(c,a){return Qt.rgba(c.r,c.g,c.b,a);}''',
-                'Appearance':'''property bool light:false;property color deepinTop:panel;property color deepinBottom:panel;property color card:panel;property color bar:panel;property int panelRadius:20;property int controlRadius:9;property int barControlHeight:20;property color panel:"#d017171a";property color control:"#282a2d";property color hover:"#34363d";property color pressed:"#454850";property color selection:"#344866";property color sheen:"#505050";property color hairline:"#555555";'''
+                'Appearance':'''function menuFill(h,c){return DesktopStyle.deepin&&h?Theme.accent:c;}function menuInk(h,c){return DesktopStyle.deepin&&h?Theme.onAccent:c;}property bool light:false;property color deepinTop:panel;property color deepinBottom:panel;property color card:panel;property color bar:panel;property int panelRadius:20;property int controlRadius:9;property int barControlHeight:20;property color panel:"#d017171a";property color control:"#282a2d";property color hover:"#34363d";property color pressed:"#454850";property color selection:"#344866";property color sheen:"#505050";property color hairline:"#555555";'''
             }
             for name,body in definitions.items():
                 (root/'core'/f'{name}.qml').write_text('pragma Singleton\nimport QtQuick\n'+('import "BarOrder.js" as Order\n' if name=='BarLayout' else '')+'QtObject{'+body+'}')

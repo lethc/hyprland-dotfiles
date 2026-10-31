@@ -26,4 +26,14 @@ QtObject {
     readonly property color hairline: Theme.alpha(Theme.text, light ? 0.16 : 0.18)
     readonly property color divider: Theme.alpha(Theme.text, light ? 0.10 : 0.11)
     readonly property color sheen: Theme.alpha(light ? Theme.background : Theme.text, light ? 0.45 : 0.055)
+    // Override only highlighted context-menu rows in UOS. Callers supply their
+    // existing material/ink so both other profiles keep their original style.
+    function menuFill(highlighted, legacyFill) {
+        return DesktopStyle.deepin && highlighted ? Theme.accent : legacyFill;
+    }
+    // Avoid Qt treating the on-prefixed property initializer as a handler.
+    readonly property color menuAccentInk: Theme.colors.onAccent
+    function menuInk(highlighted, legacyInk) {
+        return DesktopStyle.deepin && highlighted ? menuAccentInk : legacyInk;
+    }
 }

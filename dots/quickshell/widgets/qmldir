@@ -30,3 +30,4 @@ SettingsBarPreview 1.0 SettingsBarPreview.qml
 DeepinControlFace 1.0 DeepinControlFace.qml
 DeepinCalendar 1.0 DeepinCalendar.qml
 DeepinMenuItem 1.0 DeepinMenuItem.qml
+MenuSurface 1.0 MenuSurface.qml

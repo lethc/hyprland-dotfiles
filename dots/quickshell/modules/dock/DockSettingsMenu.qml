@@ -42,9 +42,9 @@ PopupWindow {
     onVisibleChanged: if (!visible)
         positionOpen = false
 
-    GlassSurface {
+    MenuSurface {
         height: menu.mainHeight
-        radius: 12
+        legacyRadius: 12
         width: menu.mainWidth
         x: menu.growLeft ? menu.extraWidth : 0
 
@@ -95,7 +95,7 @@ PopupWindow {
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        color: mouse.containsMouse ? Theme.onAccent : Theme.text
+                        color: Appearance.menuInk(mouse.containsMouse || row.modelData.id === "position" && menu.positionOpen, mouse.containsMouse ? Theme.onAccent : Theme.text)
                         font.family: "Material Symbols Rounded"
                         font.pixelSize: 15
                         text: "check"
@@ -104,7 +104,7 @@ PopupWindow {
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        color: mouse.containsMouse || row.modelData.id === "position" && menu.positionOpen ? Theme.onAccent : Theme.text
+                        color: Appearance.menuInk(mouse.containsMouse || row.modelData.id === "position" && menu.positionOpen, mouse.containsMouse || row.modelData.id === "position" && menu.positionOpen ? Theme.onAccent : Theme.text)
                         font.family: "Google Sans Flex"
                         font.pixelSize: 12
                         text: row.modelData.title
@@ -114,7 +114,7 @@ PopupWindow {
                         anchors.right: parent.right
                         anchors.rightMargin: 7
                         anchors.verticalCenter: parent.verticalCenter
-                        color: mouse.containsMouse || menu.positionOpen ? Theme.onAccent : Theme.muted
+                        color: Appearance.menuInk(mouse.containsMouse || menu.positionOpen, mouse.containsMouse || menu.positionOpen ? Theme.onAccent : Theme.muted)
                         font.family: "Google Sans Flex"
                         font.pixelSize: 16
                         text: menu.growLeft ? "‹" : "›"
@@ -166,9 +166,9 @@ PopupWindow {
             }
         }
     }
-    GlassSurface {
+    MenuSurface {
         height: 84
-        radius: 12
+        legacyRadius: 12
         visible: menu.positionOpen
         width: menu.childWidth
         x: menu.growLeft ? 0 : menu.mainWidth + 3
@@ -207,7 +207,7 @@ PopupWindow {
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        color: hover.containsMouse ? Theme.onAccent : Theme.text
+                        color: Appearance.menuInk(hover.containsMouse, hover.containsMouse ? Theme.onAccent : Theme.text)
                         font.family: "Material Symbols Rounded"
                         font.pixelSize: 15
                         text: "check"
@@ -216,7 +216,7 @@ PopupWindow {
                     }
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        color: hover.containsMouse ? Theme.onAccent : Theme.text
+                        color: Appearance.menuInk(hover.containsMouse, hover.containsMouse ? Theme.onAccent : Theme.text)
                         font.family: "Google Sans Flex"
                         font.pixelSize: 12
                         text: placement.modelData.title

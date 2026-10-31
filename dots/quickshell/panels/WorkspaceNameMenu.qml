@@ -17,9 +17,9 @@ PopupWindow {
     grabFocus: true
     visible: false
 
-    GlassSurface {
+    MenuSurface {
         anchors.fill: parent
-        radius: 12
+        legacyRadius: 12
         Column {
             id: content
             x: 6
@@ -45,7 +45,7 @@ PopupWindow {
                     width: content.width
                     height: 26
                     radius: 4
-                    color: mouse.containsMouse ? Appearance.hover : "transparent"
+                    color: Appearance.menuFill(mouse.containsMouse, mouse.containsMouse ? Appearance.hover : "transparent")
                     opacity: AppearanceSettings.ready ? 1 : 0.5
                     Accessible.role: Accessible.RadioButton
                     Accessible.name: modelData.label
@@ -56,7 +56,7 @@ PopupWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "check"
                         visible: row.selected
-                        color: Theme.text
+                        color: Appearance.menuInk(mouse.containsMouse, Theme.text)
                         font.family: "Material Symbols Rounded"
                         font.pixelSize: 15
                     }
@@ -64,7 +64,7 @@ PopupWindow {
                         x: 28
                         anchors.verticalCenter: parent.verticalCenter
                         text: row.modelData.label
-                        color: Theme.text
+                        color: Appearance.menuInk(mouse.containsMouse, Theme.text)
                         font.family: "Google Sans Flex"
                         font.pixelSize: 12
                     }
@@ -110,7 +110,7 @@ PopupWindow {
                     width: content.width
                     height: 26
                     radius: 4
-                    color: styleMouse.containsMouse ? Appearance.hover : "transparent"
+                    color: Appearance.menuFill(styleMouse.containsMouse, styleMouse.containsMouse ? Appearance.hover : "transparent")
                     opacity: AppearanceSettings.ready ? 1 : 0.5
                     Accessible.role: Accessible.CheckBox
                     Accessible.name: modelData.label
@@ -121,7 +121,7 @@ PopupWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "check"
                         visible: styleRow.selected
-                        color: Theme.text
+                        color: Appearance.menuInk(styleMouse.containsMouse, Theme.text)
                         font.family: "Material Symbols Rounded"
                         font.pixelSize: 15
                     }
@@ -129,7 +129,7 @@ PopupWindow {
                         x: 28
                         anchors.verticalCenter: parent.verticalCenter
                         text: styleRow.modelData.label
-                        color: Theme.text
+                        color: Appearance.menuInk(styleMouse.containsMouse, Theme.text)
                         font.family: "Google Sans Flex"
                         font.pixelSize: 12
                     }

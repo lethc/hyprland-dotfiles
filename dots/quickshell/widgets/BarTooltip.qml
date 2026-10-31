@@ -16,7 +16,7 @@ PopupWindow {
 
     anchor.window: barWindow
     anchor.rect.x: barWindow ? Math.max(8, Math.min(targetPoint.x - implicitWidth / 2, barWindow.width - implicitWidth - 8)) : 0
-    anchor.rect.y: barWindow ? barWindow.height + 6 : 0
+    anchor.rect.y: barWindow ? (DesktopStyle.deepin ? DesktopStyle.popupY(barWindow.height, implicitHeight, 6) : barWindow.height + 6) : 0
     color: "transparent"
     grabFocus: false
     implicitWidth: Math.min(Math.ceil(metrics.advanceWidth) + 20, 420, barWindow ? barWindow.width - 16 : 420)
@@ -47,7 +47,7 @@ PopupWindow {
         font: label.font
         text: tooltip.text
     }
-    GlassSurface {
+    MenuSurface {
         anchors.fill: parent
         radius: DesktopStyle.deepin ? 6 : 12
         Text {

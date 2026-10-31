@@ -78,11 +78,11 @@ PopupWindow {
         QsMenuOpener {
         }
     }
-    GlassSurface {
+    MenuSurface {
         anchors.fill: parent
         border.color: Appearance.hairline
         color: Appearance.panel
-        radius: 12
+        legacyRadius: 12
 
         Flickable {
             anchors.fill: parent
@@ -98,8 +98,9 @@ PopupWindow {
                 width: parent.width
 
                 Rectangle {
-                    color: popup.stack.length > 1 && backMouse.containsMouse ? Appearance.hover : "transparent"
-                    height: 24
+                    visible: !DesktopStyle.deepin || popup.stack.length > 1
+                    color: Appearance.menuFill(popup.stack.length > 1 && backMouse.containsMouse, popup.stack.length > 1 && backMouse.containsMouse ? Appearance.hover : "transparent")
+                    height: visible ? 24 : 0
                     radius: 4
                     width: content.width
 
@@ -109,14 +110,14 @@ PopupWindow {
                         x: 10
 
                         Text {
-                            color: backMouse.containsMouse ? Theme.selectionInk : Theme.accent
+                            color: Appearance.menuInk(backMouse.containsMouse, backMouse.containsMouse ? Theme.selectionInk : Theme.accent)
                             font.family: "Material Symbols Rounded"
                             font.pixelSize: 15
                             text: "arrow_back"
                             visible: popup.stack.length > 1
                         }
                         Text {
-                            color: popup.stack.length > 1 && backMouse.containsMouse ? Theme.text : Theme.muted
+                            color: Appearance.menuInk(popup.stack.length > 1 && backMouse.containsMouse, popup.stack.length > 1 && backMouse.containsMouse ? Theme.text : Theme.muted)
                             elide: Text.ElideRight
                             font.family: "Google Sans Flex"
                             font.pixelSize: 12
@@ -173,7 +174,7 @@ PopupWindow {
                                 }
                                 Text {
                                     anchors.centerIn: parent
-                                    color: mouse.containsMouse ? Theme.onAccent : Theme.accent
+                                    color: Appearance.menuInk(mouse.containsMouse, mouse.containsMouse ? Theme.onAccent : Theme.accent)
                                     font.family: "Material Symbols Rounded"
                                     font.pixelSize: 15
                                     text: entry.modelData.checkState === Qt.Checked ? "check" : ""
@@ -181,7 +182,7 @@ PopupWindow {
                                 }
                             }
                             Text {
-                                color: !entry.modelData.enabled ? Theme.muted : mouse.containsMouse ? Theme.onAccent : Theme.text
+                                color: Appearance.menuInk(entry.modelData.enabled && mouse.containsMouse, !entry.modelData.enabled ? Theme.muted : mouse.containsMouse ? Theme.onAccent : Theme.text)
                                 elide: Text.ElideRight
                                 font.family: "Google Sans Flex"
                                 font.pixelSize: 12
@@ -189,7 +190,7 @@ PopupWindow {
                                 width: content.width - 64
                             }
                             Text {
-                                color: mouse.containsMouse ? Theme.onAccent : Theme.accent
+                                color: Appearance.menuInk(mouse.containsMouse, mouse.containsMouse ? Theme.onAccent : Theme.accent)
                                 font.family: "Material Symbols Rounded"
                                 font.pixelSize: 15
                                 text: "chevron_right"

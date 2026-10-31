@@ -18,9 +18,9 @@ PopupWindow {
     color: "transparent"
     grabFocus: true
     visible: false
-    GlassSurface {
+    MenuSurface {
         anchors.fill: parent
-        radius: 12
+        legacyRadius: 12
         focus: true
         Keys.onEscapePressed: menu.visible = false
         Column {
@@ -64,13 +64,13 @@ PopupWindow {
                     width: content.width
                     height: 26
                     radius: 4
-                    color: mouse.containsMouse ? Appearance.hover : "transparent"
+                    color: Appearance.menuFill(mouse.containsMouse, mouse.containsMouse ? Appearance.hover : "transparent")
                     opacity: BarLayout.ready ? 1 : 0.5
                     Text {
                         x: 7
                         anchors.verticalCenter: parent.verticalCenter
                         text: row.modelData.icon
-                        color: Theme.text
+                        color: Appearance.menuInk(mouse.containsMouse, Theme.text)
                         font.family: "Material Symbols Rounded"
                         font.pixelSize: 16
                     }
@@ -78,7 +78,7 @@ PopupWindow {
                         x: 30
                         anchors.verticalCenter: parent.verticalCenter
                         text: row.modelData.name
-                        color: Theme.text
+                        color: Appearance.menuInk(mouse.containsMouse, Theme.text)
                         font.family: "Google Sans Flex"
                         font.pixelSize: 12
                     }
@@ -146,7 +146,7 @@ PopupWindow {
                     width: content.width
                     height: 28
                     radius: 6
-                    color: materialMouse.containsMouse || activeFocus ? Appearance.hover : "transparent"
+                    color: Appearance.menuFill(materialMouse.containsMouse || activeFocus, materialMouse.containsMouse || activeFocus ? Appearance.hover : "transparent")
                     enabled: AppearanceSettings.ready
                     opacity: enabled ? 1 : .5
                     activeFocusOnTab: true
@@ -161,7 +161,7 @@ PopupWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "check"
                         visible: materialRow.selected
-                        color: Theme.text
+                        color: Appearance.menuInk(materialMouse.containsMouse || materialRow.activeFocus, Theme.text)
                         font.family: "Material Symbols Rounded"
                         font.pixelSize: 16
                     }
@@ -169,7 +169,7 @@ PopupWindow {
                         x: 30
                         anchors.verticalCenter: parent.verticalCenter
                         text: materialRow.modelData.label
-                        color: Theme.text
+                        color: Appearance.menuInk(materialMouse.containsMouse || materialRow.activeFocus, Theme.text)
                         font.family: "Google Sans Flex"
                         font.pixelSize: 12
                     }

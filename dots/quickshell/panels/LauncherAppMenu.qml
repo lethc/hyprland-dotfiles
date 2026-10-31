@@ -5,7 +5,7 @@ import "../core"
 
 // A menu inside the launcher's existing layer surface, retaining keyboard focus
 // in search and avoiding a second Wayland grab for keyboard-opened launchers.
-Rectangle {
+MenuSurface {
     id: menu
 
     property var app: null
@@ -28,13 +28,9 @@ Rectangle {
     border.width: 0
     border.color: Appearance.hairline
     color: Appearance.panel
-    SurfaceEdge {
-        anchors.fill: parent
-        radius: parent.radius
-    }
     height: content.implicitHeight + 12
     objectName: "launcher-app-menu"
-    radius: 12
+    legacyRadius: 12
     visible: false
     width: Math.min(260, boundsItem.width - 16)
     x: Math.max(8, Math.min(positionX, boundsItem.width - width - 8))
@@ -96,13 +92,13 @@ Rectangle {
                     x: 8
 
                     Text {
-                        color: mouse.containsMouse && option.usable ? Theme.onAccent : Theme.accent
+                        color: Appearance.menuInk(mouse.containsMouse && option.usable, mouse.containsMouse && option.usable ? Theme.onAccent : Theme.accent)
                         font.family: "Material Symbols Rounded"
                         font.pixelSize: 19
                         text: option.modelData.icon
                     }
                     Text {
-                        color: !option.usable ? Theme.muted : mouse.containsMouse ? Theme.onAccent : Theme.text
+                        color: Appearance.menuInk(mouse.containsMouse && option.usable, !option.usable ? Theme.muted : mouse.containsMouse ? Theme.onAccent : Theme.text)
                         font.family: "Google Sans Flex"
                         font.pixelSize: 12
                         text: option.modelData.label

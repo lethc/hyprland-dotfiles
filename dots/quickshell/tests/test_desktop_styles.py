@@ -44,6 +44,7 @@ QtObject {
  property color background:"#16171a"
  property color text:"white"
  property color surfaceAlt:"gray"
+ property var colors:({onAccent:"#ffffff"})
  property color accent:"blue"
  function alpha(c,a){return Qt.rgba(c.r,c.g,c.b,a)}
 }''')

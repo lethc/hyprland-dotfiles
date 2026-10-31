@@ -36,9 +36,9 @@ PopupWindow {
         onTriggered: if (!menu.triggerHovered && !menu.hovered && !menu.state.busy)
             menu.visible = false
     }
-    GlassSurface {
+    MenuSurface {
         anchors.fill: parent
-        radius: 12
+        legacyRadius: 12
         HoverHandler { id: pointer }
         Column {
             id: content
@@ -64,8 +64,8 @@ PopupWindow {
                     readonly property bool selected: menu.state.mode === modelData.id
                     width: content.width
                     height: 46 + (modelData.id === "auto" && menu.floatingOptions ? 34 : 0)
-                    radius: 9
-                    color: mouse.containsMouse ? Appearance.hover : row.selected ? Appearance.selection : "transparent"
+                    radius: DesktopStyle.deepin ? 5 : 9
+                    color: Appearance.menuFill(mouse.containsMouse, mouse.containsMouse ? Appearance.hover : row.selected ? Appearance.selection : "transparent")
                     opacity: menu.state.busy ? 0.55 : 1
                     Accessible.name: modelData.name
                     Accessible.role: Accessible.RadioButton
@@ -75,7 +75,7 @@ PopupWindow {
                         x: 8
                         y: (46-height)/2
                         text: row.selected ? "check" : row.modelData.icon
-                        color: row.selected ? Theme.accent : Theme.muted
+                        color: Appearance.menuInk(mouse.containsMouse, row.selected ? Theme.accent : Theme.muted)
                         font.family: "Material Symbols Rounded"
                         font.pixelSize: 18
                     }
@@ -85,14 +85,14 @@ PopupWindow {
                         spacing: 2
                         Text {
                             text: row.modelData.name
-                            color: Theme.text
+                            color: Appearance.menuInk(mouse.containsMouse, Theme.text)
                             font.family: "Google Sans Flex"
                             font.pixelSize: 12
                             font.bold: row.selected
                         }
                         Text {
                             text: row.modelData.detail
-                            color: Theme.muted
+                            color: Appearance.menuInk(mouse.containsMouse, Theme.muted)
                             font.family: "Google Sans Flex"
                             font.pixelSize: 10
                         }

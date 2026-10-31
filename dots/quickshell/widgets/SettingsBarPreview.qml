@@ -215,8 +215,8 @@ Rectangle {
         popupType: Popup.Item
         width: 270
         padding: 6
-        background: GlassSurface {
-            radius: 12
+        background: MenuSurface {
+            legacyRadius: 12
             color: Appearance.panel
         }
         MenuItem {
@@ -226,13 +226,13 @@ Rectangle {
             onTriggered: BarLayout.setUnlocked(!BarLayout.unlocked)
             contentItem: Text {
                 text: parent.text
-                color: Theme.text
+                color: Appearance.menuInk(parent.highlighted, Theme.text)
                 font.family: "Google Sans Flex"
                 font.pixelSize: 12
             }
             background: Rectangle {
                 radius: 6
-                color: parent.highlighted ? Appearance.hover : "transparent"
+                color: Appearance.menuFill(parent.highlighted, parent.highlighted ? Appearance.hover : "transparent")
             }
         }
         MenuItem {
@@ -247,13 +247,13 @@ Rectangle {
             }
             contentItem: Text {
                 text: parent.text
-                color: Theme.text
+                color: Appearance.menuInk(parent.highlighted, Theme.text)
                 font.family: "Google Sans Flex"
                 font.pixelSize: 12
             }
             background: Rectangle {
                 radius: 6
-                color: parent.highlighted ? Appearance.hover : "transparent"
+                color: Appearance.menuFill(parent.highlighted, parent.highlighted ? Appearance.hover : "transparent")
             }
         }
     }

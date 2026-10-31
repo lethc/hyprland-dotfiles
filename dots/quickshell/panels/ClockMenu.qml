@@ -35,8 +35,8 @@ PopupWindow {
         {title: Language.tr("Posición de la hora", "Time position"), options: [
             {key:"clockOrder", value:"date-time", label:Language.tr("Después de la fecha", "After the date")},
             {key:"clockOrder", value:"time-date", label:Language.tr("Antes de la fecha", "Before the date")}]}]
-    GlassSurface {
-        anchors.fill: parent; radius: 12; focus: true
+    MenuSurface {
+        anchors.fill: parent; legacyRadius: 12; focus: true
         Keys.onEscapePressed: menu.visible = false
         Flickable {
             anchors.fill: parent; anchors.margins: 8
@@ -67,7 +67,7 @@ PopupWindow {
                                 readonly property var current: AppearanceSettings.clock[modelData.key]
                                 readonly property bool chosen: modelData.value === undefined ? !!current : current === modelData.value
                                 width: section.width; height: 26; radius: 5
-                                color: mouse.containsMouse || activeFocus ? Appearance.hover : "transparent"
+                                color: Appearance.menuFill(mouse.containsMouse || activeFocus, mouse.containsMouse || activeFocus ? Appearance.hover : "transparent")
                                 enabled: AppearanceSettings.ready
                                     && (!(modelData.key === "clockShowYear") || AppearanceSettings.clock.clockShowDate)
                                     && (!["clockShowSeconds","clock24Hour","clockShowPeriod"].includes(modelData.key) || AppearanceSettings.clock.clockShowTime)
@@ -87,12 +87,12 @@ PopupWindow {
                                 Text {
                                     x: 6; anchors.verticalCenter: parent.verticalCenter
                                     text:"check"; visible: option.chosen
-                                    color:Theme.text; font.family:"Material Symbols Rounded"; font.pixelSize:15
+                                    color:Appearance.menuInk(mouse.containsMouse || option.activeFocus, Theme.text); font.family:"Material Symbols Rounded"; font.pixelSize:15
                                 }
                                 Text {
                                     x:30; anchors.verticalCenter:parent.verticalCenter
                                     text:option.modelData.label
-                                    color:Theme.text; font.family:"Google Sans Flex"; font.pixelSize:12
+                                    color:Appearance.menuInk(mouse.containsMouse || option.activeFocus, Theme.text); font.family:"Google Sans Flex"; font.pixelSize:12
                                 }
                                 MouseArea {
                                     id: mouse

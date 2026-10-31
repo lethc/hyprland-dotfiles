@@ -16,9 +16,9 @@ PopupWindow {
     color: "transparent"
     grabFocus: true
     visible: false
-    GlassSurface {
+    MenuSurface {
         anchors.fill: parent
-        radius: 12
+        legacyRadius: 12
         focus: true
         Keys.onEscapePressed: menu.visible = false
         Column {
@@ -39,7 +39,7 @@ PopupWindow {
                     required property var modelData
                     readonly property bool selected: AppearanceSettings.systemStatsMode === modelData.mode
                     width: content.width; height: 26; radius: 4
-                    color: mouse.containsMouse || activeFocus ? Appearance.hover : "transparent"
+                    color: Appearance.menuFill(mouse.containsMouse || activeFocus, mouse.containsMouse || activeFocus ? Appearance.hover : "transparent")
                     enabled: AppearanceSettings.ready
                     opacity: enabled ? 1 : 0.5
                     activeFocusOnTab: true
@@ -52,13 +52,13 @@ PopupWindow {
                     Text {
                         x: 5; anchors.verticalCenter: parent.verticalCenter
                         text: "check"; visible: row.selected
-                        color: Theme.text
+                        color: Appearance.menuInk(mouse.containsMouse || row.activeFocus, Theme.text)
                         font.family: "Material Symbols Rounded"; font.pixelSize: 15
                     }
                     Text {
                         x: 28; anchors.verticalCenter: parent.verticalCenter
                         text: row.modelData.label
-                        color: Theme.text
+                        color: Appearance.menuInk(mouse.containsMouse || row.activeFocus, Theme.text)
                         font.family: "Google Sans Flex"; font.pixelSize: 12
                     }
                     MouseArea {

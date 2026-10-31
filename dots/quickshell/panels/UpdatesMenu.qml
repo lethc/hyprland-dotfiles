@@ -18,9 +18,9 @@ PopupWindow {
     grabFocus: true
     visible: false
 
-    GlassSurface {
+    MenuSurface {
         anchors.fill: parent
-        radius: 12
+        legacyRadius: 12
         focus: true
         Keys.onEscapePressed: menu.visible = false
         Column {
@@ -42,7 +42,7 @@ PopupWindow {
                     required property var modelData
                     readonly property bool selected: AppearanceSettings.updatesCountMode === modelData.mode
                     width: content.width; height: 30; radius: 4
-                    color: mouse.containsMouse ? Appearance.hover : "transparent"
+                    color: Appearance.menuFill(mouse.containsMouse || activeFocus, mouse.containsMouse ? Appearance.hover : "transparent")
                     enabled: AppearanceSettings.ready
                     opacity: enabled ? 1 : 0.5
                     activeFocusOnTab: true
@@ -56,13 +56,13 @@ PopupWindow {
                     Text {
                         x: 5; anchors.verticalCenter: parent.verticalCenter
                         text: "check"; visible: row.selected
-                        color: Theme.text
+                        color: Appearance.menuInk(mouse.containsMouse || row.activeFocus, Theme.text)
                         font.family: "Material Symbols Rounded"; font.pixelSize: 15
                     }
                     Text {
                         x: 28; anchors.verticalCenter: parent.verticalCenter
                         text: row.modelData.label
-                        color: Theme.text
+                        color: Appearance.menuInk(mouse.containsMouse || row.activeFocus, Theme.text)
                         font.family: "Google Sans Flex"; font.pixelSize: 12
                     }
                     MouseArea {
@@ -85,6 +85,8 @@ PopupWindow {
             }
             StatusTile {
                 width: parent.width; implicitHeight: 30
+                hoverFill: DesktopStyle.deepin ? Theme.accent : Appearance.hover
+                hoverInk: DesktopStyle.deepin ? Appearance.menuAccentInk : Theme.text
                 icon: menu.state.busy ? "hourglass_empty" : "refresh"
                 label: menu.state.busy ? Language.t("Comprobando…") : Language.t("Comprobar ahora")
                 interactive: !menu.state.busy
