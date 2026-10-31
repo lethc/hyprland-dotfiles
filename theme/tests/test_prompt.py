@@ -18,13 +18,13 @@ class PromptTests(unittest.TestCase):
     def test_original_uses_kali_colours_in_both_modes(self):
         for mode in ('dark', 'light'):
             self.assertEqual(module.colours({'mode': mode}, {'archLogoMode': 'original'}),
-                             ['#81b3b2', '#2f8bfe', 'default', '#5f87af', '#ff0000'])
+                             ['#81b3b2', '#2f8bfe', '#ffffff', '#5f87af', '#ff0000'])
 
     def test_theme_colours_are_readable_in_light_and_dark(self):
         for bg, text in [('#16171a', '#eeeeee'), ('#ffffff', '#16171a')]:
             palette = {'colors': {'background': bg, 'text': text, 'accent': '#024cca', 'muted': bg}}
             frame, accent, actual_text, git, error = module.colours(palette, {})
-            self.assertEqual(actual_text, text)
+            self.assertEqual(actual_text, '#ffffff')
             for fg in (accent, git, error):
                 a, b = sorted([module.luminance(fg), module.luminance(bg)])
                 self.assertGreaterEqual((b+.05)/(a+.05), 4.5)
@@ -61,9 +61,11 @@ print -P -- "$PROMPT"
 '''
             result = subprocess.run(['zsh', '-dfc', script, 'test', str(ROOT / 'dots/zsh/kali-prompt.zsh'), str(prefs)], cwd=ROOT, env=env, text=True, capture_output=True, check=True)
             self.assertIn('theme=#abcdef', result.stdout)
-            self.assertIn('original=#2f8bfe/#81b3b2/%f', result.stdout)
+            self.assertIn('original=#2f8bfe/#81b3b2/%F{#ffffff}', result.stdout)
             self.assertIn('hooks=existing_hook,_hypr_kali_precmd', result.stdout)
             self.assertIn('┌──(', result.stdout)
+            self.assertIn('  ', result.stdout)
+            self.assertIn('\x1b[38;2;255;255;255m', result.stdout)
             self.assertIn('└─', result.stdout)
             self.assertNotIn('powerlevel', result.stdout.lower())
 

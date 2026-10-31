@@ -68,7 +68,7 @@ class RootPromptTests(unittest.TestCase):
 _hypr_kali_root_colours
 print -r -- "$_hypr_kali_accent $_hypr_kali_error $_hypr_kali_frame $_hypr_kali_path_style"
 ''', 'test', str(self.shared / 'kali-prompt.zsh')], capture_output=True, text=True, check=True)
-        self.assertEqual(result.stdout.strip(), '#d01020 #d01020 #3d68b2 %f')
+        self.assertEqual(result.stdout.strip(), '#d01020 #d01020 #3d68b2 %F{#ffffff}')
         subprocess.run(['zsh', '-n', str(self.home / '.zshrc')], check=True)
 
 

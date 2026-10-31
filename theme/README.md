@@ -148,7 +148,7 @@ Las pruebas utilizan estado temporal y no cambian la paleta activa ni las prefer
 ## Prompt Zsh inspirado en Kali
 
 `dots/zsh/kali-prompt.zsh` reemplaza Powerlevel10k con un prompt de dos líneas:
-usuario/equipo, ruta y rama de Git en la primera; `$` (`#` para root) en la segunda.
+usuario  equipo, ruta blanca en negrita y rama de Git en la primera; `$` (`#` para root) en la segunda.
 Un comando fallido muestra su código de salida. Conserva el indicador de Yazi,
 los atajos Vim, Atuin y los plugins de sugerencias y resaltado de `.zshrc`.
 La referencia visual es [Kali-Like](https://github.com/clamy54/kali-like-zsh-theme);
@@ -159,8 +159,7 @@ El menú del icono de Arch también controla estos colores:
 - **Color del tema**: consume `hypr-theme/current.json` y adapta el contraste del
   acento, marco, Git y errores a la paleta clara u oscura.
 - **Azul original de Arch**: usa el azul `#2f8bfe` y cian `#81b3b2`, aproximados de la captura
-  de referencia de Kali, con la ruta en el
-  color de texto de la terminal. No cambia la paleta de las demás aplicaciones.
+  de referencia de Kali, con la ruta blanca en negrita. No cambia la paleta de las demás aplicaciones.
 
 La preferencia se lee de `quickshell/state/appearance.json`. Los cambios aparecen
 al siguiente prompt; no se escribe ninguna preferencia desde Zsh. `zstat` evita
@@ -186,7 +185,7 @@ cuando se desactiva P10k al recargar una terminal que ya estaba abierta.
 ## Variante de root e instalación en otras PC
 
 El prompt de root usa siempre rojo `#d01020` para el usuario, `#` y directorios,
-marco azul `#3d68b2` y ruta en el color normal de la terminal. No consulta las
+marco azul `#3d68b2` y ruta blanca en negrita. No consulta las
 preferencias del escritorio ni ejecuta el adaptador Python de colores como root.
 
 `dots/install-script` enlaza `.zshrc` para el usuario y ejecuta el instalador de
@@ -206,3 +205,6 @@ sudo python3 ~/.config/hypr/theme/install-zsh-root.py
 
 Después abre una nueva sesión de root (`sudo -i`). No hace falta reinstalar toda
 la configuración. Las futuras ejecuciones de `install-script` incluyen este paso.
+
+El separador entre usuario y hostname es el glifo de Arch Linux `` (Nerd Fonts,
+U+F303). La fuente Maple Mono NF CN de Kitty ya proporciona ese símbolo.

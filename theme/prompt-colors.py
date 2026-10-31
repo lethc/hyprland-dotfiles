@@ -6,7 +6,7 @@ import re
 import sys
 
 # Approximate foregrounds sampled from the user's Kali terminal reference.
-KALI = ['#81b3b2', '#2f8bfe', 'default', '#5f87af', '#ff0000']
+KALI = ['#81b3b2', '#2f8bfe', '#ffffff', '#5f87af', '#ff0000']
 
 
 def read(path):
@@ -52,7 +52,7 @@ def colours(palette, preferences):
     frame = readable(colour(tokens.get('muted'), '#a7adba'), bg, text, 3)
     git = readable(colour(tokens.get('blue'), accent), bg, text)
     error = readable(colour(tokens.get('red'), '#ff6478'), bg, text)
-    return [frame, accent, text, git, error]
+    return [frame, accent, '#ffffff', git, error]
 
 
 if __name__ == '__main__':

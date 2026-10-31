@@ -15,14 +15,14 @@ zstyle ':vcs_info:*' check-for-changes false
 
 typeset -g _hypr_kali_signature=''
 typeset -g _hypr_kali_frame='#81b3b2' _hypr_kali_accent='#2f8bfe'
-typeset -g _hypr_kali_path_style='%f' _hypr_kali_git_colour='#5f87af' _hypr_kali_error='#ff0000'
+typeset -g _hypr_kali_path_style='%F{#ffffff}' _hypr_kali_git_colour='#5f87af' _hypr_kali_error='#ff0000'
 typeset -g _hypr_kali_git='' _hypr_kali_yazi=''
 
 _hypr_kali_root_colours() {
     # Root never reads another user's palette or executes a user-owned helper.
     _hypr_kali_frame='#3d68b2'
     _hypr_kali_accent='#d01020'
-    _hypr_kali_path_style='%f'
+    _hypr_kali_path_style='%F{#ffffff}'
     _hypr_kali_git_colour='#3d68b2'
     _hypr_kali_error='#d01020'
     return 0
@@ -59,7 +59,6 @@ _hypr_kali_colours() {
     _hypr_kali_frame=$colours[1]
     _hypr_kali_accent=$colours[2]
     _hypr_kali_path_style="%F{$colours[3]}"
-    [[ "$colours[3]" == default ]] && _hypr_kali_path_style='%f'
     _hypr_kali_git_colour=$colours[4]
     _hypr_kali_error=$colours[5]
     _hypr_kali_signature=$signature
@@ -95,7 +94,7 @@ _hypr_kali_precmd() {
     _hypr_kali_yazi="${YAZI_TERM//\%/%%}"
     local user_colour=$_hypr_kali_accent
     (( EUID == 0 )) && user_colour=$_hypr_kali_error
-    PROMPT='%F{${_hypr_kali_frame}}┌──(%B%F{'"$user_colour"'}%n@%m%b%F{${_hypr_kali_frame}})─[${_hypr_kali_path_style}%~%F{${_hypr_kali_frame}}]${_hypr_kali_git}%f${_hypr_kali_yazi}%(?.. %F{${_hypr_kali_error}}×%?%f)'
+    PROMPT='%F{${_hypr_kali_frame}}┌──(%B%F{'"$user_colour"'}%n  %m%b%F{${_hypr_kali_frame}})─[%B${_hypr_kali_path_style}%~%b%F{${_hypr_kali_frame}}]${_hypr_kali_git}%f${_hypr_kali_yazi}%(?.. %F{${_hypr_kali_error}}×%?%f)'
     PROMPT+=$'\n''%F{${_hypr_kali_frame}}└─%B%F{'"$user_colour"'}%(#.#.$)%b%f '
     RPROMPT=''
     return 0
