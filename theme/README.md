@@ -144,3 +144,29 @@ PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s ~/.config/hypr/theme/te
 ```
 
 Las pruebas utilizan estado temporal y no cambian la paleta activa ni las preferencias de sesión.
+
+## Prompt Zsh inspirado en Kali
+
+`dots/zsh/kali-prompt.zsh` reemplaza Powerlevel10k con un prompt de dos líneas:
+usuario/equipo, ruta y rama de Git en la primera; `$` (`#` para root) en la segunda.
+Un comando fallido muestra su código de salida. Conserva el indicador de Yazi,
+los atajos Vim, Atuin y los plugins de sugerencias y resaltado de `.zshrc`.
+La referencia visual es [Kali-Like](https://github.com/clamy54/kali-like-zsh-theme);
+el código del prompt y su integración con las paletas son propios.
+
+El menú del icono de Arch también controla estos colores:
+
+- **Color del tema**: consume `hypr-theme/current.json` y adapta el contraste del
+  acento, marco, Git y errores a la paleta clara u oscura.
+- **Azul original de Arch**: usa el azul 27 y cian 73 de Kali, con la ruta en el
+  color de texto de la terminal. No cambia la paleta de las demás aplicaciones.
+
+La preferencia se lee de `quickshell/state/appearance.json`. Los cambios aparecen
+al siguiente prompt; no se escribe ninguna preferencia desde Zsh. `zstat` evita
+releer y analizar los JSON cuando no han cambiado. `theme/prompt-colors.py` solo
+emite colores validados; nunca se ejecuta código procedente de esos archivos.
+
+Abre una terminal nueva o ejecuta `source ~/.zshrc` para activar el nuevo prompt.
+También se desactivan los hooks de P10k si ya estaban cargados. La configuración
+anterior `.p10k.zsh` se conserva, pero no se carga ni se instala su paquete desde
+`install-script`. No se añaden dependencias: Zsh, Git y Python ya estaban declarados.

@@ -76,7 +76,7 @@ git clone https://aur.archlinux.org/yay-bin.git ~/Downloads/Git/yay-bin/
 cd  ~/Downloads/Git/yay-bin
 makepkg -si --noconfirm
 
-yay -S --noconfirm --answerclean All --answerdiff None zsh-syntax-highlighting zsh-autosuggestions zsh-completions zsh-sudo-git zsh-theme-powerlevel10k-git darkly-bin ttf-material-symbols-variable-git
+yay -S --noconfirm --answerclean All --answerdiff None zsh-syntax-highlighting zsh-autosuggestions zsh-completions zsh-sudo-git darkly-bin ttf-material-symbols-variable-git
 
 # Alternative installation to ttf-google-sans-flex-variable in AUR (Failing to install right now)
 # Install the text font directly from Google Fonts. Pin the revision and hashes
@@ -165,8 +165,6 @@ fi
 # are installed. This does not start a second shell instance.
 "${XDG_CONFIG_HOME:-${HOME}/.config}/quickshell/setup-global-menu-arch.sh" --configure --with-gtk || exit 1
 
-ln -sf "${HOME}/.config/hypr/dots/.p10k.zsh" "${HOME}/"
-echo "p10k linked"
 ln -sf "${HOME}/.config/hypr/dots/rofi" "${HOME}/.config"
 echo "rofi linked"
 # Generate presentation strings and initialise Hyprlock's language include.

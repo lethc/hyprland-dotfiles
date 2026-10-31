@@ -1,14 +1,6 @@
-# Enable Powerlevel10k instant prompt. Should stay close to the top of ~/.zshrc.
-# Initialization code that may require console input (password prompts, [y/n]
-# confirmations, etc.) must go above this block; everything else may go below.
-if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
-  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
-fi
-
 # Called before prompt(?)
 function precmd {
     # Set window title
-    vcs_info
     print -Pn "\e]0;zsh%L %(1j,%j job%(2j|s|); ,)%~\e\\"
 }
 
@@ -16,27 +8,6 @@ function precmd {
 function preexec {
     print -Pn "\e]0;${(q)1}\e\\"
 }
-# Branch Variable
-autoload -Uz vcs_info
-# precmd() {  }
-zstyle ':vcs_info:git:*' formats '%b '
-
-setopt PROMPT_SUBST
-
-git_prompt() {
-    local branch="$(git symbolic-ref HEAD 2> /dev/null | cut -d'/' -f3-)"
-    local branch_truncated="${branch:0:30}"
-    if (( ${#branch} > ${#branch_truncated} )); then
-        branch="${branch_truncated}..."
-    fi
-
-    [ -n "${branch}" ] && echo "  ${branch}"
-}
-
-# PROMPT='%F{1}%n%f@%f%m%f %F{1}%8~%f '
-# PROMPT='%F{blue}%~%f %F{red}${vcs_info_msg_0_}%f$ %0(?.. %F{red} exit code: <%?> %f)'
-PROMPT='%B%F{#17D291}󱗆%f%b %B%F{#17D291}%n%f%b %B%F{blue}%~%f%b%B%F{green}$(git_prompt)%f%b %(?.%B%F{green}✓.%F{red}✕)%f%b %B%F{green}%f%b '
-
 ###### Export Variables ######
 # Fix the Java Problem
 PATH=/root/.local/bin:/snap/bin:/usr/sandbox/:/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games:/usr/share/games:/usr/local/sbin:/usr/sbin:/sbin:/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games
@@ -81,12 +52,6 @@ export BAT_THEME="base16"
 export FZF_DEFAULT_COMMAND='rg --files --hidden -g "!.git"'
 export FZF_CTRL_T_COMMAND='rg --files --hidden -g "!.git"'
 export HISTORY_IGNORE="(ls|cd|pwd|exit|sudo reboot|history|cd -|cd ..|clear|cl)"
-
-# Light theme STARSHIP
-# export STARSHIP_CONFIG=~/.config/starship/light/starship.toml
-
-# Dark theme STARSHIP
-export STARSHIP_CONFIG=~/.config/starship/dark/starship.toml
 
 #rust Set UP
 # . "$HOME/.cargo/env"
@@ -474,7 +439,6 @@ YAZI_TERM=""
 if [ -n "$YAZI_LEVEL" ]; then
 	YAZI_TERM="|  Yazi terminal: "
 fi
-PS1="$PS1$YAZI_TERM"
 
 #Multiple NVIM Configurations
 alias nvim-chad="NVIM_APPNAME=NvChad nvim"
@@ -521,9 +485,8 @@ function cdi {
 # eval "$(zellij setup --generate-auto-start zsh)"
 ___MY_VMOPTIONS_SHELL_FILE="${HOME}/.jetbrains.vmoptions.sh"; if [ -f "${___MY_VMOPTIONS_SHELL_FILE}" ]; then . "${___MY_VMOPTIONS_SHELL_FILE}"; fi
 
-source /usr/share/zsh-theme-powerlevel10k/powerlevel10k.zsh-theme
-# To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
-[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
-
 # atuin
 eval "$(atuin init zsh)"
+
+# Shared palette + Arch-logo colour preference; replaces Powerlevel10k.
+source "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/dots/zsh/kali-prompt.zsh"
