@@ -271,6 +271,20 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | `modules/notifications/NotificationCard.qml` | Tarjeta compartida por el historial y los avisos. |
 | `modules/notifications/NotificationSounds.qml` / `modules/notifications/NotificationSoundRules.js` | Reproducción y reglas de sonidos. |
 
+### Servicio de notificaciones al iniciar sesión
+
+Quickshell debe ser el único propietario de `org.freedesktop.Notifications`.
+SwayNC incluye activación por D-Bus: una notificación puede iniciarlo incluso si
+`systemctl --user is-enabled swaync.service` devuelve `disabled`. Si toma el nombre
+antes de Quickshell, también recibe las notificaciones de `Super+Alt+C` (`notify-send`).
+
+El instalador aplica `systemctl --user mask --now swaync.service` cuando el perfil
+activo usa Quickshell. La máscara es por usuario y persiste al reiniciar; no se
+eliminan SwayNC ni sus configuraciones. El script `restore_without_quickshell`
+quita la máscara al activar el perfil clásico y la restablece al volver a Quickshell.
+Tras corregir un conflicto en una sesión ya iniciada, reinicia Quickshell con
+`~/.scripts/Hyprland/restartBar quickshell` para que registre su servidor.
+
 ### Adaptadores del sistema
 
 Los scripts Python siguen siendo ejecutables independientes: consultan el sistema o realizan una operación concreta. QML consume sus resultados JSON. Ahora se agrupan en `scripts/`; sus argumentos siguen siendo los mismos.

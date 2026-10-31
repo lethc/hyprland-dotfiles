@@ -104,6 +104,16 @@ class RecoveryTests(unittest.TestCase):
             r.activate('legacy',self.repo)
         self.assertEqual(bar.read_text(),'{"output": ["*"]}')
 
+    def test_notification_activation_follows_the_selected_profile(self):
+        for mode in ('legacy','quickshell'):
+            with patch.object(r,'command',side_effect=self.fake_command) as execute, patch.object(r,'start'), patch.object(r.shutil,'which',return_value='/usr/bin/qs'):
+                r.activate(mode,self.repo)
+            calls=[call.args for call in execute.call_args_list]
+            policy=('systemctl','--user','unmask','swaync.service') if mode=='legacy' else ('systemctl','--user','mask','--now','swaync.service')
+            self.assertIn(policy,calls)
+            if mode=='quickshell':
+                self.assertLess(calls.index(policy),calls.index(('pkill','-u',str(r.os.getuid()),'-x','swaync')))
+
     def test_missing_dependencies_fail_before_mutation(self):
         with patch.object(r.shutil,'which',return_value=None):
             with self.assertRaisesRegex(ValueError,'Faltan:'):r.preflight()

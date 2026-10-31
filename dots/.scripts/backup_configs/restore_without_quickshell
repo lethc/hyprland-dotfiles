@@ -194,9 +194,14 @@ def activate(mode, destination):
     errors=command('hyprctl','configerrors').stdout.strip()
     if result.stdout.strip()!='ok' or errors: raise RuntimeError('Error de Hyprland: '+errors+result.stdout)
     if mode=='legacy':
+        # Restore D-Bus activation when the user explicitly chooses legacy UI.
+        command('systemctl','--user','unmask','swaync.service')
         for program in ('waybar','swaync'):
             if command('pgrep','-u',str(os.getuid()),'-x',program,check=False).returncode: start(program,destination)
     else:
+        # Disabled is insufficient: D-Bus can still start a disabled service.
+        # Stop its systemd unit before releasing/claiming Notifications.
+        command('systemctl','--user','mask','--now','swaync.service')
         for program in ('waybar','swaync'):
             command('pkill','-u',str(os.getuid()),'-x',program,check=False)
         binary=shutil.which('qs') or shutil.which('quickshell')

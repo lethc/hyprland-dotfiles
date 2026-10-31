@@ -154,6 +154,13 @@ link_quickshell_config() {
 }
 link_quickshell_config || exit 1
 
+# SwayNC also ships a D-Bus activation entry. Merely disabling its unit does
+# not prevent it from claiming Notifications before Quickshell on login.
+notification_autostart_source=$(<"${HOME}/.config/hypr/config/autostart.lua")
+if [[ "$notification_autostart_source" == *'hl.exec_cmd([[quickshell]])'* ]]; then
+    systemctl --user mask --now swaync.service || exit 1
+fi
+
 # Generate the session fragments and the private GTK exporter after dependencies
 # are installed. This does not start a second shell instance.
 "${XDG_CONFIG_HOME:-${HOME}/.config}/quickshell/setup-global-menu-arch.sh" --configure --with-gtk || exit 1
