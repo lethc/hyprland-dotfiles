@@ -56,7 +56,7 @@ Item {
             objectName: "control-material"
             anchors.fill: parent
             property real roundness: tile.shape === "square" ? 0 : 1
-            radius: Math.min(width, height) / 2 * roundness + Math.min(20, Math.min(width, height) / 2) * (1 - roundness)
+            radius: DesktopStyle.kali ? 4 : Math.min(width, height) / 2 * roundness + Math.min(20, Math.min(width, height) / 2) * (1 - roundness)
             Behavior on roundness {
                 enabled: tile.animateGeometry
                 NumberAnimation {

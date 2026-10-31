@@ -34,8 +34,8 @@ Item {
 }''')
             definitions = {
                 'DesktopStyle': '''property string styleName:"deepin"
- readonly property bool deepin:styleName==="deepin"
- readonly property bool bottom:styleName!=="current"
+ readonly property bool kali:styleName==="kali";property bool deepin:styleName==="deepin"
+ readonly property bool bottom:["deepin","bottom"].includes(styleName)
  readonly property var profile:({barHeight:52,controlHeight:32,panelOpacity:.9,panelRadius:12,controlRadius:6})
  function popupY(h,menu,gap){return bottom?-menu-gap:h+gap;}''',
                 'Theme': '''property string mode:"dark";property color background:"#16171a"
@@ -104,6 +104,19 @@ TestCase {
    const t=label(barMenu,text);verify(!!t,text);
    mouseMove(t.parent,45,13);wait(20);
    compare(t.parent.color,Theme.accent);compare(t.color,Appearance.menuAccentInk);
+  }
+ }
+ function test_kali_compact_corners_and_contrasting_menu_rows(){
+  DesktopStyle.styleName="kali";
+  compare(surface.radius,6);compare(surface.edgeStrength,.4);verify(surface.gradient===null);
+  verify(DesktopStyle.popupY(bar.height,menu.implicitHeight,6)>0);
+  for(const mode of ["light","dark"]){
+   Theme.mode=mode;Theme.background=mode==="light"?"white":"#23252e";Theme.accent="#2777ff";mouseMove(test,790,590);
+   menu.visible=true;waitForPolish(menu);wait(10);mouseMove(row("Open"),40,12);tryCompare(row("Open"),"highlighted",true);
+   compare(row("Open").background.color,Theme.accent);
+   compare(row("Open").contentItem.color,Appearance.menuAccentInk);
+   compare(row("Open").background.radius,3);
+   menu.visible=false;
   }
  }
  function test_legacy_profiles_keep_original_materials(){

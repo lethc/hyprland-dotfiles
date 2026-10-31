@@ -28,18 +28,20 @@ class PersonalizationTests(unittest.TestCase):
  readonly property color surfaceAlt:mode==="light"?"#e7eaf0":"#343846"
  property color accent:"#1f6ee7";property color blue:"#4e89d6";property color purple:"#7655a9"
  readonly property color onAccent:Qt.rgba(1,1,1,1);property color pressed:"#1556af";property color accentHover:"#367cde"
- property bool automatic:false;property string displayName:"Test palette"
+ property bool busy:false;property string error:"";property color red:"red";property bool automatic:false;property string displayName:"Test palette"
  function alpha(c,a){return Qt.rgba(c.r,c.g,c.b,a)}''',
                 'Appearance':'''readonly property bool light:Theme.mode==="light"
- property int controlRadius:8
+ property int controlRadius:8;property color menuAccentInk:"white"
  readonly property color hover:Theme.alpha(Theme.text,.1)
  readonly property color control:Theme.alpha(Theme.text,.06)
  readonly property color pressed:Theme.alpha(Theme.text,.17)
  readonly property color hairline:Theme.alpha(Theme.text,.15)
  readonly property color divider:Theme.alpha(Theme.text,.1)''',
                 'AppearanceSettings':'''property string desktopStyle:"current";property bool ready:true
- function setDesktopStyle(value){if(ready && ["current","bottom","deepin"].includes(value))desktopStyle=value}''',
-                'DesktopStyle':'readonly property bool deepin:AppearanceSettings.desktopStyle==="deepin"',
+ property string desktopPaletteMode:"original"
+ function setDesktopPaletteMode(value){desktopPaletteMode=value}
+ function setDesktopStyle(value){if(ready && ["current","bottom","deepin","kali"].includes(value))desktopStyle=value}''',
+                'DesktopStyle':'readonly property bool kali:AppearanceSettings.desktopStyle==="kali";property bool deepin:AppearanceSettings.desktopStyle==="deepin"',
                 'Language':'''property bool english:false;function tr(es,en){return english?en:es}'''
             }
             for name,body in defs.items():
@@ -68,6 +70,12 @@ TestCase {
   verify(current.selected);verify(!bottom.selected);verify(current.width>200);verify(bottom.x>current.x);
   mouseClick(bottom);compare(AppearanceSettings.desktopStyle,"bottom");verify(bottom.selected);
   mouseClick(findChild(page,"desktop-style-deepin"));compare(AppearanceSettings.desktopStyle,"deepin");
+  const scroll=findChild(page,"personalization-scroll").contentItem;
+  scroll.contentY=100;waitForPolish(page);
+  mouseClick(findChild(page,"desktop-style-kali"));compare(AppearanceSettings.desktopStyle,"kali");wait(30);waitForPolish(page);
+  scroll.contentY=scroll.contentHeight-scroll.height;waitForPolish(page);
+  mouseClick(findChild(page,"desktop-palette-shared"));compare(AppearanceSettings.desktopPaletteMode,"shared");
+  scroll.contentY=0;waitForPolish(page);
   current.forceActiveFocus();keyClick(Qt.Key_Space);compare(AppearanceSettings.desktopStyle,"current");
   AppearanceSettings.ready=false;mouseClick(bottom);compare(AppearanceSettings.desktopStyle,"current");
  }
@@ -82,7 +90,7 @@ TestCase {
   const input=findChild(page,"personalization-search");
   input.text="inferior";tryCompare(page,"filteredStyles",[page.styles[1]]);
   input.text="no such theme";compare(page.filteredStyles.length,0);
-  input.clear();compare(page.filteredStyles.length,3);
+  input.clear();compare(page.filteredStyles.length,4);
   Language.english=true;input.text="bottom";compare(page.filteredStyles.length,1);
  }
  function test_navigation_and_close(){

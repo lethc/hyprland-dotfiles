@@ -55,7 +55,7 @@ PopupWindow {
         Keys.onEscapePressed: center.visible = false
         width: parent.width
         height: center.headerHeight
-        radius: 18
+        radius: DesktopStyle.kali ? 6 : 18
         border.width: 0
 
         Text {
@@ -140,7 +140,7 @@ PopupWindow {
         y: center.headerHeight + center.sectionGap
         width: parent.width
         height: Math.min(80, notificationList.height)
-        radius: 16
+        radius: DesktopStyle.kali ? 6 : 16
         border.width: 0
         visible: center.hub.history.length === 0
         Text {

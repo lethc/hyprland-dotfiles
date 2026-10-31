@@ -797,3 +797,27 @@ de los otros estilos. No requiere paquetes adicionales.
 Los detalles de Deepin se integran en la superficie de Ajustes rápidos y conservan
 su altura, con listas desplazables cuando hace falta. `settings open wifi` y
 `settings open audio` permiten abrir directamente las vistas de red y mezclador.
+
+
+### Kali Linux
+
+Ajustes → Personalización incluye un cuarto escritorio, **Kali Linux**. Conserva
+los servicios, controles movibles, composiciones por monitor y Snap existentes,
+con una barra superior compacta de 32 px, controles rectangulares, superficies
+casi opacas y esquinas de 6 px. Los menús de clic derecho, tooltips, notificaciones,
+buscador universal y selectores derivados comparten sus radios discretos.
+Las ventanas en mosaico y los Snap sin márgenes conservan las esquinas cuadradas.
+
+Al seleccionarlo se aplica `kali-dark` o `kali-light` según la apariencia vigente.
+En la misma página, **Colores de Kali** permite elegir **Originales de Kali** o
+**Paleta compartida**. Al volver a otro escritorio o a la paleta compartida se
+restauran los colores y el horario previos. Elegir otra paleta manualmente marca
+el origen como compartido; los presets Kali siguen disponibles en Colores y en
+el selector de temas. Los adaptadores existentes propagan la paleta a terminales
+y aplicaciones compatibles; no hay paquetes adicionales que instalar.
+
+Las preferencias siguen en el estado privado ignorado por Git. Las paletas son
+`theme/palettes/kali-{dark,light}.json`; los colores base se inspiran en
+[kali-themes oficial](https://gitlab.com/kalilinux/packages/kali-themes/-/tree/kali/master/share/themes),
+con azul `#2777ff` y fondo oscuro `#23252e`. Se recrea su presentación en Quickshell,
+sin instalar XFCE ni sustituir aplicaciones. No se cambia el wallpaper.

@@ -18,7 +18,7 @@ PopupWindow {
     visible: false
     GlassSurface {
         anchors.fill: parent
-        radius: 12
+        radius: DesktopStyle.kali ? 6 : 12
         focus: true
         Keys.onEscapePressed: popup.visible = false
         DeepinCalendar {

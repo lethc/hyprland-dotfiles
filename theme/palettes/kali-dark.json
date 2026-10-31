@@ -1,0 +1,26 @@
+{
+  "id": "kali-dark",
+  "name": "Kali \u00b7 oscuro",
+  "mode": "dark",
+  "colors": {
+    "accent": "#2777ff",
+    "accentHover": "#4d90ff",
+    "onAccent": "#ffffff",
+    "red": "#e96168",
+    "orange": "#ffad52",
+    "yellow": "#e8cb74",
+    "green": "#6dc58e",
+    "cyan": "#81b3b2",
+    "blue": "#2f8bfe",
+    "purple": "#ac91dc",
+    "background": "#23252e",
+    "surface": "#292c37",
+    "surfaceAlt": "#303340",
+    "selection": "#214782",
+    "border": "#43495a",
+    "activeBorder": "#43495a",
+    "inactiveBorder": "#303340",
+    "text": "#eeeeec",
+    "muted": "#adb0ba"
+  }
+}

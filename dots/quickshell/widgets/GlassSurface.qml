@@ -7,7 +7,7 @@ import "../core"
 Rectangle {
     id: surface
     property bool embedded:false
-    property real edgeStrength: 1
+    property real edgeStrength: DesktopStyle.kali ? .4 : 1
     color: embedded?"transparent":Appearance.panel
     radius: Appearance.panelRadius
     gradient: !embedded && DesktopStyle.deepin ? uosGradient : null

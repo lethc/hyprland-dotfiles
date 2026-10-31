@@ -29,7 +29,7 @@ Item {
             (root/'widgets/AppIcon.qml').write_text('import QtQuick\nItem {property string iconSource}')
             (root/'widgets/SurfaceEdge.qml').write_text('import QtQuick\nItem {property real radius}')
             defs={
-                'DesktopStyle':'property bool bottom:false',
+                'DesktopStyle':'property bool kali:false;property bool bottom:false',
                 'Language':'function t(s){return s;}',
                 'Quickshell':'function iconPath(s,missing){return "";}',
                 'Theme':'property color text:"white";property color muted:"grey";property color accent:"blue";readonly property color onAccent:Qt.rgba(1,1,1,1)',

@@ -1,9 +1,10 @@
 .pragma library
-// Presentation only. All profiles use the same services, palette and controls.
+// Presentation profiles share services and controls; Kali also offers its own palette.
 var defaults = {
     current: {bottom:false,barHeight:24,controlHeight:20,panelRadius:20,controlRadius:9,panelOpacity:.80},
     bottom: {bottom:true,barHeight:44,controlHeight:30,panelRadius:8,controlRadius:4,panelOpacity:.96},
-    deepin: {bottom:true,barHeight:52,controlHeight:32,panelRadius:12,controlRadius:6,panelOpacity:.90}
+    deepin: {bottom:true,barHeight:52,controlHeight:32,panelRadius:12,controlRadius:6,panelOpacity:.90},
+    kali: {bottom:false,barHeight:32,controlHeight:26,panelRadius:6,controlRadius:4,panelOpacity:.97}
 };
 function profile(id, overrides) {
     const base=defaults[id] || defaults.current;

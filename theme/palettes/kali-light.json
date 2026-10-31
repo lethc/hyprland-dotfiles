@@ -1,0 +1,26 @@
+{
+  "id": "kali-light",
+  "name": "Kali \u00b7 claro",
+  "mode": "light",
+  "colors": {
+    "accent": "#2777ff",
+    "accentHover": "#4d90ff",
+    "onAccent": "#ffffff",
+    "red": "#bf1717",
+    "orange": "#ad5500",
+    "yellow": "#826400",
+    "green": "#23714b",
+    "cyan": "#296f73",
+    "blue": "#1765cb",
+    "purple": "#7044a6",
+    "background": "#ffffff",
+    "surface": "#f7f7f7",
+    "surfaceAlt": "#e9ebef",
+    "selection": "#d8e6ff",
+    "border": "#c2c6cf",
+    "activeBorder": "#aeb4bf",
+    "inactiveBorder": "#d9d9d9",
+    "text": "#333842",
+    "muted": "#5c616c"
+  }
+}

@@ -85,7 +85,7 @@ PanelWindow {
         enabled: menu.opened
         width: Math.min(620, menu.screen.width - 32)
         height: menu.inputMode ? 132 : 122 + Math.max(1, Math.min(7, menu.matches.length)) * 46
-        radius: 20
+        radius: DesktopStyle.kali ? 6 : 20
         Text {
             x: 18; y: 12; width: parent.width - 36
             text: menu.payload.prompt

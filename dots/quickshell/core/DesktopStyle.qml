@@ -10,6 +10,7 @@ Scope {
     readonly property var profile: Styles.profile(styleName, definitions.profiles[styleName])
     readonly property bool bottom: profile.bottom
     readonly property bool deepin: styleName === "deepin"
+    readonly property bool kali: styleName === "kali"
     function barY(height, barHeight) {return Styles.barY(height,barHeight,bottom);}
     function popupY(barHeight, popupHeight, gap=6) {return Styles.popupY(barHeight,popupHeight,bottom,gap);}
     FileView {

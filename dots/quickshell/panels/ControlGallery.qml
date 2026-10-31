@@ -20,7 +20,7 @@ GlassSurface {
     signal dragEnd(var item, real x, real y)
     signal closeRequested
     readonly property var entries: ControlCenter.catalog.filter(meta => (category === "all" || category === "unused" && (outputName ? !ControlCenter.inBar(meta.id,outputName) && !["panel","both"].includes(ControlCenter.location(meta.id)) : ControlCenter.location(meta.id)==="gallery") || meta.category === category) && (!query || [meta.name, meta.category].join(" ").toLocaleLowerCase().includes(query.toLocaleLowerCase())))
-    radius: 20
+    radius: DesktopStyle.kali ? 6 : 20
     MouseArea {
         anchors.fill: parent
     }

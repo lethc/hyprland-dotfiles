@@ -56,7 +56,7 @@ Rectangle {
     }
     height: Math.min(implicitHeight, maximumHeight)
     implicitHeight: content.implicitHeight + 16
-    radius: 12
+    radius: DesktopStyle.kali ? 6 : 12
 
     Flickable {
         id: scroll
@@ -100,7 +100,7 @@ Rectangle {
 
                     color: (mouse.containsMouse || column.selectedId === modelData.id) && modelData.enabled && !modelData.separator ? Theme.accent : "transparent"
                     height: modelData.separator ? 7 : 24
-                    radius: 6
+                    radius: DesktopStyle.kali ? 3 : 6
                     width: content.width
 
                     Rectangle {
@@ -125,7 +125,7 @@ Rectangle {
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            color: (mouse.containsMouse || column.selectedId === row.modelData.id) ? Theme.onAccent : Theme.accent
+                            color: (mouse.containsMouse || column.selectedId === row.modelData.id) ? (DesktopStyle.kali ? Appearance.menuAccentInk : Theme.onAccent) : Theme.accent
                             font.family: "Material Symbols Rounded"
                             font.pixelSize: 15
                             text: row.modelData.toggle === "radio" ? "radio_button_checked" : "check"
@@ -134,7 +134,7 @@ Rectangle {
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            color: !row.modelData.enabled ? Theme.muted : (mouse.containsMouse || column.selectedId === row.modelData.id) ? Theme.onAccent : Theme.text
+                            color: !row.modelData.enabled ? Theme.muted : (mouse.containsMouse || column.selectedId === row.modelData.id) ? (DesktopStyle.kali ? Appearance.menuAccentInk : Theme.onAccent) : Theme.text
                             elide: Text.ElideRight
                             font.family: "Google Sans Flex"
                             font.pixelSize: 12
@@ -149,7 +149,7 @@ Rectangle {
                             anchors.right: parent.right
                             anchors.rightMargin: 12
                             anchors.verticalCenter: parent.verticalCenter
-                            color: (mouse.containsMouse || column.selectedId === row.modelData.id) ? Theme.onAccent : Theme.muted
+                            color: (mouse.containsMouse || column.selectedId === row.modelData.id) ? (DesktopStyle.kali ? Appearance.menuAccentInk : Theme.onAccent) : Theme.muted
                             font.family: "Google Sans Flex"
                             font.pixelSize: 12
                             text: row.modelData.submenu ? "›" : (row.modelData.shortcut || "")

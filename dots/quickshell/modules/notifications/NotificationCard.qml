@@ -27,7 +27,7 @@ Rectangle {
     border.width: 0
     color: embedded ? "transparent" : Appearance.notification
     implicitHeight: Math.max(40, content.implicitHeight) + 24
-    radius: DesktopStyle.deepin ? 10 : 18
+    radius: DesktopStyle.kali ? 6 : DesktopStyle.deepin ? 10 : 18
     SurfaceEdge {
         anchors.fill: parent
         radius: card.radius

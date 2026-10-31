@@ -28,7 +28,7 @@ PopupWindow {
         anchors.fill: parent
         color: Appearance.panel
         border.color: Appearance.hairline
-        radius: 20
+        radius: DesktopStyle.kali ? 6 : 20
         focus: true
         Keys.onEscapePressed: popup.visible = false
         Text {

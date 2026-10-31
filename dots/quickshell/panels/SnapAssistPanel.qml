@@ -70,7 +70,7 @@ PanelWindow {
             y: panel.availableArea.y + box.y
             width: box.width
             height: box.height
-            radius: 20
+            radius: DesktopStyle.kali ? 6 : 20
             color: Theme.alpha(Theme.surface, chosen ? 0.76 : 0.48)
             border.color: chosen ? Theme.alpha(Theme.text, 0.3) : Appearance.hairline
             MouseArea {

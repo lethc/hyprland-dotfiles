@@ -14,6 +14,13 @@
       "panelRadius": 12,
       "controlRadius": 6,
       "panelOpacity": 0.9
+    },
+    "kali": {
+      "barHeight": 32,
+      "controlHeight": 26,
+      "panelRadius": 6,
+      "controlRadius": 4,
+      "panelOpacity": 0.97
     }
   }
 }

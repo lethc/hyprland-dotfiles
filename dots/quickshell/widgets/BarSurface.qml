@@ -6,15 +6,15 @@ import "../core"
 Rectangle {
     id: surface
     property bool editing: false
-    readonly property bool clearGlass: !DesktopStyle.bottom && AppearanceSettings.barMaterial === "transparent"
+    readonly property bool clearGlass: !DesktopStyle.kali && !DesktopStyle.bottom && AppearanceSettings.barMaterial === "transparent"
     // Hide the entire material, including the edit tint and both edge lines.
     // Pointer handling and bar geometry belong to BarWindow, not this item.
-    visible: DesktopStyle.bottom || AppearanceSettings.barMaterial !== "clear"
+    visible: DesktopStyle.kali || DesktopStyle.bottom || AppearanceSettings.barMaterial !== "clear"
     implicitHeight: Appearance.barHeight
     gradient: Gradient {
         GradientStop {
             position: 0
-            color: DesktopStyle.deepin ? Appearance.deepinTop : Theme.alpha(Theme.background, surface.clearGlass ? (Appearance.light ? .24 : .22) : (Appearance.light ? .78 : .76))
+            color: DesktopStyle.kali ? Appearance.bar : DesktopStyle.deepin ? Appearance.deepinTop : Theme.alpha(Theme.background, surface.clearGlass ? (Appearance.light ? .24 : .22) : (Appearance.light ? .78 : .76))
             Behavior on color {
                 ColorAnimation {
                     duration: 180

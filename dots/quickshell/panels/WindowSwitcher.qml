@@ -238,7 +238,7 @@ PanelWindow {
         anchors.centerIn: parent
         width: Math.min(switcher.showingOverview ? 1320 : 1040, switcher.screen.width - 40)
         height: Math.min(switcher.screen.height - 64, switcher.contentTop + switcher.footerSpace + (switcher.showingOverview ? Math.max(226, workspaceGroups.implicitHeight) : Math.max(1, Math.min(switcher.matches.length, 7)) * 61))
-        radius: 20
+        radius: DesktopStyle.kali ? 6 : 20
         Keys.onEscapePressed: switcher.visible = false
         MouseArea {
             anchors.fill: parent
@@ -497,7 +497,7 @@ PanelWindow {
                 implicitHeight: Math.min(300, destinationList.contentHeight + 12)
                 padding: 6
                 background: GlassSurface {
-                    radius: 12
+                    radius: DesktopStyle.kali ? 6 : 12
                 }
                 contentItem: ListView {
                     id: destinationList

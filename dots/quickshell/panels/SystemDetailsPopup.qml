@@ -45,7 +45,7 @@ PopupWindow {
     GlassSurface {
         anchors.fill: parent
         border.width: 0
-        radius: 20
+        radius: DesktopStyle.kali ? 6 : 20
         focus: true
         Keys.onEscapePressed: popup.visible = false
         Text {

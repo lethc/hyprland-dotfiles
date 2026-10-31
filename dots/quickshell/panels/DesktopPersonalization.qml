@@ -17,7 +17,8 @@ Item {
     readonly property var styles: [
         {id:"current",title:Language.tr("Escritorio actual", "Current desktop"),subtitle:Language.tr("Barra superior y dock", "Top bar and dock")},
         {id:"bottom",title:Language.tr("Escritorio inferior", "Bottom desktop"),subtitle:Language.tr("Barra de tareas inferior", "Bottom taskbar")},
-        {id:"deepin",title:"Deepin / UOS",subtitle:Language.tr("Aplicaciones centradas y paneles Deepin", "Centred applications and Deepin panels")}
+        {id:"deepin",title:"Deepin / UOS",subtitle:Language.tr("Aplicaciones centradas y paneles Deepin", "Centred applications and Deepin panels")},
+        {id:"kali",title:"Kali Linux",subtitle:Language.tr("Barra compacta y colores originales de Kali", "Compact panel and original Kali colours")}
     ]
     function matches(text) {return text.toLowerCase().includes(search.text.trim().toLowerCase());}
     readonly property var filteredStyles: styles.filter(style=>matches(style.title+" "+style.subtitle))
@@ -63,8 +64,8 @@ Item {
                     }
                     background:Rectangle {radius:9;color:nav.modelData.id===(page.controlsActive?"controls":"personalization")?Theme.accent:nav.hovered?Appearance.hover:"transparent"}
                     contentItem:Item {
-                        Text {x:10;anchors.verticalCenter:parent.verticalCenter;text:nav.modelData.icon;color:nav.modelData.id===(page.controlsActive?"controls":"personalization")?Theme.onAccent:Theme.muted;font.family:"Material Symbols Rounded";font.pixelSize:21}
-                        Text {x:40;width:parent.width-44;anchors.verticalCenter:parent.verticalCenter;text:nav.modelData.title;elide:Text.ElideRight;color:nav.modelData.id===(page.controlsActive?"controls":"personalization")?Theme.onAccent:Theme.text;font.family:"Google Sans Flex";font.pixelSize:12}
+                        Text {x:10;anchors.verticalCenter:parent.verticalCenter;text:nav.modelData.icon;color:nav.modelData.id===(page.controlsActive?"controls":"personalization")?Appearance.menuAccentInk:Theme.muted;font.family:"Material Symbols Rounded";font.pixelSize:21}
+                        Text {x:40;width:parent.width-44;anchors.verticalCenter:parent.verticalCenter;text:nav.modelData.title;elide:Text.ElideRight;color:nav.modelData.id===(page.controlsActive?"controls":"personalization")?Appearance.menuAccentInk:Theme.text;font.family:"Google Sans Flex";font.pixelSize:12}
                     }
                 }
             }
@@ -108,11 +109,32 @@ Item {
                                     width:parent.width>=420?(parent.width-16)/2:parent.width
                                     styleId:modelData.id;title:modelData.title;subtitle:modelData.subtitle
                                     selected:AppearanceSettings.desktopStyle===modelData.id
-                                    enabled:AppearanceSettings.ready
+                                    enabled:AppearanceSettings.ready && !Theme.busy
                                     onClicked:AppearanceSettings.setDesktopStyle(modelData.id)
                                 }
                             }
                         }
+                        Column {
+                            visible:AppearanceSettings.desktopStyle === "kali"
+                            width:parent.width
+                            spacing:8
+                            Text {text:Language.tr("Colores de Kali", "Kali colours");color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:13}
+                            Flow {
+                                width:parent.width;spacing:8
+                                Repeater {
+                                    model:[{id:"original",label:Language.tr("Originales de Kali", "Kali originals")},{id:"shared",label:Language.tr("Paleta compartida", "Shared palette")}]
+                                    DesktopButton {
+                                        required property var modelData
+                                        objectName:"desktop-palette-"+modelData.id
+                                        text:(AppearanceSettings.desktopPaletteMode===modelData.id?"✓  ":"")+modelData.label
+                                        enabled:AppearanceSettings.ready && !Theme.busy
+                                        onClicked:AppearanceSettings.setDesktopPaletteMode(modelData.id)
+                                    }
+                                }
+                            }
+                            Text {width:parent.width;wrapMode:Text.WordWrap;text:Language.tr("Claro u oscuro se elige en Apariencia y colores.", "Choose light or dark in Appearance and colours.");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11}
+                        }
+                        Text {visible:Theme.error.length>0;width:parent.width;wrapMode:Text.WordWrap;text:Theme.error;color:Theme.red;font.family:"Google Sans Flex";font.pixelSize:11}
                         Text {visible:page.filteredStyles.length===0;text:Language.tr("Sin coincidencias", "No matches");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:12}
                     }
                 }

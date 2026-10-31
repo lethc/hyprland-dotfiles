@@ -1,4 +1,5 @@
 local config = require("config.variable")
+local desktop_style = require("config.desktop_style")
 local geometry = require("config.window_geometry")
 
 -- GENERAL
@@ -31,7 +32,7 @@ hl.window_rule({
 		workspace = "L:extraOne",
 	},
     float = false,
-	rounding = 20,
+	rounding = desktop_style.rounding(20),
 })
 -- Change the border color of semi-fullscreen windows
 hl.window_rule({
@@ -45,7 +46,7 @@ hl.window_rule({
 	match = {
 		workspace = "special:notes",
 	},
-	rounding = 20,
+	rounding = desktop_style.rounding(20),
 })
 -- Float all windows in workspace 4
 -- hl.window_rule({

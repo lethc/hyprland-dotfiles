@@ -62,7 +62,7 @@ PanelWindow {
         Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
         width: panel.picker.width
         height: panel.picker.height
-        radius: 20
+        radius: DesktopStyle.kali ? 6 : 20
         Text {
             x: 16
             y: 9

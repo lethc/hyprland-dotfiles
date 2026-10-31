@@ -18,6 +18,9 @@ Scope {
     readonly property color border: colors.border
     readonly property bool busy: commandProcess.running
     readonly property var colors: Object.assign({}, defaults, snapshot.colors || {})
+    // Card previews read the same palette data as the manager, independently
+    // of the currently active colours.
+    property var kaliPreview: ({})
     property string commandError: ""
     readonly property color cyan: colors.cyan
     readonly property string dayStart: snapshot.dayStart || "07:00"
@@ -136,8 +139,20 @@ Scope {
         run(["auto", "toggle"]);
     }
 
-    Component.onCompleted: state.text()
+    Component.onCompleted: { state.text(); kaliPreviewData.text(); }
 
+    FileView {
+        id: kaliPreviewData
+        path: theme.managerPath.replace(/theme-manager\.py$/, "palettes/kali-dark.json")
+        blockLoading: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try { theme.kaliPreview = JSON.parse(text()).colors || {}; }
+            catch (error) { theme.kaliPreview = {}; }
+        }
+    }
     FileView {
         id: state
 

@@ -30,12 +30,16 @@ Scope {
         storage.setText(JSON.stringify(snapshot,null,2));
     }
 
-    readonly property string desktopStyle: ["bottom","deepin"].includes(snapshot.desktopStyle) ? snapshot.desktopStyle : "current"
+    readonly property string desktopStyle: ["bottom","deepin","kali"].includes(snapshot.desktopStyle) ? snapshot.desktopStyle : "current"
+    readonly property string desktopPaletteMode: snapshot.desktopPaletteMode === "shared" ? "shared" : "original"
     function setDesktopStyle(style) {
-        if (!ready || !["current","bottom","deepin"].includes(style)) return;
+        if (!ready || Theme.busy || !["current","bottom","deepin","kali"].includes(style)) return;
         ControlCenter.finishEditing();
-        snapshot=Object.assign({},snapshot,{version:1,desktopStyle:style});
-        storage.setText(JSON.stringify(snapshot,null,2));
+        Theme.run(["desktop-style",style]);
+    }
+    function setDesktopPaletteMode(mode) {
+        if (!ready || Theme.busy || desktopStyle !== "kali" || !["original","shared"].includes(mode)) return;
+        Theme.run(["desktop-style","kali","--palette",mode]);
     }
 
     function setBarMaterial(mode) {

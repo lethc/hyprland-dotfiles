@@ -27,6 +27,44 @@ class ThemeTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_kali_originals_shared_palette_and_preferences_survive_switches(self):
+        path = self.manager.config.parent / 'dots/quickshell/state/appearance.json'
+        module.json_write(path, {'desktopStyle':'current','unknown':42,'barMaterial':'clear'})
+        self.manager.change('set', 'ocean')
+        result = self.manager.desktop_style('kali')
+        self.assertEqual(result['id'], 'kali-dark')
+        self.assertEqual(result['colors']['background'], '#23252e')
+        self.assertEqual(result['colors']['accent'], '#2777ff')
+        self.assertFalse(result['automatic'])
+        self.assertEqual(module.read_json(path)['unknown'], 42)
+        # Re-selecting Kali must not replace the saved shared palette with Kali.
+        self.manager.desktop_style('kali')
+        self.assertEqual(self.manager.desktop_style('kali', 'shared')['id'], 'ocean')
+        self.manager.desktop_style('kali', 'original')
+        self.assertEqual(self.manager.desktop_style('deepin')['id'], 'ocean')
+        self.assertEqual(module.read_json(path)['barMaterial'], 'clear')
+        self.manager.change('set', 'rose-dawn')
+        self.assertEqual(self.manager.desktop_style('kali')['id'], 'kali-light')
+        self.manager.change('set', 'ocean')
+        self.assertEqual(module.read_json(path)['desktopPaletteMode'], 'shared')
+        self.assertEqual(self.manager.desktop_style('current')['id'], 'ocean')
+
+    def test_kali_restores_schedule_and_rolls_back_preferences_on_failure(self):
+        from unittest.mock import patch
+        self.manager.change('auto', 'on')
+        settings = self.manager.settings()
+        self.manager.desktop_style('kali')
+        self.manager.desktop_style('bottom')
+        self.assertEqual(self.manager.settings(), settings)
+        path = self.manager.config.parent / 'dots/quickshell/state/appearance.json'
+        previous = module.read_json(path)
+        with patch.object(self.manager, 'apply', side_effect=OSError('test failure')):
+            with self.assertRaises(OSError):
+                self.manager.desktop_style('kali')
+        self.assertEqual(module.read_json(path), previous)
+        with self.assertRaises(ValueError):
+            self.manager.desktop_style('untrusted')
+
     def test_time_boundaries(self):
         expected = {'06:59': 'rose-midnight', '07:00': 'rose-dawn',
                     '16:59': 'rose-dawn', '17:00': 'rose-midnight', '00:00': 'rose-midnight'}

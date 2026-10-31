@@ -55,7 +55,7 @@ Item {
     }
     GlassSurface {
         anchors.fill: parent
-        radius: 20
+        radius: DesktopStyle.kali ? 6 : 20
         border.width: 0
         focus: true
         Keys.onEscapePressed: cal.closeRequested()

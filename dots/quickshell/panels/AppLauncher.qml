@@ -216,7 +216,7 @@ PanelWindow {
         width:Math.min(launcher.previewOpen ? 1120 : 760,launcher.searchArea.width)
         height:launcher.deepinCompact?76:LauncherGeometry.height(launcher.previewOpen || launcher.preferencesOpen ? 650 : launcher.grid ? 550 : Math.max(260,205+(launcher.scopePath || launcher.chosenEngine ? 25 : 0)+(launcher.universal.answer ? 108 : 0)+Math.min(launcher.matches.length,7)*61),launcher.searchArea)
         Behavior on height { NumberAnimation {duration:120;easing.type:Easing.OutCubic} }
-        radius:DesktopStyle.deepin?12:20
+        radius:DesktopStyle.kali ? 6 : DesktopStyle.deepin?12:20
         MouseArea { anchors.fill:parent; onClicked:query.forceActiveFocus() }
         Row {
             x:20;y:18;spacing:12
@@ -251,7 +251,7 @@ PanelWindow {
                     model:launcher.modes
                     Rectangle {
                         id:modeChip;required property var modelData
-                        width:modeLabel.implicitWidth+22;height:28;radius:9
+                        width:modeLabel.implicitWidth+22;height:28;radius:DesktopStyle.kali?4:9
                         color:launcher.mode===modelData.id ? Appearance.selection : modeMouse.containsMouse ? Appearance.hover : Appearance.control
                         Text {id:modeLabel;anchors.centerIn:parent;text:modeChip.modelData.label;color:launcher.mode===modeChip.modelData.id ? Theme.accent : Theme.text;font.family:"Google Sans Flex";font.pixelSize:12;font.bold:launcher.mode===modeChip.modelData.id}
                         MouseArea {id:modeMouse;anchors.fill:parent;hoverEnabled:true;cursorShape:Qt.PointingHandCursor;onClicked:launcher.setMode(modeChip.modelData.id)}
@@ -272,7 +272,7 @@ PanelWindow {
                     model:launcher.filters
                     Rectangle {
                         id:filterChip;required property var modelData
-                        width:filterLabel.implicitWidth+20;height:26;radius:8
+                        width:filterLabel.implicitWidth+20;height:26;radius:DesktopStyle.kali?4:8
                         color:launcher.kind===modelData.id ? Appearance.selection : Appearance.control
                         Text {id:filterLabel;anchors.centerIn:parent;text:filterChip.modelData.label;color:launcher.kind===filterChip.modelData.id ? Theme.accent : Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11}
                         MouseArea {anchors.fill:parent;onClicked:{launcher.kind=filterChip.modelData.id;launcher.refresh();query.forceActiveFocus();}}
@@ -299,7 +299,7 @@ PanelWindow {
             Rectangle {
                 id:answerCard;x:4;y:0;width:launcher.previewOpen ? body.width*.50-12 : body.width-8
                 height:launcher.universal.answer && !launcher.preferencesOpen ? 100 : 0
-                visible:height>0;color:Appearance.selection;radius:12
+                visible:height>0;color:Appearance.selection;radius:DesktopStyle.kali?4:12
                 Text {x:14;y:12;width:parent.width-58;text:launcher.universal.answer?.title || "";textFormat:Text.PlainText;color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:23;font.bold:true;elide:Text.ElideRight}
                 Text {x:14;y:44;width:parent.width-28;height:30;text:launcher.universal.answer?.subtitle || "";textFormat:Text.PlainText;color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11;wrapMode:Text.Wrap;elide:Text.ElideRight}
                 Text {
@@ -328,7 +328,7 @@ PanelWindow {
                 ScrollBar.vertical:ScrollBar {policy:ScrollBar.AsNeeded}
                 delegate:Rectangle {
                     id:row;required property var modelData;required property int index
-                    width:results.width;height:58;radius:10
+                    width:results.width;height:58;radius:DesktopStyle.kali?4:10
                     color:launcher.selected===index ? Appearance.selection : rowMouse.containsMouse ? Appearance.hover : "transparent"
                     AppIcon {x:12;y:12;width:34;height:34;visible:row.modelData.source==="app";iconSource:row.modelData.app ? launcher.icon(row.modelData.app) : ""}
                     Image {x:8;y:5;width:48;height:48;source:row.modelData.kind==="images" ? row.modelData.uri || "file://"+row.modelData.path : "";visible:source.toString().length>0;asynchronous:true;fillMode:Image.PreserveAspectFit;sourceSize.width:96;sourceSize.height:96}
@@ -361,7 +361,7 @@ PanelWindow {
                 ScrollBar.vertical:ScrollBar {policy:ScrollBar.AsNeeded}
                 delegate:Rectangle {
                     id:tile;required property var modelData;required property int index
-                    width:suggestions.cellWidth-6;height:118;radius:12
+                    width:suggestions.cellWidth-6;height:118;radius:DesktopStyle.kali?4:12
                     color:launcher.selected===index ? Appearance.selection : tileMouse.containsMouse ? Appearance.hover : "transparent"
                     Image {anchors.horizontalCenter:parent.horizontalCenter;y:8;width:110;height:72;source:tile.modelData.kind==="images" ? tile.modelData.uri || "file://"+tile.modelData.path : "";visible:source.toString().length>0;asynchronous:true;fillMode:Image.PreserveAspectFit;sourceSize.width:200;sourceSize.height:150}
                     Text {anchors.horizontalCenter:parent.horizontalCenter;y:20;text:tile.modelData.icon || "description";visible:tile.modelData.kind!=="images";color:Theme.accent;font.family:"Material Symbols Rounded";font.pixelSize:48}

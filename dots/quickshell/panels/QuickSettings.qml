@@ -500,7 +500,7 @@ PanelWindow {
                 embedded:DesktopStyle.deepin
                 width: parent.width
                 height: 44
-                radius:DesktopStyle.deepin ? 12 : 18
+                radius:DesktopStyle.kali ? 6 : DesktopStyle.deepin ? 12 : 18
                 MouseArea {
                     anchors.fill: parent
                 }
@@ -610,7 +610,7 @@ PanelWindow {
                 height: parent.height-y-panel.contentInset
                 visible: panel.detailOpen
                 embedded:DesktopStyle.deepin
-                radius: DesktopStyle.deepin?8:20
+                radius: DesktopStyle.kali ? 6 : DesktopStyle.deepin?8:20
                 MouseArea {
                     anchors.fill: parent
                 }
@@ -726,7 +726,7 @@ PanelWindow {
             y: column.y
             width: 244
             height: optionList.implicitHeight + 24
-            radius: 16
+            radius: DesktopStyle.kali ? 6 : 16
             visible: panel.selectedControl.length > 0
             MouseArea {
                 anchors.fill: parent

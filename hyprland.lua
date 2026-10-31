@@ -1,5 +1,6 @@
 local config = require("config.variable")
 local palette = require("config.theme")
+local desktop_style = require("config.desktop_style")
 local light_theme = palette.mode == "light"
 
 hl.config({
@@ -91,7 +92,7 @@ hl.config({
 		workspace_swipe_direction_lock = true,
 	},
 	decoration = {
-		rounding = 12,
+		rounding = desktop_style.rounding(12),
 		rounding_power = 2,
 		dim_inactive = false, -- Dim Inactive
 		dim_strength = 0.3,

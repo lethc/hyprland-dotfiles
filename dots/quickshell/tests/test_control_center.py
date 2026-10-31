@@ -42,7 +42,7 @@ QtObject {
                 'Pipewire':'property var nodes: ({values:[]})',
                 'Mpris':'property var players: ({values:[]})',
                 'Paths':'property string controlCenterState:"unused"',
-                'DesktopStyle':'property bool bottom:false;property bool deepin:false',
+                'DesktopStyle':'property bool bottom:false;property bool kali:false;property bool deepin:false',
                 'BarLayout':'''property var snapshot:({});property var previews:({});property bool ready:true;property bool unlocked:false;
  function arrange(keys,side="right",output=""){const field=side==="left"?"leftOrder":"order";return Order.arrange(Order.outputOrder(snapshot,output,side)||snapshot[field]||[],keys);}
  function arrangeOutput(keys,side,output){const saved=Order.outputOrder(snapshot,output,side);return saved?Order.arrange(saved,keys):keys;}

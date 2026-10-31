@@ -242,6 +242,7 @@ class Manager:
             self.reload_profiles()
             settings = self.settings()
             current = self.status()['id']
+            settings_before = dict(settings)
             if command == 'set':
                 desired = self.resolve(value)
                 settings['automatic'] = False
@@ -256,7 +257,61 @@ class Manager:
                 desired = scheduled_theme(settings) if settings['automatic'] else current
             else:
                 desired = current
+            if command in ('set', 'cycle'):
+                prefs_path = self.config.parent / 'dots/quickshell/state/appearance.json'
+                prefs = read_json(prefs_path, {})
+                if isinstance(prefs, dict) and prefs.get('desktopStyle') == 'kali':
+                    original = desired.startswith('kali-')
+                    if original and prefs.get('desktopPaletteMode') == 'shared':
+                        prefs['desktopSharedPalette'] = {'id': current, 'settings': settings_before}
+                    prefs['desktopPaletteMode'] = 'original' if original else 'shared'
+                    json_write(prefs_path, prefs)
             return self.apply(desired, settings, force)
+
+    def desktop_style(self, style, palette=None):
+        """Switch the desktop presentation and optionally its private Kali palette.
+
+        Remember the shared palette/schedule once, so leaving Kali or selecting
+        Shared restores them. Preference edits preserve unrelated user fields.
+        """
+        if style not in ('current', 'bottom', 'deepin', 'kali'):
+            raise ValueError('Unknown desktop style')
+        if palette not in (None, 'original', 'shared'):
+            raise ValueError('Unknown desktop palette mode')
+        path = self.config.parent / 'dots/quickshell/state/appearance.json'
+        with self.lock():
+            previous = read_json(path, {})
+            if not isinstance(previous, dict):
+                raise ValueError('Invalid appearance preferences')
+            prefs = dict(previous)
+            settings = self.settings()
+            current = self.status()
+            was_original = (prefs.get('desktopStyle') == 'kali'
+                            and prefs.get('desktopPaletteMode', 'original') == 'original')
+            mode = palette or ('shared' if prefs.get('desktopPaletteMode') == 'shared' else 'original')
+            use_original = style == 'kali' and mode == 'original'
+            desired = current['id']
+            if use_original:
+                if not was_original:
+                    prefs['desktopSharedPalette'] = {'id': current['id'], 'settings': dict(settings)}
+                desired = 'kali-' + current['mode']
+                settings.update(automatic=False, dayTheme='kali-light', nightTheme='kali-dark')
+            elif was_original:
+                shared = prefs.get('desktopSharedPalette', {})
+                if isinstance(shared, dict) and shared.get('id') in self.profiles:
+                    settings.update(shared.get('settings', {}))
+                    desired = scheduled_theme(settings) if settings['automatic'] else shared['id']
+            prefs.update(version=1, desktopStyle=style, desktopPaletteMode=mode)
+            json_write(path, prefs)
+            try:
+                # Other presentations do not need an application/compositor reload.
+                if style != 'kali' and previous.get('desktopStyle') != 'kali':
+                    return current
+                # Force geometry refresh even if the palette itself is unchanged.
+                return self.apply(desired, settings, force=True)
+            except (ValueError, OSError):
+                json_write(path, previous)
+                raise
 
     def daemon(self, once=False):
         if once:
@@ -287,6 +342,9 @@ def main():
     for name in ('list', 'status'):
         sub.add_parser(name).add_argument('--json', action='store_true')
     sub.add_parser('set').add_argument('theme')
+    desktop = sub.add_parser('desktop-style')
+    desktop.add_argument('style', choices=('current', 'bottom', 'deepin', 'kali'))
+    desktop.add_argument('--palette', choices=('original', 'shared'))
     sub.add_parser('cycle')
     sub.add_parser('auto').add_argument('mode', choices=('on', 'off', 'toggle'))
     sub.add_parser('refresh')
@@ -311,6 +369,8 @@ def main():
                 print(f"{result['name']} ({result['id']}); automatic={result['automatic']}; "
                       f"{result['dayStart']} {result['dayTheme']} / {result['nightStart']} {result['nightTheme']}")
                 return 0
+        elif args.command == 'desktop-style':
+            result = manager.desktop_style(args.style, args.palette)
         elif args.command == 'schedule':
             with manager.lock():
                 settings = manager.settings()

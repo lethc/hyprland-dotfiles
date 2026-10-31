@@ -35,11 +35,13 @@ import "DesktopStyles.js" as Styles
 QtObject {
  readonly property var profile:Styles.profile(AppearanceSettings.desktopStyle,{})
  readonly property bool bottom:profile.bottom
- readonly property bool deepin:AppearanceSettings.desktopStyle==="deepin"
+ readonly property bool kali:AppearanceSettings.desktopStyle==="kali";property bool deepin:AppearanceSettings.desktopStyle==="deepin"
 }''')
             (root/'core/Theme.qml').write_text('''pragma Singleton
 import QtQuick
 QtObject {
+ property bool busy:false
+ function run(args){AppearanceSettings.snapshot=Object.assign({},AppearanceSettings.snapshot,{desktopStyle:args[1]});AppearanceSettings.written=JSON.stringify(AppearanceSettings.snapshot)}
  property string mode:"dark"
  property color background:"#16171a"
  property color text:"white"
@@ -66,6 +68,7 @@ TestCase {
    compare(JSON.parse(AppearanceSettings.written).desktopStyle,"bottom");
    AppearanceSettings.setDesktopStyle("deepin");compare(Appearance.barHeight,52);compare(Appearance.panelRadius,12);verify(DesktopStyle.bottom);verify(DesktopStyle.deepin);compare(Theme.accent,accent);
    compare(JSON.parse(AppearanceSettings.written).desktopStyle,"deepin");
+   AppearanceSettings.setDesktopStyle("kali");compare(Appearance.barHeight,32);compare(Appearance.panelRadius,6);verify(DesktopStyle.kali);verify(!DesktopStyle.bottom);compare(Theme.accent,accent);
    AppearanceSettings.setDesktopStyle("current");compare(Appearance.barHeight,24);compare(Appearance.panelRadius,20);
   }
   const before=AppearanceSettings.written;AppearanceSettings.setDesktopStyle("invalid");compare(AppearanceSettings.written,before);

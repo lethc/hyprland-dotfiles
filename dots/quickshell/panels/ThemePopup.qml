@@ -20,7 +20,7 @@ PopupWindow {
         anchors.fill: parent
         border.color: Appearance.hairline
         color: Appearance.panel
-        radius: 20
+        radius: DesktopStyle.kali ? 6 : 20
         ThemeContent {
             id: content
             anchors.fill: parent

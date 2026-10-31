@@ -18,7 +18,8 @@ class SurfaceEdgeTests(unittest.TestCase):
             (root/'widgets').mkdir();(root/'core').mkdir()
             for name in ['SurfaceEdge','GlassSurface']:
                 shutil.copyfile(ROOT/'widgets'/f'{name}.qml',root/'widgets'/f'{name}.qml')
-            (root/'core/qmldir').write_text('singleton Theme 1.0 Theme.qml\nsingleton Appearance 1.0 Appearance.qml\n')
+            (root/'core/qmldir').write_text('singleton Theme 1.0 Theme.qml\nsingleton Appearance 1.0 Appearance.qml\nsingleton DesktopStyle 1.0 DesktopStyle.qml\n')
+            (root/'core/DesktopStyle.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject{property bool kali:false;property bool deepin:false}')
             (root/'core/Theme.qml').write_text('''pragma Singleton
 import QtQuick
 QtObject {
