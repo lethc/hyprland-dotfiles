@@ -18,7 +18,7 @@ class PromptTests(unittest.TestCase):
     def test_original_uses_kali_colours_in_both_modes(self):
         for mode in ('dark', 'light'):
             self.assertEqual(module.colours({'mode': mode}, {'archLogoMode': 'original'}),
-                             ['#5fafaf', '#005fff', 'default', '#5f87af', '#ff0000'])
+                             ['#81b3b2', '#2f8bfe', 'default', '#5f87af', '#ff0000'])
 
     def test_theme_colours_are_readable_in_light_and_dark(self):
         for bg, text in [('#16171a', '#eeeeee'), ('#ffffff', '#16171a')]:
@@ -61,7 +61,7 @@ print -P -- "$PROMPT"
 '''
             result = subprocess.run(['zsh', '-dfc', script, 'test', str(ROOT / 'dots/zsh/kali-prompt.zsh'), str(prefs)], cwd=ROOT, env=env, text=True, capture_output=True, check=True)
             self.assertIn('theme=#abcdef', result.stdout)
-            self.assertIn('original=#005fff/#5fafaf/%f', result.stdout)
+            self.assertIn('original=#2f8bfe/#81b3b2/%f', result.stdout)
             self.assertIn('hooks=existing_hook,_hypr_kali_precmd', result.stdout)
             self.assertIn('┌──(', result.stdout)
             self.assertIn('└─', result.stdout)
@@ -77,7 +77,7 @@ _hypr_kali_accent='#abcdef'
 _hypr_kali_directory_colours
 print -r -- "$LS_COLORS"
 lsd --color=always --icon=always -d config
-_hypr_kali_accent='#005fff'
+_hypr_kali_accent='#2f8bfe'
 _hypr_kali_directory_colours
 print -r -- "$LS_COLORS"
 '''
@@ -88,7 +88,7 @@ print -r -- "$LS_COLORS"
         self.assertIn('di=01;38;2;171;205;239', lines[0])
         self.assertEqual(lines[0].count('di='), 1)
         self.assertIn('\x1b[38;2;171;205;239m', lines[1])
-        self.assertIn('di=01;38;2;0;95;255', lines[2])
+        self.assertIn('di=01;38;2;47;139;254', lines[2])
 
     @unittest.skipUnless(shutil.which('zsh'), 'Zsh unavailable')
     def test_interactive_error_status_survives_existing_precmd(self):

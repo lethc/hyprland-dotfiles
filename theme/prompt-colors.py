@@ -5,7 +5,8 @@ from pathlib import Path
 import re
 import sys
 
-KALI = ['#5fafaf', '#005fff', 'default', '#5f87af', '#ff0000']
+# Approximate foregrounds sampled from the user's Kali terminal reference.
+KALI = ['#81b3b2', '#2f8bfe', 'default', '#5f87af', '#ff0000']
 
 
 def read(path):

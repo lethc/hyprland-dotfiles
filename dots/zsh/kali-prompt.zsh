@@ -14,7 +14,7 @@ zstyle ':vcs_info:git:*' actionformats '%b|%a'
 zstyle ':vcs_info:*' check-for-changes false
 
 typeset -g _hypr_kali_signature=''
-typeset -g _hypr_kali_frame='#5fafaf' _hypr_kali_accent='#005fff'
+typeset -g _hypr_kali_frame='#81b3b2' _hypr_kali_accent='#2f8bfe'
 typeset -g _hypr_kali_path_style='%f' _hypr_kali_git_colour='#5f87af' _hypr_kali_error='#ff0000'
 typeset -g _hypr_kali_git='' _hypr_kali_yazi=''
 

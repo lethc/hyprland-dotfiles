@@ -158,7 +158,8 @@ El menú del icono de Arch también controla estos colores:
 
 - **Color del tema**: consume `hypr-theme/current.json` y adapta el contraste del
   acento, marco, Git y errores a la paleta clara u oscura.
-- **Azul original de Arch**: usa el azul 27 y cian 73 de Kali, con la ruta en el
+- **Azul original de Arch**: usa el azul `#2f8bfe` y cian `#81b3b2`, aproximados de la captura
+  de referencia de Kali, con la ruta en el
   color de texto de la terminal. No cambia la paleta de las demás aplicaciones.
 
 La preferencia se lee de `quickshell/state/appearance.json`. Los cambios aparecen
