@@ -2,6 +2,10 @@
 
 La primera ventana de un espacio vacío se abre flotante y centrada, con un 80% del ancho y alto del monitor. Se respeta el espacio reservado por la barra y el dock; la altura de Hyprbars se incluye en ese tamaño. Los botones nativos de maximizar utilizan la zona flotante **Completa** de Snap; la maximización elegida con el teclado sigue disponible. Las ventanas normales siguientes se abren también flotantes, con un tamaño de hasta el 80% y un desplazamiento escalonado de unos 32–48 píxeles respecto a la ventana anterior del mismo monitor y workspace. La ventana existente conserva exactamente su tamaño y posición; no se divide la pantalla al abrir la segunda, tercera o cuarta aplicación. Al llegar a los bordes se busca otra posición dentro del área útil. Si la nueva ventana taparía por completo una ventana pequeña, se reduce únicamente la nueva para dejar parte de la anterior accesible. Las reglas particulares mantienen su prioridad. El espacio interno `special:quickshell-dock` queda excluido.
 
+- `Super+H/J/K/L`: enfocar la ventana a la izquierda/abajo/arriba/derecha según el layout activo (dwindle, master, scrolling, etc.). Las flechas siguen disponibles como alternativa.
+- `Super+Shift+H/J/K/L`: intercambiar la ventana en esas direcciones, igual que `Super+Shift+flechas`.
+- `Super+Alt+L`: bloquear la sesión; sustituye a `Super+L`, ahora dedicado a enfocar hacia la derecha.
+
 - `Super+F`: alternar flotante. Al activarlo para la única ventana del espacio, normaliza su tamaño y posición al 80%.
 - `Super+Ctrl+C`: salir de maximizada/pantalla completa y recuperar el 80% centrado manualmente.
 - `Super+Ctrl+F`: alternar maximizada voluntariamente.

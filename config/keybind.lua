@@ -107,20 +107,25 @@ bind(
 	hl.dsp.window.resize(),
 	{ mouse = true }
 )
-for _, direction in ipairs({ "left", "right", "up", "down" }) do
+-- Directional dispatchers follow the active layout (dwindle/master/scrolling/etc.).
+-- Keep arrows as aliases; H/J/K/L mirror Vim's left/down/up/right motions.
+for _, motion in ipairs({ { "left", "H" }, { "down", "J" }, { "up", "K" }, { "right", "L" } }) do
+	local direction = motion[1]
 	local names = { left = "izquierda", right = "derecha", up = "arriba", down = "abajo" }
-	bind(
-		windows,
-		super .. " + " .. direction,
-		"Enfocar ventana hacia " .. names[direction],
-		hl.dsp.focus({ direction = direction })
-	)
-	bind(
-		windows,
-		shift .. " + " .. direction,
-		"Intercambiar ventana hacia " .. names[direction],
-		hl.dsp.window.swap({ direction = direction })
-	)
+	for _, key in ipairs(motion) do
+		bind(
+			windows,
+			super .. " + " .. key,
+			"Enfocar ventana hacia " .. names[direction],
+			hl.dsp.focus({ direction = direction })
+		)
+		bind(
+			windows,
+			shift .. " + " .. key,
+			"Intercambiar ventana hacia " .. names[direction],
+			hl.dsp.window.swap({ direction = direction })
+		)
+	end
 end
 
 local spaces = "03 Espacios de trabajo"
@@ -251,7 +256,7 @@ local system = "07 Sistema, apariencia y ayuda"
 -- Also leave editing when only the bar is active; preserve Escape for apps.
 run(system, "Escape", "Terminar edición de controles", ipc .. "controls finishEditing", { non_consuming = true })
 run(system, "CTRL + ALT + Delete", "Abrir opciones de sesión y energía", ipc .. "power toggle")
-run(system, super .. " + L", "Bloquear sesión (Lock)", "hyprlock")
+run(system, "SUPER + ALT + L", "Bloquear sesión (Lock)", "hyprlock")
 run(system, "SUPER + CTRL + SPACE", "Abrir ajustes rápidos", ipc .. "settings toggle")
 run(system, super .. " + F1", "Mostrar todos los atajos de Hyprland", ipc .. "shortcuts toggle")
 run(system, shift .. " + B", "Reiniciar Quickshell de forma segura", config.hypr_scripts .. "restartBar quickshell")
