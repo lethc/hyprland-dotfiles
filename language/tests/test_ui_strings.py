@@ -103,7 +103,7 @@ class DesktopStringTests(unittest.TestCase):
             (state / 'current.json').write_text(json.dumps({'code': code}))
             counter.unlink(missing_ok=True);log.unlink(missing_ok=True)
             env = {**os.environ, 'HOME': str(self.root), 'XDG_CONFIG_HOME': str(config), 'XDG_STATE_HOME': str(state.parent), 'PATH': str(bin_dir) + ':' + os.environ['PATH'], 'UI_COUNT': str(counter), 'UI_LOG': str(log), 'UI_URL': str(target)}
-            subprocess.run(['bash', str(ROOT / 'dots/.scripts/rofi/websearch')], env=env, capture_output=True, check=True)
+            subprocess.run(['bash', str(ROOT / 'dots/.scripts/backup_configs/legacy/rofi/websearch')], env=env, capture_output=True, check=True)
             self.assertIn(prompt, log.read_text())
             self.assertEqual(target.read_text(), 'https://www.google.com/search?q=example+query')
 
