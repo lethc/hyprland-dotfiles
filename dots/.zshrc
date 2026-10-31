@@ -114,19 +114,6 @@ alias fast='is-fast'
 alias cm='camb'
 alias myprompt='cat ~/prompt'
 
-###### Plugins  ######
-source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
-source /usr/share/zsh/plugins/zsh-sudo/sudo.plugin.zsh
-# source /usr/share/zsh/plugins/fzf-tab-git/fzf-tab.zsh
-# source /usr/share/zsh/plugins/zsh-vi-mode/zsh-vi-mode.plugin.zsh
-
-# https://github.com/Giammarco-Ferranti/deja
-# Better than zsh-autosuggestions
-# Use Tab to accept the suggestion (and free Tab from cycling):
-# export DEJA_CYCLE_KEY='^N'
-# bindkey 'Ñ' autosuggest-accept
-# export DEJA_ACCEPT_KEY='Ñ'
-
 # eval "$(deja init zsh)"
 
 ##### Configurations  #######
@@ -491,4 +478,16 @@ eval "$(atuin init zsh)"
 source "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/dots/zsh/kali-prompt.zsh"
 
 # Must be last: Atuin, custom ZLE widgets and P10k teardown can replace hooks.
+###### Plugins  ######
+source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
+source /usr/share/zsh/plugins/zsh-sudo/sudo.plugin.zsh
+# source /usr/share/zsh/plugins/fzf-tab-git/fzf-tab.zsh
+# source /usr/share/zsh/plugins/zsh-vi-mode/zsh-vi-mode.plugin.zsh
+
+# https://github.com/Giammarco-Ferranti/deja
+# Better than zsh-autosuggestions
+# Use Tab to accept the suggestion (and free Tab from cycling):
+# export DEJA_CYCLE_KEY='^N'
+# bindkey 'Ñ' autosuggest-accept
+# export DEJA_ACCEPT_KEY='Ñ'
 source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
