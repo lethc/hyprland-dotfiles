@@ -23,7 +23,11 @@ function base(english) {
       ["power","Energía","Power","power_settings_new","Sesión","circle"],
       ["launcher","Launchpad","Launchpad","apps","Aplicaciones","circle"],
       ["windows","Ventanas","Windows","grid_view","Sistema","circle"],
-      ["settings","Ajustes rápidos","Quick settings","tune","Sistema","circle"]];
+      ["settings","Ajustes rápidos","Quick settings","tune","Sistema","circle"],
+      ["screenshot","Captura de pantalla","Screenshot","screenshot_region","Sistema","circle"],
+      ["record","Grabar pantalla","Screen recording","radio_button_checked","Sistema","circle"],
+      ["clipboard","Portapapeles","Clipboard","content_paste","Sistema","circle"],
+      ["search","Búsqueda universal","Universal search","search","Sistema","circle"]];
     const categories={"Conectividad":"Connectivity","Pantalla":"Display","Sistema":"System","Audio":"Audio","Sesión":"Session","Aplicaciones":"Applications"};
     return rows.map(r=>({id:r[0],name:english?r[2]:r[1],icon:r[3],category:english?categories[r[4]]:r[4],shape:r[5],kind:"system"}));
 }

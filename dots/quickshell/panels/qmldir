@@ -37,3 +37,5 @@ BarControlGallery 1.0 BarControlGallery.qml
 DesktopSettings 1.0 DesktopSettings.qml
 DesktopPersonalization 1.0 DesktopPersonalization.qml
 ControlSettingsPage 1.0 ControlSettingsPage.qml
+DeepinLauncher 1.0 DeepinLauncher.qml
+DeepinCalendarPopup 1.0 DeepinCalendarPopup.qml

@@ -7,6 +7,13 @@
       "panelRadius": 8,
       "controlRadius": 4,
       "panelOpacity": 0.96
+    },
+    "deepin": {
+      "barHeight": 52,
+      "controlHeight": 32,
+      "panelRadius": 12,
+      "controlRadius": 6,
+      "panelOpacity": 0.9
     }
   }
 }

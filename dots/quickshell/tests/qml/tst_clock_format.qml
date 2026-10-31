@@ -21,6 +21,12 @@ TestCase {
         compare(Clock.pattern({clockShowDate:false,clockShowTime:false}), "dddd");
         compare(Clock.pattern({clockShowDate:false,clockShowWeekday:false,clock24Hour:true}), "HH:mm");
     }
+    function test_deepin_clock_lines_keep_visibility_and_order_preferences(){
+        const date=new Date(2026,9,30,16,5,9),locale=Qt.locale("en_GB");
+        const defaults=Clock.deepinLines(date,locale,{});compare(defaults.length,2);verify(defaults[0].includes("4:05"));compare(defaults[1],"30/10/2026");
+        const custom=Clock.deepinLines(date,locale,{clockShowTime:false,clockShowWeekday:true,clockShowDate:false});compare(custom,["Friday"]);
+        const ordered=Clock.deepinLines(date,locale,{clockOrder:"date-time",clock24Hour:true});compare(ordered[0],"30/10/2026");compare(ordered[1],"16:05");
+    }
     function test_hidden_period_keeps_twelve_hour_clock() {
         const date = new Date(2026,9,28,16,5,9);
         for (const locale of [Qt.locale("es_PE"),Qt.locale("en_GB")]) {

@@ -39,7 +39,7 @@ FloatingWindow {
     onClosed: visible = false
     GlassSurface {
         anchors.fill: parent
-        radius: 16
+        radius: DesktopStyle.deepin ? 12 : 16
         color: Theme.alpha(Theme.background, .97)
         focus: true
         Keys.onEscapePressed: {

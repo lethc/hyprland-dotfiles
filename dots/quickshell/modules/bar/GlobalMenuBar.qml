@@ -38,6 +38,7 @@ Item {
     readonly property bool menuOpen: popup.visible
     required property var menus
 
+    Connections{target:DesktopStyle;function onStyleNameChanged(){popup.visible=false;}}
     function closeMenu() {
         popup.visible = false;
     }

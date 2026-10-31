@@ -1,8 +1,9 @@
 .pragma library
-// Presentation only. Both profiles use the same services, palette and controls.
+// Presentation only. All profiles use the same services, palette and controls.
 var defaults = {
     current: {bottom:false,barHeight:24,controlHeight:20,panelRadius:20,controlRadius:9,panelOpacity:.80},
-    bottom: {bottom:true,barHeight:44,controlHeight:30,panelRadius:8,controlRadius:4,panelOpacity:.96}
+    bottom: {bottom:true,barHeight:44,controlHeight:30,panelRadius:8,controlRadius:4,panelOpacity:.96},
+    deepin: {bottom:true,barHeight:52,controlHeight:32,panelRadius:12,controlRadius:6,panelOpacity:.90}
 };
 function profile(id, overrides) {
     const base=defaults[id] || defaults.current;
@@ -14,7 +15,7 @@ function profile(id, overrides) {
     values.panelRadius=Math.max(0,Math.min(32,values.panelRadius));
     values.controlRadius=Math.max(0,Math.min(16,values.controlRadius));
     values.panelOpacity=Math.max(.5,Math.min(1,values.panelOpacity));
-    values.bottom=id==='bottom';
+    values.bottom=id==='bottom' || id==='deepin';
     return values;
 }
 function barY(height, barHeight, bottom) {return bottom ? height-barHeight : 0;}

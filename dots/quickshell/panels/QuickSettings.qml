@@ -127,6 +127,10 @@ PanelWindow {
             return d;
         }
         switch (id) {
+        case "record":
+            d.enabled=launcherState.apps.some(app=>/obsproject|^obs(?:$|[.-])/i.test(app.id));
+            d.subtitle=d.enabled?"OBS Studio":Language.tr("Grabador no disponible", "Recorder unavailable");
+            break;
         case "network":
             d.active = status.wifi === true;
             d.subtitle = d.active ? status.network || "Wi-Fi" : Language.t("Desactivado");
@@ -253,6 +257,15 @@ PanelWindow {
             return;
         }
         switch (id) {
+        case "record":{
+            const app=launcherState.apps.find(app=>/obsproject|^obs(?:$|[.-])/i.test(app.id));
+            if(app){visible=false;launcherState.launch(app);}break;
+        }
+        case "screenshot":
+            visible=false;captureDelay.restart();break;
+        case "search":
+        case "clipboard":
+            visible=false;systemRequested(id);break;
         case "network":
             wifiPane.request("toggle", {
                 enabled: !status.wifi
@@ -311,6 +324,7 @@ PanelWindow {
             break;
         }
     }
+    Timer {id:captureDelay;interval:200;onTriggered:Language.execDetached([Quickshell.env("HOME")+"/.scripts/utils/screenshot","screenshot"])}
     function setValue(id, value) {
         if (id === "brightness")
             sunset.setBrightness(value);
@@ -466,17 +480,22 @@ PanelWindow {
             width: panel.height < 850 ? 312 : 344
             x: panel.availableArea.x + panel.availableArea.width - width
             y: DesktopStyle.bottom ? Math.max(14,panel.height-panel.barWindow.height-height-14) : panel.barWindow.height + 14
-            height: Math.max(120, Math.min(DesktopStyle.bottom ? panel.availableArea.height : panel.availableArea.y + panel.availableArea.height - panel.barWindow.height - 14, panel.detailOpen ? panel.height : controlGrid.height + 94))
+            height: Math.max(120, Math.min(DesktopStyle.bottom ? panel.availableArea.height : panel.availableArea.y + panel.availableArea.height - panel.barWindow.height - 14, panel.detailOpen ? panel.height : controlGrid.height + (DesktopStyle.deepin && !ControlCenter.editing?158:94)))
             onXChanged: Qt.callLater(panel.updateRegions)
             onYChanged: Qt.callLater(panel.updateRegions)
             onHeightChanged: Qt.callLater(panel.updateRegions)
             Keys.onEscapePressed: panel.handleEscape()
             focus: true
             GlassSurface {
+                anchors.fill:parent
+                visible:DesktopStyle.deepin
+                MouseArea{anchors.fill:parent}
+            }
+            GlassSurface {
                 id: header
                 width: parent.width
                 height: 44
-                radius: 18
+                radius:DesktopStyle.deepin ? 12 : 18
                 MouseArea {
                     anchors.fill: parent
                 }
@@ -518,11 +537,24 @@ PanelWindow {
                     }
                 }
             }
+            Row {
+                x:8;y:48;width:parent.width-16;height:60;spacing:6
+                visible:DesktopStyle.deepin && !panel.detailOpen && !ControlCenter.editing
+                Repeater {
+                    model:["screenshot","record","clipboard","system"]
+                    DeepinControlFace {
+                        required property string modelData
+                        width:(parent.width-18)/4;height:60;shape:"circle";info:panel.dataFor(modelData)
+                        enabled:info.enabled!==false;opacity:enabled?1:.45
+                        onTriggered:panel.trigger(modelData)
+                    }
+                }
+            }
             Flickable {
                 id: controls
                 objectName: "controls-grid"
                 x: 0
-                y: 56
+                y: DesktopStyle.deepin && !ControlCenter.editing?116:56
                 width: parent.width
                 height: parent.height - y - 38
                 visible: !panel.detailOpen

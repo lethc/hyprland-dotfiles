@@ -14,6 +14,7 @@ import "panels"
 ShellRoot {
     id: shell
 
+    signal toggleStartMenu()
     signal toggleLauncher
     signal toggleSettings
     signal openSettings(string page)
@@ -166,6 +167,7 @@ ShellRoot {
             dockStore.launchpadRequested(Hyprland.focusedMonitor?.name || "");
         }
 
+        function start():void {shell.toggleStartMenu();}
         target: "launcher"
     }
     IpcHandler {

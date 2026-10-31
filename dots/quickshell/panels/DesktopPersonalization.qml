@@ -16,14 +16,15 @@ Item {
     readonly property int sidebarWidth: width < 740 ? 166 : 204
     readonly property var styles: [
         {id:"current",title:Language.tr("Escritorio actual", "Current desktop"),subtitle:Language.tr("Barra superior y dock", "Top bar and dock")},
-        {id:"bottom",title:Language.tr("Escritorio inferior", "Bottom desktop"),subtitle:Language.tr("Barra de tareas inferior", "Bottom taskbar")}
+        {id:"bottom",title:Language.tr("Escritorio inferior", "Bottom desktop"),subtitle:Language.tr("Barra de tareas inferior", "Bottom taskbar")},
+        {id:"deepin",title:"Deepin / UOS",subtitle:Language.tr("Aplicaciones centradas y paneles Deepin", "Centred applications and Deepin panels")}
     ]
     function matches(text) {return text.toLowerCase().includes(search.text.trim().toLowerCase());}
     readonly property var filteredStyles: styles.filter(style=>matches(style.title+" "+style.subtitle))
     Rectangle {
         width:page.sidebarWidth;height:parent.height
         radius:16
-        color:Theme.alpha(Theme.accent,Appearance.light?.09:.07)
+        color:Theme.alpha(Theme.accent,DesktopStyle.deepin?(Appearance.light?.13:.08):(Appearance.light?.09:.07))
         Rectangle {anchors.right:parent.right;width:16;height:parent.height;color:parent.color}
         MouseArea {
             objectName:"desktop-settings-sidebar-titlebar"
@@ -85,7 +86,7 @@ Item {
         DesktopButton {visible:!page.controlsActive;objectName:"desktop-settings-close";x:parent.width-width-18;y:18;width:32;height:30;text:"×";flat:true;onClicked:page.closeRequested();Accessible.name:Language.tr("Cerrar", "Close")}
         ScrollView {
             visible:!page.controlsActive
-            id:scroll;x:26;y:76;width:parent.width-52;height:parent.height-y-24
+            id:scroll;objectName:"personalization-scroll";x:26;y:76;width:parent.width-52;height:parent.height-y-24
             clip:true
             contentWidth:availableWidth
             ScrollBar.horizontal.policy:ScrollBar.AlwaysOff

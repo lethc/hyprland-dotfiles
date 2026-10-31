@@ -9,7 +9,8 @@ AbstractButton {
     required property string title
     required property string subtitle
     property bool selected: false
-    readonly property bool bottomStyle: styleId === "bottom"
+    readonly property bool bottomStyle: styleId === "bottom" || styleId === "deepin"
+    readonly property bool deepinStyle:styleId === "deepin"
     implicitHeight: width * .57 + 58
     hoverEnabled: true
     focusPolicy: Qt.StrongFocus
@@ -35,15 +36,16 @@ AbstractButton {
             Rectangle {
                 x: preview.width*.14; y: preview.height*.22
                 width: preview.width*.48; height: preview.height*.55
-                radius: card.bottomStyle ? 3 : 7
+                radius: card.deepinStyle ? 7 : card.bottomStyle ? 3 : 7
                 color: Theme.surface
+                Rectangle {visible:card.deepinStyle;x:0;y:0;width:parent.width*.22;height:parent.height;color:Theme.alpha(Theme.accent,.14);radius:6}
                 Rectangle {x:8;y:8;width:parent.width*.32;height:4;radius:2;color:Theme.accent}
                 Rectangle {x:8;y:20;width:parent.width-16;height:parent.height-28;radius:3;color:Theme.alpha(Theme.text,.06)}
             }
             Rectangle {
                 x: preview.width*.44; y: preview.height*.32
                 width: preview.width*.39; height: preview.height*.48
-                radius: card.bottomStyle ? 3 : 7
+                radius: card.deepinStyle ? 7 : card.bottomStyle ? 3 : 7
                 color: Theme.surfaceAlt
                 Rectangle {x:8;y:8;width:parent.width*.34;height:4;radius:2;color:Theme.accent}
                 Column {
@@ -58,7 +60,7 @@ AbstractButton {
                 y: card.bottomStyle ? parent.height-height : 0
                 color: Theme.alpha(Theme.background,.88)
                 Row {
-                    x:6;anchors.verticalCenter:parent.verticalCenter;spacing:4
+                    x:card.deepinStyle?(parent.width-width)/2:6;anchors.verticalCenter:parent.verticalCenter;spacing:4
                     Repeater {model:card.bottomStyle ? 5 : 1;Rectangle {width:card.bottomStyle?8:5;height:width;radius:card.bottomStyle?2:width/2;color:Theme.accent}}
                 }
                 Row {

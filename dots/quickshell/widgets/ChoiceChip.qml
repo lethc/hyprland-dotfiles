@@ -8,8 +8,8 @@ DesktopButton {
     implicitHeight: 28
     font.bold: chosen
     background: Rectangle {
-        radius: 9
-        color: chip.down ? Appearance.pressed : chip.chosen ? Appearance.selection : chip.hovered ? Appearance.hover : Appearance.control
+        radius: DesktopStyle.deepin ? 6 : 9
+        color: chip.down ? Appearance.pressed : chip.chosen ? (DesktopStyle.deepin ? Theme.accent : Appearance.selection) : chip.hovered ? Appearance.hover : Appearance.control
         SurfaceEdge {
             anchors.fill: parent
             radius: parent.radius
@@ -26,7 +26,7 @@ DesktopButton {
     contentItem: Text {
         text: chip.text
         font: chip.font
-        color: chip.chosen && chip.enabled ? Theme.accent : Theme.text
+        color: chip.chosen && chip.enabled ? (DesktopStyle.deepin ? Theme.onAccent : Theme.accent) : Theme.text
         elide: Text.ElideRight
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter

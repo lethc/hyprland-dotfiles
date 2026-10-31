@@ -721,12 +721,13 @@ Clic derecho en un espacio libre de la barra → **Ajustes del escritorio…**, 
 qs ipc -p ~/.config/quickshell call settings open desktop
 ```
 
-La página **Personalización** muestra dos tarjetas con una vista previa: **Escritorio
-actual** (barra superior y dock) y **Escritorio inferior** (barra de tareas). Seleccionar
+La página **Personalización** muestra tres tarjetas con vista previa: **Escritorio
+actual** (barra superior y dock), **Escritorio inferior** (barra de tareas) y
+**Deepin / UOS** (aplicaciones centradas y paneles propios). Seleccionar
 una tarjeta aplica el estilo; también se puede elegir con Tab y Espacio. El buscador
 filtra las tarjetas y opciones, y la columna lateral da acceso a colores y controles. Es una base para desarrollar otra composición, no una copia terminada
 de Windows. El estilo inferior incorpora las aplicaciones fijadas y las ventanas
-abiertas/minimizadas a su barra de tareas y oculta el dock separado. Ambos estilos
+abiertas/minimizadas a su barra de tareas y oculta el dock separado. Los tres estilos
 comparten Snap, paleta clara/oscura, servicios, preferencias y edición/transferencia
 de controles; al cambiar se termina el arrastre activo y se conservan ubicaciones,
 formas, orden y aplicaciones fijadas. Los menús se abren desde el borde correcto.
@@ -741,7 +742,8 @@ al alternar estilos; los nuevos radios corresponden a las superficies de Quicksh
 Los controles no se duplican en un segundo backend. `BottomTasks.qml` es la primera
 composición de tareas y puede ampliarse sin cambiar DockState ni su lógica de foco.
 
-También se puede elegir `settings style current` o `settings style bottom` por IPC;
+También se puede elegir `settings style current`, `settings style bottom` o
+`settings style deepin` por IPC;
 `settings close` cierra las ventanas de ajustes. Estas opciones pertenecen a
 Quickshell, no al script que alterna Waybar/Rofi/SwayNC.
 
@@ -756,3 +758,24 @@ el botón de cerrar ocultan solo Ajustes; Quickshell sigue funcionando. Hyprland
 la centra como utilidad flotante y la excluye del reparto automático, incluso en
 workspaces con layout nativo. Hyprbar se oculta únicamente en esta ventana, que
 ya tiene cabecera y cierre propios. El resto de paneles conserva su tipo original.
+
+
+El tercer estilo **Deepin / UOS**, disponible en Personalización, comparte todas
+las paletas claras/oscuras y los servicios existentes. Tiene una barra inferior
+de 52 px, aplicaciones fijadas centradas, indicadores de ejecución, menús de
+abrir/fijar/quitar/cerrar, reloj de dos líneas y bandeja contraíble. Durante la
+edición se muestran todos los controles; se conserva la composición por monitor.
+El botón de menú permite seguir usando los menús globales de aplicaciones en
+el centro de la barra. El botón de aplicaciones abre una lista y cuadrícula de aplicaciones frecuentes,
+con búsqueda, carpetas personales, energía y acceso al buscador universal.
+`qs ipc call launcher start` abre este menú en Deepin y el buscador en los otros
+estilos. Los atajos y modos del buscador universal siguen disponibles.
+
+Los paneles Deepin usan gradientes de la paleta activa, radios menores, selección
+con acento sólido y controles rectangulares con sliders neutros. El calendario
+abre un panel horizontal con fecha grande; su botón permite volver a la vista
+completa de notificaciones/calendario. Ajustes rápidos conserva los controles y
+su edición, y añade accesos a captura, grabación con OBS Studio si está instalado, portapapeles
+y monitor del sistema. La grabación abre OBS; no comienza a grabar sin interacción.
+No cambia el wallpaper, los temas de aplicaciones externas, ni las preferencias
+de los otros estilos. No requiere paquetes adicionales.

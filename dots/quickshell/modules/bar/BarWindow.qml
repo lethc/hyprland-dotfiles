@@ -114,8 +114,18 @@ PanelWindow {
         }
         onClicked: event => popups.openBarMenu(event.x)
     }
+    DeepinBar {
+        anchors.fill:parent;visible:DesktopStyle.deepin
+        barWindow:bar;desktop:bar.desktop;menus:bar.globalMenus;desktopMenus:desktopMenu;rightWidth:status.width+32
+        onLauncherRequested:popups.toggleDeepinLauncher()
+        onSearchRequested:popups.toggleLauncher()
+        onWindowsRequested:bar.commands.toggleWindows()
+        onTaskMenuRequested:(target,x)=>popups.toggleTaskMenu(target,x)
+        onDesktopActionRequested:(action,item)=>popups.openDesktopAction(action,item)
+    }
     LeftModules {
         id: leftModules
+        visible:!DesktopStyle.deepin
         anchors.left: parent.left
         anchors.leftMargin: 8
         anchors.verticalCenter: parent.verticalCenter
@@ -139,6 +149,13 @@ PanelWindow {
 
         enabled: bar.isFocused && !bar.globalMenus.active
         workspaceName: bar.taskWorkspaceName
+    }
+    BarTile {
+        visible:DesktopStyle.deepin
+        anchors.right:status.left;anchors.rightMargin:4;anchors.verticalCenter:parent.verticalCenter
+        implicitWidth:26;icon:status.deepinExpanded?"chevron_right":"chevron_left";interactive:true
+        tooltipText:status.deepinExpanded?Language.tr("Contraer bandeja", "Collapse tray"):Language.tr("Expandir bandeja", "Expand tray")
+        onClicked:status.deepinExpanded=!status.deepinExpanded
     }
     StatusModules {
         id: status

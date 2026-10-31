@@ -27,6 +27,7 @@ PanelWindow {
         margin: DockConfig.margin
     }, DesktopStyle.bottom)
     property string requestedMode: "all"
+    readonly property bool deepinCompact:DesktopStyle.deepin && mode==="all" && !query.text && !preferencesOpen && !previewOpen && !navigationActive
     property string mode: "all"
     property string scopePath: ""
     property string kind: ""
@@ -146,6 +147,7 @@ PanelWindow {
     }
     function copy(value) { Language.execDetached(["wl-copy","--",value]); }
     function key(event) {
+        if(deepinCompact && (event.key===Qt.Key_Return || event.key===Qt.Key_Enter)){event.accepted=true;return;}
         const ctrl=!!(event.modifiers & Qt.ControlModifier);
         if (event.key === Qt.Key_Control) { showPath=true; return; }
         if (ctrl && event.key >= Qt.Key_0 && event.key <= Qt.Key_4) setMode(["all","apps","files","actions","clipboard"][event.key-Qt.Key_0]);
@@ -204,16 +206,17 @@ PanelWindow {
     MouseArea { anchors.fill:parent; enabled:launcher.opened; onClicked:launcher.opened=false }
     GlassSurface {
         id:dialog
+        clip:launcher.deepinCompact
         Keys.onPressed:event=>launcher.key(event)
         Keys.onReleased:event=>{if(event.key===Qt.Key_Control)launcher.showPath=false;}
         x:launcher.searchArea.x+(launcher.searchArea.width-width)/2
-        y:launcher.searchArea.y+(launcher.searchArea.height-height)/2-10*(1-reveal.progress)
+        y:launcher.deepinCompact?launcher.searchArea.y+Math.min(100,launcher.searchArea.height*.18):launcher.searchArea.y+(launcher.searchArea.height-height)/2-10*(1-reveal.progress)
         opacity:reveal.progress;scale:.97+.03*reveal.progress
         enabled:launcher.opened
         width:Math.min(launcher.previewOpen ? 1120 : 760,launcher.searchArea.width)
-        height:LauncherGeometry.height(launcher.previewOpen || launcher.preferencesOpen ? 650 : launcher.grid ? 550 : Math.max(260,205+(launcher.scopePath || launcher.chosenEngine ? 25 : 0)+(launcher.universal.answer ? 108 : 0)+Math.min(launcher.matches.length,7)*61),launcher.searchArea)
+        height:launcher.deepinCompact?76:LauncherGeometry.height(launcher.previewOpen || launcher.preferencesOpen ? 650 : launcher.grid ? 550 : Math.max(260,205+(launcher.scopePath || launcher.chosenEngine ? 25 : 0)+(launcher.universal.answer ? 108 : 0)+Math.min(launcher.matches.length,7)*61),launcher.searchArea)
         Behavior on height { NumberAnimation {duration:120;easing.type:Easing.OutCubic} }
-        radius:20
+        radius:DesktopStyle.deepin?12:20
         MouseArea { anchors.fill:parent; onClicked:query.forceActiveFocus() }
         Row {
             x:20;y:18;spacing:12
@@ -394,6 +397,7 @@ PanelWindow {
             Text {anchors.centerIn:parent;visible:!launcher.matches.length && !launcher.universal.answer && !launcher.preferencesOpen;text:launcher.universal.busy ? Language.tr("Buscando…", "Searching…") : Language.tr("Sin resultados · prueba ext:pdf, #etiqueta o /carpeta", "No results · try ext:pdf, #tag or /folder");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:13}
         }
         Text {
+            visible:!launcher.deepinCompact
             x:22;y:parent.height-36;width:parent.width-44;height:28
             text:launcher.universal.error || (launcher.showPath && launcher.matches[launcher.selected]?.path ? launcher.matches[launcher.selected].path : launcher.universal.indexing ? Language.tr("Indexando ", "Indexing ")+launcher.universal.indexedCount+Language.tr(" archivos · ya puedes buscar", " files · search is available") : Language.tr("↵ Abrir · ↓ y Espacio: vista previa · Ctrl+R: mostrar · Esc: volver", "↵ Open · ↓ then Space: preview · Ctrl+R: reveal · Esc: back"))
             textFormat:Text.PlainText;color:launcher.universal.error ? Theme.accent : Theme.muted;font.family:"Google Sans Flex";font.pixelSize:10;elide:Text.ElideMiddle;verticalAlignment:Text.AlignVCenter

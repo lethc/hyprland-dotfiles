@@ -20,8 +20,10 @@ GridLayout {
     readonly property var orderedKeys: BarLayout.arrange(defaultKeys, "left", barWindow.screen.name)
     readonly property var previewItems: Preview.leftItems(Language.english, workspaces.namedWorkspaceLabels[barWindow.taskWorkspaceName] || workspaces.names[Number(barWindow.taskWorkspaceName)] || barWindow.taskWorkspaceName, Hyprland.toplevels.values.filter(w => w.workspace?.name === barWindow.taskWorkspaceName && w.wayland).map(w => DesktopEntries.heuristicLookup(w.wayland.appId)?.name || w.wayland.appId).join(" · "), globalMenu.items.map(item => item.label).slice(0, 3).join(" "), workspaceLayouts.selected.shortName)
     function publishPreview() {
+        if(DesktopStyle.deepin)return;
         BarLayout.publishPreview(barWindow.screen.name, "left", orderedKeys.map(key => previewItems.find(item => item.key === key)));
     }
+    Connections{target:DesktopStyle;function onStyleNameChanged(){Qt.callLater(left.publishPreview);}}
     onPreviewItemsChanged: Qt.callLater(publishPreview)
     onOrderedKeysChanged: Qt.callLater(publishPreview)
     Component.onCompleted: Qt.callLater(publishPreview)

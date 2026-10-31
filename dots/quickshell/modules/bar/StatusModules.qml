@@ -33,9 +33,12 @@ GridLayout {
     signal calendarRequested(var item)
     signal clockMenuRequested(var item)
 
-    readonly property var extraControls: ControlCenter.barIdsFor(barWindow.screen.name).filter(id => !Defaults.status.includes(id))
+    property bool deepinExpanded:false
+    readonly property bool compactDeepin:DesktopStyle.deepin && !deepinExpanded && !BarLayout.unlocked
+    function showControl(id){return ControlCenter.inBar(id,barWindow.screen.name) && (!compactDeepin || ["volume","network","settings","clock","battery"].includes(id));}
+    readonly property var extraControls: ControlCenter.barIdsFor(barWindow.screen.name).filter(id => !Defaults.status.includes(id) && !compactDeepin)
     readonly property var defaultKeys: {
-        const keys = Defaults.right(SystemTray.items.values.map((item, index) => trayKey(item, index))).filter(key => key.startsWith("tray:") || ControlCenter.inBar(key, barWindow.screen.name));
+        const keys = Defaults.right(SystemTray.items.values.map((item, index) => trayKey(item, index)).filter((key,index)=>!compactDeepin || index<2)).filter(key => key.startsWith("tray:") || status.showControl(key));
         const extras = extraControls.map(id => ControlCenter.barKey(id));
         keys.splice(Math.max(0, keys.indexOf("clock")), 0, ...extras);
         return keys;
@@ -162,6 +165,7 @@ GridLayout {
             id: traySlot
             required property var modelData
             required property int index
+            visible:!status.compactDeepin || index<2
             reorderKey: status.trayKey(modelData, index)
             column: status.columnFor(reorderKey)
             reorderSurface: status
@@ -175,7 +179,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "vpn"
-        visible: ControlCenter.inBar("vpn", barWindow.screen.name)
+        visible: status.showControl("vpn")
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
@@ -191,7 +195,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "sunset"
-        visible: ControlCenter.inBar("sunset", barWindow.screen.name)
+        visible: status.showControl("sunset")
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
@@ -211,7 +215,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "volume"
-        visible: ControlCenter.inBar("volume", barWindow.screen.name)
+        visible: status.showControl("volume")
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
@@ -233,7 +237,7 @@ GridLayout {
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
-        visible: ControlCenter.inBar("battery", barWindow.screen.name) && UPower.displayDevice.isLaptopBattery
+        visible: status.showControl("battery") && UPower.displayDevice.isLaptopBattery
         control: StatusTile {
             id: batteryTile
 
@@ -261,7 +265,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "ram"
-        visible: ControlCenter.inBar("ram", barWindow.screen.name)
+        visible: status.showControl("ram")
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
@@ -282,7 +286,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "disk"
-        visible: ControlCenter.inBar("disk", barWindow.screen.name)
+        visible: status.showControl("disk")
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
@@ -302,7 +306,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "cpu"
-        visible: ControlCenter.inBar("cpu", barWindow.screen.name)
+        visible: status.showControl("cpu")
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
@@ -322,7 +326,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "updates"
-        visible: ControlCenter.inBar("updates", barWindow.screen.name)
+        visible: status.showControl("updates")
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
@@ -342,7 +346,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "theme"
-        visible: ControlCenter.inBar("theme", barWindow.screen.name)
+        visible: status.showControl("theme")
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
@@ -366,7 +370,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "power"
-        visible: ControlCenter.inBar("power", barWindow.screen.name)
+        visible: status.showControl("power")
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
@@ -387,7 +391,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "network"
-        visible: ControlCenter.inBar("network", barWindow.screen.name)
+        visible: status.showControl("network")
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
@@ -405,7 +409,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "settings"
-        visible: ControlCenter.inBar("settings", barWindow.screen.name)
+        visible: status.showControl("settings")
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
@@ -428,7 +432,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "clock"
-        visible: ControlCenter.inBar("clock", barWindow.screen.name)
+        visible: status.showControl("clock")
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)

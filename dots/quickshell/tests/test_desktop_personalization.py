@@ -38,7 +38,8 @@ class PersonalizationTests(unittest.TestCase):
  readonly property color hairline:Theme.alpha(Theme.text,.15)
  readonly property color divider:Theme.alpha(Theme.text,.1)''',
                 'AppearanceSettings':'''property string desktopStyle:"current";property bool ready:true
- function setDesktopStyle(value){if(ready && ["current","bottom"].includes(value))desktopStyle=value}''',
+ function setDesktopStyle(value){if(ready && ["current","bottom","deepin"].includes(value))desktopStyle=value}''',
+                'DesktopStyle':'readonly property bool deepin:AppearanceSettings.desktopStyle==="deepin"',
                 'Language':'''property bool english:false;function tr(es,en){return english?en:es}'''
             }
             for name,body in defs.items():
@@ -66,6 +67,7 @@ TestCase {
   const current=findChild(page,"desktop-style-current"),bottom=findChild(page,"desktop-style-bottom");
   verify(current.selected);verify(!bottom.selected);verify(current.width>200);verify(bottom.x>current.x);
   mouseClick(bottom);compare(AppearanceSettings.desktopStyle,"bottom");verify(bottom.selected);
+  mouseClick(findChild(page,"desktop-style-deepin"));compare(AppearanceSettings.desktopStyle,"deepin");
   current.forceActiveFocus();keyClick(Qt.Key_Space);compare(AppearanceSettings.desktopStyle,"current");
   AppearanceSettings.ready=false;mouseClick(bottom);compare(AppearanceSettings.desktopStyle,"current");
  }
@@ -80,11 +82,13 @@ TestCase {
   const input=findChild(page,"personalization-search");
   input.text="inferior";tryCompare(page,"filteredStyles",[page.styles[1]]);
   input.text="no such theme";compare(page.filteredStyles.length,0);
-  input.clear();compare(page.filteredStyles.length,2);
+  input.clear();compare(page.filteredStyles.length,3);
   Language.english=true;input.text="bottom";compare(page.filteredStyles.length,1);
  }
  function test_navigation_and_close(){
   mouseClick(findChild(page,"desktop-nav-colors"));compare(colors.count,1);
+  const scroller=findChild(page,"personalization-scroll").contentItem;
+  scroller.contentY=Math.max(0,scroller.contentHeight-scroller.height);waitForPolish(page);
   mouseClick(findChild(page,"personalization-controls"));compare(controls.count,1);
   mouseClick(findChild(page,"desktop-settings-close"));compare(closed.count,1);
  }

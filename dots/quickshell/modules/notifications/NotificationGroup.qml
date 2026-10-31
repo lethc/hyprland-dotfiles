@@ -31,7 +31,7 @@ Item {
             y: -content.implicitHeight + 12
             width: parent.width - 24
             height: content.implicitHeight
-            radius: 18
+            radius:DesktopStyle.deepin ? 10 : 18
             color: Appearance.notification
             opacity: .70
             SurfaceEdge {
@@ -45,7 +45,7 @@ Item {
             y: -content.implicitHeight + 6
             width: parent.width - 12
             height: content.implicitHeight
-            radius: 18
+            radius:DesktopStyle.deepin ? 10 : 18
             color: Appearance.notification
             opacity: .85
             SurfaceEdge {
@@ -59,7 +59,7 @@ Item {
         id: front
         width: parent.width
         height: content.implicitHeight
-        radius: 18
+        radius:DesktopStyle.deepin ? 10 : 18
         color: Appearance.notification
         SurfaceEdge {
             anchors.fill: parent

@@ -25,7 +25,7 @@ ToolTip {
         wrapMode: Text.Wrap
     }
     background: Rectangle {
-        radius: 12
+        radius: DesktopStyle.deepin ? 6 : 12
         color: Theme.alpha(Theme.background, 1)
         border.width: 0
         SurfaceEdge {

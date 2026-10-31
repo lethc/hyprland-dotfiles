@@ -16,6 +16,7 @@ Rectangle {
     property color ink: Theme.text
     property bool interactive: false
     property string label: ""
+    readonly property real labelContentWidth:caption.implicitWidth+padding*2
     property color outline: "transparent"
     property int padding: 6
     property bool scrollable: false

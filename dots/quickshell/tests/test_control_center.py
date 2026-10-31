@@ -22,7 +22,7 @@ class ControlCenterTests(unittest.TestCase):
             source='\n'.join(line for line in source.splitlines() if not line.startswith('import Quickshell'))
             source=source.replace('Scope {','Item {',1).replace('FileViewError.FileNotFound','2').replace('id: storage','id: storage\n        objectName:"storage"')
             (root/'core/ControlCenter.qml').write_text(source)
-            for name in ['SurfaceEdge','ControlTile','ControlGrid','ControlHandle','ControlToolTip','BarReorderItem','BarTile','GlassSurface','ChoiceChip','DesktopButton','SettingsBarPreview']:
+            for name in ['SurfaceEdge','ControlTile','ControlGrid','ControlHandle','ControlToolTip','BarReorderItem','BarTile','GlassSurface','ChoiceChip','DesktopButton','SettingsBarPreview','DeepinControlFace','DeepinCalendar']:
                 shutil.copyfile(ROOT/'widgets'/f'{name}.qml',root/'widgets'/f'{name}.qml')
             for name in ['ControlGallery','ControlSettingsPage']:
                 shutil.copyfile(ROOT/'panels'/f'{name}.qml',root/'panels'/f'{name}.qml')
@@ -42,16 +42,16 @@ QtObject {
                 'Pipewire':'property var nodes: ({values:[]})',
                 'Mpris':'property var players: ({values:[]})',
                 'Paths':'property string controlCenterState:"unused"',
-                'DesktopStyle':'property bool bottom:false',
+                'DesktopStyle':'property bool bottom:false;property bool deepin:false',
                 'BarLayout':'''property var snapshot:({});property var previews:({});property bool ready:true;property bool unlocked:false;
  function arrange(keys,side="right",output=""){const field=side==="left"?"leftOrder":"order";return Order.arrange(Order.outputOrder(snapshot,output,side)||snapshot[field]||[],keys);}
  function arrangeOutput(keys,side,output){const saved=Order.outputOrder(snapshot,output,side);return saved?Order.arrange(saved,keys):keys;}
  function resetMonitor(output){const next=Object.assign({},snapshot.monitorOrders);delete next[output];snapshot=Object.assign({},snapshot,{monitorOrders:next});}
  function setUnlocked(value){unlocked=value;}
  function move(key,before,keys,side="right",output=""){if(unlocked)snapshot=Object.assign({},snapshot,{monitorOrders:Order.moveOutput(snapshot,output,side,keys,key,before)});}''',
-                'Language':'''property bool english:false;function tr(es,en){return english?en:es;}function t(text){return text;}''',
+                'Language':'''property bool english:false;readonly property var locale:Qt.locale(english?"en_GB":"es_PE");function tr(es,en){return english?en:es;}function t(text){return text;}''',
                 'Theme':'''property color blue:accent;property color red:"#ff6478";property color background:"#17171a";property color surface:"#25262a";property color surfaceAlt:"#34373e";property color text:"#eeeeee";property color muted:"#acb4c2";property color accent:"#78abff";readonly property color onAccent:Qt.rgba(.09,.09,.1,1);property color accentHover:accent;property color pressed:"#345070";function alpha(c,a){return Qt.rgba(c.r,c.g,c.b,a);}''',
-                'Appearance':'''property color card:panel;property color bar:panel;property int panelRadius:20;property int controlRadius:9;property int barControlHeight:20;property color panel:"#d017171a";property color control:"#282a2d";property color hover:"#34363d";property color pressed:"#454850";property color selection:"#344866";property color sheen:"#505050";property color hairline:"#555555";'''
+                'Appearance':'''property bool light:false;property color deepinTop:panel;property color deepinBottom:panel;property color card:panel;property color bar:panel;property int panelRadius:20;property int controlRadius:9;property int barControlHeight:20;property color panel:"#d017171a";property color control:"#282a2d";property color hover:"#34363d";property color pressed:"#454850";property color selection:"#344866";property color sheen:"#505050";property color hairline:"#555555";'''
             }
             for name,body in definitions.items():
                 (root/'core'/f'{name}.qml').write_text('pragma Singleton\nimport QtQuick\n'+('import "BarOrder.js" as Order\n' if name=='BarLayout' else '')+'QtObject{'+body+'}')
@@ -85,6 +85,7 @@ TestCase {
   onValueCommitted:test.valueChanges++
   onDragBegin:(item,x,y)=>ControlCenter.beginDrag(controlId,"panel","eDP-1",x,y)
  }
+ DeepinCalendar{id:calendarDemo;width:580;height:310;visible:false}
  ControlSettingsPage {
   id:settingsPage;width:1000;height:650;visible:false;z:50;provider:fakeProvider
   monitors:[{name:"eDP-1",width:1366,height:768},{name:"HDMI-A-1",width:1920,height:1080}]
@@ -118,7 +119,7 @@ TestCase {
  }
  }
  function initTestCase(){storage=findChild(ControlCenter,"storage");tryCompare(ControlCenter,"ready",true);}
- function init(){ControlCenter.cancelDrag();ControlCenter.leftControl=false;ControlCenter.rightControl=false;ControlCenter.snapshot={};ControlCenter.ready=true;ControlCenter.editing=false;BarLayout.unlocked=false;BarLayout.snapshot={};BarLayout.previews={};ControlCenter.regions={};clicks=0;resizeRequests=0;valueChanges=0;lastShape="";gallery.visible=false;settingsPage.visible=false;tile.editing=true;grid.entries=[{id:"first",shape:"circle"},{id:"second",shape:"circle"}];}
+ function init(){DesktopStyle.deepin=false;ControlCenter.cancelDrag();ControlCenter.leftControl=false;ControlCenter.rightControl=false;ControlCenter.snapshot={};ControlCenter.ready=true;ControlCenter.editing=false;BarLayout.unlocked=false;BarLayout.snapshot={};BarLayout.previews={};ControlCenter.regions={};clicks=0;resizeRequests=0;valueChanges=0;lastShape="";gallery.visible=false;settingsPage.visible=false;tile.editing=true;grid.entries=[{id:"first",shape:"circle"},{id:"second",shape:"circle"}];}
  function cleanup(){ControlCenter.cancelDrag();wait(5);}
  function test_monitor_compositions_are_independent_and_persist(){
   const untouched=JSON.stringify(ControlCenter.snapshot);ControlCenter.resetMonitorBar("eDP-1");compare(JSON.stringify(ControlCenter.snapshot),untouched);
@@ -146,6 +147,18 @@ TestCase {
   BarLayout.unlocked=true;ControlCenter.beginDrag("bluetooth","bar","eDP-1",2200,525);
   ControlCenter.finishDrag(2100,850);wait(5);
   verify(!ControlCenter.inBar("bluetooth","eDP-1"));verify(!ControlCenter.inBar("bluetooth","HDMI-A-1"));
+ }
+ function test_deepin_calendar_date_selection_and_month_navigation(){
+  calendarDemo.visible=true;calendarDemo.today=new Date(2026,9,30);calendarDemo.month=calendarDemo.today;calendarDemo.selected=calendarDemo.today;
+  calendarDemo.shift(1);compare(calendarDemo.month.getMonth(),10);calendarDemo.shift(-1);compare(calendarDemo.month.getMonth(),9);
+  waitForPolish(calendarDemo);verify(grabImage(calendarDemo).width===580);calendarDemo.visible=false;
+ }
+ function test_deepin_faces_keep_the_volume_slider_gesture(){
+  DesktopStyle.deepin=true;wait(20);waitForPolish(volumeTile);
+  const face=findChild(volumeTile,"deepin-control-face");verify(!!face && face.visible);compare(face.radius,6);
+  const slider=findChild(volumeTile,"deepin-control-slider");verify(!!slider);
+  mouseDrag(slider,slider.width*.3,slider.height/2,slider.width*.3,0,Qt.LeftButton);
+  verify(valueChanges>0);compare(ControlCenter.drag,null);DesktopStyle.deepin=false;
  }
  function test_settings_gallery_drag_to_monitor_and_between_previews(){
   BarLayout.unlocked=true;

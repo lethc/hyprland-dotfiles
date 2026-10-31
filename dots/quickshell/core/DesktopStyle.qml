@@ -9,6 +9,7 @@ Scope {
     readonly property string styleName: AppearanceSettings.desktopStyle
     readonly property var profile: Styles.profile(styleName, definitions.profiles[styleName])
     readonly property bool bottom: profile.bottom
+    readonly property bool deepin: styleName === "deepin"
     function barY(height, barHeight) {return Styles.barY(height,barHeight,bottom);}
     function popupY(barHeight, popupHeight, gap=6) {return Styles.popupY(barHeight,popupHeight,bottom,gap);}
     FileView {

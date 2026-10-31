@@ -14,3 +14,4 @@ GlobalMenuPopup 1.0 GlobalMenuPopup.qml
 GlobalMenuColumn 1.0 GlobalMenuColumn.qml
 WorkspaceLayoutButton 1.0 WorkspaceLayoutButton.qml
 BottomTasks 1.0 BottomTasks.qml
+DeepinBar 1.0 DeepinBar.qml

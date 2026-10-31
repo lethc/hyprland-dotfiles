@@ -44,3 +44,12 @@ function validChange(snapshot, key, value) {
     const s = settings(next);
     return s.clockShowWeekday || s.clockShowDate || s.clockShowTime ? next : null;
 }
+
+// Deepin splits the existing clock preferences across two compact lines.
+function deepinLines(date,locale,snapshot) {
+    const raw=Object.assign({clockShowWeekday:false,clockShowYear:true,clockDateFormat:"dmy",clockOrder:"time-date"},snapshot || {});
+    const s=settings(raw);
+    const time=s.clockShowTime?format(date,locale,Object.assign({},s,{clockShowWeekday:false,clockShowDate:false})):"";
+    const day=s.clockShowWeekday || s.clockShowDate?format(date,locale,Object.assign({},s,{clockShowTime:false})):"";
+    return (s.clockOrder==="time-date"?[time,day]:[day,time]).filter(Boolean);
+}

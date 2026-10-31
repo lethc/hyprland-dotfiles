@@ -35,6 +35,7 @@ import "DesktopStyles.js" as Styles
 QtObject {
  readonly property var profile:Styles.profile(AppearanceSettings.desktopStyle,{})
  readonly property bool bottom:profile.bottom
+ readonly property bool deepin:AppearanceSettings.desktopStyle==="deepin"
 }''')
             (root/'core/Theme.qml').write_text('''pragma Singleton
 import QtQuick
@@ -62,6 +63,8 @@ TestCase {
    AppearanceSettings.setDesktopStyle("bottom");compare(Appearance.barHeight,44);compare(Appearance.panelRadius,8);compare(Theme.accent,accent);
    compare(AppearanceSettings.snapshot.unknown,"preserve");compare(AppearanceSettings.snapshot.clockShowYear,false);
    compare(JSON.parse(AppearanceSettings.written).desktopStyle,"bottom");
+   AppearanceSettings.setDesktopStyle("deepin");compare(Appearance.barHeight,52);compare(Appearance.panelRadius,12);verify(DesktopStyle.bottom);verify(DesktopStyle.deepin);compare(Theme.accent,accent);
+   compare(JSON.parse(AppearanceSettings.written).desktopStyle,"deepin");
    AppearanceSettings.setDesktopStyle("current");compare(Appearance.barHeight,24);compare(Appearance.panelRadius,20);
   }
   const before=AppearanceSettings.written;AppearanceSettings.setDesktopStyle("invalid");compare(AppearanceSettings.written,before);

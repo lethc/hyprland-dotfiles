@@ -14,7 +14,7 @@ Rectangle {
     gradient: Gradient {
         GradientStop {
             position: 0
-            color: Theme.alpha(Theme.background, surface.clearGlass ? (Appearance.light ? .24 : .22) : (Appearance.light ? .78 : .76))
+            color: DesktopStyle.deepin ? Appearance.deepinTop : Theme.alpha(Theme.background, surface.clearGlass ? (Appearance.light ? .24 : .22) : (Appearance.light ? .78 : .76))
             Behavior on color {
                 ColorAnimation {
                     duration: 180
@@ -23,7 +23,7 @@ Rectangle {
         }
         GradientStop {
             position: 1
-            color: surface.clearGlass ? Theme.alpha(Theme.background, Appearance.light ? .14 : .12) : Appearance.bar
+            color: DesktopStyle.deepin ? Appearance.deepinBottom : surface.clearGlass ? Theme.alpha(Theme.background, Appearance.light ? .14 : .12) : Appearance.bar
             Behavior on color {
                 ColorAnimation {
                     duration: 180

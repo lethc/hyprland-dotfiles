@@ -22,6 +22,25 @@ Scope {
     required property var updates
     required property var vpn
 
+    function openUniversal(query="") {
+        hidePanels([quickSettings,notificationCenter,powerMenu,themePopup,trayMenu,systemPopup,batteryPopup]);
+        appLauncher.requestedMode="all";appLauncher.opened=true;
+        Qt.callLater(()=>appLauncher.setMode("all",query));
+    }
+    function toggleDeepinLauncher() {
+        const was=deepinStart.opened;
+        hidePanels([appLauncher,windowSwitcher,shortcutGuide,quickSettings,notificationCenter,powerMenu,themePopup,trayMenu,systemPopup,batteryPopup]);
+        deepinStart.opened=!was;
+    }
+    DeepinLauncher {
+        id:deepinStart;barWindow:popups.barWindow;state:popups.launcherState;desktop:popups.desktop
+        onUniversalRequested:query=>popups.openUniversal(query)
+        onPowerRequested:popups.togglePower()
+    }
+    DeepinCalendarPopup {
+        id:deepinCalendar;barWindow:popups.barWindow
+        onFullViewRequested:notificationCenter.visible=true
+    }
     function openDesktopSettings() {
         hidePanels([appLauncher,windowSwitcher,shortcutGuide,quickSettings,themePopup,trayMenu,notificationCenter,powerMenu,systemPopup,batteryPopup]);
         desktopSettings.visible=true;
@@ -61,6 +80,8 @@ Scope {
 
     // Preserve each action's closing policy without repeating visibility assignments.
     function hidePanels(panels, keepScriptMenu = false) {
+        deepinStart.opened=false;
+        deepinCalendar.visible=false;
         barControls.opened = false;
         if (!keepScriptMenu && scriptMenu.opened)
             scriptMenu.cancel();
@@ -155,9 +176,10 @@ Scope {
         clockMenu.visible = !wasVisible;
     }
     function toggleCalendar(item) {
-        const wasVisible = notificationCenter.visible;
-        hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, systemPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
-        notificationCenter.visible = !wasVisible;
+        const wasVisible=DesktopStyle.deepin?deepinCalendar.visible:notificationCenter.visible;
+        hidePanels([appLauncher,windowSwitcher,shortcutGuide,quickSettings,themePopup,trayMenu,archLogoMenu,systemPopup,batteryPopup,notificationCenter,powerMenu,taskMenu]);
+        if(DesktopStyle.deepin)deepinCalendar.visible=!wasVisible;
+        else notificationCenter.visible=!wasVisible;
     }
     function toggleDetails(menu, tile) {
         popups.hidePanels([themePopup, trayMenu]);
@@ -402,6 +424,10 @@ Scope {
             } else
                 appLauncher.opened = false;
         }
+        function onToggleStartMenu(){
+            if(!popups.barWindow.isFocused){deepinStart.opened=false;return;}
+            if(DesktopStyle.deepin)popups.toggleDeepinLauncher();else popups.toggleLauncher();
+        }
         function onOpenSettings(page) {
             if (!popups.barWindow.isFocused) return;
             if (page === "desktop" || page === "desktop-controls") { desktopSettings.page=page==="desktop-controls"?"controls":"personalization"; popups.openDesktopSettings(); return; }
@@ -468,6 +494,11 @@ Scope {
         vpn: popups.vpn
 
         onSystemRequested: id => {
+            if(id==="search"){popups.openUniversal();return;}
+            if(id==="clipboard"){
+                popups.hidePanels([quickSettings,notificationCenter,powerMenu]);
+                appLauncher.requestedMode="clipboard";appLauncher.opened=true;return;
+            }
             if (id === "windows") {
                 windowSwitcher.visible = true;
                 return;

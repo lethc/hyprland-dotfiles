@@ -27,3 +27,6 @@ ImagePreview 1.0 ImagePreview.qml
 DesktopStyleCard 1.0 DesktopStyleCard.qml
 WindowResizeHandles 1.0 WindowResizeHandles.qml
 SettingsBarPreview 1.0 SettingsBarPreview.qml
+DeepinControlFace 1.0 DeepinControlFace.qml
+DeepinCalendar 1.0 DeepinCalendar.qml
+DeepinMenuItem 1.0 DeepinMenuItem.qml
