@@ -155,7 +155,7 @@ TestCase {
  }
  function test_deepin_faces_keep_the_volume_slider_gesture(){
   DesktopStyle.deepin=true;wait(20);waitForPolish(volumeTile);
-  const face=findChild(volumeTile,"deepin-control-face");verify(!!face && face.visible);compare(face.radius,6);
+  const face=findChild(volumeTile,"deepin-control-face");verify(!!face && face.visible);compare(face.radius,8);
   const slider=findChild(volumeTile,"deepin-control-slider");verify(!!slider);
   mouseDrag(slider,slider.width*.3,slider.height/2,slider.width*.3,0,Qt.LeftButton);
   verify(valueChanges>0);compare(ControlCenter.drag,null);DesktopStyle.deepin=false;

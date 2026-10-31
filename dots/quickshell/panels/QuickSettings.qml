@@ -52,6 +52,9 @@ PanelWindow {
                 shape: ControlCenter.shape(id)
             }))
     readonly property var arrangement: controlGrid.arrangement
+    readonly property int contentInset:DesktopStyle.deepin?12:0
+    readonly property int controlsTop:DesktopStyle.deepin && !ControlCenter.editing?124:56
+    readonly property int controlsBottom:DesktopStyle.deepin?52:38
     signal powerRequested
     signal systemRequested(string id)
     function handleEscape() {
@@ -480,7 +483,7 @@ PanelWindow {
             width: panel.height < 850 ? 312 : 344
             x: panel.availableArea.x + panel.availableArea.width - width
             y: DesktopStyle.bottom ? Math.max(14,panel.height-panel.barWindow.height-height-14) : panel.barWindow.height + 14
-            height: Math.max(120, Math.min(DesktopStyle.bottom ? panel.availableArea.height : panel.availableArea.y + panel.availableArea.height - panel.barWindow.height - 14, panel.detailOpen ? panel.height : controlGrid.height + (DesktopStyle.deepin && !ControlCenter.editing?158:94)))
+            height: Math.max(120, Math.min(DesktopStyle.bottom ? panel.availableArea.height : panel.availableArea.y + panel.availableArea.height - panel.barWindow.height - 14, panel.detailOpen ? panel.height : controlGrid.height + panel.controlsTop + panel.controlsBottom))
             onXChanged: Qt.callLater(panel.updateRegions)
             onYChanged: Qt.callLater(panel.updateRegions)
             onHeightChanged: Qt.callLater(panel.updateRegions)
@@ -538,7 +541,7 @@ PanelWindow {
                 }
             }
             Row {
-                x:8;y:48;width:parent.width-16;height:60;spacing:6
+                x:panel.contentInset;y:56;width:parent.width-2*panel.contentInset;height:60;spacing:6
                 visible:DesktopStyle.deepin && !panel.detailOpen && !ControlCenter.editing
                 Repeater {
                     model:["screenshot","record","clipboard","system"]
@@ -553,10 +556,10 @@ PanelWindow {
             Flickable {
                 id: controls
                 objectName: "controls-grid"
-                x: 0
-                y: DesktopStyle.deepin && !ControlCenter.editing?116:56
-                width: parent.width
-                height: parent.height - y - 38
+                x: panel.contentInset
+                y: panel.controlsTop
+                width: Math.max(0,parent.width-2*panel.contentInset)
+                height: Math.max(0,parent.height-y-panel.controlsBottom)
                 visible: !panel.detailOpen
                 contentHeight: controlGrid.height
                 clip: true
@@ -589,8 +592,9 @@ PanelWindow {
 
             ChoiceChip {
                 visible: !panel.detailOpen
-                y: parent.height - 30
-                width: parent.width
+                x:panel.contentInset
+                y: DesktopStyle.deepin?parent.height-height-12:parent.height-30
+                width: parent.width-2*panel.contentInset
                 text: ControlCenter.editing ? Language.tr("Listo", "Done") : Language.tr("Editar controles…", "Edit controls…")
                 onClicked: {
                     ControlCenter.editing = !ControlCenter.editing;
@@ -598,12 +602,12 @@ PanelWindow {
                 }
             }
             GlassSurface {
-                x: 0
+                x: panel.contentInset
                 y: 56
-                width: parent.width
-                height: parent.height - y
+                width: parent.width-2*panel.contentInset
+                height: parent.height-y-panel.contentInset
                 visible: panel.detailOpen
-                radius: 20
+                radius: DesktopStyle.deepin?8:20
                 MouseArea {
                     anchors.fill: parent
                 }

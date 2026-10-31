@@ -14,10 +14,11 @@ Rectangle {
     signal detailsRequested
     signal valueCommitted(real value)
     signal mediaCommand(string command)
-    radius: 6
+    radius: 8
+    clip: true
     color: info.active ? Theme.alpha(Theme.accent, Appearance.light ? .20 : .24) : Appearance.control
     border.width: 1
-    border.color: Theme.alpha(Theme.text, .06)
+    border.color: Theme.alpha(Theme.text, Appearance.light ? .10 : .12)
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
