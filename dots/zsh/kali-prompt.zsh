@@ -94,7 +94,7 @@ _hypr_kali_precmd() {
     _hypr_kali_yazi="${YAZI_TERM//\%/%%}"
     local user_colour=$_hypr_kali_accent
     (( EUID == 0 )) && user_colour=$_hypr_kali_error
-    PROMPT='%F{${_hypr_kali_frame}}┌──(%B%F{'"$user_colour"'}%n  %m%b%F{${_hypr_kali_frame}})─[%B${_hypr_kali_path_style}%~%b%F{${_hypr_kali_frame}}]${_hypr_kali_git}%f${_hypr_kali_yazi}%(?.. %F{${_hypr_kali_error}}×%?%f)'
+    PROMPT='%F{${_hypr_kali_frame}}┌──(%B%F{'"$user_colour"'}%n@%m%b%F{${_hypr_kali_frame}})─[${_hypr_kali_path_style}%~%F{${_hypr_kali_frame}}]${_hypr_kali_git}%f${_hypr_kali_yazi}%(?.. %F{${_hypr_kali_error}}×%?%f)'
     PROMPT+=$'\n''%F{${_hypr_kali_frame}}└─%B%F{'"$user_colour"'}%(#.#.$)%b%f '
     RPROMPT=''
     return 0
