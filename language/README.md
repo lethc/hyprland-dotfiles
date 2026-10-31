@@ -15,7 +15,7 @@ conservan; sin una excepción regional se utiliza el nuevo `LANG`.
 | Lanzador/dock y herramientas abiertas por Quickshell | Reciben el entorno seleccionado incluso si Quickshell ya estaba abierto. |
 | Servicios systemd y activación D-Bus | Se actualiza el entorno para procesos nuevos. Los portales y servicios residentes conservan su idioma hasta reiniciarlos o cerrar sesión. |
 | GTK, KDE/Qt, Dolphin, portales, Clipse, utilidades GNOME | Usan el entorno de sesión; se escriben las preferencias de KDE. Necesitan sus catálogos de traducción y normalmente volver a abrirse. |
-| Terminales y herramientas CLI | Heredan el idioma; `.zshrc` deja de forzar `en_GB` y lee la selección. Las terminales ya abiertas conservan su entorno hasta abrir una nueva shell. |
+| Terminales y herramientas CLI | **Traducir la terminal** permite seguir el idioma de la interfaz (predeterminado) o usar los mensajes originales de cada programa. La integración de Zsh aplica la elección antes del siguiente comando. |
 | Firefox y Zen | Se añade un bloque administrado en `user.js` de los perfiles registrados, preservando preferencias ajenas. Se aplica al reiniciar el navegador y requiere el paquete de idioma correspondiente. El instalador declara ambos paquetes de Firefox; Zen gestiona sus paquetes desde su configuración de idioma. |
 | VS Code / VSCodium | Si existe `argv.json`, actualiza únicamente `locale`, conservando comentarios y otras opciones. Español requiere la extensión oficial **Spanish Language Pack** (`MS-CEINTL.vscode-language-pack-es`). El inglés incorporado de VS Code usa `en`; no dispone de un catálogo británico independiente. |
 | Qutebrowser | Sus diálogos Qt heredan la sesión y `Accept-Language` sigue la preferencia al volver a cargar la configuración. |
@@ -28,6 +28,36 @@ texto de procesos ya iniciados. Para completar el cambio de sesión, guarda el
 trabajo y cierra sesión voluntariamente. El selector nunca cierra aplicaciones.
 Las aplicaciones con selector propio deben usar el idioma del sistema o elegir
 el mismo idioma manualmente.
+
+## Idioma independiente de la terminal
+
+En **Ajustes rápidos → Idioma de la interfaz → Traducir la terminal**:
+
+- Activado: los comandos siguen Español o English (United Kingdom).
+- Desactivado: `LANG=C.UTF-8`, `LC_MESSAGES=C` y `LANGUAGE=C` solicitan los mensajes originales
+  de las herramientas, normalmente en inglés. Se elimina `LC_ALL` para que no
+  anule la elección, manteniendo Unicode y los formatos
+  regionales `LC_TIME`, `LC_NUMERIC`, etc. que hayas configurado expresamente.
+
+La preferencia se guarda en el estado del usuario, fuera del repositorio, y se
+conserva al cambiar el idioma del escritorio. Cambiar solo esta opción no escribe
+preferencias de aplicaciones, ni modifica el entorno de Hyprland, D-Bus o systemd.
+Las aplicaciones que se ejecuten desde la propia terminal sí heredan su entorno.
+
+`terminal.sh` carga `terminal-environment.sh`; `.zshrc` lo registra en `precmd` y
+`preexec` sin reemplazar los hooks existentes. Las terminales abiertas antes de
+instalar esta integración necesitan abrirse otra vez o ejecutar `source ~/.zshrc`.
+Los procesos que ya están ejecutándose conservan su idioma.
+
+También puede seleccionarse por CLI:
+
+```bash
+python3 ~/.config/hypr/language/manager.py terminal original
+python3 ~/.config/hypr/language/manager.py terminal interface
+```
+
+El instalador ya ejecuta `manager.py render`, que genera ambos entornos respetando
+la preferencia guardada. No se necesitan paquetes adicionales.
 
 ## Texto fijo de Rofi, Hyprlock y scripts
 

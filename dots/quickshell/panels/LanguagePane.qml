@@ -64,6 +64,53 @@ Flickable {
             }
         }
     }
+    Rectangle {
+        width: pane.width
+        height: Math.max(88, terminalText.implicitHeight + 24)
+        radius: 10
+        color: Appearance.control
+        Column {
+            id: terminalText
+            x: 12; y: 12
+            width: parent.width - 70
+            spacing: 5
+            Text {
+                width: parent.width
+                text: Language.tr("Traducir la terminal", "Translate terminal messages")
+                wrapMode: Text.Wrap
+                color: Theme.text
+                font.family: "Google Sans Flex"; font.pixelSize: 13; font.bold: true
+            }
+            Text {
+                width: parent.width
+                text: Language.translateTerminal
+                    ? Language.tr("Usar el idioma de la interfaz", "Use the interface language")
+                    : Language.tr("Mensajes originales, normalmente en inglés", "Original messages, usually in English")
+                wrapMode: Text.Wrap
+                color: Theme.muted
+                font.family: "Google Sans Flex"; font.pixelSize: 11
+            }
+        }
+        DesktopSwitch {
+            objectName: "terminal-language-toggle"
+            anchors.right: parent.right
+            anchors.rightMargin: 12
+            anchors.verticalCenter: parent.verticalCenter
+            checked: Language.snapshot.terminalMode !== "original"
+            enabled: !Language.busy
+            Accessible.name: Language.tr("Traducir la terminal", "Translate terminal messages")
+            onToggled: Language.setTerminalTranslation(checked)
+        }
+    }
+    Text {
+        width: parent.width
+        text: Language.tr(
+            "Las terminales nuevas respetan esta opción. En Zsh, también se aplica a los próximos comandos. Las aplicaciones abiertas desde ellas heredan su idioma.",
+            "New terminals respect this option. In Zsh, it also applies to the next commands. Applications launched from them inherit their language.")
+        wrapMode: Text.Wrap
+        color: Theme.muted
+        font.family: "Google Sans Flex"; font.pixelSize: 11
+    }
     Text {
         text: Language.busy ? Language.tr("Aplicando idioma…", "Applying language…") : Language.tr(
             "La barra y los paneles cambian al instante. Vuelve a abrir las aplicaciones; cierra sesión para renovar todos los servicios.",

@@ -10,6 +10,7 @@ Scope {
     property var snapshot: ({code: "es"})
     property string error: ""
     readonly property string code: snapshot.code || "es"
+    readonly property bool translateTerminal: snapshot.terminalMode !== "original"
     readonly property bool english: code === "en_GB"
     readonly property string localeName: Logic.localeName(code)
     readonly property var locale: Qt.locale(localeName)
@@ -47,6 +48,13 @@ Scope {
         process.command = ["python3", manager, "set", value];
         process.running = true;
     }
+    function setTerminalTranslation(enabled) {
+        if (busy || typeof enabled !== "boolean") return;
+        error = "";
+        pendingOutput = "";
+        process.command = ["python3", manager, "terminal", enabled ? "interface" : "original"];
+        process.running = true;
+    }
     function refresh() {
         if (busy) return;
         pendingOutput = "";
@@ -82,6 +90,8 @@ Scope {
                 if (exitCode !== 0 || data.error) language.error = data.error || language.tr("No se pudo cambiar el idioma.", "Could not change language.");
                 else { language.snapshot = data; language.error = ""; }
             } catch (e) { language.error = language.tr("El control de idioma no respondió.", "Language control did not respond."); }
+            // Restore a user's toggled switch after a failed write.
+            if (language.error) language.snapshot = Object.assign({}, language.snapshot);
         }
     }
 }

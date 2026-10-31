@@ -45,8 +45,13 @@ export EDITOR=nvim
 export BROWSER=zen-browser
 export BROWSER2=qutebrowser
 export TERMINAL=kitty
-# Follow the desktop selector instead of forcing a different terminal language.
-if [[ -r "${XDG_STATE_HOME:-$HOME/.local/state}/hypr-language/environment.sh" ]]; then
+# Terminal messages can follow the interface or use each program's source text.
+if [[ -r "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/language/terminal.sh" ]]; then
+    source "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/language/terminal.sh"
+    autoload -Uz add-zsh-hook
+    add-zsh-hook precmd _hypr_terminal_language
+    add-zsh-hook preexec _hypr_terminal_language
+elif [[ -r "${XDG_STATE_HOME:-$HOME/.local/state}/hypr-language/environment.sh" ]]; then
     source "${XDG_STATE_HOME:-$HOME/.local/state}/hypr-language/environment.sh"
 else
     export LANG="${LANG:-en_GB.UTF-8}"

@@ -21,6 +21,7 @@ LANGUAGES = {
     'es': {'name': 'Español', 'locale': 'es_ES.UTF-8', 'language': 'es_ES:es:en_GB:en', 'tag': 'es-ES'},
     'en_GB': {'name': 'English (United Kingdom)', 'locale': 'en_GB.UTF-8', 'language': 'en_GB:en', 'tag': 'en-GB'},
 }
+TERMINAL_MODES = ('interface', 'original')
 BEGIN = '// BEGIN hypr-language (managed)'
 END = '// END hypr-language (managed)'
 
@@ -124,6 +125,47 @@ class Manager:
         return {'LANG': profile['locale'], 'LC_MESSAGES': profile['locale'], 'LANGUAGE': profile['language'], 'LC_ALL': '',
                 **{key: json.dumps(ui_text(message, code), ensure_ascii=False) for key, message in ROFI_VARIABLES.items()}}
 
+    def saved_state(self):
+        path = self.state / 'current.json'
+        saved = json.loads(path.read_text()) if path.exists() else {}
+        if not isinstance(saved, dict):
+            raise ValueError('Invalid language state')
+        return saved
+
+    def terminal_mode(self, saved):
+        value = saved.get('terminalMode', 'interface')
+        return value if value in TERMINAL_MODES else 'interface'
+
+    def terminal_environment(self, code, mode):
+        env = self.environment(code)
+        if mode == 'original':
+            # Source-language messages, also for programs that inspect only LANG.
+            # Keep Unicode support and any explicit regional LC_* overrides.
+            env.update(LANG='C.UTF-8', LC_MESSAGES='C', LANGUAGE='C')
+        return env
+
+    def terminal_shell_environment(self, code, mode):
+        return self.shell_environment(self.terminal_environment(code, mode)).replace(
+            'export LC_ALL=""\n', 'unset LC_ALL\n')
+
+    def set_terminal(self, mode):
+        if mode not in TERMINAL_MODES:
+            raise ValueError('Unsupported terminal language mode')
+        self.state.mkdir(parents=True, exist_ok=True)
+        with (self.state / '.lock').open('w') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            saved = self.saved_state()
+            code = self.snapshot()['code']
+            result = {**saved, 'code': code, 'terminalMode': mode,
+                      'terminalEnvironment': self.terminal_environment(code, mode)}
+            # Only the shell override and preference change. Never rewrite GUI
+            # app preferences or the session/systemd/D-Bus environment here.
+            self.write_files({
+                self.state / 'terminal-environment.sh': self.terminal_shell_environment(code, mode),
+                self.state / 'current.json': json.dumps(result, ensure_ascii=False, indent=2) + '\n',
+            })
+        return self.snapshot()
+
     def shell_environment(self, env):
         return '# Managed by hypr-language\n' + ''.join(
             f'export {key}=' + (shlex.quote(value) if key.startswith('HYPR_LANG_') else f'"{value}"') + '\n'
@@ -148,13 +190,14 @@ class Manager:
     def render(self):
         # Bootstrap presentation includes without selecting a different language,
         # restarting processes, or changing browser/editor preferences.
-        snapshot = self.snapshot()
-        code = snapshot['code']
         self.state.mkdir(parents=True, exist_ok=True)
         with (self.state / '.lock').open('w') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
+            snapshot = self.snapshot()
+            code = snapshot['code']
             files = self.ui_files(code)
             env = self.environment(code)
+            files[self.state / 'terminal-environment.sh'] = self.terminal_shell_environment(code, snapshot['terminalMode'])
             files[self.state / 'environment.sh'] = self.shell_environment(env)
             files[self.state / 'environment.conf'] = self.data_environment(env)
             self.write_files(files)
@@ -180,12 +223,9 @@ class Manager:
         return {re.sub(r'[-.]', '', line).lower() for line in result.stdout.splitlines()}
 
     def snapshot(self):
-        saved = {}
+        saved = self.saved_state()
         path = self.state / 'current.json'
-        if path.exists():
-            saved = json.loads(path.read_text())
-        if not isinstance(saved, dict):
-            raise ValueError('Invalid language state')
+        terminal_mode = self.terminal_mode(saved)
         code = saved.get('code')
         if code not in LANGUAGES:
             # Existing desktop preference takes priority over a shell's LANG.
@@ -199,6 +239,7 @@ class Manager:
         return {**saved, 'code': code, **LANGUAGES[code], 'configured': path.exists(),
                 'missingFirefoxTranslations': firefox_missing, 'needsCodeSpanish': code_spanish,
                 'environment': self.environment(code),
+                'terminalMode': terminal_mode, 'terminalEnvironment': self.terminal_environment(code, terminal_mode),
                 'available': [{**data, 'code': key, 'available': re.sub(r'[-.]', '', data['locale']).lower() in available}
                               for key, data in LANGUAGES.items()]}
 
@@ -229,6 +270,8 @@ class Manager:
             return self._set(code)
 
     def _set(self, code):
+        saved = self.saved_state()
+        terminal_mode = self.terminal_mode(saved)
         profile = LANGUAGES[code]
         if re.sub(r'[-.]', '', profile['locale']).lower() not in self.installed_locales():
             raise ValueError(f"Locale {profile['locale']} is not generated. Enable it in /etc/locale.gen and run locale-gen.")
@@ -236,6 +279,7 @@ class Manager:
         shell = self.shell_environment(env)
         environment = '# Managed by hypr-language\n' + ''.join(f'{key}={json.dumps(value, ensure_ascii=False)}\n' for key, value in env.items())
         files = {**self.ui_files(code), self.state / 'environment.sh': shell,
+                 self.state / 'terminal-environment.sh': self.terminal_shell_environment(code, terminal_mode),
                  self.state / 'environment.conf': self.data_environment(env),
                  self.config / 'environment.d/90-hypr-language.conf': environment}
         locale_file = self.config / 'locale.conf'
@@ -265,7 +309,8 @@ class Manager:
                     if not backup.exists():
                         atomic_write(backup, old[path].decode())
                 atomic_write(path, content)
-            result = {**profile, 'code': code, 'configured': True, 'environment': env,
+            result = {**saved, **profile, 'code': code, 'configured': True, 'environment': env,
+                      'terminalMode': terminal_mode, 'terminalEnvironment': self.terminal_environment(code, terminal_mode),
                       'restartRequired': True, 'browserProfiles': len(browsers), 'warnings': []}
             if self.runtime:
                 commands = [
@@ -295,14 +340,19 @@ class Manager:
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['status', 'set', 'render'])
-    parser.add_argument('code', nargs='?', choices=LANGUAGES)
+    parser.add_argument('action', choices=['status', 'set', 'render', 'terminal'])
+    parser.add_argument('value', nargs='?')
     args = parser.parse_args()
     try:
         manager = Manager()
-        if args.action == 'set' and not args.code:
-            parser.error('set requires a language code')
-        result = manager.set(args.code) if args.action == 'set' else manager.render() if args.action == 'render' else manager.snapshot()
+        if args.action in ('set', 'terminal') and not args.value:
+            parser.error(args.action + ' requires a language code or terminal mode')
+        if args.action == 'set':
+            result = manager.set(args.value)
+        elif args.action == 'terminal':
+            result = manager.set_terminal(args.value)
+        else:
+            result = manager.render() if args.action == 'render' else manager.snapshot()
         print(json.dumps(result, ensure_ascii=False))
     except (OSError, ValueError, configparser.Error, subprocess.SubprocessError) as error:
         print(json.dumps({'error': str(error)}, ensure_ascii=False))
