@@ -82,7 +82,7 @@ Item {
         color: Theme.alpha(Theme.accent, handle.containsMouse ? 0.12 : 0.04)
         border.width: 1
         border.color: Theme.alpha(Theme.accent, handle.containsMouse ? 0.75 : 0.30)
-        radius: height / 2
+        radius: DesktopStyle.deepin?4:height/2
         opacity: BarLayout.unlocked ? 1 : 0
         visible: opacity > 0
         Behavior on opacity {

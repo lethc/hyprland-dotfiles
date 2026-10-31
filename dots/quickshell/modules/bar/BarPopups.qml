@@ -436,7 +436,8 @@ Scope {
             quickSettings.visible = true;
             quickSettings.galleryOpen = page === "controls";
             ControlCenter.editing = page === "controls";
-            quickSettings.wifiOpen = false;
+            quickSettings.wifiOpen = page === "wifi";
+            quickSettings.mixerOpen = page === "audio";
             quickSettings.vpnOpen = false;
             quickSettings.themeOpen = page === "theme";
             quickSettings.languageOpen = page === "language";

@@ -16,7 +16,7 @@ Rectangle {
     signal mediaCommand(string command)
     radius: 8
     clip: true
-    color: info.active ? Theme.alpha(Theme.accent, Appearance.light ? .20 : .24) : Appearance.control
+    color: Appearance.control
     border.width: 1
     border.color: Theme.alpha(Theme.text, Appearance.light ? .10 : .12)
     MouseArea {
@@ -44,7 +44,7 @@ Rectangle {
         visible: !art.visible
         font.family: "Material Symbols Rounded"
         font.pixelSize: face.info.slider ? 22 : 26
-        color: Theme.text
+        color: face.info.active?Theme.accent:Theme.text
     }
     Text {
         x: face.small ? 4 : 48

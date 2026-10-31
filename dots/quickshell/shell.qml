@@ -149,7 +149,7 @@ ShellRoot {
         }
 
         function open(page: string): void {
-            if (["overview", "theme", "language", "controls", "desktop", "desktop-controls"].includes(page))
+            if (["overview", "theme", "language", "controls", "desktop", "desktop-controls","wifi","audio"].includes(page))
                 shell.openSettings(page);
         }
         function close(): void { shell.closeSettings(); }

@@ -79,6 +79,15 @@ TestCase {
    compare(Styles.popupY(44,240,true,6),-246);
   }
  }
+ function test_deepin_details_keep_overview_height_and_screen_bounds(){
+  for(const viewport of [768,1080]){
+   const available=viewport-104,overview=636;
+   const base=Styles.quickSettingsHeight(viewport,available,overview,false,true);
+   compare(Styles.quickSettingsHeight(viewport,available,overview,true,true),base);
+   verify(base<=available);verify(base<=overview);
+   compare(Styles.quickSettingsHeight(viewport,available,overview,true,false),available);
+  }
+ }
  function test_custom_profiles_are_bounded(){
   const p=Styles.profile("bottom",{barHeight:900,controlHeight:400,panelOpacity:5,panelRadius:-3});
   compare(p.barHeight,64);compare(p.controlHeight,60);compare(p.panelOpacity,1);compare(p.panelRadius,0);

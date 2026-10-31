@@ -85,6 +85,7 @@ TestCase {
   onValueCommitted:test.valueChanges++
   onDragBegin:(item,x,y)=>ControlCenter.beginDrag(controlId,"panel","eDP-1",x,y)
  }
+ GlassSurface{id:embeddedSurface;width:200;height:80;visible:false}
  DeepinCalendar{id:calendarDemo;width:580;height:310;visible:false}
  ControlSettingsPage {
   id:settingsPage;width:1000;height:650;visible:false;z:50;provider:fakeProvider
@@ -152,6 +153,22 @@ TestCase {
   calendarDemo.visible=true;calendarDemo.today=new Date(2026,9,30);calendarDemo.month=calendarDemo.today;calendarDemo.selected=calendarDemo.today;
   calendarDemo.shift(1);compare(calendarDemo.month.getMonth(),10);calendarDemo.shift(-1);compare(calendarDemo.month.getMonth(),9);
   waitForPolish(calendarDemo);verify(grabImage(calendarDemo).width===580);calendarDemo.visible=false;
+ }
+ function test_deepin_bar_hover_uses_its_own_rectangle(){
+  const control=slot.control;DesktopStyle.deepin=true;
+  mouseMove(control,12,10);tryCompare(control,"hovered",true);
+  compare(control.radius,4);verify(!findChild(control,"bar-hover-rim").visible);
+  DesktopStyle.deepin=false;compare(control.radius,control.height/2);
+  verify(findChild(control,"bar-hover-rim").visible);
+ }
+ function test_deepin_controls_use_one_neutral_material_and_embedded_surfaces(){
+  DesktopStyle.deepin=true;wait(20);waitForPolish(volumeTile);
+  const face=findChild(volumeTile,"deepin-control-face");compare(face.color,Appearance.control);
+  volumeTile.info=Object.assign({},volumeTile.info,{active:true});compare(face.color,Appearance.control);
+  volumeTile.info=Object.assign({},volumeTile.info,{active:false});compare(face.color,Appearance.control);
+  embeddedSurface.embedded=false;verify(embeddedSurface.gradient!==null);
+  embeddedSurface.embedded=true;compare(embeddedSurface.gradient,null);compare(embeddedSurface.color,Qt.rgba(0,0,0,0));
+  embeddedSurface.embedded=false;DesktopStyle.deepin=false;
  }
  function test_deepin_faces_keep_the_volume_slider_gesture(){
   DesktopStyle.deepin=true;wait(20);waitForPolish(volumeTile);

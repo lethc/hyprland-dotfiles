@@ -9,13 +9,13 @@ Item {
     required property var barWindow
     signal menuRequested(var item, real positionX)
     implicitHeight: Appearance.barControlHeight
-    implicitWidth: 14
+    implicitWidth: DesktopStyle.deepin?22:14
 
     Rectangle {
         anchors.centerIn: parent
-        width: tile.height
-        height: tile.height
-        radius: height / 2
+        width: DesktopStyle.deepin?tile.width:tile.height
+        height: DesktopStyle.deepin?28:tile.height
+        radius: DesktopStyle.deepin?4:height/2
         color: mouse.pressed ? Appearance.pressed : mouse.containsMouse ? Appearance.hover : "transparent"
         Behavior on color {
             ColorAnimation {
@@ -26,7 +26,7 @@ Item {
             anchors.fill: parent
             radius: parent.radius
             strength: .5
-            visible: mouse.containsMouse
+            visible: !DesktopStyle.deepin && mouse.containsMouse
         }
     }
     Image {

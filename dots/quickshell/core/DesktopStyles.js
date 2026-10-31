@@ -20,3 +20,9 @@ function profile(id, overrides) {
 }
 function barY(height, barHeight, bottom) {return bottom ? height-barHeight : 0;}
 function popupY(barHeight, popupHeight, bottom, gap) {return bottom ? -popupHeight-gap : barHeight+gap;}
+
+// Embedded Deepin details retain the overview footprint; other profiles keep
+// their existing expanded detail pane. Always respect the monitor work area.
+function quickSettingsHeight(viewportHeight,availableHeight,overviewHeight,details,deepin) {
+    return Math.max(120,Math.min(availableHeight,details && !deepin?viewportHeight:overviewHeight));
+}

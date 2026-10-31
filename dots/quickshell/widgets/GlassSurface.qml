@@ -6,9 +6,10 @@ import "../core"
 // surfaces from matching backgrounds in either theme.
 Rectangle {
     id: surface
-    color: Appearance.panel
+    property bool embedded:false
+    color: embedded?"transparent":Appearance.panel
     radius: Appearance.panelRadius
-    gradient: DesktopStyle.deepin ? uosGradient : null
+    gradient: !embedded && DesktopStyle.deepin ? uosGradient : null
     Gradient {
         id: uosGradient
         GradientStop {
@@ -23,6 +24,7 @@ Rectangle {
     border.width: 0
     border.color: Appearance.hairline
     SurfaceEdge {
+        visible:!surface.embedded
         anchors.fill: parent
         radius: surface.radius
     }

@@ -10,6 +10,7 @@ import "../core"
 import "../widgets"
 import "../services/AudioMixerLogic.js" as Audio
 import "../services/LauncherGeometry.js" as Geometry
+import "../core/DesktopStyles.js" as Styles
 
 PanelWindow {
     id: panel
@@ -483,7 +484,7 @@ PanelWindow {
             width: panel.height < 850 ? 312 : 344
             x: panel.availableArea.x + panel.availableArea.width - width
             y: DesktopStyle.bottom ? Math.max(14,panel.height-panel.barWindow.height-height-14) : panel.barWindow.height + 14
-            height: Math.max(120, Math.min(DesktopStyle.bottom ? panel.availableArea.height : panel.availableArea.y + panel.availableArea.height - panel.barWindow.height - 14, panel.detailOpen ? panel.height : controlGrid.height + panel.controlsTop + panel.controlsBottom))
+            height: Styles.quickSettingsHeight(panel.height,DesktopStyle.bottom ? panel.availableArea.height : panel.availableArea.y+panel.availableArea.height-panel.barWindow.height-14,controlGrid.height+panel.controlsTop+panel.controlsBottom,panel.detailOpen,DesktopStyle.deepin)
             onXChanged: Qt.callLater(panel.updateRegions)
             onYChanged: Qt.callLater(panel.updateRegions)
             onHeightChanged: Qt.callLater(panel.updateRegions)
@@ -496,6 +497,7 @@ PanelWindow {
             }
             GlassSurface {
                 id: header
+                embedded:DesktopStyle.deepin
                 width: parent.width
                 height: 44
                 radius:DesktopStyle.deepin ? 12 : 18
@@ -607,12 +609,14 @@ PanelWindow {
                 width: parent.width-2*panel.contentInset
                 height: parent.height-y-panel.contentInset
                 visible: panel.detailOpen
+                embedded:DesktopStyle.deepin
                 radius: DesktopStyle.deepin?8:20
                 MouseArea {
                     anchors.fill: parent
                 }
                 ChoiceChip {
                     id: back
+                    visible:!DesktopStyle.deepin || !(panel.wifiOpen || panel.vpnOpen || panel.languageOpen)
                     x: 14
                     y: 12
                     width: 28
@@ -621,10 +625,10 @@ PanelWindow {
                 }
                 WifiPane {
                     id: wifiPane
-                    x: 16
-                    y: 48
-                    width: parent.width - 32
-                    height: parent.height - y - 16
+                    x: DesktopStyle.deepin?0:16
+                    y: DesktopStyle.deepin?0:48
+                    width: parent.width-(DesktopStyle.deepin?0:32)
+                    height: parent.height-y-(DesktopStyle.deepin?0:16)
                     visible: panel.wifiOpen
                     onBack: panel.resetDetails()
                     onChanged: panel.refresh()
@@ -635,10 +639,10 @@ PanelWindow {
                 }
                 VpnPane {
                     id: vpnPane
-                    x: 16
-                    y: 48
-                    width: parent.width - 32
-                    height: parent.height - y - 16
+                    x: DesktopStyle.deepin?0:16
+                    y: DesktopStyle.deepin?0:48
+                    width: parent.width-(DesktopStyle.deepin?0:32)
+                    height: parent.height-y-(DesktopStyle.deepin?0:16)
                     visible: panel.vpnOpen
                     vpn: panel.vpn
                     onBack: panel.resetDetails()
@@ -648,10 +652,10 @@ PanelWindow {
                     }
                 }
                 LanguagePane {
-                    x: 16
-                    y: 48
-                    width: parent.width - 32
-                    height: parent.height - y - 16
+                    x: DesktopStyle.deepin?0:16
+                    y: DesktopStyle.deepin?0:48
+                    width: parent.width-(DesktopStyle.deepin?0:32)
+                    height: parent.height-y-(DesktopStyle.deepin?0:16)
                     visible: panel.languageOpen
                     onBack: panel.resetDetails()
                 }

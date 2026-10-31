@@ -779,3 +779,7 @@ su edición, y añade accesos a captura, grabación con OBS Studio si está inst
 y monitor del sistema. La grabación abre OBS; no comienza a grabar sin interacción.
 No cambia el wallpaper, los temas de aplicaciones externas, ni las preferencias
 de los otros estilos. No requiere paquetes adicionales.
+
+Los detalles de Deepin se integran en la superficie de Ajustes rápidos y conservan
+su altura, con listas desplazables cuando hace falta. `settings open wifi` y
+`settings open audio` permiten abrir directamente las vistas de red y mezclador.
