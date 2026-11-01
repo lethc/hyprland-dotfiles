@@ -218,7 +218,7 @@ class Manager:
         if icon_theme.startswith('Flat-Remix-') and not backup.exists():
             json_write(backup, {'theme': current_theme()})
         run(['gsettings', 'set', 'org.gnome.desktop.interface', 'icon-theme', icon_theme], report=True)
-        run(['kwriteconfig6', '--file', 'kdeglobals', '--group', 'Icons', '--key', 'Theme', icon_theme], report=True)
+        run(['kwriteconfig6', '--notify', '--file', 'kdeglobals', '--group', 'Icons', '--key', 'Theme', icon_theme], report=True)
         if not icon_theme.startswith('Flat-Remix-') and not warnings:
             backup.unlink(missing_ok=True)
 

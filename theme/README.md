@@ -16,6 +16,12 @@ original `dde-file-manager`, también al reinstalar el bundle.
 `nirvana_dark.py` añade símbolos de interfaz con contraste alto exclusivamente
 a `Nirvana-Dark`, incluidos los grises azulados y los colores CSS de Bloom.
 Los archivos de la variante clara y las ilustraciones compartidas se conservan.
+La barra «Lugares» utiliza los SVG simbólicos originales de Deepin, con nombres
+distintos de las carpetas azules. `configure-dolphin.py` adapta los marcadores
+existentes sin cambiar su orden y asigna iconos explícitos a las seis carpetas
+habituales de Inicio. Conserva las propiedades anteriores en
+`$XDG_STATE_HOME/hypr-theme/dolphin-icons-backup.json`; las vistas previas se
+desactivan solo en la vista de Inicio para mostrar sus iconos de carpeta.
 
 Para instalar o actualizar Nirvana en otro equipo:
 
@@ -25,7 +31,7 @@ python3 ~/.config/hypr/theme/install-nirvana
 
 El bundle y su SHA-256 están en `assets/icon-themes/`; no se necesita el ISO
 ni el repositorio local de assets. Requiere `python-pillow` (incluido en
-`dots/install-script`) y Python 3.12 o posterior. Genera PNG de los WebP/DCI y
+`dots/install-script`), `librsvg` y Python 3.12 o posterior. Genera PNG de los WebP/DCI y
 conserva los vectores Bloom; excluye las recreaciones `nirvana-icons/svg/`.
 Se instala sin sudo en `$XDG_DATA_HOME/icons` y conserva los demás temas.
 Los DCI se exportan al estado normal estático. El paquete no cambia cursores.

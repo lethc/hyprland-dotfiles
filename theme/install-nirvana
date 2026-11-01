@@ -49,6 +49,8 @@ def install(archive, destination, checksum=None):
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         from nirvana_dark import apply_dark_interface
         apply_dark_interface(built)
+        from nirvana_places import apply_places
+        apply_places(built)
         for theme in THEMES:
             root = built/theme
             if not (root/'index.theme').is_file():
