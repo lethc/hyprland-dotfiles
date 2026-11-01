@@ -55,7 +55,7 @@ PanelWindow {
     readonly property var arrangement: controlGrid.arrangement
     readonly property int contentInset:DesktopStyle.deepin?12:0
     readonly property int controlsTop:DesktopStyle.deepin && !ControlCenter.editing?124:56
-    readonly property int controlsBottom:DesktopStyle.deepin?52:38
+    readonly property int controlsBottom:12
     signal powerRequested
     signal systemRequested(string id)
     function handleEscape() {
@@ -519,6 +519,15 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 4
                     ChoiceChip {
+                        id: editControlsButton
+                        property string hint: ControlCenter.editing ? Language.tr("Terminar edición", "Finish editing") : Language.tr("Editar controles", "Edit controls")
+                        Accessible.name: hint
+                        ControlToolTip {
+                            parent: editControlsButton
+                            text: editControlsButton.hint
+                            visible: editControlsButton.hovered
+                        }
+
                         width: 28
                         text: ControlCenter.editing ? "✓" : "✎"
                         onClicked: {
@@ -528,6 +537,15 @@ PanelWindow {
                         }
                     }
                     ChoiceChip {
+                        id: addControlsButton
+                        property string hint: Language.tr("Añadir controles", "Add controls")
+                        Accessible.name: hint
+                        ControlToolTip {
+                            parent: addControlsButton
+                            text: addControlsButton.hint
+                            visible: addControlsButton.hovered
+                        }
+
                         width: 28
                         text: "+"
                         onClicked: {
@@ -536,6 +554,15 @@ PanelWindow {
                         }
                     }
                     ChoiceChip {
+                        id: closeSettingsButton
+                        property string hint: Language.tr("Cerrar ajustes rápidos", "Close quick settings")
+                        Accessible.name: hint
+                        ControlToolTip {
+                            parent: closeSettingsButton
+                            text: closeSettingsButton.hint
+                            visible: closeSettingsButton.hovered
+                        }
+
                         width: 28
                         text: "×"
                         onClicked: panel.visible = false
@@ -592,17 +619,7 @@ PanelWindow {
                 }
             }
 
-            ChoiceChip {
-                visible: !panel.detailOpen
-                x:panel.contentInset
-                y: DesktopStyle.deepin?parent.height-height-12:parent.height-30
-                width: parent.width-2*panel.contentInset
-                text: ControlCenter.editing ? Language.tr("Listo", "Done") : Language.tr("Editar controles…", "Edit controls…")
-                onClicked: {
-                    ControlCenter.editing = !ControlCenter.editing;
-                    panel.galleryOpen = ControlCenter.editing;
-                }
-            }
+
             GlassSurface {
                 x: panel.contentInset
                 y: 56
