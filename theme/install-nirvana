@@ -46,6 +46,9 @@ def install(archive, destination, checksum=None):
                             '--source', str(built), '--output', str(stage/'built')], check=True)
             built = stage/'built'
         configure_file_manager(built/'Nirvana')
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from nirvana_dark import apply_dark_interface
+        apply_dark_interface(built)
         for theme in THEMES:
             root = built/theme
             if not (root/'index.theme').is_file():

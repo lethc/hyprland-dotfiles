@@ -13,6 +13,9 @@ presentaciones mantienen la selección anterior. El dock, el buscador y las
 notificaciones consultan el mapa de iconos heredados del tema activo.
 Los identificadores de Dolphin (`org.kde.dolphin` y `dolphin`) usan el dibujo
 original `dde-file-manager`, también al reinstalar el bundle.
+`nirvana_dark.py` añade símbolos de interfaz con contraste alto exclusivamente
+a `Nirvana-Dark`, incluidos los grises azulados y los colores CSS de Bloom.
+Los archivos de la variante clara y las ilustraciones compartidas se conservan.
 
 Para instalar o actualizar Nirvana en otro equipo:
 
