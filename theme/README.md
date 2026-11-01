@@ -7,6 +7,24 @@ enlaces; cambiar una paleta solo regenera los colores y el estado compartido.
 
 ## Uso
 
+El escritorio principal tipo macOS utiliza **Nirvana-Light/Nirvana-Dark** según
+el modo de la paleta. El estilo Kali conserva Flat Remix; las otras
+presentaciones mantienen la selección anterior. El dock, el buscador y las
+notificaciones consultan el mapa de iconos heredados del tema activo.
+
+Para instalar o actualizar Nirvana en otro equipo:
+
+```bash
+python3 ~/.config/hypr/theme/install-nirvana
+```
+
+El bundle y su SHA-256 están en `assets/icon-themes/`; no se necesita el ISO
+ni el repositorio local de assets. Requiere `python-pillow` (incluido en
+`dots/install-script`) y Python 3.12 o posterior. Genera PNG de los WebP/DCI y
+conserva los vectores Bloom; excluye las recreaciones `nirvana-icons/svg/`.
+Se instala sin sudo en `$XDG_DATA_HOME/icons` y conserva los demás temas.
+Los DCI se exportan al estado normal estático. El paquete no cambia cursores.
+
 El botón de paleta de la barra abre el selector con clic izquierdo. Clic
 derecho recorre las paletas. El selector también activa/desactiva el horario.
 

@@ -22,9 +22,11 @@ Scope {
     // of the currently active colours.
     property var kaliPreview: ({})
     property var iconMap: ({})
+    readonly property string iconTheme: snapshot.iconTheme || ""
+    readonly property bool usesIconMap: iconTheme.startsWith("Flat-Remix-") || iconTheme.startsWith("Nirvana-")
     function themedIcon(name) {
-        if (!DesktopStyle.kali || typeof name !== "string") return name;
-        const key = name.split("/").pop().replace(/\.(svg|png|xpm)$/i, "");
+        if (!usesIconMap || typeof name !== "string") return name;
+        const key = name.split("/").pop().replace(/\.(svg|png|xpm|webp)$/i, "");
         return iconMap[key] || name;
     }
     property string commandError: ""

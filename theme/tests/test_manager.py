@@ -67,6 +67,14 @@ class ThemeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.manager.desktop_style('untrusted')
 
+    def test_main_desktop_icon_theme_tracks_palette_and_style(self):
+        self.assertEqual(self.manager.change('set', 'ocean')['iconTheme'], 'Nirvana-Dark')
+        self.assertEqual(self.manager.change('set', 'rose-dawn')['iconTheme'], 'Nirvana-Light')
+        self.assertEqual(self.manager.desktop_style('bottom')['iconTheme'], 'SeviDDE-dark')
+        self.assertEqual(self.manager.desktop_style('current')['iconTheme'], 'Nirvana-Light')
+        self.assertIn('gtk-icon-theme-name=Nirvana-Light',
+                      (self.state/'generated/gtk3-settings.ini').read_text())
+
     def test_time_boundaries(self):
         expected = {'06:59': 'rose-midnight', '07:00': 'rose-dawn',
                     '16:59': 'rose-dawn', '17:00': 'rose-midnight', '00:00': 'rose-midnight'}

@@ -469,6 +469,11 @@ cd "${HOME}/Downloads/Git/Material-GTK-Themes"
 # ./install.sh -t red -l 
 
 ## DOWNLOAD ICON THEMES
+# Main macOS-like desktop: bundled Nirvana artwork, no external checkout needed.
+# python-pillow converts the original WebP/DCI layers to standard XDG PNG files.
+sudo pacman -S --needed --noconfirm python-pillow
+python3 "${HOME}/.config/hypr/theme/install-nirvana"
+
 # Kali desktop: upstream Flat Remix blue, light/dark variants.
 # Requires git (already installed above), coreutils and gtk-update-icon-cache (gtk3).
 # User installation under $XDG_DATA_HOME/icons (normally ~/.local/share/icons).

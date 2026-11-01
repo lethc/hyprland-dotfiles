@@ -150,15 +150,15 @@ class Manager:
     def apply(self, theme_id, settings, force=False):
         theme_id = self.resolve(theme_id)
         sys.path.insert(0, str(self.config))
-        from icon_runtime import default_theme, icon_map
+        from icon_runtime import selected_theme, managed_theme, icon_map
         preferences = read_json(self.config.parent / 'dots/quickshell/state/appearance.json', {})
-        icon_theme = ('Flat-Remix-Blue-' + ('Light' if self.profiles[theme_id]['mode'] == 'light' else 'Dark')
-                      if preferences.get('desktopStyle') == 'kali' else default_theme(self.state))
+        icon_theme = selected_theme(preferences.get('desktopStyle', 'current'),
+                                    self.profiles[theme_id]['mode'], self.state)
         profile = self.profiles[theme_id] | {'iconTheme': icon_theme}
         current = read_json(self.state / 'current.json', {})
         new = profile | settings | {'available': self.available(), 'version': 1}
         outputs = self.outputs(profile)
-        outputs['icon-map.json'] = json.dumps(icon_map(icon_theme) if icon_theme.startswith('Flat-Remix-') else {}, ensure_ascii=False) + '\n'
+        outputs['icon-map.json'] = json.dumps(icon_map(icon_theme) if managed_theme(icon_theme) else {}, ensure_ascii=False) + '\n'
         # KDE's read-only GTK3 colorreload module monitors this exact file. A
         # symlink is not monitored when its target changes, so this one live
         # palette output must be a regular file in the user GTK configuration.
@@ -321,7 +321,8 @@ class Manager:
             json_write(path, prefs)
             try:
                 # Other presentations do not need an application/compositor reload.
-                if style != 'kali' and previous.get('desktopStyle') != 'kali':
+                if (style != 'kali' and previous.get('desktopStyle') != 'kali'
+                        and (style == 'current') == (previous.get('desktopStyle', 'current') == 'current')):
                     return current
                 # Force geometry refresh even if the palette itself is unchanged.
                 return self.apply(desired, settings, force=True)
