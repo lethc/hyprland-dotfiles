@@ -63,7 +63,9 @@ def icon_map(theme):
                 continue
             for icon in sorted(folder.iterdir()):
                 if icon.suffix in ('.svg', '.png', '.xpm') and icon.is_file():
-                    result.setdefault(icon.stem, icon.as_uri())
+                    # A retargeted alias must also change the QML Image URL;
+                    # otherwise Qt can keep displaying its cached old pixels.
+                    result.setdefault(icon.stem, icon.resolve().as_uri())
         for inherited in index.get('Icon Theme', 'Inherits', fallback='').split(','):
             visit(inherited.strip())
 

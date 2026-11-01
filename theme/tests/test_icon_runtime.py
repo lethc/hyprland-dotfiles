@@ -51,6 +51,7 @@ class IconRuntimeTests(unittest.TestCase):
                 result = icon_map('Test-Flat')
             self.assertIn('/apps/scalable/same.svg', result['same'])
             self.assertIn('alias',result)
+            self.assertEqual(result['alias'], result['same'])
             self.assertNotIn('missing',result)
             self.assertEqual(default_theme(root),'SeviDDE-dark')
             (root/'icons-before-kali.json').write_text(json.dumps({'theme':'Previous-icons'}))

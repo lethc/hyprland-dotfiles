@@ -11,6 +11,18 @@ import tarfile
 import tempfile
 
 THEMES = ('Nirvana', 'Nirvana-Fallback', 'Nirvana-Light', 'Nirvana-Dark')
+FILE_MANAGER_ALIASES = ('org.kde.dolphin', 'dolphin', 'file-manager', 'org.gnome.Nautilus')
+
+
+def configure_file_manager(theme):
+    """Use the original Deepin file-manager artwork for desktop app IDs."""
+    for target in (theme/'apps').glob('*/dde-file-manager.png'):
+        if not target.is_file():
+            continue
+        for name in FILE_MANAGER_ALIASES:
+            alias = target.with_name(name+'.png')
+            alias.unlink(missing_ok=True)
+            alias.symlink_to(target.name)
 
 
 def install(archive, destination, checksum=None):
@@ -33,6 +45,7 @@ def install(archive, destination, checksum=None):
             subprocess.run([sys.executable, str(built/'tools/build_theme.py'),
                             '--source', str(built), '--output', str(stage/'built')], check=True)
             built = stage/'built'
+        configure_file_manager(built/'Nirvana')
         for theme in THEMES:
             root = built/theme
             if not (root/'index.theme').is_file():
