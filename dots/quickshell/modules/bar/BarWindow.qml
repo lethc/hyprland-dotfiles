@@ -27,10 +27,11 @@ PanelWindow {
     required property var network
     required property var updates
     required property var sunset
-    // Named workspaces have no numeric ID; a visible special workspace wins.
+    // Prefer the live workspace property: lastIpcObject arrives through a
+    // separate monitor snapshot refresh. A visible special workspace still wins.
     readonly property string taskWorkspaceName: {
         const special = monitor?.lastIpcObject?.specialWorkspace?.name ?? "";
-        return (special !== DockConfig.minimizedWorkspace ? special : "") || monitor?.lastIpcObject?.activeWorkspace?.name || monitor?.activeWorkspace?.name || "";
+        return (special !== DockConfig.minimizedWorkspace ? special : "") || monitor?.activeWorkspace?.name || monitor?.lastIpcObject?.activeWorkspace?.name || "";
     }
     required property var vpn
 

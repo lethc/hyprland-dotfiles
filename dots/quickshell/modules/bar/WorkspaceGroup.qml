@@ -33,7 +33,8 @@ Scope {
         Language.execDetached(["hyprctl", "eval", command]);
     }
     function scrollWorkspace(direction) {
-        Language.execDetached(["/home/LostOnTheSeas/.config/hypr/dots/.scripts/Hyprland/switchWorkspace", direction > 0 ? "up" : "down"]);
+        const configHome = Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config";
+        Language.execDetached([configHome + "/hypr/dots/.scripts/Hyprland/switchActiveWorkspace", direction > 0 ? "up" : "down", "pointer"]);
     }
 
     readonly property Component logoComponent: Component {
@@ -121,11 +122,8 @@ Scope {
                             radius: height / 2
                             width: workspaceButton.selected ? 24 : 4
 
-                            Behavior on color {
-                                ColorAnimation {
-                                    duration: 150
-                                }
-                            }
+                            // Selection is status feedback, so paint it on the
+                            // next frame rather than fading through the old dot.
                         }
                     }
                 }
