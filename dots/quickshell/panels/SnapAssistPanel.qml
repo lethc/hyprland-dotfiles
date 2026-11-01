@@ -27,7 +27,7 @@ PanelWindow {
     }
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
-    visible: context !== null && context.monitor === outputName
+    visible: context !== null && context.monitor === outputName && (!state.automaticPlacement || state.error.length > 0)
     onVisibleChanged: if (visible) {
         highlighted = 0;
         keyboard.forceActiveFocus();

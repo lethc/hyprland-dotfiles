@@ -28,6 +28,16 @@ Scope {
     readonly property bool busy: worker.running || nativeWorker.running || nativeQueue.length > 0
     readonly property var candidates: assist?.candidates || []
     readonly property var zones: assist ? Assist.remaining(assist.anchorRect, assist.baseZones, assist.fixed) : []
+    readonly property var automaticPlacement: Assist.automaticPlacement(assist)
+    onAssistChanged: Qt.callLater(completeLastWindow)
+    onBusyChanged: if (!busy) Qt.callLater(completeLastWindow)
+    function completeLastWindow() {
+        // stdout can publish the next context before the previous worker exits.
+        // Reuse the serialized, identity-checked manual placement path once idle.
+        if (busy || error || drag || shown || !automaticPlacement) return;
+        activeSlot = 0;
+        placeWindow(automaticPlacement.window);
+    }
     property point cursor: Qt.point(0, 0)
     readonly property var layouts: Logic.options(definitions.layouts, monitorData)
     readonly property var monitor: Hyprland.monitors.values.find(m => m.name === monitorName)

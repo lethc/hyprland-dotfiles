@@ -10,6 +10,13 @@ function remaining(anchor, baseZones, fixed) {
     return (baseZones || []).filter(rect => !occupied.some(other => overlap(rect, other)));
 }
 
+// Auto-fill only when there is no choice of either window or destination.
+function automaticPlacement(context) {
+    if (!context || context.candidates?.length !== 1) return null;
+    const zones = remaining(context.anchorRect, context.baseZones, context.fixed);
+    return zones.length === 1 ? {window: context.candidates[0], rect: zones[0]} : null;
+}
+
 // Center each row. Crowded zones scroll instead of making thumbnails illegible.
 function thumbnails(count, width, height) {
     if (count < 1) return {height: 0, boxes: []};
