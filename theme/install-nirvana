@@ -10,7 +10,7 @@ import sys
 import tarfile
 import tempfile
 
-THEMES = ('Nirvana', 'Nirvana-Fallback', 'Nirvana-Light', 'Nirvana-Dark')
+THEMES = ('Nirvana', 'Nirvana-Fallback', 'Nirvana-Light', 'Nirvana-Dark', 'Nirvana-Interface')
 FILE_MANAGER_ALIASES = ('org.kde.dolphin', 'dolphin', 'file-manager', 'org.gnome.Nautilus')
 
 
@@ -47,10 +47,10 @@ def install(archive, destination, checksum=None):
             built = stage/'built'
         configure_file_manager(built/'Nirvana')
         sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from nirvana_dark import apply_dark_interface
-        apply_dark_interface(built)
         from nirvana_places import apply_places
-        apply_places(built)
+        apply_places(built, modes=('Light',))
+        from nirvana_interface import apply_interface
+        apply_interface(built)
         for theme in THEMES:
             root = built/theme
             if not (root/'index.theme').is_file():

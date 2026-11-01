@@ -13,9 +13,12 @@ presentaciones mantienen la selección anterior. El dock, el buscador y las
 notificaciones consultan el mapa de iconos heredados del tema activo.
 Los identificadores de Dolphin (`org.kde.dolphin` y `dolphin`) usan el dibujo
 original `dde-file-manager`, también al reinstalar el bundle.
-`nirvana_dark.py` añade símbolos de interfaz con contraste alto exclusivamente
-a `Nirvana-Dark`, incluidos los grises azulados y los colores CSS de Bloom.
-Los archivos de la variante clara y las ilustraciones compartidas se conservan.
+`nirvana_interface.py` compone `Nirvana-Dark` con los iconos de interfaz
+originales de SeviDDE-dark, incluidos los menús, herramientas y «Modificado
+hoy/ayer». La capa autónoma `Nirvana-Interface` contiene sus SVG, autores y
+licencia; no requiere que SeviDDE esté instalado por separado. La variante
+oscura no hereda la interfaz Bloom. Los archivos de la variante clara y las
+ilustraciones compartidas se conservan.
 La barra «Lugares» utiliza los SVG simbólicos originales de Deepin, con nombres
 distintos de las carpetas azules. `configure-dolphin.py` adapta los marcadores
 existentes sin cambiar su orden y asigna iconos explícitos a las seis carpetas
@@ -34,6 +37,8 @@ ni el repositorio local de assets. Requiere `python-pillow` (incluido en
 `dots/install-script`), `librsvg` y Python 3.12 o posterior. Genera PNG de los WebP/DCI y
 conserva los vectores Bloom; excluye las recreaciones `nirvana-icons/svg/`.
 Se instala sin sudo en `$XDG_DATA_HOME/icons` y conserva los demás temas.
+El snapshot `sevidde-dark.tar.xz` conserva el artwork original, materializa sus
+enlaces externos y deduplica los recursos con alias relativos internos.
 Los DCI se exportan al estado normal estático. El paquete no cambia cursores.
 
 El botón de paleta de la barra abre el selector con clic izquierdo. Clic

@@ -29,13 +29,15 @@ SYMBOLS = {
 }
 
 
-def apply_places(themes):
+def apply_places(themes, modes=('Light', 'Dark')):
     """Install original symbolic shapes under distinct names in both variants."""
     themes = Path(themes)
     source = themes/'Nirvana-Fallback'
     count = 0
     rasters = {}
     for mode, ink in [('Light', '#232629'), ('Dark', '#e8edf5')]:
+        if mode not in modes:
+            continue
         theme = themes/('Nirvana-'+mode)
         if not theme.is_dir():
             continue
