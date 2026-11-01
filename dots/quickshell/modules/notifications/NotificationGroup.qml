@@ -37,7 +37,7 @@ Item {
             SurfaceEdge {
                 anchors.fill: parent
                 radius: parent.radius
-                strength: .7
+                strength: DesktopStyle.kali ? .4 : .7
             }
         }
         Rectangle {
@@ -97,13 +97,13 @@ Item {
             width: parent.width
             height: visible ? (groupCard.expanded ? 30 : 22) : 0
             visible: groupCard.multiple
-            radius: 12
+            radius: DesktopStyle.kali ? 6 : 12
             color: groupCard.expanded ? Appearance.panel : "transparent"
             SurfaceEdge {
                 anchors.fill: parent
                 radius: parent.radius
                 visible: groupCard.expanded
-                strength: .7
+                strength: DesktopStyle.kali ? .4 : .7
             }
             Rectangle {
                 anchors.fill: parent
@@ -148,7 +148,7 @@ Item {
                 y: 1
                 width: 20
                 height: 20
-                radius: 9
+                radius: DesktopStyle.kali ? 4 : 9
                 color: clearMouse.pressed ? Appearance.pressed : clearMouse.containsMouse ? Appearance.hover : "transparent"
                 Text {
                     anchors.centerIn: parent

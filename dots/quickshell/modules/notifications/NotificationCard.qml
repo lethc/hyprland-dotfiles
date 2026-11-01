@@ -31,6 +31,7 @@ Rectangle {
     SurfaceEdge {
         anchors.fill: parent
         radius: card.radius
+        strength: DesktopStyle.kali ? .4 : 1
         visible: !card.embedded
     }
     HoverHandler {
@@ -81,7 +82,7 @@ Rectangle {
         y: 7
         width: Math.max(18, badge.implicitWidth + 8)
         height: 18
-        radius: 9
+        radius: DesktopStyle.kali ? 4 : 9
         visible: card.groupCount > 1
         color: Theme.surface
         Text {
@@ -126,7 +127,7 @@ Rectangle {
             Rectangle {
                 width: 20
                 height: 20
-                radius: 7
+                radius: DesktopStyle.kali ? 4 : 7
                 color: dismissMouse.containsMouse ? Appearance.hover : "transparent"
                 Text {
                     anchors.centerIn: parent
@@ -202,13 +203,16 @@ Rectangle {
                 model: card.notification.actions || []
                 Rectangle {
                     required property var modelData
-                    color: actionMouse.containsMouse ? Appearance.selection : Appearance.control
+                    color: actionMouse.containsMouse ? (DesktopStyle.kali ? Theme.accent : Appearance.selection) : Appearance.control
                     height: 24
-                    radius: 8
+                    radius: DesktopStyle.kali ? 4 : 8
+                    border.width: DesktopStyle.kali ? 1 : 0
+                    border.color: DesktopStyle.kali ? Theme.border : "transparent"
                     SurfaceEdge {
                         anchors.fill: parent
                         radius: parent.radius
                         strength: .5
+                        visible: !DesktopStyle.kali
                     }
                     width: Math.min(actionText.implicitWidth + 16, content.width)
                     Text {
@@ -218,7 +222,7 @@ Rectangle {
                         text: parent.modelData.text
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
-                        color: actionMouse.containsMouse ? Theme.accent : Theme.text
+                        color: actionMouse.containsMouse ? (DesktopStyle.kali ? Appearance.menuAccentInk : Theme.accent) : Theme.text
                         font.family: "Google Sans Flex"
                         font.pixelSize: 11
                     }

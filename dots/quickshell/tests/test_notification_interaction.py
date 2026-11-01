@@ -24,16 +24,18 @@ class NotificationInteractionTests(unittest.TestCase):
                 (root/'panels'/f'{name}.qml').write_text(source)
             (root/'panels/RelativeTime.js').write_text((ROOT/'modules/notifications/RelativeTime.js').read_text())
             (root/'panels/NotificationIcons.js').write_text((ROOT/'modules/notifications/NotificationIcons.js').read_text())
-            (root/'core/qmldir').write_text('singleton Theme 1.0 Theme.qml\nsingleton Appearance 1.0 Appearance.qml\nsingleton Language 1.0 Language.qml\n')
-            colors = dict(text='#eeeeee', muted='#aaaaaa', accent='#80b0ff', surface='#242424')
+            (root/'core/qmldir').write_text('singleton Theme 1.0 Theme.qml\nsingleton Appearance 1.0 Appearance.qml\nsingleton Language 1.0 Language.qml\nsingleton DesktopStyle 1.0 DesktopStyle.qml\n')
+            (root/'core/DesktopStyle.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject {property bool kali:false;property bool deepin:false}')
+            colors = dict(border='#43495a',text='#eeeeee', muted='#aaaaaa', accent='#80b0ff', surface='#242424')
             (root/'core/Theme.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject {\n'+''.join(f'property color {key}: "{value}"\n' for key,value in colors.items())+'function alpha(color,opacity) { return Qt.rgba(color.r,color.g,color.b,opacity); }\n}')
-            (root/'core/Appearance.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject {'+''.join(f'property color {name}: "#303030";\n' for name in ['panel','notification','control','hover','pressed','selection'])+'}')
+            (root/'core/Appearance.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject {'+''.join(f'property color {name}: "#303030";\n' for name in ['panel','notification','control','hover','pressed','selection'])+'property color menuAccentInk: "white";}')
             (root/'core/Language.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject { property bool english: false; function t(value) { return value; } }')
             (root/'tst_notifications.qml').write_text('''
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtTest
 import "panels"
+import "core"
 TestCase {
     id: tests
     name: "NotificationInteraction"
@@ -62,6 +64,7 @@ TestCase {
         }
     }
     function init() {
+        DesktopStyle.kali=false;
         toggles=0;actions=0;recordDismisses=0;groupDismisses=0;
         card=createTemporaryObject(fixture,tests);
         verify(card!==null);wait(30);
@@ -81,6 +84,17 @@ TestCase {
         const target=findChild(card,"notification-action");verify(target!==null);
         mouseClick(target,target.width/2,target.height/2);
         compare(actions,1);compare(toggles,0);compare(recordDismisses,0);compare(groupDismisses,0);
+    }
+    function test_kali_action_is_flat_and_preserves_invocation() {
+        DesktopStyle.kali=true;
+        const target=findChild(card,"notification-action"),button=target.parent;
+        compare(button.radius,4);compare(button.border.width,1);
+        verify(!button.children.find(child=>child.strength!==undefined).visible);
+        mouseMove(target,target.width/2,target.height/2);tryCompare(target,"containsMouse",true);
+        compare(button.color,Theme.accent);
+        compare(button.children.find(child=>child.text==="Action").color,Appearance.menuAccentInk);
+        mouseClick(target,target.width/2,target.height/2);
+        compare(actions,1);compare(toggles,0);compare(recordDismisses,0);
     }
     function test_single_close_does_not_toggle_or_clear_group() {
         const target=findChild(card,"notification-dismiss");verify(target!==null);
