@@ -499,6 +499,13 @@ function geometry.snap(window, monitor, x, y, width, height, raise)
     if raise ~= false then hl.dispatch(hl.dsp.window.alter_zorder({window="address:"..window.address,mode="top"})) end
 end
 
+-- A native layout released to free floating must not retain an obsolete Snap cell.
+function geometry.release_snap(window)
+    snap_cells[window.address] = nil
+    cell_tag(window,nil)
+    flush_style(window,false)
+end
+
 function geometry.snap_flush_enabled() return snap_flush end
 
 function geometry.set_snap_flush(enabled)

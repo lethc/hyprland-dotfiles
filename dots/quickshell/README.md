@@ -526,7 +526,7 @@ Puedes cruzar el pequeño margen hasta el menú sin que se cierre; al alejarte
 se oculta. No toma el foco del teclado ni cambia de monitor. Se puede mover
 con la edición de la barra, igual que el resto de módulos.
 
-**Flotante (cascada)** recupera la colocación escalonada; las zonas de Snap se eligen manualmente. Los otros
+**Flotante (cascada)** coloca las ventanas nuevas de forma escalonada; las zonas de Snap se eligen manualmente. Los otros
 cuatro usan los layouts nativos de Hyprland y pasan a mosaico únicamente las
 ventanas principales del espacio visible en ese monitor. Las ventanas nuevas
 siguen la elección; los diálogos, visores, ventanas fijadas y reglas
@@ -534,6 +534,16 @@ particulares quedan protegidos. Las elecciones duran hasta recargar Hyprland.
 `Super+Ctrl+L` comparte este motor para alternar Scrolling/Dwindle. El adaptador
 `scripts/workspace-layout.py` valida de nuevo el monitor y la identidad del
 workspace antes de actuar; rechaza menús abiertos sobre un espacio que ya cambió.
+
+Al cambiar una disposición Snap completa a **Dwindle**, se reconstruye su árbol
+de divisiones desde las posiciones actuales, incluidas proporciones, orientación
+y orden de las ventanas. Al volver de un layout nativo a **Flotante**, se conserva
+el contorno actual de cada ventana, compensando bordes y la reaparición de Hyprbar;
+no se restaura una geometría antigua ni se redistribuye en cascada. Las ventanas
+liberadas dejan de pertenecer a sus antiguas celdas Snap y se pueden mover libremente.
+Las ventanas protegidas siguen excluidas. Una disposición libre superpuesta,
+incompleta o incompatible con las divisiones de [Dwindle](https://wiki.hypr.land/configuring/layouts/dwindle-layout/)
+utiliza el mosaico nativo habitual, porque no tiene un árbol equivalente.
 
 ### Compatibilidad de repintado
 

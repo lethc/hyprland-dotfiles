@@ -85,21 +85,44 @@ function actions.workspace_layout(workspace)
     return workspace and layout_modes[workspace.name] or "auto"
 end
 
+local function border_size(window, geometry)
+    if window.floating and geometry.snap_flush_enabled() then
+        for _,tag in ipairs(window.tags or {}) do
+            if tag:gsub("%*$","")=="geometry-snap-flush" then return 0 end
+        end
+    end
+    return math.max(0,hl.get_config("general:border_size") or 1)
+end
+
 function actions.set_layout(workspace, mode)
     local allowed={auto=true,dwindle=true,scrolling=true,master=true,monocle=true}
     assert(allowed[mode], "Layout no disponible")
     if not workspace or workspace.name=="special:quickshell-dock" or not workspace.monitor then return end
     local geometry=require("config.window_geometry")
     local monitor=workspace.monitor.id
-    layout_modes[workspace.name]=mode
-    if mode~="auto" then apply_native_layout(workspace,mode) end
+    local previous=actions.workspace_layout(workspace)
     local snapshots={}
+    local all_floating=true
     for _,w in ipairs(hl.get_windows({workspace=selector(workspace),mapped=true})) do
         if geometry.can_manage(w, true) and w.monitor.id==monitor then
-            snapshots[#snapshots+1]={address=w.address,pid=w.pid,stable_id=w.stable_id}
+            all_floating=all_floating and w.floating
+            -- Tiled allocation already contains Hyprbar; floating client
+            -- geometry excludes its external title bar.
+            local bar=w.floating and geometry.hyprbar_height(w) or 0
+            local border=border_size(w,geometry)
+            snapshots[#snapshots+1]={address=w.address,pid=w.pid,stable_id=w.stable_id,
+                x=w.at.x-border,y=w.at.y-bar-border,width=w.size.x+2*border,height=w.size.y+bar+2*border}
         end
     end
-    for _,saved in ipairs(snapshots) do
+    local plan
+    local dwindle=require("config.dwindle_geometry")
+    if all_floating and previous=="auto" and mode=="dwindle" then
+        plan=dwindle.plan(snapshots,geometry.area(workspace.monitor,true))
+    end
+    local focused=hl.get_active_window and hl.get_active_window()
+    layout_modes[workspace.name]=mode
+    if mode~="auto" then apply_native_layout(workspace,mode) end
+    local function convert(saved)
         local address="address:"..saved.address
         local w=hl.get_window(address)
         if w and w.mapped and w.pid==saved.pid and w.stable_id==saved.stable_id
@@ -108,11 +131,23 @@ function actions.set_layout(workspace, mode)
             geometry.cancel_pending(w)
             geometry.on_snap(w)
             hl.dispatch(hl.dsp.window.fullscreen_state({window=address,internal=0,client=0}))
+            if mode=="auto" then geometry.release_snap(w) end
             hl.dispatch(hl.dsp.window.float({window=address,action=mode=="auto" and "enable" or "disable"}))
+            if mode=="auto" then
+                hl.exec_scheduled_prop_refresh_immediately()
+                local bar,border=geometry.hyprbar_height(w),border_size(w,geometry)
+                hl.dispatch(hl.dsp.window.resize({window=address,x=math.max(1,saved.width-2*border),y=math.max(1,saved.height-bar-2*border)}))
+                hl.dispatch(hl.dsp.window.move({window=address,x=saved.x+border,y=saved.y+bar+border,relative=false}))
+                if geometry.on_placed then geometry.on_placed(w,false) end
+            end
         end
     end
+    if plan then dwindle.apply(plan,convert)
+    else for _,saved in ipairs(snapshots) do convert(saved) end end
     hl.exec_scheduled_prop_refresh_immediately()
-    if mode=="auto" then geometry.arrange_workspace(workspace) end
+    if plan and focused and focused.mapped and focused.workspace and focused.workspace.name==workspace.name then
+        hl.dispatch(hl.dsp.focus({window="address:"..focused.address}))
+    end
 end
 
 function actions.toggle_layout(workspace)

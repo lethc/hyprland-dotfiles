@@ -47,7 +47,19 @@ for _,mode in ipairs({'dwindle','scrolling','master','monocle'})do
  assert(#ops==before,'Late floating settle must not override native layout')
 end
 a.hidden=true;b.hidden=true;a.accepts_input=false;b.accepts_input=false -- Monocle hides inactive tiled targets.
+a.at={x=10,y=40};a.size={x=800,y=600};b.at={x=810,y=40};b.size={x=1100,y=600}
 actions.set_layout(ws,'auto');assert(a.floating and b.floating and not g.uses_native_layout(ws));assert(portal.size.x==700 and explicit.size.x==700)
+assert(a.at.x==10 and a.at.y==40 and a.size.x==800 and a.size.y==600,'Native geometry must survive release to floating')
+assert(b.at.x==810 and b.size.x==1100,'Release must not cascade or reuse old floating geometry')
+-- Native allocations include title bars, while floating client sizes do not.
+actions.set_layout(ws,'dwindle')
+a.at={x=10,y=40};a.size={x=800,y=600}
+local original_bar=g.hyprbar_height
+g.hyprbar_height=function()return 32 end
+actions.set_layout(ws,'auto')
+assert(a.at.x==10 and a.at.y==72 and a.size.x==800 and a.size.y==568,'Reappearing title bars must stay inside the original outer frame')
+assert(not g.is_arranged(a),'Released windows must be freely movable, not an old Snap cell')
+g.hyprbar_height=original_bar
 local c=make(11);g.on_open(c);assert(c.floating)
 assert(not g.uses_native_layout(remote.workspace))
 assert(not pcall(actions.set_layout,ws,'nonexistent'))
