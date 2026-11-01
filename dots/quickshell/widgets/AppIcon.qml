@@ -11,6 +11,9 @@ Image {
     readonly property string themedSource: Theme.themedIcon(iconSource)
     onThemedSourceChanged: failed = false
 
+    // Keep downscaled theme artwork smooth in every application-icon view.
+    smooth: true
+    mipmap: true
     fillMode: Image.PreserveAspectFit
     source: failed || !iconSource ? Quickshell.iconPath("application-x-executable") : themedSource
 

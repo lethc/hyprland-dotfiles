@@ -34,6 +34,8 @@ Item {
         height: 14
         width: 14
         source: tile.item.icon
+        smooth: true
+        mipmap: true
     }
     BarTooltip {
         target: tile

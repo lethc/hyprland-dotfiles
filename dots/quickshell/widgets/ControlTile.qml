@@ -134,6 +134,8 @@ Item {
                 }
             }
             source: tile.info.iconSource || ""
+            smooth: true
+            mipmap: true
             fillMode: Image.PreserveAspectFit
             visible: source.toString().length > 0 && status === Image.Ready
         }

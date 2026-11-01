@@ -44,6 +44,8 @@ ListView {
             width: DesktopStyle.deepin ? 28 : 24
             height: width
             source: tasks.desktop.appIcon(entry.modelData.icon || entry.modelData.id)
+            smooth: true
+            mipmap: true
             fillMode: Image.PreserveAspectFit
         }
         Rectangle {

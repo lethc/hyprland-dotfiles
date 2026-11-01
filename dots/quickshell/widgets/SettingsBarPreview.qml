@@ -161,6 +161,8 @@ Rectangle {
                 width: 16
                 height: 16
                 source: entry.modelData.iconSource || ""
+                smooth: true
+                mipmap: true
                 fillMode: Image.PreserveAspectFit
             }
             MouseArea {

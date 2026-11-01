@@ -19,6 +19,11 @@ Hyprland con sus headers y `base-devel`; el puente de Snap se compila contra ese
 El instalador configura los fragmentos de sesión y el exportador GTK mediante
 `setup-global-menu-arch.sh --configure --with-gtk` después de instalar dependencias.
 
+Los iconos de aplicaciones usan suavizado y mipmap al reducirse o escalarse,
+incluidos el buscador, Super+Tab, Quick Settings, la bandeja y los controles
+arrastrados a la barra. `widgets/AppIcon.qml` comparte ese comportamiento;
+las imágenes de los proveedores de la bandeja conservan sus fuentes originales.
+
 ## Temas e idioma en Quick Settings
 
 El botón de tema sustituye a «Vincular dispositivo» y muestra el mismo selector

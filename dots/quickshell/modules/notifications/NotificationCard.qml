@@ -61,6 +61,8 @@ Rectangle {
         width: 40
         height: 40
         source: card.appIconSource
+        smooth: true
+        mipmap: true
         sourceSize.width: 240
         sourceSize.height: 200
         fillMode: Image.PreserveAspectFit

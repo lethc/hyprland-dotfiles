@@ -31,6 +31,8 @@ Rectangle {
         width: face.small ? 26 : 30
         height: width
         source: face.info.artwork || face.info.iconSource || ""
+        smooth: true
+        mipmap: true
         fillMode: Image.PreserveAspectFit
         visible: source.toString().length > 0 && !face.info.slider
     }

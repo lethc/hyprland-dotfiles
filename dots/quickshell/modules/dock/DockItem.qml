@@ -78,9 +78,6 @@ Item {
         AppIcon {
             anchors.fill: parent
             iconSource: tile.dockWindow.desktop.appIcon(tile.entry.icon || "application-x-executable")
-            // Large theme PNGs need prefiltered levels when reduced and zoomed.
-            mipmap: true
-            smooth: true
             visible: !["minimized", "launchpad"].includes(tile.entry.kind)
         }
         LaunchpadIcon {

@@ -37,6 +37,8 @@ Rectangle {
                     anchors.centerIn: parent
                     height: 14
                     source: parent.modelData.icon
+                    smooth: true
+                    mipmap: true
                     width: 14
                 }
                 BarTooltip {

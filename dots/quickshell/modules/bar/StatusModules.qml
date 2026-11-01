@@ -126,6 +126,8 @@ GridLayout {
                     width: 17
                     height: 17
                     source: extraTile.info.iconSource || ""
+                    smooth: true
+                    mipmap: true
                     fillMode: Image.PreserveAspectFit
                 }
                 onClicked: status.controlRequested(extra.modelData, !!info.slider || !!info.media)

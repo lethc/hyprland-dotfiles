@@ -144,6 +144,8 @@ PanelWindow {
                     width: 24
                     height: 24
                     source: launcher.desktop.appIcon(row.modelData.icon || row.modelData.id)
+                    smooth: true
+                    mipmap: true
                     fillMode: Image.PreserveAspectFit
                 }
                 Text {
@@ -197,6 +199,8 @@ PanelWindow {
                     x: (parent.width - width) / 2
                     y: 8
                     source: launcher.desktop.appIcon(app.modelData.icon || app.modelData.id)
+                    smooth: true
+                    mipmap: true
                     fillMode: Image.PreserveAspectFit
                 }
                 Text {
