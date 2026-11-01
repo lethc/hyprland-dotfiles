@@ -1,5 +1,9 @@
 # Dock de Quickshell
 
+Los iconos de aplicaciones usan suavizado y filtrado mipmap para reducir los
+PNG de alta resolución sin bordes dentados, también durante la ampliación.
+Se conserva la imagen original disponible para el zoom y las pantallas HiDPI.
+
 Dock integrado con la paleta del escritorio, disponible por defecto en ambas pantallas. Cuando el monitor no tiene ventanas visibles, el dock permanece a la vista; también cuando todas sus ventanas están minimizadas. Se consideran el workspace actual, las ventanas fijadas y los espacios especiales abiertos, independientemente en cada monitor. Al abrir o restaurar una ventana vuelve al ocultamiento automático: mantén el cursor en el borde inferior durante el tiempo configurado para mostrarlo. En fullscreen, incluido el de reproductores web, el dock se oculta siempre en esa pantalla y el sensor queda desactivado, incluso con el ocultamiento automático apagado. Al salir de fullscreen se recupera el modo configurado. Las ventanas maximizadas permiten mostrarlo normalmente.
 
 ## Secciones y controles
