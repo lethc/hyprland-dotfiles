@@ -91,13 +91,11 @@ hl.window_rule({
 	scroll_touchpad = 1.5,
 	scroll_mouse = 3.0,
 })
+-- Kitty supplies background transparency; Hyprland blurs only what is behind it.
 hl.window_rule({
-	-- name = "apply-something",
-	-- border_size = 10,
-	match = {
-		class = "(kitty)",
-	},
-    no_blur = true,
+    name = "kitty-background-blur",
+    match = { class = "^(kitty)$" },
+    no_blur = false,
 })
 -- Fix Jetbrain IDEs focus/rerendering problem
 -- hl.window_rule({
