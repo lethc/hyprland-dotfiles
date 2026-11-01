@@ -166,7 +166,7 @@ Item {
                                 required property int index
                                 width: (cal.contentWidth - 12) / 2
                                 height: miniMonth.height + 46
-                                radius: 12
+                                radius: DesktopStyle.kali ? 4 : 12
                                 color: Appearance.control
                                 Label {
                                     x: 10; y: 10
@@ -215,15 +215,15 @@ Item {
                                 }
                                 Rectangle {
                                     anchors.horizontalCenter: parent.horizontalCenter
-                                    color: cal.same(weekDay.date, cal.selected) ? Appearance.selection : weekHover.containsMouse ? Appearance.hover : Appearance.control
+                                    color: cal.same(weekDay.date, cal.selected) ? (DesktopStyle.kali ? Theme.accent : Appearance.selection) : weekHover.containsMouse ? Appearance.hover : Appearance.control
                                     height: 34
-                                    radius: 11
+                                    radius: DesktopStyle.kali ? 4 : 11
                                     width: 34
                                     y: 25
 
                                     Label {
                                         anchors.centerIn: parent
-                                        color: cal.same(weekDay.date, cal.selected) ? Theme.accent : Theme.text
+                                        color: cal.same(weekDay.date, cal.selected) ? (DesktopStyle.kali ? Appearance.menuAccentInk : Theme.accent) : Theme.text
                                         text: weekDay.date.getDate()
                                     }
                                 }
@@ -339,14 +339,14 @@ Item {
 
                     Rectangle {
                         anchors.centerIn: parent
-                        color: day.selected ? Appearance.selection : hover.containsMouse ? Appearance.hover : "transparent"
+                        color: day.selected ? (DesktopStyle.kali ? Theme.accent : Appearance.selection) : hover.containsMouse ? Appearance.hover : "transparent"
                         height: width
-                        radius: grid.compact ? 5 : 10
+                        radius: DesktopStyle.kali ? 3 : grid.compact ? 5 : 10
                         width: grid.compact ? 18 : cal.compact ? 25 : 32
 
                         Label {
                             anchors.centerIn: parent
-                            color: day.selected ? Theme.accent : !day.current ? Theme.alpha(Theme.text, 0.35) : cal.same(day.date, today.date) ? Theme.accent : Theme.text
+                            color: day.selected ? (DesktopStyle.kali ? Appearance.menuAccentInk : Theme.accent) : !day.current ? Theme.alpha(Theme.text, 0.35) : cal.same(day.date, today.date) ? Theme.accent : Theme.text
                             font.pixelSize: grid.compact ? 9 : 12
                             font.weight: day.selected || cal.same(day.date, today.date) ? Font.DemiBold : Font.Normal
                             text: day.date.getDate()

@@ -78,16 +78,16 @@ Item {
 
                 required property var modelData
 
-                color: popup.visible && popup.rootId === modelData.id ? Appearance.selection : mouse.containsMouse ? Appearance.hover : "transparent"
+                color: popup.visible && popup.rootId === modelData.id ? (DesktopStyle.kali ? Theme.accent : Appearance.selection) : mouse.containsMouse ? Appearance.hover : "transparent"
                 height: Appearance.barControlHeight
-                radius: height / 2
+                radius: DesktopStyle.kali ? 3 : height / 2
                 width: label.implicitWidth + 20
 
                 SurfaceEdge {
                     anchors.fill: parent
                     radius: button.radius
                     strength: .5
-                    visible: mouse.containsMouse || (popup.visible && popup.rootId === button.modelData.id)
+                    visible: !DesktopStyle.kali && (mouse.containsMouse || (popup.visible && popup.rootId === button.modelData.id))
                 }
                 Behavior on color {
                     ColorAnimation {
@@ -98,7 +98,7 @@ Item {
                     id: label
 
                     anchors.centerIn: parent
-                    color: button.modelData.enabled ? Theme.text : Theme.muted
+                    color: !button.modelData.enabled ? Theme.muted : DesktopStyle.kali && popup.visible && popup.rootId === button.modelData.id ? Appearance.menuAccentInk : Theme.text
                     font: metrics.font
                     text: button.modelData.label
                     textFormat: Text.PlainText
@@ -119,9 +119,9 @@ Item {
         Rectangle {
             id: overflow
 
-            color: popup.visible && popup.rootId === -1 ? Appearance.selection : overflowMouse.containsMouse ? Appearance.hover : "transparent"
+            color: popup.visible && popup.rootId === -1 ? (DesktopStyle.kali ? Theme.accent : Appearance.selection) : overflowMouse.containsMouse ? Appearance.hover : "transparent"
             height: Appearance.barControlHeight
-            radius: height / 2
+            radius: DesktopStyle.kali ? 3 : height / 2
             visible: menuBar.layout.overflow
             width: 30
 
@@ -129,7 +129,7 @@ Item {
                 anchors.fill: parent
                 radius: overflow.radius
                 strength: .5
-                visible: overflowMouse.containsMouse || (popup.visible && popup.rootId === -1)
+                visible: !DesktopStyle.kali && (overflowMouse.containsMouse || (popup.visible && popup.rootId === -1))
             }
             Behavior on color {
                 ColorAnimation {
@@ -138,7 +138,7 @@ Item {
             }
             Text {
                 anchors.centerIn: parent
-                color: Theme.text
+                color: DesktopStyle.kali && popup.visible && popup.rootId === -1 ? Appearance.menuAccentInk : Theme.text
                 font.family: "Material Symbols Rounded"
                 font.pixelSize: 16
                 text: "more_horiz"

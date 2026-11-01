@@ -12,12 +12,15 @@ Button {
     padding: 0
     Accessible.name: hint
     background: Rectangle {
-        radius: Math.min(width, height) / 2
+        radius: DesktopStyle.kali ? Appearance.controlRadius : Math.min(width, height) / 2
+        border.width: DesktopStyle.kali ? 1 : 0
+        border.color: handle.activeFocus ? Theme.accent : Theme.border
         color: Theme.alpha(handle.down ? Theme.surface : Theme.surfaceAlt, 1)
         SurfaceEdge {
             anchors.fill: parent
             radius: parent.radius
             strength: .8
+            visible: !DesktopStyle.kali
         }
     }
     contentItem: Text {

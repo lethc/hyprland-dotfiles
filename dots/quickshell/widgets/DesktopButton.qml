@@ -19,8 +19,8 @@ Button {
     topPadding: 3
 
     background: Rectangle {
-        border.color: control.activeFocus ? Theme.accent : Appearance.hairline
-        border.width: control.activeFocus ? 1 : 0
+        border.color: control.activeFocus || (DesktopStyle.kali && control.primary) ? Theme.accent : DesktopStyle.kali ? Theme.border : Appearance.hairline
+        border.width: control.activeFocus || (DesktopStyle.kali && !control.flat) ? 1 : 0
         color: control.primary ? (control.down ? Theme.pressed : control.hovered ? Theme.accentHover : Theme.accent) : control.down ? Appearance.pressed : control.hovered ? Appearance.hover : control.flat ? "transparent" : Appearance.control
         radius: Appearance.controlRadius
 
@@ -28,7 +28,7 @@ Button {
             anchors.fill: parent
             radius: parent.radius
             strength: .5
-            visible: parent.color.a > 0
+            visible: !DesktopStyle.kali && parent.color.a > 0
         }
 
         Behavior on color {
@@ -40,7 +40,7 @@ Button {
     contentItem: Text {
         id: label
 
-        color: control.primary ? Theme.onAccent : Theme.text
+        color: control.primary ? (DesktopStyle.kali ? Appearance.menuAccentInk : Theme.onAccent) : Theme.text
         elide: Text.ElideRight
         font: control.font
         horizontalAlignment: Text.AlignHCenter

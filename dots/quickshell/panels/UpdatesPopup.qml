@@ -94,7 +94,7 @@ PopupWindow {
                 readonly property bool emptySource: popup.state.countFor(modelData.source) === 0
                 width: packages.width - 6
                 height: header ? (emptySource ? 60 : 34) : 58
-                radius: 12
+                radius: DesktopStyle.kali ? 4 : 12
                 color: header ? Appearance.selection : Appearance.control
                 required property int index
                 Text {
