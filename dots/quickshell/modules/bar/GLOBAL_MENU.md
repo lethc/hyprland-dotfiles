@@ -79,11 +79,25 @@ Se configura `org.appmenu.gtk-module always-show-inner-menu=false`: GTK oculta l
 python3 ./scripts/gtk-global-menu.py disable-global
 ```
 
-El helper mantiene `launch -- comando`, `enable identificador.desktop` y `disable identificador.desktop` para usos individuales. Estas opciones ya no son necesarias tras `enable-global`. No se sobrescriben las bibliotecas de un runtime diferente o ya cargado; antes de actualizarlo hay que cerrar las aplicaciones que lo usan y retirar deliberadamente el runtime anterior.
+El helper mantiene `launch -- comando`, `enable identificador.desktop` y `disable identificador.desktop` para usos individuales. Estas opciones ya no son necesarias tras `enable-global`. Al actualizar el constructor, un runtime de la misma revisión se sustituye conservando su directorio e inodos anteriores en `gtk-appmenu-global.previous-*`; las aplicaciones abiertas siguen utilizando sus bibliotecas cargadas. Vuelve a abrir las aplicaciones para cargar la corrección. Una revisión upstream diferente se conserva sin sustituir.
+
+Compatibilidad con nwg-look 1.2.1: sus botones de sección usan
+`button-release-event` en lugar de `activate`. El exportador reconoce los
+elementos directos de una menubar que solo tienen ese manejador y entrega
+la señal de soltar el botón. Los submenús, GtkAction y manejadores normales
+de activación conservan su comportamiento, sin enviar dos acciones.
+`scripts/gtk-appmenu/quickshell-menu-activation.h` forma parte del constructor
+y su SHA-256 se registra en el manifiesto del runtime.
+
+Prueba nativa de la compatibilidad y la activación normal en GTK 2/3:
+
+```bash
+QUICKSHELL_TEST_GTK_RUNTIME=1 python3 -m unittest discover -s tests -p 'test_gtk_appmenu_activation.py'
+```
 
 Esto no convierte cualquier menú de hamburguesa en un menú global. **GTK 4 no carga módulos GTK 2/3**: solo puede aprovecharse una barra GMenu que la propia aplicación exporte. Los Flatpak necesitan el exportador dentro de su runtime y permisos D-Bus específicos; no se alteran sus permisos globalmente. Una aplicación sin barra compatible puede seguir sin menú global.
 
-Validado con GIMP 3.2.6 (categorías y acción real «About»), Inkscape 1.4.4 (menús nativos sin duplicación), y menús clásicos GTK 2/3. Las pruebas del puente cubren acciones con parámetros, estado de casillas y aislamiento del proceso enfocado.
+Validado con GIMP 3.2.6 (categorías y acción real «About»), Inkscape 1.4.4 (menús nativos sin duplicación), nwg-look 1.2.1 (sus siete secciones mediante el puente con comprobación de foco), y menús clásicos GTK 2/3. Las pruebas del puente cubren acciones con parámetros, estado de casillas y aislamiento del proceso enfocado.
 
 Fuentes: [exportador GTK upstream](https://github.com/rilian-la-te/vala-panel-appmenu/tree/master/subprojects/appmenu-gtk-module), [GDBusMenuModel](https://docs.gtk.org/gio/class.DBusMenuModel.html), [GDBusActionGroup](https://docs.gtk.org/gio/class.DBusActionGroup.html).
 

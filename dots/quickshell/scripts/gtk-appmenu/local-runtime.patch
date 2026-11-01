@@ -11,6 +11,27 @@ index 12a2ca9..9fc293f 100644
      configure_file(
          input: 'appmenu-gtk-module.service.in',
          output: 'appmenu-gtk-module.service',
+diff --git a/subprojects/appmenu-gtk-module/lib/unity-gtk-menu-shell.c b/subprojects/appmenu-gtk-module/lib/unity-gtk-menu-shell.c
+index d77c4e5..cd924d8 100644
+--- a/subprojects/appmenu-gtk-module/lib/unity-gtk-menu-shell.c
++++ b/subprojects/appmenu-gtk-module/lib/unity-gtk-menu-shell.c
+@@ -33,6 +33,7 @@
+ #include "unity-gtk-action-group-private.h"
+ #include "unity-gtk-menu-section-private.h"
+ #include "unity-gtk-menu-shell-private.h"
++#include "quickshell-menu-activation.h"
+ 
+ G_DEFINE_QUARK(menu_shell, menu_shell);
+ 
+@@ -81,7 +82,7 @@ static gboolean gtk_menu_item_handle_idle_activate(gpointer user_data)
+ {
+ 	g_return_val_if_fail(GTK_IS_MENU_ITEM(user_data), G_SOURCE_REMOVE);
+ 
+-	gtk_menu_item_activate(user_data);
++	quickshell_menu_item_activate(GTK_MENU_ITEM(user_data));
+ 
+ 	return G_SOURCE_REMOVE;
+ }
 diff --git a/subprojects/appmenu-gtk-module/meson.build b/subprojects/appmenu-gtk-module/meson.build
 index 7fec4eb..07e7d3e 100644
 --- a/subprojects/appmenu-gtk-module/meson.build
