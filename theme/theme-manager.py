@@ -336,10 +336,23 @@ class Manager:
             return
         try:
             with self.lock('daemon.lock', blocking=False):
+                # A worker reads the current manager/adapters on every tick.
+                # Keeping them imported in this scheduler would let an older
+                # process undo new icon-selection rules after a config update.
+                worker = [sys.executable, str(Path(__file__).resolve()),
+                          '--config-dir', str(self.config.resolve()),
+                          '--state-dir', str(self.state.resolve())]
+                if self.no_runtime:
+                    worker.append('--no-runtime')
+                worker.extend(['daemon', '--once'])
                 interval = DEFAULTS['intervalSeconds']
                 while True:
                     try:
-                        self.change('tick')
+                        result = subprocess.run(worker, check=False)
+                        if result.returncode:
+                            print(f'Theme daemon: worker exited with status {result.returncode}',
+                                  file=sys.stderr, flush=True)
+                        self.reload_profiles()
                         interval = self.settings()['intervalSeconds']
                     except (ValueError, OSError, json.JSONDecodeError) as error:
                         print(f'Theme daemon: {error}', file=sys.stderr, flush=True)

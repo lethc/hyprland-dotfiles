@@ -128,10 +128,41 @@ class ThemeTests(unittest.TestCase):
     def test_daemon_retains_interval_on_invalid_settings(self):
         from unittest.mock import patch
         (self.state / 'settings.json').write_text('{"dayStart":"invalid"}')
-        with patch.object(module.time, 'sleep', side_effect=StopIteration) as sleep:
+        with patch.object(module.subprocess, 'run') as worker, \
+                patch.object(module.time, 'sleep', side_effect=StopIteration) as sleep:
+            worker.return_value.returncode = 0
             with self.assertRaises(StopIteration):
                 self.manager.daemon()
         sleep.assert_called_once_with(module.DEFAULTS['intervalSeconds'])
+
+    def test_daemon_uses_updated_icon_policy_without_reusing_imports(self):
+        from unittest.mock import patch
+        self.manager.change('set', 'deepin-dark')
+        path = self.manager.config/'icon_runtime.py'
+        path.write_text(path.read_text().replace("return 'Nirvana-' + suffix",
+                                                "return 'Nirvana-Updated-' + suffix"))
+        with patch.object(self.manager, 'change') as stale_apply, \
+                patch.object(module.time, 'sleep', side_effect=StopIteration):
+            with self.assertRaises(StopIteration):
+                self.manager.daemon()
+        stale_apply.assert_not_called()
+        result = module.read_json(self.state/'current.json')
+        self.assertEqual(result['iconTheme'], 'Nirvana-Updated-Dark')
+        self.assertIn('gtk-icon-theme-name=Nirvana-Updated-Dark',
+                      (self.state/'generated/gtk3-settings.ini').read_text())
+
+    def test_palette_and_icon_selection_survive_scheduler_ticks(self):
+        for palette, icons in [('deepin-light', 'Nirvana-Light'),
+                               ('ocean', 'Nirvana-Dark'),
+                               ('deepin-dark', 'Nirvana-Dark')]:
+            with self.subTest(palette=palette):
+                self.manager.change('set', palette)
+                restarted = module.Manager(self.manager.config, self.state, no_runtime=True)
+                result = restarted.daemon(once=True)
+                self.assertIsNone(result)
+                current = module.read_json(self.state/'current.json')
+                self.assertEqual(current['id'], palette)
+                self.assertEqual(current['iconTheme'], icons)
 
     def test_new_profiles_are_discovered_by_running_manager(self):
         from shutil import copytree

@@ -27,9 +27,7 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd([[gsettings set org.gnome.desktop.interface cursor-size "24"]])
 	hl.exec_cmd([[gsettings set org.gnome.desktop.interface font-name 'Google Sans Flex Medium 10']])
 
-	-- The palette scheduler owns GTK colors and dark/light preference.
-	hl.exec_cmd([[gsettings set org.gnome.desktop.interface icon-theme "SeviDDE-dark"]])
-	-- hl.exec_cmd([[gsettings set org.gnome.desktop.interface icon-theme "Zephyr"]])
+	-- The palette scheduler owns GTK colors, icon theme and dark/light preference.
 	-- hl.exec_cmd([[(waybar &) && sleep 1 && pkill waybar && waybar &]])
 	hl.exec_cmd([[quickshell]])
     hl.exec_cmd([[dbus-update-activation-environment --systemd HYPRLAND_INSTANCE_SIGNATURE WAYLAND_DISPLAY XDG_CURRENT_DESKTOP && systemctl --user start hypr-theme.service]])

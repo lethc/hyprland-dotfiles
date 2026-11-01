@@ -42,7 +42,17 @@ derecho recorre las paletas. El selector también activa/desactiva el horario.
 manualmente desactiva el horario hasta volver a habilitarlo. El horario
 inicial es 07:00 claro y 17:00 oscuro, con la zona horaria del sistema.
 El servicio de usuario `hypr-theme.service` se inicia con Hyprland, revisa
-cada minuto y evita instancias duplicadas.
+cada minuto y evita instancias duplicadas. Cada revisión ejecuta un proceso
+corto que carga la versión actual del gestor y sus adaptadores; así una
+actualización del código no deja reglas antiguas de iconos en memoria que
+puedan deshacer una selección manual. El gestor también es el único encargado
+de seleccionar los iconos al iniciar sesión; autostart no impone otro tema.
+
+Después de actualizar la implementación del propio servicio, reinícialo:
+
+```bash
+systemctl --user restart hypr-theme.service
+```
 
 Para registrar el servicio de usuario en una instalación nueva:
 
