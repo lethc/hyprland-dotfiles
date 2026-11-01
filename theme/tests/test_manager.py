@@ -33,6 +33,8 @@ class ThemeTests(unittest.TestCase):
         self.manager.change('set', 'ocean')
         result = self.manager.desktop_style('kali')
         self.assertEqual(result['id'], 'kali-dark')
+        self.assertEqual(result['iconTheme'], 'Flat-Remix-Blue-Dark')
+        self.assertIn('gtk-icon-theme-name=Flat-Remix-Blue-Dark', (self.state/'generated/gtk3-settings.ini').read_text())
         self.assertEqual(result['colors']['background'], '#23252e')
         self.assertEqual(result['colors']['accent'], '#2777ff')
         self.assertFalse(result['automatic'])

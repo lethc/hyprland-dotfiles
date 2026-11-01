@@ -469,6 +469,12 @@ cd "${HOME}/Downloads/Git/Material-GTK-Themes"
 # ./install.sh -t red -l 
 
 ## DOWNLOAD ICON THEMES
+# Kali desktop: upstream Flat Remix blue, light/dark variants.
+# Requires git (already installed above), coreutils and gtk-update-icon-cache (gtk3).
+# User installation under $XDG_DATA_HOME/icons (normally ~/.local/share/icons).
+# Theme manager selects these automatically for Kali and restores the previous theme.
+bash "${HOME}/.config/hypr/theme/install-flat-remix"
+
 # WhiteSur Icon Theme
 git clone https://github.com/vinceliuice/WhiteSur-icon-theme.git --depth=1 ~/Downloads/Git/WhiteSur-icon-theme
 cd "${HOME}/Downloads/Git/WhiteSur-icon-theme"

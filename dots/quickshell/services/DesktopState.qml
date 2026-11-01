@@ -67,6 +67,10 @@ Scope {
     readonly property var player: Mpris.players.values.find(p => p.isPlaying) || Mpris.players.values[0] || null
 
     function appIcon(name) {
+        if (DesktopStyle.kali) {
+            const themed = Theme.themedIcon(name);
+            return themed !== name ? themed : Quickshell.iconPath(name, "application-x-executable");
+        }
         return appIcons[name] || Quickshell.iconPath(name, "application-x-executable");
     }
     function audioCommand(args) {

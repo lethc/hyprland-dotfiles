@@ -27,7 +27,7 @@ class NotificationInteractionTests(unittest.TestCase):
             (root/'core/qmldir').write_text('singleton Theme 1.0 Theme.qml\nsingleton Appearance 1.0 Appearance.qml\nsingleton Language 1.0 Language.qml\nsingleton DesktopStyle 1.0 DesktopStyle.qml\n')
             (root/'core/DesktopStyle.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject {property bool kali:false;property bool deepin:false}')
             colors = dict(border='#43495a',text='#eeeeee', muted='#aaaaaa', accent='#80b0ff', surface='#242424')
-            (root/'core/Theme.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject {\n'+''.join(f'property color {key}: "{value}"\n' for key,value in colors.items())+'function alpha(color,opacity) { return Qt.rgba(color.r,color.g,color.b,opacity); }\n}')
+            (root/'core/Theme.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject {\n'+''.join(f'property color {key}: "{value}"\n' for key,value in colors.items())+'function themedIcon(name) { return name; } function alpha(color,opacity) { return Qt.rgba(color.r,color.g,color.b,opacity); }\n}')
             (root/'core/Appearance.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject {'+''.join(f'property color {name}: "#303030";\n' for name in ['panel','notification','control','hover','pressed','selection'])+'property color menuAccentInk: "white";}')
             (root/'core/Language.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject { property bool english: false; function t(value) { return value; } }')
             (root/'tst_notifications.qml').write_text('''

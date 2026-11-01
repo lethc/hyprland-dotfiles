@@ -250,7 +250,7 @@ def render(profile: dict, template_dir: str | Path | None = None) -> dict[str, s
     files["qt.colors"] = _qt_colors(profile)
     files["qt6ct.conf"] = _qt6ct(c)
     gtk_values = {"DARK": "true" if profile["mode"] == "dark" else "false",
-                  "GTK_THEME": "RoseMidnight"}
+                  "GTK_THEME": "RoseMidnight", "ICON_THEME": profile.get("iconTheme", "SeviDDE-dark")}
     for version in (3, 4):
         files[f"gtk{version}-settings.ini"] = _template(template_dir / f"gtk{version}-settings.ini", gtk_values)
 

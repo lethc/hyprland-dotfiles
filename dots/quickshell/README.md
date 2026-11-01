@@ -821,3 +821,18 @@ Las preferencias siguen en el estado privado ignorado por Git. Las paletas son
 [kali-themes oficial](https://gitlab.com/kalilinux/packages/kali-themes/-/tree/kali/master/share/themes),
 con azul `#2777ff` y fondo oscuro `#23252e`. Se recrea su presentación en Quickshell,
 sin instalar XFCE ni sustituir aplicaciones. No se cambia el wallpaper.
+
+
+Kali utiliza [Flat Remix](https://github.com/daniruiz/flat-remix), variantes
+`Flat-Remix-Blue-Dark` y `Flat-Remix-Blue-Light`. `dots/install-script` ejecuta
+`bash ~/.config/hypr/theme/install-flat-remix`; también se puede ejecutar por
+separado. Solo requiere Git, coreutils y `gtk-update-icon-cache` de gtk3 y no usa
+sudo. Instala los recursos en `$XDG_DATA_HOME/icons` y deja la descarga fuera del
+repositorio. El gestor de temas elige la variante según el modo claro/oscuro,
+publica un índice privado para Quickshell y selecciona los iconos GTK/KDE.
+Al salir de Kali restaura el tema de iconos previo. Los iconos sin equivalente
+conservan la imagen de la aplicación o el fallback del sistema.
+
+Los tres botones superiores de Ajustes rápidos permiten editar/terminar edición,
+añadir controles y cerrar; cada uno muestra su tooltip. Sustituyen al antiguo
+botón inferior «Editar controles…».

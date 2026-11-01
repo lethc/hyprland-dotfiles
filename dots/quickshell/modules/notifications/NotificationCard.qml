@@ -10,11 +10,11 @@ Rectangle {
     id: card
     readonly property string appIconSource: {
         if (Icons.imageIsIcon(notification) && notification.image)
-            return notification.image;
+            return Theme.themedIcon(notification.image);
         let icon = Icons.iconName(notification);
         if (!icon && notification.desktopEntry)
             icon = DesktopEntries.heuristicLookup(notification.desktopEntry)?.icon || "";
-        return Icons.resolvedSource(icon, (name, fallback) => Quickshell.iconPath(name, fallback));
+        return Icons.resolvedSource(Theme.themedIcon(icon), (name, fallback) => Quickshell.iconPath(name, fallback));
     }
     property bool embedded: false
     property bool expanded: false

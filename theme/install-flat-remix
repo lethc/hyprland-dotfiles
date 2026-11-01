@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Install upstream blue Flat Remix variants for the Kali desktop, without sudo.
+# Optional argument: an existing upstream checkout. Otherwise clone into cache.
+set -euo pipefail
+source_dir=${1:-${XDG_CACHE_HOME:-$HOME/.cache}/hypr-installer/flat-remix}
+icon_dir=${XDG_DATA_HOME:-$HOME/.local/share}/icons
+if [[ ! -d "$source_dir/.git" ]]; then
+    mkdir -p -- "$(dirname -- "$source_dir")"
+    git clone --depth=1 --filter=blob:none --sparse https://github.com/daniruiz/flat-remix.git "$source_dir"
+    git -C "$source_dir" sparse-checkout set Flat-Remix-Blue-Dark Flat-Remix-Blue-Light
+fi
+mkdir -p -- "$icon_dir"
+for variant in Flat-Remix-Blue-Dark Flat-Remix-Blue-Light; do
+    [[ -f "$source_dir/$variant/index.theme" ]] || { echo "Missing upstream variant: $variant" >&2; exit 1; }
+    cp -a -- "$source_dir/$variant" "$icon_dir/"
+    gtk-update-icon-cache -f -t "$icon_dir/$variant"
+done
+printf 'Installed Flat Remix (Kali light/dark) in %s\n' "$icon_dir"

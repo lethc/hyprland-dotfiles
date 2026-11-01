@@ -149,10 +149,16 @@ class Manager:
 
     def apply(self, theme_id, settings, force=False):
         theme_id = self.resolve(theme_id)
-        profile = self.profiles[theme_id]
+        sys.path.insert(0, str(self.config))
+        from icon_runtime import default_theme, icon_map
+        preferences = read_json(self.config.parent / 'dots/quickshell/state/appearance.json', {})
+        icon_theme = ('Flat-Remix-Blue-' + ('Light' if self.profiles[theme_id]['mode'] == 'light' else 'Dark')
+                      if preferences.get('desktopStyle') == 'kali' else default_theme(self.state))
+        profile = self.profiles[theme_id] | {'iconTheme': icon_theme}
         current = read_json(self.state / 'current.json', {})
         new = profile | settings | {'available': self.available(), 'version': 1}
         outputs = self.outputs(profile)
+        outputs['icon-map.json'] = json.dumps(icon_map(icon_theme) if icon_theme.startswith('Flat-Remix-') else {}, ensure_ascii=False) + '\n'
         # KDE's read-only GTK3 colorreload module monitors this exact file. A
         # symlink is not monitored when its target changes, so this one live
         # palette output must be a regular file in the user GTK configuration.
@@ -205,6 +211,16 @@ class Manager:
                     warnings.append(f'{command[0]}: {(result.stderr or result.stdout).strip()[:240]}')
             except subprocess.TimeoutExpired:
                 warnings.append(f'{command[0]}: reload timed out')
+
+        from icon_runtime import current_theme
+        backup = self.state / 'icons-before-kali.json'
+        icon_theme = profile.get('iconTheme', 'SeviDDE-dark')
+        if icon_theme.startswith('Flat-Remix-') and not backup.exists():
+            json_write(backup, {'theme': current_theme()})
+        run(['gsettings', 'set', 'org.gnome.desktop.interface', 'icon-theme', icon_theme], report=True)
+        run(['kwriteconfig6', '--file', 'kdeglobals', '--group', 'Icons', '--key', 'Theme', icon_theme], report=True)
+        if not icon_theme.startswith('Flat-Remix-') and not warnings:
+            backup.unlink(missing_ok=True)
 
         # config-only preserves monitor configuration; colors come from a stable include.
         if os.environ.get('HYPRLAND_INSTANCE_SIGNATURE'):

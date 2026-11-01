@@ -21,6 +21,12 @@ Scope {
     // Card previews read the same palette data as the manager, independently
     // of the currently active colours.
     property var kaliPreview: ({})
+    property var iconMap: ({})
+    function themedIcon(name) {
+        if (!DesktopStyle.kali || typeof name !== "string") return name;
+        const key = name.split("/").pop().replace(/\.(svg|png|xpm)$/i, "");
+        return iconMap[key] || name;
+    }
     property string commandError: ""
     readonly property color cyan: colors.cyan
     readonly property string dayStart: snapshot.dayStart || "07:00"
@@ -139,8 +145,17 @@ Scope {
         run(["auto", "toggle"]);
     }
 
-    Component.onCompleted: { state.text(); kaliPreviewData.text(); }
+    Component.onCompleted: { state.text(); kaliPreviewData.text(); iconData.text(); }
 
+    FileView {
+        id: iconData
+        path: theme.statePath.replace(/current\.json$/, "generated/icon-map.json")
+        blockLoading: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: { try { theme.iconMap = JSON.parse(text()); } catch (error) { theme.iconMap = {}; } }
+    }
     FileView {
         id: kaliPreviewData
         path: theme.managerPath.replace(/theme-manager\.py$/, "palettes/kali-dark.json")
