@@ -18,6 +18,7 @@ Scope {
         })
     readonly property var names: ["", "Cyþan", "Līþan", "Wǣpn", "Wæl", "Ġemynd", "Ġesiht", "Hām", "Sċēawere", "Mēce", "Frēoþ"]
 
+    signal windowsRequested
     signal launcherRequested
     signal logoMenuRequested(var item)
     signal workspaceNameMenuRequested(var item)
@@ -173,6 +174,9 @@ Scope {
             implicitHeight: Appearance.barControlHeight
             ink: selected ? Theme.accent : Theme.muted
             interactive: true
+            secondaryClick: true
+            tooltipText: Language.tr("Ventanas y espacios · Super + Tab\nClic derecho: mostrar notas", "Windows and workspaces · Super + Tab\nRight-click: show notes")
+            Accessible.name: Language.tr("Ventanas y espacios", "Windows and workspaces")
             outline: "transparent"
             padding: 5
             scrollable: true
@@ -181,7 +185,8 @@ Scope {
 
             // Hyprland runs in lua mode: classic dispatcher strings fail
             // (see qs log "dispatch in lua is a shorthand"), so use the lua API.
-            onClicked: Language.execDetached(["hyprctl", "eval", 'hl.dispatch(hl.dsp.workspace.toggle_special("' + modelData.name + '"))'])
+            onClicked: group.windowsRequested()
+            onRightClicked: Language.execDetached(["hyprctl", "eval", 'hl.dispatch(hl.dsp.workspace.toggle_special("' + modelData.name + '"))'])
             onScrolled: direction => group.scrollWorkspace(direction)
         }
     }

@@ -6,7 +6,6 @@ import "../../widgets"
 BarTile {
     id: tile
     required property var layoutState
-    signal windowsRequested
     signal menuRequested(var item)
     signal hoverChanged(bool inside)
     icon: layoutState.selected.icon
@@ -18,13 +17,21 @@ BarTile {
     outline: "transparent"
     padding: 5
     interactive: true
-    secondaryClick: true
-    tooltipText: Language.tr("Ventanas y espacios · Super + Tab\nClic derecho: elegir layout", "Windows and workspaces · Super + Tab\nRight-click: choose layout")
-    Accessible.name: Language.tr("Ventanas y espacios", "Windows and workspaces")
-    onClicked: windowsRequested()
-    onRightClicked: {
-        layoutState.refresh();
-        menuRequested(tile);
+    Accessible.name: "Elegir layout del workspace: " + layoutState.selected.name
+    onClicked: menuRequested(tile)
+    onHoveredChanged: {
+        hoverChanged(hovered);
+        if (hovered && !BarLayout.unlocked) {
+            layoutState.refresh();
+            delay.restart();
+        }
+        else
+            delay.stop();
     }
-    onHoveredChanged: hoverChanged(hovered)
+    Timer {
+        id: delay
+        interval: 220
+        onTriggered: if (tile.hovered && !BarLayout.unlocked)
+            tile.menuRequested(tile)
+    }
 }

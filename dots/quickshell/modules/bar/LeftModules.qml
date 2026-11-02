@@ -58,6 +58,7 @@ GridLayout {
     }
     WorkspaceGroup {
         id: workspaces
+        onWindowsRequested: left.windowsRequested()
         barWindow: left.barWindow
         onLauncherRequested: left.launcherRequested()
         onLogoMenuRequested: item => left.logoMenuRequested(item)
@@ -101,7 +102,6 @@ GridLayout {
         onDropped: (key, positionX) => left.drop(key, positionX)
         control: WorkspaceLayoutButton {
             layoutState: left.workspaceLayouts
-            onWindowsRequested: left.windowsRequested()
             onMenuRequested: item => left.workspaceLayoutMenuRequested(item)
             onHoverChanged: inside => left.workspaceLayoutHoverChanged(inside)
         }
