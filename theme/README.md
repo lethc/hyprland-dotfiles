@@ -12,9 +12,9 @@ no anuncia ese protocolo KDE. `qt-menu-shadow/` aporta el estilo
 `NirvanaDarkly`, que conserva Darkly y dibuja la sombra dentro del área
 transparente de QMenu, sin depender del compositor. Incluye submenús y adapta
 la intensidad al fondo claro/oscuro. No afecta a las sombras de ventanas.
-En oscuro, `decoration.blur.popups_ignorealpha = 0.4` excluye la sombra
+En ambos modos, `decoration.blur.popups_ignorealpha = 0.4` excluye la sombra
 semitransparente del desenfoque del compositor y evita un halo alrededor del
-menú. En claro se mantiene el umbral 0.2.
+menú, también en su zona inferior más densa.
 
 `python3 ~/.config/hypr/theme/install-menu-shadows` compila e instala el
 complemento en `$XDG_DATA_HOME/hypr-theme/qt6/plugins`. Requiere Darkly, CMake
