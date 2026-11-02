@@ -126,7 +126,7 @@ para mantener el contraste están en [BLOODY-CARMINE.md](BLOODY-CARMINE.md).
 con fondo gris frío `#F4F5F7`, vistas blancas y texto grafito.
 **Deepin/UOS · oscuro** (`deepin-dark`) parte del azul de referencia `#024CCA`
 y conserva el fondo `#16171A`, con superficies de grafito y texto claro.
-El acento se calibró a `#6FA8FF` para usarlo también en texto e iconos pequeños;
+El acento se calibró a `#5594ED` para usarlo también en texto e iconos pequeños;
 el azul original tenía un contraste de solo 2,11:1 sobre `surface`. Son perfiles
 locales inspirados en Deepin/UOS con los colores de referencia indicados,
 no una importación de su tema oficial.
@@ -135,9 +135,9 @@ Los contornos de las ventanas son neutros en ambos modos; el azul se reserva
 para los controles y acentos de la interfaz.
 
 El modo claro conserva el azul `#1F6EE7` y texto blanco en los botones. En
-oscuro, el acento calibrado ofrece contraste 6,36:1 sobre las tarjetas y
-7,44:1 sobre el fondo; los controles rellenos utilizan texto oscuro `#16171A`
-y el hover usa `#9DC5FF`. Las selecciones tienen un fondo azul separado para
+oscuro, el acento calibrado ofrece contraste 4,99:1 sobre las tarjetas y
+5,84:1 sobre el fondo; los controles rellenos utilizan texto oscuro `#16171A`
+y el hover usa `#7CAEF3`. Las selecciones tienen un fondo azul separado para
 mantener legible el texto principal. Los bordes de ventana siguen neutros.
 El nombre del workspace mantiene la negrita y el contorno adaptativo, que
 con este acento pasa a oscuro y evita el halo blanco sobre letras azules.
