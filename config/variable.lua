@@ -13,6 +13,7 @@ config.hyprbar_color0 = palette.hex("text")
 config.hyprbar_color1 = palette.hex("red")
 config.hyprbar_color2 = palette.hex("yellow")
 config.hyprbar_color3 = palette.hex("green")
+config.hyprbar_symbol = palette.hex("onAccent")
 
 -- Hyprland border colors
 config.external_monitor = "HDMI-A-1"

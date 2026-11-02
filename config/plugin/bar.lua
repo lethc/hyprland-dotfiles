@@ -31,38 +31,38 @@ if hl.plugin and hl.plugin.hyprbars then
 				bar_padding = 10,
 				bar_part_of_window = true,
 				bar_precedence_over_border = true,
-				bar_buttons_alignment = "Maple Mono NF CN",
+				bar_buttons_alignment = "right",
 
 				bar_color = "rgb(" .. config.hyprbar_color .. ")",
 				-- bar_blur = false,
 				col = {
 					text = "rgb(" .. config.hyprbar_color0 .. ")",
 				},
-				icon_on_hover = false,
+				icon_on_hover = true,
 			},
 		},
 	})
 
 	hl.plugin.hyprbars.add_button({
-		bg_color = "rgba(00000000)",
-		fg_color = "rgb(" .. config.hyprbar_color1 .. ")",
-		size = 28,
+		bg_color = "rgb(" .. config.hyprbar_color1 .. ")",
+		fg_color = "rgb(" .. config.hyprbar_symbol .. ")",
+		size = 16,
 		icon = "󱎘",
 		action = "hyprctl dispatch 'hl.dsp.window.close()'",
 	})
 
 	hl.plugin.hyprbars.add_button({
-		bg_color = "rgba(00000000)",
-		fg_color = "rgb(" .. config.hyprbar_color2 .. ")",
-		size = 28,
+		bg_color = "rgb(" .. config.hyprbar_color2 .. ")",
+		fg_color = "rgb(" .. config.hyprbar_symbol .. ")",
+		size = 16,
 		icon = "󰹟",
 		action = "hyprctl eval 'require(\"config.window_geometry\").maximize(hl.get_window(\"activewindow\"))'",
 	})
 
 	hl.plugin.hyprbars.add_button({
-		bg_color = "rgba(00000000)",
-		fg_color = "rgb(" .. config.hyprbar_color3 .. ")",
-		size = 28,
+		bg_color = "rgb(" .. config.hyprbar_color3 .. ")",
+		fg_color = "rgb(" .. config.hyprbar_symbol .. ")",
+		size = 16,
 		icon = "─",
         action = "quickshell ipc -p ~/.config/quickshell call dock minimizeActive",
 	})
