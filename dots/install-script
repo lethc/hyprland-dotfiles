@@ -110,6 +110,10 @@ yay -S --noconfirm --answerclean All --answerdiff None clipse clipse-gui blueber
 yay -S --noconfirm --answerclean All --answerdiff None scooter-bin # search and replace in project
 # When choosing Color scheme: it gotta be Breeze Dark (KColorScheme) to work Properly
 yay -S --noconfirm --answerclean All --answerdiff None qt6ct-kde
+# Native Qt popup shadows under Hyprland (no KDE shadow protocol required).
+sudo pacman -S --needed --noconfirm cmake qt6-base || exit 1
+yay -S --needed --noconfirm darkly-bin || exit 1
+python3 "${HOME}/.config/hypr/theme/install-menu-shadows" || exit 1
 #yay -S --noconfirm --answerclean All --answerdiff None qt5ct-kde 
 
 # If Open with in Dolphin still doesn't work

@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.16)
+project(NirvanaMenuShadow LANGUAGES CXX)
+set(CMAKE_AUTOMOC ON)
+find_package(Qt6 REQUIRED COMPONENTS Widgets)
+add_library(nirvanadarkly MODULE style.cpp)
+target_link_libraries(nirvanadarkly PRIVATE Qt6::Widgets)
+set_target_properties(nirvanadarkly PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/styles")

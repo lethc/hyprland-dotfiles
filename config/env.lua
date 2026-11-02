@@ -21,6 +21,19 @@ hl.env("EDITOR", "nvim")
 -- To use dolphin file-picker in most apps by default
 hl.env("GTK_USE_PORTAL", "1")
 hl.env("QT_QPA_PLATFORMTHEME", "kde")
+-- User-built Qt style: client-side menu shadows on Hyprland.
+do
+    local data = os.getenv("XDG_DATA_HOME") or (os.getenv("HOME") .. "/.local/share")
+    local plugins = data .. "/hypr-theme/qt6/plugins"
+    local file = io.open(plugins .. "/styles/libnirvanadarkly.so", "rb")
+    if file then
+        file:close()
+        local existing = os.getenv("QT_PLUGIN_PATH") or ""
+        if not (":" .. existing .. ":"):find(":" .. plugins .. ":", 1, true) then
+            hl.env("QT_PLUGIN_PATH", plugins .. (existing ~= "" and ":" .. existing or ""))
+        end
+    end
+end
 hl.env("FZF_DEFAULT_OPTS", "--bind alt-j:down,alt-k:up,ctrl-u:preview-up,ctrl-d:preview-down")
 hl.env("HYPRSHOT_DIR", "~/Pictures/Screenshots/")
 hl.env("_JAVA_OPTIONS", "'-Dawt.useSystemAAFontSettings=gasp'")

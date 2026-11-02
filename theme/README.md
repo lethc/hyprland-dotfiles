@@ -5,6 +5,23 @@ los adaptadores de aplicaciones consumen esos mismos colores semánticos.
 Los archivos de configuración se conectaron una vez mediante includes o
 enlaces; cambiar una paleta solo regenera los colores y el estado compartido.
 
+## Sombras de menús Qt en Hyprland
+
+Darkly entrega sus sombras de menús al compositor con KWindowShadow. Hyprland
+no anuncia ese protocolo KDE. `qt-menu-shadow/` aporta el estilo
+`NirvanaDarkly`, que conserva Darkly y dibuja la sombra dentro del área
+transparente de QMenu, sin depender del compositor. Incluye submenús y adapta
+la intensidad al fondo claro/oscuro. No afecta a las sombras de ventanas.
+
+`python3 ~/.config/hypr/theme/install-menu-shadows` compila e instala el
+complemento en `$XDG_DATA_HOME/hypr-theme/qt6/plugins`, respalda qt6ct.conf en
+`$XDG_STATE_HOME/hypr-theme/qt6ct-before-menu-shadows.conf` y selecciona el
+estilo solo si antes se usaba Darkly. Requiere Darkly, CMake y Qt6 Widgets.
+El instalador principal incluye estos pasos. Hyprland y la activación D-Bus
+reciben la ruta de plugins; hay que reabrir las aplicaciones Qt existentes.
+Tras una actualización incompatible de Qt, vuelve a ejecutar el instalador.
+Para volver al estilo anterior, selecciona Darkly en qt6ct.
+
 ## Uso
 
 El escritorio principal tipo macOS utiliza **Nirvana-Light/Nirvana-Dark** según

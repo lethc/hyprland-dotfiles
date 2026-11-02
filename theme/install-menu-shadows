@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Build and enable client-drawn Darkly menu shadows for this user."""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+core = Path(__file__).resolve().parent
+conf = Path(os.environ.get('XDG_CONFIG_HOME', Path.home()/'.config'))
+data = Path(os.environ.get('XDG_DATA_HOME', Path.home()/'.local/share'))
+state = Path(os.environ.get('XDG_STATE_HOME', Path.home()/'.local/state'))/'hypr-theme'
+plugins = data/'hypr-theme/qt6/plugins'
+with tempfile.TemporaryDirectory(prefix='nirvana-menu-build-') as temporary:
+    subprocess.run(['cmake', '-S', str(core/'qt-menu-shadow'), '-B', temporary], check=True)
+    subprocess.run(['cmake', '--build', temporary, '-j2'], check=True)
+    (plugins/'styles').mkdir(parents=True, exist_ok=True)
+    target = plugins/'styles/libnirvanadarkly.so'
+    staged = target.with_suffix('.so.new')
+    shutil.copyfile(Path(temporary)/'styles/libnirvanadarkly.so', staged)
+    staged.replace(target)
+# Keep the palette, fonts and all unrelated qt6ct options.
+import configparser
+qt = conf/'qt6ct/qt6ct.conf'
+index = configparser.ConfigParser(interpolation=None, strict=False)
+index.optionxform = str
+index.read(qt)
+if not index.has_section('Appearance'):
+    index.add_section('Appearance')
+previous = index['Appearance'].get('style', 'Darkly')
+if previous.lower() not in ('darkly', 'nirvanadarkly'):
+    raise SystemExit('Plugin installed; keeping the selected Qt style: '+previous)
+state.mkdir(parents=True, exist_ok=True)
+backup = state/'qt6ct-before-menu-shadows.conf'
+if qt.exists() and not backup.exists():
+    shutil.copyfile(qt, backup)
+index['Appearance']['style'] = 'NirvanaDarkly'
+qt.parent.mkdir(parents=True, exist_ok=True)
+with qt.open('w') as output:
+    index.write(output, space_around_delimiters=False)
+# Future D-Bus/systemd activated Qt applications need the same plugin path.
+paths = list(dict.fromkeys([str(plugins)] + list(filter(None, os.environ.get('QT_PLUGIN_PATH', '').split(':')))))
+env = dict(os.environ, QT_PLUGIN_PATH=':'.join(paths))
+if shutil.which('dbus-update-activation-environment'):
+    subprocess.run(['dbus-update-activation-environment', '--systemd', 'QT_PLUGIN_PATH'], env=env, check=True)
+print('Enabled NirvanaDarkly menu shadows; reopen running Qt applications to load the new style.')
