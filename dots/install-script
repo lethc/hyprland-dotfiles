@@ -331,6 +331,9 @@ hyprpm add https://github.com/gfhdhytghd/HyprCapture
 hyprpm enable hyprcapture
 hyprpm reload
 
+# Keep each hyprbar glyph visible only beneath its own pointer hit area.
+python3 "${HOME}/.config/hypr/theme/ensure-hyprbars-hover.py" || exit 1
+
 # ASKN
 # INSTALLED IN ARCHLINUX-INSTALLER
 # yay -S --noconfirm --answerclean All --answerdiff None hyprland cpio meson cmake hyprland-qtutils xdg-desktop-portal-hyprland xdg-desktop-portal-gtk hyprlock hypridle hyprpicker

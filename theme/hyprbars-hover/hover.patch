@@ -1,0 +1,68 @@
+--- a/hyprbars/barDeco.cpp
++++ b/hyprbars/barDeco.cpp
+@@ -417,8 +417,8 @@
+ 
+         // check if hovering here
+         const auto BARBUF     = Vector2D{assignedBoxGlobal().w, sc<double>(HEIGHT)};
+-        Vector2D   currentPos = Vector2D{(BUTTONSRIGHT ? BARBUF.x - BARBUTTONPADDING - button.size - noScaleOffset : noScaleOffset), (BARBUF.y - button.size) / 2.0}.floor();
+-        bool       hovering   = VECINRECT(COORDS, currentPos.x, currentPos.y, currentPos.x + button.size + BARBUTTONPADDING, currentPos.y + button.size);
++        Vector2D   currentPos = Vector2D{(BUTTONSRIGHT ? BARBUF.x - button.size - noScaleOffset : noScaleOffset), (BARBUF.y - button.size) / 2.0}.floor();
++        bool       hovering   = VECINRECT(COORDS, currentPos.x, currentPos.y, currentPos.x + button.size, currentPos.y + button.size);
+         noScaleOffset += BARBUTTONPADDING + button.size;
+ 
+         const bool NEEDICON = !button.icon.empty() &&
+@@ -440,7 +440,7 @@
+         CBox       pos   = {iconX, iconY, button.iconTex->m_size.x, button.iconTex->m_size.y};
+         pos.round(); // snap to whole pixels, otherwise the icon is sampled at a half-pixel offset and blurs
+ 
+-        if (!ICONONHOVER || (ICONONHOVER && m_iButtonHoverState > 0))
++        if (!ICONONHOVER || (hovering && inputIsValid()))
+             g_pHyprOpenGL->renderTexture(ctx, button.iconTex, pos, {.a = a});
+         offset += scaledButtonsPad + scaledButtonSize;
+ 
+@@ -703,27 +703,10 @@
+ }
+ 
+ void CHyprBar::damageOnButtonHover() {
+-    const auto BARPADDING       = g_pGlobalState->config.barPadding->value();
+-    const auto BARBUTTONPADDING = g_pGlobalState->config.barButtonPadding->value();
+-    const auto HEIGHT           = g_pGlobalState->config.barHeight->value();
+-    const auto ALIGNBUTTONS     = g_pGlobalState->config.barButtonsAlignment->value();
+-    const bool BUTTONSRIGHT     = ALIGNBUTTONS != "left";
+-
+-    float      offset = BARPADDING;
+-
+-    const auto COORDS = cursorRelativeToBar();
+-
+-    for (auto& b : g_pGlobalState->buttons) {
+-        const auto BARBUF     = Vector2D{assignedBoxGlobal().w, sc<double>(HEIGHT)};
+-        Vector2D   currentPos = Vector2D{(BUTTONSRIGHT ? BARBUF.x - BARBUTTONPADDING - b.size - offset : offset), (BARBUF.y - b.size) / 2.0}.floor();
+-
+-        bool       hover = VECINRECT(COORDS, currentPos.x, currentPos.y, currentPos.x + b.size + BARBUTTONPADDING, currentPos.y + b.size);
+-
+-        if (hover != m_bButtonHovered) {
+-            m_bButtonHovered = hover;
+-            damageEntire();
+-        }
+-
+-        offset += BARBUTTONPADDING + b.size;
+-    }
+-}
++    // Always invalidate while the pointer traverses the bar, including the
++    // gaps between circles. This clears the previous glyph in the same frame.
++    const auto coords = cursorRelativeToBar();
++    const auto box = assignedBoxGlobal();
++    if (m_iButtonHoverState || VECINRECT(coords, 0, 0, box.w, box.h))
++        damageEntire();
++}
+--- a/hyprbars/main.cpp
++++ b/hyprbars/main.cpp
+@@ -233,7 +233,7 @@
+ 
+     HyprlandAPI::reloadConfig();
+ 
+-    return {"hyprbars", "A plugin to add title bars to windows.", "Vaxry", "1.0"};
++    return {"hyprbars", "A plugin to add title bars to windows.", "Vaxry", "1.0-hover.1"};
+ }
+ 
+ APICALL EXPORT void PLUGIN_EXIT() {

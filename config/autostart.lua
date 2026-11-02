@@ -4,7 +4,7 @@ local config = require("config.variable")
 hl.on("hyprland.start", function()
 	hl.exec_cmd("~/.config/hypr/dots/.scripts/utils/wallpaper/wallpaper")
 	-- hl.exec_cmd("~/.config/hypr/dots/.scripts/utils/dynamic-wallpaper.sh")
-	hl.exec_cmd("hyprpm reload -n") -- Reload hyprland plugins
+	hl.exec_cmd("hyprpm reload -n && python3 ~/.config/hypr/theme/ensure-hyprbars-hover.py") -- Plugins, then per-button hover
 	hl.exec_cmd("fcitx5 --replace -d") -- Launch fcitx5
 	hl.exec_cmd("emacs --daemon")
 	-- Core components (authentication, lock screen, notification daemon)
