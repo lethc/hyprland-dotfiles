@@ -45,7 +45,7 @@ if hl.plugin and hl.plugin.hyprbars then
 
 	hl.plugin.hyprbars.add_button({
 		bg_color = "rgb(" .. config.hyprbar_color1 .. ")",
-		fg_color = "rgb(" .. config.hyprbar_symbol .. ")",
+		fg_color = "rgb(" .. config.hyprbar_symbol1 .. ")",
 		size = 16,
 		icon = "󱎘",
 		action = "hyprctl dispatch 'hl.dsp.window.close()'",
@@ -53,7 +53,7 @@ if hl.plugin and hl.plugin.hyprbars then
 
 	hl.plugin.hyprbars.add_button({
 		bg_color = "rgb(" .. config.hyprbar_color2 .. ")",
-		fg_color = "rgb(" .. config.hyprbar_symbol .. ")",
+		fg_color = "rgb(" .. config.hyprbar_symbol2 .. ")",
 		size = 16,
 		icon = "󰹟",
 		action = "hyprctl eval 'require(\"config.window_geometry\").maximize(hl.get_window(\"activewindow\"))'",
@@ -61,7 +61,7 @@ if hl.plugin and hl.plugin.hyprbars then
 
 	hl.plugin.hyprbars.add_button({
 		bg_color = "rgb(" .. config.hyprbar_color3 .. ")",
-		fg_color = "rgb(" .. config.hyprbar_symbol .. ")",
+		fg_color = "rgb(" .. config.hyprbar_symbol3 .. ")",
 		size = 16,
 		icon = "─",
         action = "quickshell ipc -p ~/.config/quickshell call dock minimizeActive",
