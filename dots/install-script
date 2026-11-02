@@ -51,12 +51,7 @@ sudo pacman -S --needed --noconfirm libnotify
 # installer already generates es_ES.UTF-8 and en_GB.UTF-8. App-owned language
 # choices still take precedence; no applications are restarted here.
 sudo pacman -S --needed --noconfirm qt5-translations qt6-translations \
-    firefox-i18n-es-es firefox-i18n-en-gb || exit 1
-# VS Code has its own catalogue; install it only when that editor is present.
-if command -v code >/dev/null 2>&1; then
-    code --install-extension MS-CEINTL.vscode-language-pack-es || \
-        printf 'No se pudo instalar el idioma español de VS Code.\n' >&2
-fi
+    firefox-i18n-es-es firefox-i18n-en-gb hunspell-es_es hunspell-en_gb || exit 1
 
 # ==== To install Hyprland git version ====
 # yay -Rsc hyprpaper
@@ -376,7 +371,21 @@ yay -S --noconfirm --answerclean All --answerdiff None nodejs-readability-cli fi
 yay -S --noconfirm --answerclean All --answerdiff None lexend-fonts-git ttf-illinois-mono-git 
 # yay -S --noconfirm --answerclean All --answerdiff None ttf-maplemono # aur cn repos
 yay -S --noconfirm --answerclean All --answerdiff None gtt-bin anki freetube-bin curd vivaldi 
-yay -S --noconfirm --answerclean All --answerdiff None zen-browser-bin
+# Applications pinned to the dock: official repositories and AUR packages.
+sudo pacman -S --needed --noconfirm firefox dolphin zed || exit 1
+yay -S --needed --noconfirm --answerclean All --answerdiff None \
+    zen-browser-bin opera-gx brave-origin-bin zennotes-bin ticktick \
+    visual-studio-code-bin arduino-ide-bin android-studio xmind || exit 1
+
+# Installed Art-Craft suite, including the applications not pinned to the dock.
+yay -S --needed --noconfirm --answerclean All --answerdiff None \
+    wordcraft-bin pdfcraft-bin filmcraft-bin gridcraft-bin photocraft-bin || exit 1
+
+# VS Code has its own catalogue; apply it after installing the editor.
+if command -v code >/dev/null 2>&1; then
+    code --install-extension MS-CEINTL.vscode-language-pack-es || \
+        printf 'No se pudo instalar el idioma español de VS Code.\n' >&2
+fi
 # yay -S --noconfirm --answerclean All --answerdiff None google-chrome
 # yay -S --noconfirm --answerclean All --answerdiff None tori-bin
 # yay -S --noconfirm --answerclean All --answerdiff None bun-bin vimv
