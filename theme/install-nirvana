@@ -47,8 +47,6 @@ def install(archive, destination, checksum=None):
             built = stage/'built'
         configure_file_manager(built/'Nirvana')
         sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from nirvana_places import apply_places
-        apply_places(built, modes=('Light',))
         from nirvana_interface import apply_interface
         apply_interface(built)
         for theme in THEMES:

@@ -1,7 +1,8 @@
-"""The dark theme uses Sevi UI, Deepin sidebar and original colored artwork."""
+"""Both themes use Sevi UI, Deepin sidebar and original colored artwork."""
 from pathlib import Path
 import sys
 import tempfile
+import tarfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -9,7 +10,7 @@ from nirvana_interface import apply_interface
 
 
 class InterfaceTests(unittest.TestCase):
-    def test_sevi_precedes_legacy_ui_without_changing_light_or_artwork(self):
+    def test_sevi_precedes_legacy_ui_in_both_modes_preserving_artwork(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             def put(name, data):
@@ -28,8 +29,17 @@ class InterfaceTests(unittest.TestCase):
             app = put('Nirvana/apps/48/dolphin.png', b'file manager artwork')
             glyph = put('Nirvana-Fallback/places/16/user-home-symbolic.svg', sevi)
             put('Nirvana-Dark/index.theme', b'[Icon Theme]\nInherits=Nirvana,Nirvana-Fallback\n')
+            light_source = root/'light-source'
+            (light_source/'actions/16').mkdir(parents=True)
+            light_sevi = sevi.replace(b'<path ', b'<path fill="#222222" ')
+            (light_source/'actions/16/edit-copy.svg').write_bytes(light_sevi)
+            (light_source/'index.theme').write_text('[Icon Theme]\nName=Sevi\n[actions/16]\nSize=16\nType=Fixed\nContext=Actions\n')
+            archive = root/'light.tar'
+            with tarfile.open(archive, 'w') as package:
+                for path in light_source.iterdir():
+                    package.add(path, arcname=path.name)
             for _ in range(2):
-                apply_interface(root)
+                apply_interface(root, light_archive=archive)
                 dark = root/'Nirvana-Dark'
                 index = (dark/'index.theme').read_text()
                 self.assertIn('Inherits=Nirvana-Interface,hicolor', index)
@@ -41,5 +51,7 @@ class InterfaceTests(unittest.TestCase):
                 self.assertEqual((dark/'places/48/folder-documents.png').resolve(), folder)
                 self.assertEqual((dark/'apps/48/dolphin.png').resolve(), app)
                 self.assertIn('#e8edf5', (dark/'places/scalable/user-home-symbolic.svg').read_text())
-                self.assertEqual(light.read_bytes(), b'unchanged light')
+                self.assertEqual(light.read_bytes(), light_sevi)
+                self.assertIn('Inherits=Nirvana-Interface,hicolor', (root/'Nirvana-Light/index.theme').read_text())
+                self.assertIn('#232629', (root/'Nirvana-Light/places/scalable/user-home-symbolic.svg').read_text())
                 self.assertEqual(glyph.read_bytes(), sevi)

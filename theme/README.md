@@ -13,12 +13,12 @@ presentaciones mantienen la selección anterior. El dock, el buscador y las
 notificaciones consultan el mapa de iconos heredados del tema activo.
 Los identificadores de Dolphin (`org.kde.dolphin` y `dolphin`) usan el dibujo
 original `dde-file-manager`, también al reinstalar el bundle.
-`nirvana_interface.py` compone `Nirvana-Dark` con los iconos de interfaz
-originales de SeviDDE-dark, incluidos los menús, herramientas y «Modificado
-hoy/ayer». La capa autónoma `Nirvana-Interface` contiene sus SVG, autores y
-licencia; no requiere que SeviDDE esté instalado por separado. La variante
-oscura no hereda la interfaz Bloom. Los archivos de la variante clara y las
-ilustraciones compartidas se conservan.
+`nirvana_interface.py` compone ambas variantes con los iconos de interfaz
+originales de Sevi, incluidos menús, herramientas y «Modificado hoy/ayer».
+`Nirvana-Interface` contiene el set compartido; `Nirvana-Light` superpone los
+recursos originales de Sevi claro, con trazos oscuros. Los snapshots Sevi
+incluyen autores y licencia y no requieren otro tema instalado. Ninguna variante
+hereda la interfaz Bloom; los dibujos de aplicaciones y carpetas se conservan.
 La barra «Lugares» utiliza los SVG simbólicos originales de Deepin, con nombres
 distintos de las carpetas azules. `configure-dolphin.py` adapta los marcadores
 existentes sin cambiar su orden y asigna iconos explícitos a las seis carpetas
