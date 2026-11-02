@@ -139,6 +139,7 @@ PanelWindow {
         onLauncherRequested: popups.toggleLauncher()
         onLogoMenuRequested: item => popups.toggleLogoMenu(item)
         onWorkspaceNameMenuRequested: item => popups.toggleWorkspaceNameMenu(item)
+        onWindowsRequested: bar.commands.toggleWindows()
         onWorkspaceLayoutMenuRequested: item => popups.openWorkspaceLayoutMenu(item)
         onWorkspaceLayoutHoverChanged: inside => popups.setLayoutTriggerHovered(inside)
         onActivationRequested: popups.dismissTaskMenu()

@@ -32,6 +32,7 @@ GridLayout {
     signal launcherRequested
     signal logoMenuRequested(var item)
     signal workspaceNameMenuRequested(var item)
+    signal windowsRequested
     signal workspaceLayoutMenuRequested(var item)
     signal workspaceLayoutHoverChanged(bool inside)
     signal activationRequested
@@ -100,6 +101,7 @@ GridLayout {
         onDropped: (key, positionX) => left.drop(key, positionX)
         control: WorkspaceLayoutButton {
             layoutState: left.workspaceLayouts
+            onWindowsRequested: left.windowsRequested()
             onMenuRequested: item => left.workspaceLayoutMenuRequested(item)
             onHoverChanged: inside => left.workspaceLayoutHoverChanged(inside)
         }
