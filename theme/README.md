@@ -131,6 +131,9 @@ el azul original tenía un contraste de solo 2,11:1 sobre `surface`. Son perfile
 locales inspirados en Deepin/UOS con los colores de referencia indicados,
 no una importación de su tema oficial.
 
+En Deepin/UOS oscuro, los círculos rojo, amarillo y verde de Hyprbar usan
+el 88 % de la intensidad RGB de la paleta para reducir su luminosidad.
+
 Los contornos de las ventanas son neutros en ambos modos; el azul se reserva
 para los controles y acentos de la interfaz.
 

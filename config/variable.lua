@@ -10,9 +10,19 @@ config.shadow_color = palette.hex(palette.mode == "light" and "text" or "backgro
 config.hyprbar_color = palette.hex("surface")
 config.focused_hyprbar_color = palette.hex("background")
 config.hyprbar_color0 = palette.hex("text")
-config.hyprbar_color1 = palette.hex("red")
-config.hyprbar_color2 = palette.hex("yellow")
-config.hyprbar_color3 = palette.hex("green")
+-- Dim the traffic-light buttons only for the Deepin/UOS dark palette.
+local function button_color(role)
+    local color = palette.hex(role)
+    if palette.colors.id ~= "deepin-dark" then
+        return color
+    end
+    return (color:gsub("%x%x", function(channel)
+        return string.format("%02x", math.floor(tonumber(channel, 16) * 0.88 + 0.5))
+    end))
+end
+config.hyprbar_color1 = button_color("red")
+config.hyprbar_color2 = button_color("yellow")
+config.hyprbar_color3 = button_color("green")
 -- Preserve each circle's hue, using only 22% of its RGB intensity for the glyph.
 local function dark_symbol(color)
     return (color:gsub("%x%x", function(channel)

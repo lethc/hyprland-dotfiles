@@ -140,7 +140,7 @@ class Manager:
         from adapters import render
         output = render(profile)
         colors = profile['colors']
-        output['colors.lua'] = 'return {\n  mode = ' + json.dumps(profile['mode']) + ',\n' + ''.join(
+        output['colors.lua'] = 'return {\n  id = ' + json.dumps(profile['id']) + ',\n  mode = ' + json.dumps(profile['mode']) + ',\n' + ''.join(
             f'  {key} = {json.dumps(colors[key])},\n' for key in ROLES) + '}\n'
         output['colors.env'] = '\n'.join(
             f"HYPR_THEME_{re.sub(r'(?<!^)([A-Z])', r'_\1', key).upper()}='{colors[key]}'"
