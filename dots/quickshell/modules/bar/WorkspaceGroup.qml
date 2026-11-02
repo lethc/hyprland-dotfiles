@@ -149,11 +149,24 @@ Scope {
             leftPadding: 6
             rightPadding: 6
             text: group.namedWorkspaceLabels[group.barWindow.taskWorkspaceName] || group.names[Number(group.barWindow.taskWorkspaceName)] || group.barWindow.taskWorkspaceName.replace(/^special:/, "")
+            Accessible.name: Language.tr("Ventanas y espacios", "Windows and workspaces")
             MouseArea {
+                id: workspaceNameMouse
                 anchors.fill: parent
-                acceptedButtons: Qt.RightButton
-                cursorShape: Qt.ArrowCursor
-                onClicked: group.workspaceNameMenuRequested(workspaceCaption)
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                cursorShape: Qt.PointingHandCursor
+                hoverEnabled: true
+                onClicked: event => {
+                    if (event.button === Qt.LeftButton)
+                        group.windowsRequested();
+                    else
+                        group.workspaceNameMenuRequested(workspaceCaption);
+                }
+            }
+            BarTooltip {
+                target: workspaceCaption
+                text: Language.tr("Ventanas y espacios · Super + Tab", "Windows and workspaces · Super + Tab")
+                hovered: workspaceNameMouse.containsMouse && !workspaceNameMouse.pressed
             }
         }
     }
@@ -174,9 +187,6 @@ Scope {
             implicitHeight: Appearance.barControlHeight
             ink: selected ? Theme.accent : Theme.muted
             interactive: true
-            secondaryClick: true
-            tooltipText: Language.tr("Ventanas y espacios · Super + Tab\nClic derecho: mostrar notas", "Windows and workspaces · Super + Tab\nRight-click: show notes")
-            Accessible.name: Language.tr("Ventanas y espacios", "Windows and workspaces")
             outline: "transparent"
             padding: 5
             scrollable: true
@@ -185,8 +195,7 @@ Scope {
 
             // Hyprland runs in lua mode: classic dispatcher strings fail
             // (see qs log "dispatch in lua is a shorthand"), so use the lua API.
-            onClicked: group.windowsRequested()
-            onRightClicked: Language.execDetached(["hyprctl", "eval", 'hl.dispatch(hl.dsp.workspace.toggle_special("' + modelData.name + '"))'])
+            onClicked: Language.execDetached(["hyprctl", "eval", 'hl.dispatch(hl.dsp.workspace.toggle_special("' + modelData.name + '"))'])
             onScrolled: direction => group.scrollWorkspace(direction)
         }
     }
