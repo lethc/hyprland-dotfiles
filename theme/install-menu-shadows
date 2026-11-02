@@ -34,6 +34,17 @@ state.mkdir(parents=True, exist_ok=True)
 backup = state/'qt6ct-before-menu-shadows.conf'
 if qt.exists() and not backup.exists():
     shutil.copyfile(qt, backup)
+# The KDE platform theme can select qt6ct-style and subsequently reload its
+# cached Darkly setting. Choose our style at the KDE entry point as well.
+import json
+kde_style = subprocess.check_output(['kreadconfig6', '--file', 'kdeglobals',
+    '--group', 'KDE', '--key', 'widgetStyle', '--default', 'qt6ct-style'], text=True).strip()
+if kde_style.lower() in ('qt6ct-style', 'darkly', 'nirvanadarkly'):
+    kde_backup = state/'kde-style-before-menu-shadows.json'
+    if not kde_backup.exists():
+        kde_backup.write_text(json.dumps({'widgetStyle': kde_style})+'\n')
+    subprocess.run(['kwriteconfig6', '--notify', '--file', 'kdeglobals', '--group',
+                    'KDE', '--key', 'widgetStyle', 'NirvanaDarkly'], check=True)
 index['Appearance']['style'] = 'NirvanaDarkly'
 qt.parent.mkdir(parents=True, exist_ok=True)
 with qt.open('w') as output:
