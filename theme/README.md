@@ -14,17 +14,20 @@ transparente de QMenu, sin depender del compositor. Incluye submenús y adapta
 la intensidad al fondo claro/oscuro. No afecta a las sombras de ventanas.
 
 `python3 ~/.config/hypr/theme/install-menu-shadows` compila e instala el
-complemento en `$XDG_DATA_HOME/hypr-theme/qt6/plugins`, respalda qt6ct.conf en
-`$XDG_STATE_HOME/hypr-theme/qt6ct-before-menu-shadows.conf` y selecciona el
-estilo en KDE y qt6ct si antes se usaba Darkly o el puente qt6ct-style. La
-selección directa en KDE evita que una configuración antigua de qt6ct vuelva
-a activar Darkly sin la sombra. Requiere Darkly, CMake y Qt6 Widgets.
-El instalador principal incluye estos pasos. Hyprland y la activación D-Bus
-reciben la ruta de plugins; hay que reabrir las aplicaciones Qt existentes.
-Tras una actualización incompatible de Qt, vuelve a ejecutar el instalador.
-Para volver al puente anterior: `kwriteconfig6 --notify --file kdeglobals
---group KDE --key widgetStyle qt6ct-style`; selecciona Darkly en qt6ct.
-El valor original de KDE se guarda en `kde-style-before-menu-shadows.json`.
+complemento en `$XDG_DATA_HOME/hypr-theme/qt6/plugins`. Requiere Darkly, CMake
+y Qt6 Widgets; el instalador principal incluye estos pasos.
+
+Darkly permanece seleccionado en KDE y qt6ct como alternativa segura. Hyprland
+y la activación D-Bus reciben juntos `QT_PLUGIN_PATH` y
+`QT_STYLE_OVERRIDE=NirvanaDarkly`. El dock y el buscador leen esas mismas
+variables de `$XDG_STATE_HOME/hypr-theme/menu-shadow-environment.json` antes
+de lanzar una aplicación, aunque Quickshell se iniciara antes de la instalación.
+Así se evita seleccionar un estilo personalizado que el proceso no pueda cargar.
+Las aplicaciones Qt abiertas necesitan reabrirse para recibir el entorno.
+
+El instalador respalda qt6ct.conf y el estilo original de KDE en
+`$XDG_STATE_HOME/hypr-theme/`. Tras una actualización incompatible de Qt, vuelve
+a ejecutar el instalador.
 
 ## Uso
 

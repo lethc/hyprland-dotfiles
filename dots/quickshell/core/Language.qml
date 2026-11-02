@@ -16,7 +16,10 @@ Scope {
     readonly property var locale: Qt.locale(localeName)
     readonly property string displayName: english ? "English (United Kingdom)" : "Español"
     readonly property bool busy: process.running
-    readonly property var environment: Object.assign({}, Logic.environment(code), snapshot.environment || {})
+    // Launchers can outlive session environment updates. Read the installed
+    // Qt style and its plugin path together instead of inheriting stale values.
+    property var qtEnvironment: ({})
+    readonly property var environment: Object.assign({}, Logic.environment(code), snapshot.environment || {}, qtEnvironment)
     readonly property string manager: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/hypr/language/manager.py"
     readonly property string statePath: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/hypr-language/current.json"
     property string pendingOutput: ""
@@ -61,13 +64,22 @@ Scope {
         process.command = ["python3", manager, "status"];
         process.running = true;
     }
+    function readQtEnvironment() {
+        try {
+            const data = JSON.parse(qtLaunchSettings.text());
+            return data.QT_PLUGIN_PATH && data.QT_STYLE_OVERRIDE === "NirvanaDarkly"
+                ? {QT_PLUGIN_PATH: data.QT_PLUGIN_PATH, QT_STYLE_OVERRIDE: data.QT_STYLE_OVERRIDE} : {};
+        } catch (e) { return {}; }
+    }
     function execDetached(args) {
+        qtEnvironment = readQtEnvironment();
         const context = Array.isArray(args) ? {command: args} : Object.assign({}, args);
         context.environment = Object.assign({}, environment, context.environment || {});
         Quickshell.execDetached(context);
     }
     function launch(app) {
         if (!app || !app.command || !app.command.length) return;
+        qtEnvironment = readQtEnvironment();
         Quickshell.execDetached({command: app.command, workingDirectory: app.workingDirectory, environment: environment});
     }
     Component.onCompleted: refresh()
@@ -80,6 +92,16 @@ Scope {
         onLoaded: {
             try { const data = JSON.parse(text()); if (["es", "en_GB"].includes(data.code)) language.snapshot = data; } catch (e) {}
         }
+    }
+    FileView {
+        id: qtLaunchSettings
+        path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/hypr-theme/menu-shadow-environment.json"
+        blockLoading: true
+        printErrors: false
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: language.qtEnvironment = language.readQtEnvironment()
+        onLoadFailed: language.qtEnvironment = ({})
     }
     Process {
         id: process

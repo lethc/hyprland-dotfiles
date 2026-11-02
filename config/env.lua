@@ -28,6 +28,7 @@ do
     local file = io.open(plugins .. "/styles/libnirvanadarkly.so", "rb")
     if file then
         file:close()
+        hl.env("QT_STYLE_OVERRIDE", "NirvanaDarkly")
         local existing = os.getenv("QT_PLUGIN_PATH") or ""
         if not (":" .. existing .. ":"):find(":" .. plugins .. ":", 1, true) then
             hl.env("QT_PLUGIN_PATH", plugins .. (existing ~= "" and ":" .. existing or ""))

@@ -34,8 +34,8 @@ state.mkdir(parents=True, exist_ok=True)
 backup = state/'qt6ct-before-menu-shadows.conf'
 if qt.exists() and not backup.exists():
     shutil.copyfile(qt, backup)
-# The KDE platform theme can select qt6ct-style and subsequently reload its
-# cached Darkly setting. Choose our style at the KDE entry point as well.
+# Keep a system-installed style as fallback for launchers with an old
+# environment. The custom style is enabled only alongside its plugin path.
 import json
 kde_style = subprocess.check_output(['kreadconfig6', '--file', 'kdeglobals',
     '--group', 'KDE', '--key', 'widgetStyle', '--default', 'qt6ct-style'], text=True).strip()
@@ -44,14 +44,16 @@ if kde_style.lower() in ('qt6ct-style', 'darkly', 'nirvanadarkly'):
     if not kde_backup.exists():
         kde_backup.write_text(json.dumps({'widgetStyle': kde_style})+'\n')
     subprocess.run(['kwriteconfig6', '--notify', '--file', 'kdeglobals', '--group',
-                    'KDE', '--key', 'widgetStyle', 'NirvanaDarkly'], check=True)
-index['Appearance']['style'] = 'NirvanaDarkly'
+                    'KDE', '--key', 'widgetStyle', 'Darkly'], check=True)
+index['Appearance']['style'] = 'Darkly'
 qt.parent.mkdir(parents=True, exist_ok=True)
 with qt.open('w') as output:
     index.write(output, space_around_delimiters=False)
 # Future D-Bus/systemd activated Qt applications need the same plugin path.
 paths = list(dict.fromkeys([str(plugins)] + list(filter(None, os.environ.get('QT_PLUGIN_PATH', '').split(':')))))
-env = dict(os.environ, QT_PLUGIN_PATH=':'.join(paths))
+qt_environment = {'QT_PLUGIN_PATH': ':'.join(paths), 'QT_STYLE_OVERRIDE': 'NirvanaDarkly'}
+(state/'menu-shadow-environment.json').write_text(json.dumps(qt_environment)+'\n')
+env = dict(os.environ, **qt_environment)
 if shutil.which('dbus-update-activation-environment'):
-    subprocess.run(['dbus-update-activation-environment', '--systemd', 'QT_PLUGIN_PATH'], env=env, check=True)
+    subprocess.run(['dbus-update-activation-environment', '--systemd', 'QT_PLUGIN_PATH', 'QT_STYLE_OVERRIDE'], env=env, check=True)
 print('Enabled NirvanaDarkly menu shadows; reopen running Qt applications to load the new style.')
