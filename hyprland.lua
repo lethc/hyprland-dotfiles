@@ -119,6 +119,9 @@ hl.config({
 			new_optimizations = false,
 			noise = 0,
 			popups = true,
+			-- Keep the dark menu's translucent shadow from blurring its backdrop.
+			-- The shadow peaks below 0.3 alpha; the menu body stays above 0.4.
+			popups_ignorealpha = light_theme and 0.2 or 0.4,
 			ignore_opacity = true,
 		},
 	},
