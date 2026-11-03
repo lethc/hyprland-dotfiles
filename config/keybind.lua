@@ -85,7 +85,30 @@ bind(windows, ctrl .. " + L", "Alternar layout del espacio: scrolling / dwindle"
 end)
 bind(windows, super .. " + P", "Fijar ventana en todos los espacios (Pin)", hl.dsp.window.pin())
 run(windows, super .. " + TAB", "Buscar entre ventanas abiertas", ipc .. "launcher windows")
-run(windows, "ALT + TAB", "Volver a la última ventana", config.hypr_scripts .. "switchLastWindow lastwindow")
+-- Tag each Alt-held session so release/open IPC messages can arrive out of order.
+local switch_session, switch_serial, switch_restore = nil, 0, false
+local switch_epoch = string.format("%d-%.0f", os.time(), os.clock() * 1000000)
+local function app_step(direction)
+    if not switch_session then
+        switch_restore = false
+        switch_serial = switch_serial + 1
+        switch_session = switch_epoch .. "-" .. switch_serial
+    end
+    hl.exec_cmd(ipc .. "apps step " .. switch_session .. " " .. direction)
+end
+bind(windows, "ALT + TAB", "Selector de aplicaciones", function() app_step(1) end)
+bind(windows, "ALT + SHIFT + TAB", "Selector de aplicaciones (anterior)", function() app_step(-1) end)
+-- Modifier-only release binds are suppressed after a chord. Observe the key
+-- release itself (XKB codes include the evdev +8 offset), even for quick taps.
+hl.on("input.keyboard.key", function(key, timestamp, state)
+    if not switch_session then return end
+    if state == 1 and (key == 133 or key == 134) then switch_restore = true end
+    if state == 0 and (key == 64 or key == 108) then
+        hl.exec_cmd(ipc .. "apps release " .. switch_session .. " " .. tostring(switch_restore))
+        switch_session = nil
+    end
+end)
+
 run(windows, "SUPER + ALT + TAB", "Última ventana del monitor", config.hypr_scripts .. "switchLastWindow lastmonitor")
 bind(
 	windows,

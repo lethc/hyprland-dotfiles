@@ -858,3 +858,21 @@ conservan la imagen de la aplicación o el fallback del sistema.
 Los tres botones superiores de Ajustes rápidos permiten editar/terminar edición,
 añadir controles y cerrar; cada uno muestra su tooltip. Sustituyen al antiguo
 botón inferior «Editar controles…».
+
+## Selector de aplicaciones (Alt+Tab)
+
+Mantén Alt y pulsa Tab para recorrer aplicaciones por uso reciente; Shift+Tab
+retrocede. Al soltar Alt se activa su ventana visible más reciente. Las apps
+con ventanas minimizadas siguen apareciendo (indicador −); si todas están
+minimizadas, permanecen en el dock hasta pedir restauración.
+
+Pulsa Super mientras mantienes abierto el selector y después suelta Alt para
+restaurar una ventana minimizada de la aplicación elegida. ↑/↓ muestra sus
+ventanas; al elegir una minimizada se arma su restauración. Enter confirma,
+Escape cancela y un clic selecciona/restaura. Se conserva el espacio original
+usando el mismo mecanismo del dock, con comprobación de dirección y PID.
+Super+Tab mantiene el selector de ventanas/espacios existente.
+
+La sesión Alt tiene un identificador: una liberación rápida recibida antes de
+la apertura IPC también confirma correctamente. La lista se fija durante cada
+sesión para que cambios de foco no alteren el orden bajo el cursor.

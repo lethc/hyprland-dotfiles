@@ -389,6 +389,33 @@ Scope {
         resolveIcon: popups.desktop.appIcon
         state: popups.launcherState
     }
+    Connections {
+        target: popups.barWindow
+        function onIsFocusedChanged() { if (!popups.barWindow.isFocused) appSwitcher.visible=false; }
+    }
+    AppSwitcher {
+        id: appSwitcher
+        screen: popups.barWindow.screen
+        dockState: popups.dockState
+        resolveIcon: popups.desktop.appIcon
+        onStateReported: value => popups.commands.appSwitchStatus=value
+    }
+    Connections {
+        target: popups.commands
+        function onCycleApps(token, direction) {
+            if (token === "cancel") { appSwitcher.visible=false; return; }
+            if (!appSwitcher.visible && !popups.barWindow.isFocused) return;
+            popups.hidePanels([appLauncher, windowSwitcher, quickSettings, shortcutGuide]);
+            appSwitcher.cycle(token, direction);
+
+            // A short Alt+Tab can release before the IPC opening command arrives.
+            if (popups.commands.releasedAppSession === token)
+                Qt.callLater(() => appSwitcher.finish(popups.commands.releasedAppRestore));
+        }
+        function onReleaseApps(token, restore) {
+            if (appSwitcher.session === token) appSwitcher.finish(restore);
+        }
+    }
     WindowSwitcher {
         id: windowSwitcher
 
@@ -398,18 +425,21 @@ Scope {
     Connections {
         function onCloseSettings() { desktopSettings.visible=false; quickSettings.visible=false; }
         function onTogglePower() {
+            appSwitcher.visible=false;
             if (popups.barWindow.isFocused)
                 popups.togglePower();
             else
                 powerMenu.visible = false;
         }
         function onToggleShortcuts() {
+            appSwitcher.visible=false;
             if (popups.barWindow.isFocused)
                 popups.toggleShortcuts();
             else
                 shortcutGuide.visible = false;
         }
         function onToggleLauncher() {
+            appSwitcher.visible=false;
             if (scriptMenu.opened)
                 scriptMenu.cancel();
             updatesPopup.visible = false;
@@ -443,6 +473,7 @@ Scope {
             quickSettings.languageOpen = page === "language";
         }
         function onToggleSettings() {
+            appSwitcher.visible=false;
             shortcutGuide.visible = false;
             if (popups.barWindow.isFocused)
                 popups.toggleSettingsPanel();
@@ -450,6 +481,7 @@ Scope {
                 quickSettings.visible = false;
         }
         function onToggleWindows() {
+            appSwitcher.visible=false;
             if (scriptMenu.opened)
                 scriptMenu.cancel();
             updatesPopup.visible = false;
