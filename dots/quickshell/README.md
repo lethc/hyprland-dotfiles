@@ -867,8 +867,8 @@ con ventanas minimizadas siguen apareciendo (indicador −); si todas están
 minimizadas, permanecen en el dock hasta pedir restauración.
 
 Pulsa Super mientras mantienes abierto el selector y después suelta Alt para
-restaurar una ventana minimizada de la aplicación elegida. ↑/↓ muestra sus
-ventanas; al elegir una minimizada se arma su restauración. Enter confirma,
+restaurar una ventana minimizada de la aplicación elegida. ↑/↓ o j/k muestra
+y recorre sus ventanas; al elegir una minimizada se arma su restauración. Enter confirma,
 Escape cancela y un clic selecciona/restaura. Se conserva el espacio original
 usando el mismo mecanismo del dock, con comprobación de dirección y PID.
 Super+Tab mantiene el selector de ventanas/espacios existente.
@@ -882,7 +882,7 @@ sesión para que cambios de foco no alteren el orden bajo el cursor.
 Alt + la tecla física encima de Tab (` en distribución estadounidense, º en
 española) abre un selector restringido a la aplicación activa. Mantén Alt y
 pulsa esa tecla para avanzar; con Shift retrocedes. Cada tarjeta representa
-una ventana con su título. Al soltar Alt se activa la elegida. Super antes de
+una ventana con su título. j/k o ↓/↑ también recorre las tarjetas. Al soltar Alt se activa la elegida. Super antes de
 soltar Alt restaura una minimizada; Escape cancela. Se incluyen las ventanas
 de esa aplicación en otros espacios y las guardadas en el dock.
 

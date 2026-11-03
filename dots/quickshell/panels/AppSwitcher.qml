@@ -18,10 +18,11 @@ PanelWindow {
     property bool restoreRequested: false
     property string session: ""
     signal stateReported(var state)
-    function report() { stateReported({visible:visible, windowsOnly:windowsOnly, session:session, selected:selected, restore:restoreRequested,
+    function report() { stateReported({visible:visible, windowsOnly:windowsOnly, session:session, selected:selected, windowIndex:windowIndex, restore:restoreRequested,
         apps:apps.map(a=>({id:a.id,name:a.name,windows:a.windows.map(w=>({address:w.address,pid:w.pid,minimized:w.minimized}))}))}); }
     onVisibleChanged: report()
     onSelectedChanged: report()
+    onWindowIndexChanged: report()
     onRestoreRequestedChanged: report()
     readonly property var chosen: apps[selected] || null
     function cycle(token, direction, windowMode) {
@@ -86,7 +87,11 @@ PanelWindow {
             else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) root.cycle(root.session, event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) ? -1 : 1, root.windowsOnly);
             else if (event.nativeScanCode === 49 && root.windowsOnly) root.cycle(root.session,(event.modifiers & Qt.ShiftModifier) ? -1 : 1,true);
             else if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) root.cycle(root.session,event.key === Qt.Key_Left ? -1 : 1, root.windowsOnly);
-            else if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) root.chooseWindow(event.key === Qt.Key_Down ? 1 : -1);
+            else if ([Qt.Key_Down, Qt.Key_Up, Qt.Key_J, Qt.Key_K].includes(event.key)) {
+                const direction = event.key === Qt.Key_Down || event.key === Qt.Key_J ? 1 : -1;
+                if (root.windowsOnly) root.cycle(root.session,direction,true);
+                else root.chooseWindow(direction);
+            }
             else if (event.key === Qt.Key_Meta || event.key === Qt.Key_Super_L || event.key === Qt.Key_Super_R) root.restoreRequested=true;
             else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) root.finish(root.restoreRequested);
             else return;
@@ -125,7 +130,7 @@ PanelWindow {
         }
         Text {
             x:12;y:143;width:parent.width-24;horizontalAlignment:Text.AlignHCenter
-            text:root.restoreRequested ? "Restaurar al soltar Alt" : (root.windowsOnly ? "Ventanas de esta app · Super: restaurar · Esc: cancelar" : "Super: restaurar minimizada · ↑ ↓: ventanas · Esc: cancelar")
+            text:root.restoreRequested ? "Restaurar al soltar Alt" : (root.windowsOnly ? "j/k: ventanas de esta app · Super: restaurar · Esc: cancelar" : "Super: restaurar · j/k o ↑/↓: ventanas · Esc: cancelar")
             color:root.restoreRequested ? Theme.accent : Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11
         }
         ListView {
