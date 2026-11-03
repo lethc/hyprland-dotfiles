@@ -98,9 +98,9 @@ local function app_step(direction, window_mode)
 end
 bind(windows, "ALT + TAB", "Selector de aplicaciones", function() app_step(1) end)
 bind(windows, "ALT + SHIFT + TAB", "Selector de aplicaciones (anterior)", function() app_step(-1) end)
--- Same-application windows: an accessible mnemonic next to Tab.
-bind(windows, "ALT + W", "Ventanas de la aplicación activa", function() app_step(1, true) end)
-bind(windows, "ALT + SHIFT + W", "Ventanas de la aplicación activa (anterior)", function() app_step(-1, true) end)
+-- Avoid browser Alt-letter shortcuts for same-application windows.
+bind(windows, "CTRL + ALT + TAB", "Ventanas de la aplicación activa", function() app_step(1, true) end)
+bind(windows, "CTRL + ALT + SHIFT + TAB", "Ventanas de la aplicación activa (anterior)", function() app_step(-1, true) end)
 -- Modifier-only release binds are suppressed after a chord. Observe the key
 -- release itself (XKB codes include the evdev +8 offset), even for quick taps.
 hl.on("input.keyboard.key", function(key, timestamp, state)
