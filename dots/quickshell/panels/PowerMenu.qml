@@ -33,7 +33,14 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-power"
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
     visible: false
-    onVisibleChanged: armed = ""
+    onVisibleChanged: {
+        armed = "";
+        if (visible)
+            Qt.callLater(() => {
+                if (menu.visible)
+                    actions.itemAt(0)?.forceActiveFocus(Qt.TabFocusReason);
+            });
+    }
 
     Item {
         anchors.fill: parent
@@ -73,6 +80,7 @@ PanelWindow {
                     width: parent.width
                     spacing: 8
                     Repeater {
+                        id: actions
                         model: [
                             {text: Language.t("Cerrar sesión"), icon: "logout", option: "--logout"},
                             {text: Language.t("Reiniciar"), icon: "restart_alt", option: "--reboot"},
@@ -81,10 +89,29 @@ PanelWindow {
                         Rectangle {
                             id: action
                             required property var modelData
+                            required property int index
+                            activeFocusOnTab: true
+                            KeyNavigation.tab: index < 2 ? actions.itemAt(index + 1) : cancelButton
+                            KeyNavigation.backtab: index > 0 ? actions.itemAt(index - 1) : cancelButton
+                            Accessible.role: Accessible.Button
+                            Accessible.name: modelData.text
+                            onActiveFocusChanged: if (activeFocus) menu.armed = ""
+                            Keys.onPressed: event => {
+                                if (event.key === Qt.Key_Tab && (event.modifiers & Qt.ShiftModifier)) {
+                                    event.accepted = true;
+                                    action.KeyNavigation.backtab.forceActiveFocus(Qt.BacktabFocusReason);
+                                } else if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)) {
+                                    event.accepted = true;
+                                    if (!event.isAutoRepeat)
+                                        menu.run(modelData.option);
+                                }
+                            }
                             readonly property bool armed: menu.armed === modelData.option
                             width: (content.width - 16) / 3
                             height: 124
                             radius: 16
+                            border.width: activeFocus ? 2 : 0
+                            border.color: Theme.accent
                             color: armed ? Appearance.selection : mouse.pressed ? Appearance.pressed : mouse.containsMouse ? Appearance.hover : Appearance.control
                             SurfaceEdge { anchors.fill: parent; radius: action.radius }
                             Text {
@@ -111,12 +138,37 @@ PanelWindow {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: menu.run(action.modelData.option)
+                                onClicked: {
+                                    action.forceActiveFocus(Qt.MouseFocusReason);
+                                    menu.run(action.modelData.option);
+                                }
                             }
                         }
                     }
                 }
                 ChoiceChip {
+                    id: cancelButton
+                    activeFocusOnTab: true
+                    KeyNavigation.tab: actions.itemAt(0)
+                    KeyNavigation.backtab: actions.itemAt(2)
+                    onActiveFocusChanged: if (activeFocus) menu.armed = ""
+                    Keys.onPressed: event => {
+                        if (event.key === Qt.Key_Tab && (event.modifiers & Qt.ShiftModifier)) {
+                            event.accepted = true;
+                            actions.itemAt(2).forceActiveFocus(Qt.BacktabFocusReason);
+                        } else if ([Qt.Key_Return, Qt.Key_Enter].includes(event.key)) {
+                            event.accepted = true;
+                            menu.visible = false;
+                        }
+                    }
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Appearance.controlRadius
+                        color: "transparent"
+                        border.width: 2
+                        border.color: Theme.accent
+                        visible: cancelButton.activeFocus
+                    }
                     width: parent.width
                     text: Language.tr("Cancelar · Esc", "Cancel · Esc")
                     onClicked: menu.visible = false
