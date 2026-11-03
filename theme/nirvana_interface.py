@@ -156,4 +156,6 @@ def apply_interface(themes, archive=None, light_archive=None, modes=('Light', 'D
                 if backup.exists():
                     backup.rename(current)
                 raise
-    return {'colored_aliases': kept, 'interface': INTERFACE}
+    from nirvana_apps import apply_app_aliases
+    app_aliases = apply_app_aliases(themes)
+    return {'colored_aliases': kept, 'interface': INTERFACE, 'app_aliases': app_aliases}

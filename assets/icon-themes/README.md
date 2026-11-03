@@ -13,6 +13,13 @@ Instalación: `python3 theme/install-nirvana` desde este repositorio. Necesita
 `python-pillow`; el instalador principal lo instala. Produce temas XDG con
 PNG y SVG en el directorio de iconos del usuario y actualiza sus cachés.
 
+`theme/nirvana_apps.py` añade las equivalencias de nombres de aplicaciones
+después de componer ambas variantes. Incluye TickTick (`ticktick` y `TickTick`
+→ `uos-com.tick-tick`), Brave Origin, Steam, Inkscape, FontForge, Evince,
+dconf, DBeaver, Kdenlive y los nombres actuales de WPS. Utiliza únicamente
+artwork original disponible y conserva los iconos de las demás aplicaciones.
+Se aplica también al instalar archivos binarios construidos anteriormente.
+
 Las extracciones completas, el constructor y el empaquetado están en el
 repositorio de assets. Las licencias de cada colección están dentro del tar;
 el conjunto no se presenta como una obra original bajo una única licencia.
