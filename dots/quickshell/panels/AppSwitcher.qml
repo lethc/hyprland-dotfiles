@@ -12,18 +12,20 @@ PanelWindow {
     required property var dockState
     required property var resolveIcon
     property var apps: []
+    property bool windowsOnly: false
     property int selected: 0
     property int windowIndex: -1
     property bool restoreRequested: false
     property string session: ""
     signal stateReported(var state)
-    function report() { stateReported({visible:visible, session:session, selected:selected, restore:restoreRequested,
+    function report() { stateReported({visible:visible, windowsOnly:windowsOnly, session:session, selected:selected, restore:restoreRequested,
         apps:apps.map(a=>({id:a.id,name:a.name,windows:a.windows.map(w=>({address:w.address,pid:w.pid,minimized:w.minimized}))}))}); }
     onVisibleChanged: report()
     onSelectedChanged: report()
     onRestoreRequestedChanged: report()
     readonly property var chosen: apps[selected] || null
-    function cycle(token, direction) {
+    function cycle(token, direction, windowMode) {
+        if (visible && windowsOnly !== !!windowMode) visible=false;
         if (!visible) {
             const active = dockState.windowAddress(Hyprland.activeToplevel);
             const records = dockState.windows.filter(w => !w.workspace.name.startsWith("special:") || dockState.isMinimized(w)).map(w => {
@@ -36,7 +38,8 @@ PanelWindow {
                     address:address, pid:pid, title:w.title || "", minimized:dockState.isMinimized(w),
                     rank:address === active ? -1 : history >= 0 ? history : 1000 + Number(w.lastIpcObject?.focusHistoryID || 0)};
             }).filter(w => w.address && w.pid > 0);
-            apps = Logic.groups(records);
+            windowsOnly = !!windowMode;
+            apps = Logic.entries(records, active, windowsOnly);
             if (!apps.length) return;
             session = token;
             selected = 0;
@@ -80,8 +83,9 @@ PanelWindow {
         focus:true
         Keys.onPressed: event => {
             if (event.key === Qt.Key_Escape) root.visible=false;
-            else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) root.cycle(root.session, event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) ? -1 : 1);
-            else if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) root.cycle(root.session,event.key === Qt.Key_Left ? -1 : 1);
+            else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) root.cycle(root.session, event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) ? -1 : 1, root.windowsOnly);
+            else if (event.nativeScanCode === 49 && root.windowsOnly) root.cycle(root.session,(event.modifiers & Qt.ShiftModifier) ? -1 : 1,true);
+            else if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) root.cycle(root.session,event.key === Qt.Key_Left ? -1 : 1, root.windowsOnly);
             else if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) root.chooseWindow(event.key === Qt.Key_Down ? 1 : -1);
             else if (event.key === Qt.Key_Meta || event.key === Qt.Key_Super_L || event.key === Qt.Key_Super_R) root.restoreRequested=true;
             else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) root.finish(root.restoreRequested);
@@ -105,7 +109,10 @@ PanelWindow {
                 color:root.selected===index ? Theme.alpha(Theme.accent,.24) : "transparent"
                 border.width:root.selected===index ? 1 : 0
                 border.color:Theme.alpha(Theme.accent,.5)
-                AppIcon { anchors.centerIn:parent; width:62; height:62; iconSource:root.resolveIcon(tile.modelData.icon) }
+                AppIcon { anchors.centerIn:parent; anchors.verticalCenterOffset:root.windowsOnly ? -8 : 0
+                    width:root.windowsOnly ? 52 : 62; height:width; iconSource:root.resolveIcon(tile.modelData.icon) }
+                Text { x:4;y:66;width:80;height:18;visible:root.windowsOnly;text:tile.modelData.name
+                    color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:10;elide:Text.ElideRight;horizontalAlignment:Text.AlignHCenter }
                 Rectangle { x:65;y:65;width:16;height:16;radius:8;color:Theme.surface;visible:tile.modelData.windows.every(w=>w.minimized)
                     Text { anchors.centerIn:parent;text:"−";color:Theme.muted;font.pixelSize:14 }
                 }
@@ -118,7 +125,7 @@ PanelWindow {
         }
         Text {
             x:12;y:143;width:parent.width-24;horizontalAlignment:Text.AlignHCenter
-            text:root.restoreRequested ? "Restaurar al soltar Alt" : "Super: restaurar minimizada · ↑ ↓: ventanas · Esc: cancelar"
+            text:root.restoreRequested ? "Restaurar al soltar Alt" : (root.windowsOnly ? "Ventanas de esta app · Super: restaurar · Esc: cancelar" : "Super: restaurar minimizada · ↑ ↓: ventanas · Esc: cancelar")
             color:root.restoreRequested ? Theme.accent : Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11
         }
         ListView {

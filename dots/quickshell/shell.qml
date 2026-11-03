@@ -22,7 +22,7 @@ ShellRoot {
     signal toggleShortcuts
     signal togglePower
     signal toggleWindows
-    signal cycleApps(string token, int direction)
+    signal cycleApps(string token, int direction, bool windowMode)
     signal releaseApps(string token, bool restore)
     property string releasedAppSession: ""
     property bool releasedAppRestore: false
@@ -96,9 +96,10 @@ ShellRoot {
     IpcHandler {
         target: "apps"
         function status(): string { return JSON.stringify(Object.assign({},shell.appSwitchStatus,{releasedSession:shell.releasedAppSession})); }
-        function step(token: string, direction: int): void { shell.cycleApps(token, direction); }
+        function windows(token: string, direction: int): void { shell.cycleApps(token, direction, true); }
+        function step(token: string, direction: int): void { shell.cycleApps(token, direction, false); }
         function release(token: string, restore: bool): void { shell.releasedAppSession=token; shell.releasedAppRestore=restore; shell.releaseApps(token,restore); }
-        function cancel(): void { shell.cycleApps("cancel", 0); }
+        function cancel(): void { shell.cycleApps("cancel", 0, false); }
     }
     // Public IPC remains stable for Hyprland keybindings and external scripts.
     IpcHandler {

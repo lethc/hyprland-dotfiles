@@ -876,3 +876,15 @@ Super+Tab mantiene el selector de ventanas/espacios existente.
 La sesión Alt tiene un identificador: una liberación rápida recibida antes de
 la apertura IPC también confirma correctamente. La lista se fija durante cada
 sesión para que cambios de foco no alteren el orden bajo el cursor.
+
+## Ventanas de la misma aplicación
+
+Alt + la tecla física encima de Tab (` en distribución estadounidense, º en
+española) abre un selector restringido a la aplicación activa. Mantén Alt y
+pulsa esa tecla para avanzar; con Shift retrocedes. Cada tarjeta representa
+una ventana con su título. Al soltar Alt se activa la elegida. Super antes de
+soltar Alt restaura una minimizada; Escape cancela. Se incluyen las ventanas
+de esa aplicación en otros espacios y las guardadas en el dock.
+
+Este modo comparte las comprobaciones y restauración del selector Alt+Tab,
+que sigue recorriendo aplicaciones completas.

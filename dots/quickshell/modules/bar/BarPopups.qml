@@ -402,11 +402,11 @@ Scope {
     }
     Connections {
         target: popups.commands
-        function onCycleApps(token, direction) {
+        function onCycleApps(token, direction, windowMode) {
             if (token === "cancel") { appSwitcher.visible=false; return; }
             if (!appSwitcher.visible && !popups.barWindow.isFocused) return;
             popups.hidePanels([appLauncher, windowSwitcher, quickSettings, shortcutGuide]);
-            appSwitcher.cycle(token, direction);
+            appSwitcher.cycle(token, direction, windowMode);
 
             // A short Alt+Tab can release before the IPC opening command arrives.
             if (popups.commands.releasedAppSession === token)

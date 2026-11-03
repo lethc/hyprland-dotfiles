@@ -88,16 +88,19 @@ run(windows, super .. " + TAB", "Buscar entre ventanas abiertas", ipc .. "launch
 -- Tag each Alt-held session so release/open IPC messages can arrive out of order.
 local switch_session, switch_serial, switch_restore = nil, 0, false
 local switch_epoch = string.format("%d-%.0f", os.time(), os.clock() * 1000000)
-local function app_step(direction)
+local function app_step(direction, window_mode)
     if not switch_session then
         switch_restore = false
         switch_serial = switch_serial + 1
         switch_session = switch_epoch .. "-" .. switch_serial
     end
-    hl.exec_cmd(ipc .. "apps step " .. switch_session .. " " .. direction)
+    hl.exec_cmd(ipc .. (window_mode and "apps windows " or "apps step ") .. switch_session .. " " .. direction)
 end
 bind(windows, "ALT + TAB", "Selector de aplicaciones", function() app_step(1) end)
 bind(windows, "ALT + SHIFT + TAB", "Selector de aplicaciones (anterior)", function() app_step(-1) end)
+-- Physical grave/º key immediately above Tab, independent of layout.
+bind(windows, "ALT + code:49", "Ventanas de la aplicación activa", function() app_step(1, true) end)
+bind(windows, "ALT + SHIFT + code:49", "Ventanas de la aplicación activa (anterior)", function() app_step(-1, true) end)
 -- Modifier-only release binds are suppressed after a chord. Observe the key
 -- release itself (XKB codes include the evdev +8 offset), even for quick taps.
 hl.on("input.keyboard.key", function(key, timestamp, state)

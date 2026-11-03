@@ -18,3 +18,10 @@ function target(group, restore, windowIndex) {
     }
     return (restore && group.windows.find(w => w.minimized)) || group.windows.find(w => !w.minimized) || null;
 }
+
+function entries(records, activeAddress, windowsOnly) {
+    const apps = groups(records);
+    if (!windowsOnly) return apps;
+    const app = apps.find(g => g.windows.some(w => w.address === activeAddress));
+    return app ? app.windows.map(w => ({id:app.id + ":" + w.address, name:w.title || app.name, icon:app.icon, windows:[w]})) : [];
+}
