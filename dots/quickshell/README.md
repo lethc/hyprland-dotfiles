@@ -879,9 +879,8 @@ sesión para que cambios de foco no alteren el orden bajo el cursor.
 
 ## Ventanas de la misma aplicación
 
-Alt + la tecla física encima de Tab (` en distribución estadounidense, º en
-española) abre un selector restringido a la aplicación activa. Mantén Alt y
-pulsa esa tecla para avanzar; con Shift retrocedes. Cada tarjeta representa
+Alt+W abre un selector restringido a la aplicación activa. Mantén Alt y
+pulsa W para avanzar; Alt+Shift+W retrocede. Cada tarjeta representa
 una ventana con su título. j/k o ↓/↑ también recorre las tarjetas. Al soltar Alt se activa la elegida. Super antes de
 soltar Alt restaura una minimizada; Escape cancela. Se incluyen las ventanas
 de esa aplicación en otros espacios y las guardadas en el dock.

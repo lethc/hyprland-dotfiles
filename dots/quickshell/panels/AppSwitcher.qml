@@ -85,7 +85,7 @@ PanelWindow {
         Keys.onPressed: event => {
             if (event.key === Qt.Key_Escape) root.visible=false;
             else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) root.cycle(root.session, event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) ? -1 : 1, root.windowsOnly);
-            else if (event.nativeScanCode === 49 && root.windowsOnly) root.cycle(root.session,(event.modifiers & Qt.ShiftModifier) ? -1 : 1,true);
+            else if (event.key === Qt.Key_W && root.windowsOnly) root.cycle(root.session,(event.modifiers & Qt.ShiftModifier) ? -1 : 1,true);
             else if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) root.cycle(root.session,event.key === Qt.Key_Left ? -1 : 1, root.windowsOnly);
             else if ([Qt.Key_Down, Qt.Key_Up, Qt.Key_J, Qt.Key_K].includes(event.key)) {
                 const direction = event.key === Qt.Key_Down || event.key === Qt.Key_J ? 1 : -1;
