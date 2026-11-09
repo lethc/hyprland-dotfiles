@@ -119,7 +119,7 @@ if hl.plugin and hl.plugin.hyprbars then
 
 	geometry.hyprbar_rule({
 		match = {
-			class = "^(ticktick|jetbrains-studio|discord|dev.zed.Zed|blueberry.py|mpv|md.obsidian.Obsidian|zennotes|Xmind|code|it.mijorus.smile|zen|firefox|codex-desktop|code)$",
+			class = "^(ticktick|jetbrains-studio|discord|dev.zed.Zed|blueberry.py|mpv|md.obsidian.Obsidian|zennotes|Xmind|code|com[.]microsoft[.]VSCode|com[.]anthropic[.]Claude|claude-desktop|it.mijorus.smile|zen|firefox|codex-desktop)$",
 		},
 		["hyprbars:no_bar"] = true,
 	})
