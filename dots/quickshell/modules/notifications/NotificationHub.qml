@@ -223,8 +223,17 @@ Scope {
             if (n.lastGeneration)
                 return;
             notificationSounds.play(n, hub.quiet);
+            const now = Date.now();
+            const persistent = n.expireTimeout === 0 || n.urgency === NotificationUrgency.Critical;
+            // Quickshell 0.3.2 exposes the raw D-Bus timeout in milliseconds.
+            const durationMs = n.expireTimeout > 0 ? n.expireTimeout : 7000;
+            const maxToastMs = 12000;
             const times = Object.assign({}, hub.deadlines);
-            times[n.id] = n.expireTimeout === 0 || n.urgency === NotificationUrgency.Critical ? 0 : Date.now() + (n.expireTimeout > 0 ? n.expireTimeout : 7) * 1000;
+            // Limit the floating card independently of the notification's lifetime.
+            times[n.id] = {
+                toast: now + (persistent ? maxToastMs : Math.min(durationMs, maxToastMs)),
+                transient: n.transient && !persistent ? now + durationMs : 0
+            };
             hub.deadlines = times;
             hub.toastIds = hub.toastIds.filter(id => id !== n.id);
             if (!hub.quiet)
@@ -236,26 +245,26 @@ Scope {
     Timer {
         interval: 500
         repeat: true
-        running: true
+        running: Object.keys(hub.deadlines).length > 0
 
         onTriggered: {
             const now = Date.now();
-            hub.notifications.slice().forEach(n => {
-                const end = hub.deadlines[n.id];
-                if (end && now >= end) {
-                    hub.hideToast(n.id);
-                    if (n.transient)
-                        n.expire();
-                }
-            });
-            const live = hub.notifications.map(n => n.id);
-            hub.toastIds = hub.toastIds.filter(id => live.includes(id));
             const times = {};
-            live.forEach(id => {
-                if (hub.deadlines[id] !== undefined)
-                    times[id] = hub.deadlines[id];
+            const expired = [];
+            hub.notifications.forEach(n => {
+                const deadline = hub.deadlines[n.id];
+                if (!deadline)
+                    return;
+                const toast = deadline.toast > now ? deadline.toast : 0;
+                const transient = deadline.transient > now ? deadline.transient : 0;
+                if (toast || transient)
+                    times[n.id] = {toast, transient};
+                if (n.transient && deadline.transient && !transient)
+                    expired.push(n);
             });
+            hub.toastIds = hub.toastIds.filter(id => times[id]?.toast);
             hub.deadlines = times;
+            expired.forEach(n => n.expire());
         }
     }
 }

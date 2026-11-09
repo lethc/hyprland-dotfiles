@@ -30,7 +30,7 @@ PanelWindow {
     Column {
         id: toastColumn
 
-        spacing: -6
+        spacing: 8
         width: toasts.implicitWidth
 
         Repeater {
@@ -38,8 +38,6 @@ PanelWindow {
 
             NotificationCard {
                 required property var modelData
-                required property int index
-                z: -index
                 notification: modelData
                 receivedAt: toasts.hub.receivedAt(modelData)
                 now: toasts.hub.now
