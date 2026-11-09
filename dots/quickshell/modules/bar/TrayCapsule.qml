@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 import Quickshell.Services.SystemTray
 import QtQuick
-import QtQuick.Effects
 import "../../core"
 import "../../widgets"
 
@@ -9,7 +8,6 @@ Rectangle {
     id: tray
 
     required property var barWindow
-    readonly property real iconInk: Appearance.light ? 0 : 1
 
     signal menuRequested(var item, real positionX)
 
@@ -42,13 +40,6 @@ Rectangle {
                     smooth: true
                     mipmap: true
                     width: 14
-                    layer.enabled: true
-                    layer.effect: MultiEffect {
-                        saturation: -1
-                        // Keep some luminance contrast inside opaque app badges.
-                        colorization: 0.78
-                        colorizationColor: Qt.rgba(tray.iconInk, tray.iconInk, tray.iconInk, 1)
-                    }
                 }
                 BarTooltip {
                     target: trayItem

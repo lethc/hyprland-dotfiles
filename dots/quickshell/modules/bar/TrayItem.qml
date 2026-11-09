@@ -1,5 +1,8 @@
 pragma ComponentBehavior: Bound
+import Quickshell
+import Quickshell.Services.SystemTray
 import QtQuick
+import QtQuick.Effects
 import "../../core"
 import "../../widgets"
 
@@ -7,6 +10,17 @@ Item {
     id: tile
     required property var item
     required property var barWindow
+    readonly property bool telegram: String(item.id).toLowerCase() === "telegramdesktop"
+    readonly property real iconInk: Appearance.light ? 0 : 1
+    readonly property string iconSource: {
+        if (!telegram)
+            return item.icon;
+        // The desktop app icon can win lookup for Telegram's status name.
+        const name = item.status === Status.NeedsAttention ? "telegram-attention-panel"
+            : String(item.icon).includes("mute") ? "telegram-mute-panel" : "telegram-panel";
+        const themed = Theme.themedIcon(name);
+        return themed !== name ? themed : Quickshell.iconPath(name, "telegram-panel");
+    }
     signal menuRequested(var item, real positionX)
     implicitHeight: Appearance.barControlHeight
     implicitWidth: DesktopStyle.deepin?22:14
@@ -33,9 +47,16 @@ Item {
         anchors.centerIn: parent
         height: 14
         width: 14
-        source: tile.item.icon
+        source: tile.iconSource
         smooth: true
         mipmap: true
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            saturation: -1
+            // Keep detail inside opaque app badges, and tint Telegram's glyph fully.
+            colorization: tile.telegram ? 1 : 0.78
+            colorizationColor: Qt.rgba(tile.iconInk, tile.iconInk, tile.iconInk, 1)
+        }
     }
     BarTooltip {
         target: tile
