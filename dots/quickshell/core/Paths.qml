@@ -15,6 +15,8 @@ QtObject {
     readonly property string dockState: Quickshell.shellPath("state/dock-state.json")
     readonly property string launcherState: Quickshell.shellPath("state/launcher-state.json")
     readonly property string notificationHistory: Quickshell.shellPath("state/notification-history.json")
+    readonly property string trayBluetooth: Quickshell.shellPath("assets/TrayBluetooth.svg")
+    readonly property string trayChatGPT: Quickshell.shellPath("assets/TrayChatGPT.svg")
 
     function script(name) {
         return Quickshell.shellPath("scripts/" + name);

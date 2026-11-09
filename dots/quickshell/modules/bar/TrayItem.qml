@@ -10,9 +10,20 @@ Item {
     id: tile
     required property var item
     required property var barWindow
-    readonly property bool telegram: String(item.id).toLowerCase() === "telegramdesktop"
+    readonly property string trayId: String(item.id).toLowerCase()
+    readonly property bool telegram: trayId === "telegramdesktop"
+    readonly property bool blueberry: trayId === "blueberry"
+    // Electron shares the generic tray ID across apps. Match ChatGPT's label too.
+    readonly property bool chatgpt: (trayId === "chrome_status_icon_1"
+        && [item.tooltipTitle, item.title].some(label => /^(chatgpt|codex)$/i.test(String(label).trim())))
+        || trayId === "codex-desktop"
+    readonly property bool customGlyph: blueberry || chatgpt
     readonly property real iconInk: Appearance.light ? 0 : 1
     readonly property string iconSource: {
+        if (blueberry)
+            return Paths.trayBluetooth;
+        if (chatgpt)
+            return Paths.trayChatGPT;
         if (!telegram)
             return item.icon;
         // The desktop app icon can win lookup for Telegram's status name.
@@ -22,7 +33,7 @@ Item {
     }
     signal menuRequested(var item, real positionX)
     implicitHeight: Appearance.barControlHeight
-    implicitWidth: DesktopStyle.deepin ? 22 : telegram ? 18 : 14
+    implicitWidth: DesktopStyle.deepin ? 22 : (telegram || customGlyph) ? 18 : 14
 
     Rectangle {
         anchors.centerIn: parent
@@ -45,7 +56,7 @@ Item {
     Image {
         id: trayImage
         anchors.centerIn: parent
-        height: tile.telegram ? 20 : 14
+        height: tile.telegram ? 20 : tile.customGlyph ? 18 : 14
         width: height
         source: tile.iconSource
         smooth: true
