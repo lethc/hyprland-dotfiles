@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import "../../core"
 import "../../widgets"
+import "TaskTime.js" as TaskTime
 
 // One task: checkbox, title and schedule. Clicking the row opens an inline
 // editor; deleting needs a second click, like the power menu.
@@ -26,7 +27,8 @@ Rectangle {
     function save() {
         const title = titleField.text.trim();
         titleField.invalid = !title;
-        timeField.invalid = timeField.text.trim() !== "" && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(timeField.text.trim());
+        const time = TaskTime.parse(timeField.text);
+        timeField.invalid = time === null;
         dateField.invalid = !/^\d{4}-\d{2}-\d{2}$/.test(dateField.text.trim());
         if (titleField.invalid || timeField.invalid || dateField.invalid)
             return;
@@ -35,7 +37,7 @@ Rectangle {
         if (notesField.text !== task.content) payload.content = notesField.text;
         if (priorityPicker.value !== task.priority) payload.priority = priorityPicker.value;
         if (dateField.text.trim() !== task.date) payload.date = dateField.text.trim();
-        if (timeField.text.trim() !== task.time) payload.time = timeField.text.trim();
+        if (time !== task.time) payload.time = time;
         if (Object.keys(payload).length > 2)
             store.mutate("update", payload);
         closeRequested();
@@ -140,6 +142,8 @@ Rectangle {
             id: titleField
             Layout.fillWidth: true
             placeholder: Language.tr("Título", "Title")
+            nextItem: notesField.input
+            previousItem: timeField.input
             onAccepted: row.save()
             onEscaped: row.closeRequested()
         }
@@ -148,6 +152,8 @@ Rectangle {
             Layout.fillWidth: true
             pixelSize: 12
             placeholder: Language.tr("Notas", "Notes")
+            nextItem: dateField.input
+            previousItem: titleField.input
             onAccepted: row.save()
             onEscaped: row.closeRequested()
         }
@@ -158,13 +164,17 @@ Rectangle {
                 id: dateField
                 Layout.preferredWidth: 104
                 placeholder: "AAAA-MM-DD"
+                nextItem: timeField.input
+                previousItem: notesField.input
                 onAccepted: row.save()
                 onEscaped: row.closeRequested()
             }
             TaskField {
                 id: timeField
-                Layout.preferredWidth: 72
-                placeholder: "HH:MM"
+                Layout.preferredWidth: 84
+                placeholder: "8:00 PM"
+                nextItem: titleField.input
+                previousItem: dateField.input
                 onAccepted: row.save()
                 onEscaped: row.closeRequested()
             }

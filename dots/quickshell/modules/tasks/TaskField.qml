@@ -10,6 +10,9 @@ Rectangle {
     property string placeholder: ""
     property int pixelSize: 13
     property bool invalid: false
+    // Tab / Shift+Tab targets (usually another field's `input` or a button).
+    property Item nextItem: null
+    property Item previousItem: null
     signal accepted
     signal escaped
 
@@ -35,6 +38,8 @@ Rectangle {
         clip: true
         selectByMouse: true
         onAccepted: field.accepted()
+        KeyNavigation.tab: field.nextItem
+        KeyNavigation.backtab: field.previousItem
         Keys.onEscapePressed: event => { field.escaped(); event.accepted = true; }
     }
     Text {

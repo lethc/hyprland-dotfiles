@@ -6,6 +6,7 @@ import QtQuick.Effects
 import QtQuick.Layouts
 import "../../core"
 import "../../widgets"
+import "TaskTime.js" as TaskTime
 
 // Today's TickTick tasks, docked under the bar's right end. Same overlay
 // pattern as QuickSettings: fullscreen transparent layer with Exclusive
@@ -67,9 +68,9 @@ PanelWindow {
             close();
     }
     function create() {
-        const title = titleField.text.trim(), time = timeField.text.trim();
+        const title = titleField.text.trim(), time = TaskTime.parse(timeField.text);
         titleField.invalid = !title;
-        timeField.invalid = time !== "" && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(time);
+        timeField.invalid = time === null;
         if (titleField.invalid || timeField.invalid)
             return;
         const payload = {title};
@@ -267,23 +268,47 @@ PanelWindow {
                         id: titleField
                         Layout.fillWidth: true
                         placeholder: Language.tr("Nueva tarea para hoy…", "New task for today…")
+                        nextItem: timeField.input
+                        previousItem: addButton
                         onAccepted: panel.create()
                         onEscaped: panel.handleEscape()
                     }
                     TaskField {
                         id: timeField
-                        Layout.preferredWidth: 72
-                        placeholder: "HH:MM"
+                        Layout.preferredWidth: 92
+                        placeholder: "8:00 PM"
+                        nextItem: addButton
+                        previousItem: titleField.input
                         onAccepted: panel.create()
+                        onTextChanged: invalid = false
                         onEscaped: panel.handleEscape()
                     }
                     DesktopButton {
+                        id: addButton
                         text: "+"
                         primary: true
                         implicitHeight: 30
                         implicitWidth: 30
+                        focusPolicy: Qt.StrongFocus
+                        KeyNavigation.tab: titleField.input
+                        KeyNavigation.backtab: timeField.input
+                        Keys.onReturnPressed: panel.create()
+                        Keys.onEnterPressed: panel.create()
+                        Keys.onEscapePressed: panel.handleEscape()
                         onClicked: panel.create()
                     }
+                }
+                // How to write the optional time; shown while it matters.
+                Text {
+                    Layout.fillWidth: true
+                    visible: !panel.showToken && (timeField.input.activeFocus || timeField.invalid)
+                    wrapMode: Text.Wrap
+                    text: (timeField.invalid ? Language.tr("Hora no válida. ", "Invalid time. ") : "")
+                        + Language.tr("Hora opcional: 8:00 AM para la mañana, 8:00 PM para la noche (o 20:00). Sin hora, la tarea es para todo el día.",
+                            "Optional time: 8:00 AM for the morning, 8:00 PM for the evening (or 20:00). Without a time the task lasts all day.")
+                    color: timeField.invalid ? Theme.red : Theme.muted
+                    font.family: "Google Sans Flex"
+                    font.pixelSize: 11
                 }
                 Rectangle {
                     id: projectChip

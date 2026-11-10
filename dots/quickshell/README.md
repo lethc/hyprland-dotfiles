@@ -605,7 +605,7 @@ El módulo muestra por defecto un único contador con el total. Su menú de clic
 
 ## Tareas de TickTick
 
-Apoyar el puntero en la **esquina superior derecha** de un monitor abre el panel «Hoy» con las tareas de TickTick vencidas y de hoy. Desde él se crean tareas (título, hora opcional `HH:MM` y lista; sin hora quedan para todo el día), se completan con la casilla y, al pulsar una fila, se editan título, notas, fecha, hora y prioridad. «Borrar» pide un segundo clic. Escape o un clic fuera cierran el panel. La esquina no reacciona mientras una ventana a pantalla completa ocupa ese monitor.
+Apoyar el puntero en la **esquina superior derecha** de un monitor abre el panel «Hoy» con las tareas de TickTick vencidas y de hoy. Desde él se crean tareas (título, hora opcional y lista; sin hora quedan para todo el día). La hora acepta `8:00 AM`, `8:00 PM`, `8pm` o `20:00` (`modules/tasks/TaskTime.js`) y una ayuda lo explica al enfocar ese campo. Tab y Mayús+Tab recorren título, hora y el botón de crear (y los campos del editor de una fila), se completan con la casilla y, al pulsar una fila, se editan título, notas, fecha, hora y prioridad. «Borrar» pide un segundo clic. Escape o un clic fuera cierran el panel. La esquina no reacciona mientras una ventana a pantalla completa ocupa ese monitor.
 
 A la izquierda de la bandeja aparece un **recordatorio** de la siguiente tarea con hora («En 15 min · Título»). Lo decide el reloj del sistema: se muestra 60, 30, 15 y 5 minutos antes y al empezar, además de en los recordatorios configurados en la propia tarea de TickTick, y se oculta tras 30 segundos. Pasar el puntero lo mantiene; clic abre el panel y clic derecho lo descarta. Después de suspender solo se muestran los avisos de los dos últimos minutos.
 
@@ -618,6 +618,7 @@ qs ipc call ticktick remind    # muestra ahora el recordatorio de la siguiente t
 qs ipc call ticktick status
 python -m unittest tests.test_ticktick
 /usr/lib/qt6/bin/qmltestrunner -platform offscreen -input tests/qml/tst_ticktick_reminders.qml
+/usr/lib/qt6/bin/qmltestrunner -platform offscreen -input tests/qml/tst_task_time.qml
 ```
 
 ## Volumen por aplicación
