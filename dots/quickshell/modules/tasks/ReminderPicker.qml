@@ -14,6 +14,22 @@ ColumnLayout {
     property var offsets: []
     property bool sticky: false
     signal done
+    // Keyboard: rows are the options, then the constant-reminder switch.
+    // The focused chip forwards Up/Down/Space/Enter here (see TaskPanel).
+    property bool keyboardActive: false
+    readonly property bool editingCustom: custom.input.activeFocus
+    property int currentIndex: 0
+    readonly property int rowCount: options.length + 1
+    function move(step) {
+        currentIndex = Math.max(0, Math.min(rowCount - 1, currentIndex + step));
+    }
+    function activateCurrent() {
+        if (currentIndex < options.length)
+            toggle(options[currentIndex]);
+        else
+            sticky = !sticky;
+    }
+    onOptionsChanged: currentIndex = Math.min(currentIndex, rowCount - 1)
     // Offsets mean different things for timed and all-day tasks.
     onAllDayChanged: offsets = []
 
@@ -43,11 +59,15 @@ ColumnLayout {
         Rectangle {
             id: option
             required property int modelData
+            required property int index
+            readonly property bool current: picker.keyboardActive && picker.currentIndex === index
             readonly property bool checked: picker.offsets.includes(modelData)
             Layout.fillWidth: true
             Layout.preferredHeight: 28
             radius: Appearance.controlRadius
-            color: optionMouse.containsMouse ? Appearance.hover : "transparent"
+            color: option.current ? Appearance.selection : optionMouse.containsMouse ? Appearance.hover : "transparent"
+            border.width: option.current ? 1 : 0
+            border.color: Theme.accent
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: 8
@@ -98,10 +118,22 @@ ColumnLayout {
             onClicked: picker.addCustom()
         }
     }
-    RowLayout {
+    Rectangle {
         Layout.fillWidth: true
         Layout.topMargin: 4
-        Layout.leftMargin: 8
+        implicitHeight: stickyRow.implicitHeight + 8
+        radius: Appearance.controlRadius
+        readonly property bool current: picker.keyboardActive && picker.currentIndex === picker.options.length
+        color: current ? Appearance.selection : "transparent"
+        border.width: current ? 1 : 0
+        border.color: Theme.accent
+    RowLayout {
+        id: stickyRow
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.leftMargin: 8
+        anchors.rightMargin: 4
         spacing: 8
         ColumnLayout {
             Layout.fillWidth: true
@@ -123,8 +155,13 @@ ColumnLayout {
         }
         DesktopSwitch {
             checked: picker.sticky
-            onToggled: picker.sticky = checked
+            focusPolicy: Qt.NoFocus
+            onToggled: {
+                picker.sticky = checked;
+                checked = Qt.binding(() => picker.sticky);  // keyboard can toggle it too
+            }
         }
+    }
     }
     RowLayout {
         Layout.fillWidth: true

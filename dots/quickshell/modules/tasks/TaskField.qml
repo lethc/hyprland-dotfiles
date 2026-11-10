@@ -15,6 +15,7 @@ Rectangle {
     property Item previousItem: null
     signal accepted
     signal escaped
+    signal downPressed
 
     implicitHeight: 30
     radius: Appearance.controlRadius
@@ -41,6 +42,7 @@ Rectangle {
         KeyNavigation.tab: field.nextItem
         KeyNavigation.backtab: field.previousItem
         Keys.onEscapePressed: event => { field.escaped(); event.accepted = true; }
+        Keys.onDownPressed: field.downPressed()
     }
     Text {
         anchors.fill: input

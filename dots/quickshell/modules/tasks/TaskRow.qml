@@ -14,6 +14,8 @@ Rectangle {
     property bool editing: false
     property bool armedDelete: false
     property bool remindersOpen: false
+    property bool keyboardCurrent: false
+    property bool deleteArmed: false
     signal editRequested(string id)
     signal closeRequested
 
@@ -64,7 +66,9 @@ Rectangle {
 
     implicitHeight: editing ? editor.implicitHeight + 16 : 46
     radius: Appearance.controlRadius + 2
-    color: editing ? Appearance.card : rowMouse.containsMouse ? Appearance.hover : "transparent"
+    color: editing ? Appearance.card : keyboardCurrent || rowMouse.containsMouse ? Appearance.hover : "transparent"
+    border.width: keyboardCurrent && !editing ? 1.5 : 0
+    border.color: deleteArmed ? Theme.red : Theme.accent
     Behavior on color { ColorAnimation { duration: 120 } }
 
     MouseArea {
@@ -137,6 +141,14 @@ Rectangle {
             font.pixelSize: 14
         }
         Text {
+            visible: row.deleteArmed
+            text: Language.tr("Supr otra vez para borrar", "Del again to delete")
+            color: Theme.red
+            font.family: "Google Sans Flex"
+            font.pixelSize: 11
+        }
+        Text {
+            visible: !row.deleteArmed
             text: row.schedule
             color: row.task.overdue ? Theme.red : Theme.muted
             font.family: "Google Sans Flex"

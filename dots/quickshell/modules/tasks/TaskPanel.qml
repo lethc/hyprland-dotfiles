@@ -20,6 +20,13 @@ PanelWindow {
     property string projectId: ""
     property bool projectsOpen: false
     property bool remindersOpen: false
+    // Keyboard navigation of the task list.
+    readonly property var ordered: overdue.concat(current)
+    property int focusIndex: 0
+    property string armedDeleteId: ""
+    readonly property bool listFocused: listKeys.activeFocus
+    readonly property var projectChoices: [{id: "", name: Language.tr("Bandeja de entrada", "Inbox")}].concat(store.projects)
+    onOrderedChanged: focusIndex = Math.max(0, Math.min(focusIndex, ordered.length - 1))
     // Until the picker is touched a timed task gets "on time" by default.
     property bool remindersTouched: false
     // Empty time = all-day; a half-typed time must not flip it back and forth.
@@ -53,6 +60,68 @@ PanelWindow {
             return;
         tokenField.text = "";  // Do not keep the secret in the input.
         store.connect(token);
+    }
+    function openReminders() {
+        projectsOpen = false;
+        if (!remindersTouched) {
+            reminderPicker.offsets = quickReminders;
+            remindersTouched = true;
+        }
+        remindersOpen = true;
+    }
+    function stepProject(step) {
+        const ids = projectChoices.map(p => p.id);
+        const index = Math.max(0, Math.min(ids.length - 1, ids.indexOf(projectId) + step));
+        projectId = ids[index];
+        projectsOpen = true;
+        projectList.positionViewAtIndex(index, ListView.Contain);
+    }
+    function focusList() {
+        if (!ordered.length)
+            return false;
+        listKeys.forceActiveFocus();
+        return true;
+    }
+    function ensureVisible(item) {
+        const top = item.mapToItem(rows, 0, 0).y;
+        if (top < list.contentY)
+            list.contentY = top;
+        else if (top + item.height > list.contentY + list.height)
+            list.contentY = top + item.height - list.height;
+    }
+    function listKey(event) {
+        const task = ordered[focusIndex];
+        if (event.key === Qt.Key_Down) {
+            focusIndex = Math.min(ordered.length - 1, focusIndex + 1);
+        } else if (event.key === Qt.Key_Up) {
+            if (focusIndex === 0)
+                titleField.forceActiveFocus();
+            else
+                focusIndex--;
+        } else if (event.key === Qt.Key_Home) {
+            focusIndex = 0;
+        } else if (event.key === Qt.Key_End) {
+            focusIndex = ordered.length - 1;
+        } else if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && task) {
+            editingId = task.id;
+        } else if (event.key === Qt.Key_Space && task) {
+            store.mutate("complete", {id: task.id, projectId: task.projectId});
+        } else if (event.key === Qt.Key_Delete && task) {
+            if (armedDeleteId === task.id) {
+                armedDeleteId = "";
+                store.mutate("delete", {id: task.id, projectId: task.projectId});
+            } else {
+                armedDeleteId = task.id;
+            }
+            event.accepted = true;
+            return;
+        } else if (event.key === Qt.Key_Escape) {
+            handleEscape();
+        } else {
+            return;
+        }
+        armedDeleteId = "";
+        event.accepted = true;
     }
     function close() {
         opened = false;
@@ -282,7 +351,8 @@ PanelWindow {
                         Layout.fillWidth: true
                         placeholder: Language.tr("Nueva tarea para hoy…", "New task for today…")
                         nextItem: timeField.input
-                        previousItem: addButton
+                        previousItem: panel.ordered.length ? listKeys : reminderChip
+                        onDownPressed: panel.focusList()
                         onAccepted: panel.create()
                         onEscaped: panel.handleEscape()
                     }
@@ -303,7 +373,7 @@ PanelWindow {
                         implicitHeight: 30
                         implicitWidth: 30
                         focusPolicy: Qt.StrongFocus
-                        KeyNavigation.tab: titleField.input
+                        KeyNavigation.tab: projectChip
                         KeyNavigation.backtab: timeField.input
                         Keys.onReturnPressed: panel.create()
                         Keys.onEnterPressed: panel.create()
@@ -347,6 +417,18 @@ PanelWindow {
                     radius: 11
                     color: chipMouse.containsMouse || panel.projectsOpen ? Appearance.hover : Appearance.control
                     visible: !panel.showToken
+                    // Keyboard: Up/Down pick the list, Enter/Space show or hide it.
+                    border.width: activeFocus ? 2 : 0
+                    border.color: Theme.text
+                    KeyNavigation.tab: reminderChip
+                    KeyNavigation.backtab: addButton
+                    Keys.onUpPressed: panel.stepProject(-1)
+                    Keys.onDownPressed: panel.stepProject(1)
+                    Keys.onReturnPressed: panel.projectsOpen = !panel.projectsOpen
+                    Keys.onEnterPressed: panel.projectsOpen = !panel.projectsOpen
+                    Keys.onSpacePressed: panel.projectsOpen = !panel.projectsOpen
+                    Keys.onEscapePressed: panel.handleEscape()
+                    onActiveFocusChanged: if (!activeFocus) panel.projectsOpen = false
                     Row {
                         id: chipRow
                         anchors.centerIn: parent
@@ -392,6 +474,27 @@ PanelWindow {
                     radius: 11
                     clip: true
                     color: reminderMouse.containsMouse || panel.remindersOpen ? Appearance.hover : Appearance.control
+                    // Keyboard: focusing it opens the picker; Up/Down move,
+                    // Space/Enter check the highlighted row, Tab moves on.
+                    border.width: activeFocus ? 2 : 0
+                    border.color: Theme.text
+                    KeyNavigation.tab: panel.ordered.length ? listKeys : titleField.input
+                    KeyNavigation.backtab: projectChip
+                    Keys.onUpPressed: reminderPicker.move(-1)
+                    Keys.onDownPressed: reminderPicker.move(1)
+                    Keys.onSpacePressed: reminderPicker.activateCurrent()
+                    Keys.onReturnPressed: reminderPicker.activateCurrent()
+                    Keys.onEnterPressed: reminderPicker.activateCurrent()
+                    Keys.onEscapePressed: panel.handleEscape()
+                    onActiveFocusChanged: {
+                        if (activeFocus) {
+                            panel.openReminders();
+                            reminderPicker.currentIndex = 0;
+                        } else {
+                            // Keep it open when the focus went into its custom field.
+                            Qt.callLater(() => { if (!reminderPicker.editingCustom && !reminderChip.activeFocus) panel.remindersOpen = false; });
+                        }
+                    }
                     Row {
                         id: reminderRow
                         anchors.verticalCenter: parent.verticalCenter
@@ -420,14 +523,7 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            panel.projectsOpen = false;
-                            if (!panel.remindersTouched) {
-                                reminderPicker.offsets = panel.quickReminders;
-                                panel.remindersTouched = true;
-                            }
-                            panel.remindersOpen = !panel.remindersOpen;
-                        }
+                        onClicked: panel.remindersOpen ? panel.remindersOpen = false : panel.openReminders()
                     }
                 }
                 Item { Layout.fillWidth: true }
@@ -437,6 +533,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     visible: panel.remindersOpen && !panel.showToken
                     allDay: panel.quickAllDay
+                    keyboardActive: reminderChip.activeFocus
                     onDone: {
                         panel.remindersOpen = false;
                         titleField.forceActiveFocus();
@@ -473,6 +570,14 @@ PanelWindow {
                     contentHeight: rows.implicitHeight
                     clip: true
                     boundsBehavior: Flickable.StopAtBounds
+                    // Invisible focus target for the task list (Tab reaches it).
+                    Item {
+                        id: listKeys
+                        KeyNavigation.tab: titleField.input
+                        KeyNavigation.backtab: reminderChip
+                        Keys.onPressed: event => panel.listKey(event)
+                        onActiveFocusChanged: if (!activeFocus) panel.armedDeleteId = ""
+                    }
                     ColumnLayout {
                         id: rows
                         width: list.width
@@ -518,7 +623,10 @@ PanelWindow {
                     color: Theme.muted
                     font.family: "Google Sans Flex"
                     font.pixelSize: 11
-                    text: (panel.store.next ? Language.tr("Siguiente: ", "Next: ") + panel.store.next.time + " · " + panel.store.next.title + "   " : "")
+                    text: panel.listFocused ? Language.tr("↑↓ moverse · Enter editar · Espacio completar · Supr borrar", "↑↓ move · Enter edit · Space complete · Del delete")
+                        : reminderChip.activeFocus ? Language.tr("↑↓ elegir · Espacio marcar · Tab seguir", "↑↓ choose · Space toggle · Tab next")
+                        : projectChip.activeFocus ? Language.tr("↑↓ cambiar de lista · Enter ver todas", "↑↓ change list · Enter show all")
+                        : (panel.store.next ? Language.tr("Siguiente: ", "Next: ") + panel.store.next.time + " · " + panel.store.next.title + "   " : "")
                         + (panel.store.saving ? Language.tr("Guardando…", "Saving…")
                         : panel.store.fetchedAt ? Language.tr("Actualizado ", "Updated ") + Qt.formatTime(new Date(panel.store.fetchedAt), "HH:mm") : "")
                 }
@@ -531,8 +639,20 @@ PanelWindow {
             GlassSurface {
                 id: projectMenu
                 visible: panel.projectsOpen
-                x: projectChip.mapToItem(dialog, 0, 0).x
-                y: projectChip.mapToItem(dialog, 0, 0).y + projectChip.height + 4
+                // mapToItem() is not reactive; place the menu whenever it opens
+                // or the layout above it moves.
+                property point anchorPoint: Qt.point(0, 0)
+                function place() {
+                    const p = projectChip.mapToItem(dialog, 0, projectChip.height + 4);
+                    anchorPoint = Qt.point(p.x, p.y);
+                }
+                x: anchorPoint.x
+                y: anchorPoint.y
+                onVisibleChanged: if (visible) { place(); Qt.callLater(place); }
+                Connections {
+                    target: content
+                    function onImplicitHeightChanged() { if (projectMenu.visible) Qt.callLater(projectMenu.place); }
+                }
                 z: 10
                 width: 240
                 height: Math.min(projectList.contentHeight + 12, 260)
@@ -573,7 +693,7 @@ PanelWindow {
                     anchors.fill: parent
                     anchors.margins: 6
                     clip: true
-                    model: [{id: "", name: Language.tr("Bandeja de entrada", "Inbox")}].concat(panel.store.projects)
+                    model: panel.projectChoices
                     delegate: Rectangle {
                         id: option
                         required property var modelData
@@ -612,13 +732,23 @@ PanelWindow {
     Component {
         id: row
         TaskRow {
+            id: taskRow
             required property var modelData
             Layout.fillWidth: true
             task: modelData
             store: panel.store
             editing: panel.editingId === modelData.id
-            onEditRequested: id => panel.editingId = id
-            onCloseRequested: panel.editingId = ""
+            keyboardCurrent: panel.listFocused && panel.ordered[panel.focusIndex]?.id === modelData.id
+            deleteArmed: panel.armedDeleteId === modelData.id
+            onKeyboardCurrentChanged: if (keyboardCurrent) Qt.callLater(() => panel.ensureVisible(taskRow))
+            onEditRequested: id => {
+                panel.focusIndex = Math.max(0, panel.ordered.findIndex(t => t.id === id));
+                panel.editingId = id;
+            }
+            onCloseRequested: {
+                panel.editingId = "";
+                Qt.callLater(panel.focusList);  // back to the list, on the same task
+            }
         }
     }
     component Section: Text {
