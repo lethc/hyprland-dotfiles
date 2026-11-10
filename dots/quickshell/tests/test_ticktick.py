@@ -1,0 +1,164 @@
+import importlib.util
+from datetime import datetime, timezone
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+
+spec = importlib.util.spec_from_file_location("ticktick", Path(__file__).parents[1] / "scripts/ticktick.py")
+tt = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(tt)
+
+LIMA = "America/Lima"  # UTC-5, no DST
+NOW = datetime(2026, 11, 10, 15, 0, tzinfo=timezone.utc)  # 10:00 in Lima
+
+
+class FakeApi:
+    def __init__(self, projects=(), tasks=None, task=None):
+        self._projects, self._tasks, self._task = list(projects), tasks or {}, task
+        self.calls = []
+
+    def projects(self):
+        return self._projects
+
+    def project_tasks(self, project):
+        if project not in self._tasks:
+            raise tt.Failure("TickTick no encuentra esta tarea o lista")
+        return self._tasks[project]
+
+    def task(self, project, task_id):
+        return dict(self._task, id=task_id, projectId=project)
+
+    def request(self, method, path, body=None):
+        self.calls.append((method, path, body))
+        if method == "POST" and path == "/task":
+            return dict(body, id="new1", projectId=body.get("projectId", "inbox9"))
+        if method == "POST" and path.startswith("/task/"):
+            return dict(self._task, **body)
+        return None
+
+
+def run(argv, api):
+    with patch.object(tt, "local_zone_name", return_value=LIMA):
+        return tt.run(argv, api=api, now=NOW)
+
+
+class NormalizeTests(unittest.TestCase):
+    today = NOW.date()
+
+    def test_all_day_task_uses_the_tasks_zone_midnight(self):
+        task = tt.normalize({"id": "a", "isAllDay": True, "timeZone": LIMA,
+                             "startDate": "2026-11-10T05:00:00.000+0000",
+                             "dueDate": "2026-11-10T05:00:00.000+0000"}, "P", LIMA, self.today)
+        self.assertEqual((task["date"], task["time"], task["overdue"]), ("2026-11-10", "", False))
+
+    def test_timed_task_shows_local_clock_range_and_absolute_alerts(self):
+        task = tt.normalize({"id": "a", "startDate": "2026-11-10T20:30:00+0000",
+                             "dueDate": "2026-11-10T21:00:00+0000",
+                             "reminders": ["TRIGGER:-PT15M", "TRIGGER:PT0S", "bogus"]}, "P", LIMA, self.today)
+        self.assertEqual((task["time"], task["until"]), ("15:30", "16:00"))
+        start = int(datetime(2026, 11, 10, 20, 30, tzinfo=timezone.utc).timestamp() * 1000)
+        self.assertEqual(task["startsAt"], start)
+        self.assertEqual(task["alerts"], [start - 15 * 60000, start])
+
+    def test_all_day_reminder_is_an_offset_from_local_midnight(self):
+        task = tt.normalize({"id": "a", "isAllDay": True, "timeZone": LIMA,
+                             "startDate": "2026-11-10T05:00:00.000+0000", "reminders": ["TRIGGER:P0DT9H0M0S"]},
+                            "P", LIMA, self.today)
+        self.assertEqual(task["alerts"], [int(datetime(2026, 11, 10, 14, tzinfo=timezone.utc).timestamp() * 1000)])
+
+    def test_undated_tasks_are_skipped_and_old_ones_are_overdue(self):
+        self.assertIsNone(tt.normalize({"id": "a"}, "P", LIMA, self.today))
+        old = tt.normalize({"id": "a", "dueDate": "2026-11-08T15:00:00+0000"}, "P", LIMA, self.today)
+        self.assertTrue(old["overdue"])
+
+    def test_late_evening_utc_stamp_stays_on_the_local_day(self):
+        # 02:00 UTC on the 11th is 21:00 on the 10th in Lima.
+        task = tt.normalize({"id": "a", "startDate": "2026-11-11T02:00:00+0000"}, "P", LIMA, self.today)
+        self.assertEqual((task["date"], task["time"]), ("2026-11-10", "21:00"))
+
+
+class CommandTests(unittest.TestCase):
+    def test_today_merges_inbox_and_lists_filters_future_completed_and_notes(self):
+        api = FakeApi(
+            projects=[{"id": "p1", "name": "Trabajo"}, {"id": "n1", "name": "Notas", "kind": "NOTE"},
+                      {"id": "c1", "name": "Archivada", "closed": True}, {"id": "r1", "name": "Leer", "permission": "read"}],
+            tasks={"inbox": [{"id": "i1", "title": "b", "startDate": "2026-11-10T22:00:00+0000"}],
+                   "p1": [{"id": "t1", "title": "a", "startDate": "2026-11-10T16:00:00+0000"},
+                          {"id": "t2", "title": "future", "startDate": "2026-11-12T16:00:00+0000"},
+                          {"id": "t3", "title": "done", "status": 2, "startDate": "2026-11-10T16:00:00+0000"},
+                          {"id": "t4", "title": "late", "dueDate": "2026-11-01T16:00:00+0000"},
+                          {"id": "t5", "title": "undated"}],
+                   "r1": []})
+        result = run(["today"], api)
+        self.assertTrue(result["ok"], result)
+        self.assertEqual([t["id"] for t in result["tasks"]], ["t4", "t1", "i1"])
+        self.assertEqual(result["tasks"][2]["projectName"], "Bandeja de entrada")
+        self.assertEqual([p["id"] for p in result["projects"]], ["p1"])
+        self.assertEqual(result["today"], "2026-11-10")
+
+    def test_one_failing_list_is_reported_without_losing_the_rest(self):
+        api = FakeApi(projects=[{"id": "p1", "name": "Trabajo"}, {"id": "p2", "name": "Rota"}],
+                      tasks={"inbox": [], "p1": [{"id": "t1", "startDate": "2026-11-10T16:00:00+0000"}]})
+        result = run(["today"], api)
+        self.assertEqual(len(result["tasks"]), 1)
+        self.assertIn("Rota", result["partialError"])
+
+    def test_create_timed_task_in_local_zone(self):
+        api = FakeApi()
+        result = run(["create", '{"title":"  Llamar  ","time":"16:45","projectId":"p1","priority":3}'], api)
+        self.assertTrue(result["ok"], result)
+        body = api.calls[0][2]
+        self.assertEqual(body["title"], "Llamar")
+        self.assertEqual(body["startDate"], "2026-11-10T21:45:00.000+0000")
+        self.assertEqual((body["isAllDay"], body["timeZone"], body["priority"]), (False, LIMA, 3))
+
+    def test_create_without_time_is_all_day_today_and_defaults_to_inbox(self):
+        api = FakeApi()
+        run(["create", '{"title":"Comprar pan"}'], api)
+        body = api.calls[0][2]
+        self.assertNotIn("projectId", body)
+        self.assertEqual((body["isAllDay"], body["startDate"]), (True, "2026-11-10T05:00:00.000+0000"))
+
+    def test_invalid_input_never_reaches_the_api(self):
+        for payload in ['{"title":""}', '{"title":"x","time":"25:00"}', '{"title":"x","date":"2026-02-30"}',
+                        '{"title":"x","projectId":"../etc"}', '{"title":"x","priority":2}', "[]", "nope"]:
+            api = FakeApi()
+            result = run(["create", payload], api)
+            self.assertFalse(result["ok"], payload)
+            self.assertEqual(api.calls, [], payload)
+
+    def test_update_time_keeps_the_original_duration(self):
+        api = FakeApi(task={"title": "Reunión", "startDate": "2026-11-10T16:00:00+0000",
+                            "dueDate": "2026-11-10T17:30:00+0000", "isAllDay": False})
+        result = run(["update", '{"id":"t1","projectId":"p1","time":"18:00"}'], api)
+        self.assertTrue(result["ok"], result)
+        body = api.calls[0][2]
+        self.assertEqual((body["startDate"], body["dueDate"]),
+                         ("2026-11-10T23:00:00.000+0000", "2026-11-11T00:30:00.000+0000"))
+        self.assertNotIn("title", body)
+
+    def test_update_to_all_day_and_rename(self):
+        api = FakeApi(task={"title": "x", "startDate": "2026-11-10T16:00:00+0000", "isAllDay": False})
+        run(["update", '{"id":"t1","projectId":"p1","title":"Nuevo","time":"","date":"2026-11-11"}'], api)
+        body = api.calls[0][2]
+        self.assertEqual((body["title"], body["isAllDay"], body["startDate"]),
+                         ("Nuevo", True, "2026-11-11T05:00:00.000+0000"))
+
+    def test_complete_and_delete_use_the_task_endpoints(self):
+        api = FakeApi()
+        self.assertTrue(run(["complete", '{"id":"t1","projectId":"p1"}'], api)["ok"])
+        self.assertTrue(run(["delete", '{"id":"t1","projectId":"p1"}'], api)["ok"])
+        self.assertEqual([c[:2] for c in api.calls], [("POST", "/project/p1/task/t1/complete"),
+                                                    ("DELETE", "/project/p1/task/t1")])
+        self.assertFalse(run(["delete", '{"id":"t1"}'], api)["ok"])
+
+    def test_missing_token_is_a_readable_error(self):
+        with patch.object(tt.subprocess, "run", return_value=tt.subprocess.CompletedProcess([], 1, "", "")), \
+             patch.object(tt, "local_zone_name", return_value=LIMA):
+            result = tt.run(["today"], now=NOW)
+        self.assertFalse(result["ok"])
+        self.assertIn("Tintero", result["error"])
+
+
+if __name__ == "__main__":
+    unittest.main()

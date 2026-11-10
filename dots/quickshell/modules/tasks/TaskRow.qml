@@ -1,0 +1,244 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Layouts
+import "../../core"
+import "../../widgets"
+
+// One task: checkbox, title and schedule. Clicking the row opens an inline
+// editor; deleting needs a second click, like the power menu.
+Rectangle {
+    id: row
+    required property var task
+    required property var store
+    property bool editing: false
+    property bool armedDelete: false
+    signal editRequested(string id)
+    signal closeRequested
+
+    readonly property color priorityColor: task.priority === 5 ? Theme.red : task.priority === 3 ? Theme.orange : task.priority === 1 ? Theme.blue : Appearance.hairline
+    readonly property string schedule: {
+        if (task.allDay)
+            return task.overdue ? new Date(task.date + "T12:00:00").toLocaleDateString(Language.locale, "d MMM") : Language.tr("Todo el día", "All day");
+        const range = task.time + (task.until ? "–" + task.until : "");
+        return task.overdue ? new Date(task.date + "T12:00:00").toLocaleDateString(Language.locale, "d MMM") + " · " + range : range;
+    }
+
+    function save() {
+        const title = titleField.text.trim();
+        titleField.invalid = !title;
+        timeField.invalid = timeField.text.trim() !== "" && !/^([01]?\d|2[0-3]):[0-5]\d$/.test(timeField.text.trim());
+        dateField.invalid = !/^\d{4}-\d{2}-\d{2}$/.test(dateField.text.trim());
+        if (titleField.invalid || timeField.invalid || dateField.invalid)
+            return;
+        const payload = {id: task.id, projectId: task.projectId};
+        if (title !== task.title) payload.title = title;
+        if (notesField.text !== task.content) payload.content = notesField.text;
+        if (priorityPicker.value !== task.priority) payload.priority = priorityPicker.value;
+        if (dateField.text.trim() !== task.date) payload.date = dateField.text.trim();
+        if (timeField.text.trim() !== task.time) payload.time = timeField.text.trim();
+        if (Object.keys(payload).length > 2)
+            store.mutate("update", payload);
+        closeRequested();
+    }
+    function reset() {
+        titleField.text = task.title;
+        notesField.text = task.content;
+        dateField.text = task.date;
+        timeField.text = task.time;
+        priorityPicker.value = task.priority;
+        armedDelete = false;
+        titleField.invalid = timeField.invalid = dateField.invalid = false;
+    }
+    onEditingChanged: if (editing) { reset(); Qt.callLater(() => titleField.forceActiveFocus()); }
+
+    implicitHeight: editing ? editor.implicitHeight + 16 : 46
+    radius: Appearance.controlRadius + 2
+    color: editing ? Appearance.card : rowMouse.containsMouse ? Appearance.hover : "transparent"
+    Behavior on color { ColorAnimation { duration: 120 } }
+
+    MouseArea {
+        id: rowMouse
+        anchors.fill: parent
+        hoverEnabled: true
+        enabled: !row.editing
+        cursorShape: Qt.PointingHandCursor
+        onClicked: row.editRequested(row.task.id)
+    }
+    // Compact view.
+    RowLayout {
+        visible: !row.editing
+        anchors.fill: parent
+        anchors.leftMargin: 8
+        anchors.rightMargin: 10
+        spacing: 10
+        Rectangle {
+            id: check
+            Layout.preferredWidth: 18
+            Layout.preferredHeight: 18
+            radius: 5
+            color: checkMouse.containsMouse ? Theme.alpha(row.priorityColor, .25) : "transparent"
+            border.width: 1.5
+            border.color: row.task.priority ? row.priorityColor : Theme.muted
+            Text {
+                anchors.centerIn: parent
+                visible: checkMouse.containsMouse
+                text: "check"
+                color: row.task.priority ? row.priorityColor : Theme.text
+                font.family: "Material Symbols Rounded"
+                font.pixelSize: 14
+            }
+            MouseArea {
+                id: checkMouse
+                anchors.fill: parent
+                anchors.margins: -4
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: row.store.mutate("complete", {id: row.task.id, projectId: row.task.projectId})
+            }
+        }
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 1
+            Text {
+                Layout.fillWidth: true
+                text: row.task.title
+                color: Theme.text
+                elide: Text.ElideRight
+                font.family: "Google Sans Flex"
+                font.pixelSize: 13
+                font.weight: Font.Medium
+            }
+            Text {
+                Layout.fillWidth: true
+                text: row.task.projectName
+                visible: text.length > 0
+                color: Theme.muted
+                elide: Text.ElideRight
+                font.family: "Google Sans Flex"
+                font.pixelSize: 11
+            }
+        }
+        Text {
+            text: row.schedule
+            color: row.task.overdue ? Theme.red : Theme.muted
+            font.family: "Google Sans Flex"
+            font.pixelSize: 12
+            font.features: ({"tnum": 1})
+        }
+    }
+    // Inline editor.
+    ColumnLayout {
+        id: editor
+        visible: row.editing
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.margins: 8
+        spacing: 6
+        Keys.onEscapePressed: row.closeRequested()
+        TaskField {
+            id: titleField
+            Layout.fillWidth: true
+            placeholder: Language.tr("Título", "Title")
+            onAccepted: row.save()
+            onEscaped: row.closeRequested()
+        }
+        TaskField {
+            id: notesField
+            Layout.fillWidth: true
+            pixelSize: 12
+            placeholder: Language.tr("Notas", "Notes")
+            onAccepted: row.save()
+            onEscaped: row.closeRequested()
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+            TaskField {
+                id: dateField
+                Layout.preferredWidth: 104
+                placeholder: "AAAA-MM-DD"
+                onAccepted: row.save()
+                onEscaped: row.closeRequested()
+            }
+            TaskField {
+                id: timeField
+                Layout.preferredWidth: 72
+                placeholder: "HH:MM"
+                onAccepted: row.save()
+                onEscaped: row.closeRequested()
+            }
+            PriorityPicker {
+                id: priorityPicker
+                Layout.fillWidth: true
+            }
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+            DesktopButton {
+                text: row.armedDelete ? Language.tr("Confirmar borrado", "Confirm delete") : Language.tr("Borrar", "Delete")
+                onClicked: {
+                    if (!row.armedDelete) { row.armedDelete = true; return; }
+                    row.closeRequested();
+                    row.store.mutate("delete", {id: row.task.id, projectId: row.task.projectId});
+                }
+                contentItem: Text {
+                    text: row.armedDelete ? Language.tr("Confirmar borrado", "Confirm delete") : Language.tr("Borrar", "Delete")
+                    color: Theme.red
+                    font.family: "Google Sans Flex"
+                    font.pixelSize: 12
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+            }
+            Item { Layout.fillWidth: true }
+            DesktopButton {
+                text: Language.tr("Cancelar", "Cancel")
+                flat: true
+                onClicked: row.closeRequested()
+            }
+            DesktopButton {
+                text: Language.tr("Guardar", "Save")
+                primary: true
+                onClicked: row.save()
+            }
+        }
+    }
+
+    // Four TickTick priorities as small flag chips.
+    component PriorityPicker: Row {
+        id: picker
+        property int value: 0
+        spacing: 2
+        Repeater {
+            model: [{v: 0, c: Theme.muted, n: Language.tr("Sin prioridad", "None")},
+                    {v: 1, c: Theme.blue, n: Language.tr("Baja", "Low")},
+                    {v: 3, c: Theme.orange, n: Language.tr("Media", "Medium")},
+                    {v: 5, c: Theme.red, n: Language.tr("Alta", "High")}]
+            Rectangle {
+                id: chip
+                required property var modelData
+                width: 28
+                height: 30
+                radius: Appearance.controlRadius
+                color: picker.value === modelData.v ? Theme.alpha(modelData.c, .22) : chipMouse.containsMouse ? Appearance.hover : "transparent"
+                Text {
+                    anchors.centerIn: parent
+                    text: "flag"
+                    color: chip.modelData.c
+                    font.family: "Material Symbols Rounded"
+                    font.pixelSize: 16
+                    font.variableAxes: ({"FILL": picker.value === chip.modelData.v ? 1 : 0})
+                }
+                MouseArea {
+                    id: chipMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: picker.value = chip.modelData.v
+                }
+            }
+        }
+    }
+}

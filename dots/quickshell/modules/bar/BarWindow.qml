@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import QtQuick
 import "../../core"
 import "../notifications"
+import "../tasks"
 import "../../services"
 import "../../widgets"
 
@@ -27,6 +28,7 @@ PanelWindow {
     required property var network
     required property var updates
     required property var sunset
+    required property var ticktick
     // Prefer the live workspace property: lastIpcObject arrives through a
     // separate monitor snapshot refresh. A visible special workspace still wins.
     readonly property string taskWorkspaceName: {
@@ -34,6 +36,17 @@ PanelWindow {
         return (special !== DockConfig.minimizedWorkspace ? special : "") || monitor?.activeWorkspace?.name || monitor?.lastIpcObject?.activeWorkspace?.name || "";
     }
     required property var vpn
+    // Same rule as the dock: a visible fullscreen window disables the hot corner.
+    readonly property bool fullscreenOnScreen: {
+        const info = monitor?.lastIpcObject;
+        if (!info)
+            return false;
+        const workspace = info.specialWorkspace?.name || info.activeWorkspace?.name || "";
+        return Hyprland.toplevels.values.some(window => {
+            const client = window.lastIpcObject;
+            return client?.mapped !== false && !client?.hidden && client?.monitor === info.id && (client?.workspace?.name === workspace || client?.pinned) && (Number(client?.fullscreen) & 2) !== 0;
+        });
+    }
 
     function registerControlBar() {
         const origin = monitor?.lastIpcObject || {
@@ -117,7 +130,7 @@ PanelWindow {
     }
     DeepinBar {
         anchors.fill:parent;visible:DesktopStyle.deepin
-        barWindow:bar;desktop:bar.desktop;menus:bar.globalMenus;desktopMenus:desktopMenu;rightWidth:status.width+32
+        barWindow:bar;desktop:bar.desktop;menus:bar.globalMenus;desktopMenus:desktopMenu;rightWidth:status.width+32+(reminder.visible?reminder.width+4:0)
         onLauncherRequested:popups.toggleDeepinLauncher()
         onSearchRequested:popups.toggleLauncher()
         onWindowsRequested:bar.commands.toggleWindows()
@@ -130,7 +143,7 @@ PanelWindow {
         anchors.left: parent.left
         anchors.leftMargin: 8
         anchors.verticalCenter: parent.verticalCenter
-        availableWidth: Math.max(0, status.x - 24)
+        availableWidth: Math.max(0, (reminder.visible ? reminder.x : status.x) - 24)
         barWindow: bar
         desktop: bar.desktop
         menus: bar.globalMenus
@@ -153,11 +166,38 @@ PanelWindow {
         workspaceName: bar.taskWorkspaceName
     }
     BarTile {
+        id: deepinTrayToggle
         visible:DesktopStyle.deepin
         anchors.right:status.left;anchors.rightMargin:4;anchors.verticalCenter:parent.verticalCenter
         implicitWidth:26;icon:status.deepinExpanded?"chevron_right":"chevron_left";interactive:true
         tooltipText:status.deepinExpanded?Language.tr("Contraer bandeja", "Collapse tray"):Language.tr("Expandir bandeja", "Expand tray")
         onClicked:status.deepinExpanded=!status.deepinExpanded
+    }
+    // TickTick: upcoming-task reminder left of the tray, hot-corner panel.
+    ReminderChip {
+        id: reminder
+        anchors.right: DesktopStyle.deepin ? deepinTrayToggle.left : status.left
+        anchors.rightMargin: visible ? Appearance.barControlSpacing : 0
+        anchors.verticalCenter: parent.verticalCenter
+        store: bar.ticktick
+        onOpenRequested: taskPanel.open()
+    }
+    TaskPanel {
+        id: taskPanel
+        barWindow: bar
+        store: bar.ticktick
+    }
+    TaskCorner {
+        screen: bar.screen
+        suppressed: bar.fullscreenOnScreen || taskPanel.opened
+        onTriggered: taskPanel.open()
+    }
+    Connections {
+        target: bar.ticktick
+        function onPanelRequested(output) {
+            if (output ? output === bar.screen.name : bar.isFocused)
+                taskPanel.toggle();
+        }
     }
     StatusModules {
         id: status

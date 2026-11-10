@@ -603,6 +603,23 @@ Referencia: [checkupdates de pacman-contrib](https://man.archlinux.org/man/check
 
 El módulo muestra por defecto un único contador con el total. Su menú de clic derecho permite elegir «Un solo contador (total)» o «Separar Arch y AUR» (`Arch N · AUR M`), y también comprobar ahora. La preferencia se guarda en el archivo privado `state/appearance.json`, se comparte entre monitores y se conserva al recargar Quickshell. En el modo separado se muestra «—» para una fuente sin una consulta válida. El desplegable agrupa primero **Arch · pacman** y después **AUR · yay** (o paru si ese es el helper detectado), mantiene el orden alfabético dentro de cada grupo y muestra su contador y estado incluso cuando no hay paquetes. Los botones superiores permiten filtrar por una fuente; pulsar de nuevo el seleccionado vuelve a mostrar ambas. Cada paquete conserva la etiqueta de su gestor junto a las versiones. La separación es visual; las comprobaciones siguen siendo de solo lectura y no instalan actualizaciones.
 
+## Tareas de TickTick
+
+Apoyar el puntero en la **esquina superior derecha** de un monitor abre el panel «Hoy» con las tareas de TickTick vencidas y de hoy. Desde él se crean tareas (título, hora opcional `HH:MM` y lista; sin hora quedan para todo el día), se completan con la casilla y, al pulsar una fila, se editan título, notas, fecha, hora y prioridad. «Borrar» pide un segundo clic. Escape o un clic fuera cierran el panel. La esquina no reacciona mientras una ventana a pantalla completa ocupa ese monitor.
+
+A la izquierda de la bandeja aparece un **recordatorio** de la siguiente tarea con hora («En 15 min · Título»). Lo decide el reloj del sistema: se muestra 60, 30, 15 y 5 minutos antes y al empezar, además de en los recordatorios configurados en la propia tarea de TickTick, y se oculta tras 30 segundos. Pasar el puntero lo mantiene; clic abre el panel y clic derecho lo descarta. Después de suspender solo se muestran los avisos de los dos últimos minutos.
+
+`services/TickTickState.qml` es la única instancia compartida: consulta cada 5 minutos, al abrir el panel y después de cada cambio, y serializa las ediciones. Las reglas del recordatorio están en `services/TickTickReminders.js` (`leadMinutes`, `reminderSeconds` y `refreshMinutes` se ajustan en el servicio). Por monitor, `modules/tasks/` contiene `TaskCorner` (sensor de 3 px), `TaskPanel` y `ReminderChip`. `scripts/ticktick.py` habla con la [Open API de TickTick](https://developer.ticktick.com/) y usa el token que Tintero guarda en Secret Service (`secret-tool`, servicio `com.edward00501.markdowneditor.ticktick`); el token nunca pasa por argumentos ni por la salida. Si no está guardado, conecta TickTick en Tintero con «Recordar conexión». Las fechas se interpretan en la zona horaria del sistema.
+
+```bash
+qs ipc call ticktick toggle    # abre o cierra el panel en el monitor enfocado
+qs ipc call ticktick refresh
+qs ipc call ticktick remind    # muestra ahora el recordatorio de la siguiente tarea
+qs ipc call ticktick status
+python -m unittest tests.test_ticktick
+/usr/lib/qt6/bin/qmltestrunner -platform offscreen -input tests/qml/tst_ticktick_reminders.qml
+```
+
 ## Volumen por aplicación
 
 El botón de mezclador situado a la derecha del volumen en Ajustes rápidos despliega u oculta los controles por aplicación. La vista comienza plegada y se vuelve a plegar al cerrar el panel; Escape pliega primero el mezclador. El panel se adapta a la altura disponible y permite desplazarse cuando hay varias aplicaciones.

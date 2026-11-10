@@ -13,3 +13,4 @@ MenuState 1.0 MenuState.qml
 UniversalSearchState 1.0 UniversalSearchState.qml
 BarMaterialState 1.0 BarMaterialState.qml
 DesktopFilesState 1.0 DesktopFilesState.qml
+TickTickState 1.0 TickTickState.qml

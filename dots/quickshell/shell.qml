@@ -72,6 +72,9 @@ ShellRoot {
     UpdatesState {
         id: updatesState
     }
+    TickTickState {
+        id: tickTick
+    }
     NotificationHub {
         id: notifications
     }
@@ -226,6 +229,7 @@ ShellRoot {
             network: networkState
             screen: modelData
             sunset: sunsetState
+            ticktick: tickTick
             updates: updatesState
             vpn: vpnState
         }

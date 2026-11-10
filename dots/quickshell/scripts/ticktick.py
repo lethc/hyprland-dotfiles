@@ -1,0 +1,406 @@
+#!/usr/bin/env python3
+"""TickTick adapter for the Quickshell task panel and the bar reminder.
+
+Usage:
+    ticktick.py today
+    ticktick.py create   '{"title": "...", "projectId": "...", "date": "YYYY-MM-DD", "time": "HH:MM"}'
+    ticktick.py update   '{"id": "...", "projectId": "...", "title": "...", "date": "...", "time": ""}'
+    ticktick.py complete '{"id": "...", "projectId": "..."}'
+    ticktick.py delete   '{"id": "...", "projectId": "..."}'
+
+Every command prints one JSON object on stdout: {"version": 1, "ok": bool,
+"error": str, ...}. API failures still exit 0 so the shell can show the error.
+
+The access token is the one Tintero already stores in the Secret Service
+(service com.edward00501.markdowneditor.ticktick, user access-token). It is
+read with secret-tool and never travels through argv, env or stdout.
+"""
+from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, time, timedelta, timezone
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+API = os.environ.get("TICKTICK_API_BASE", "https://api.ticktick.com/open/v1")
+SECRET = ["service", "com.edward00501.markdowneditor.ticktick", "username", "access-token"]
+TIMEOUT = 15
+MAX_BODY = 8 * 1024 * 1024
+ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+CLOCK = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
+TRIGGER = re.compile(r"^TRIGGER:(-)?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$")
+PRIORITIES = {0, 1, 3, 5}
+
+
+class Failure(Exception):
+    """A user-facing error message (Spanish, like the rest of the shell)."""
+
+
+# ---------------------------------------------------------------- time zones
+def local_zone_name() -> str:
+    name = os.environ.get("TZ", "").lstrip(":")
+    if not name:
+        try:
+            target = os.readlink("/etc/localtime")
+            name = target.split("zoneinfo/", 1)[1] if "zoneinfo/" in target else ""
+        except OSError:
+            name = ""
+    try:
+        ZoneInfo(name or "UTC")
+        return name or "UTC"
+    except (ZoneInfoNotFoundError, ValueError):
+        return "UTC"
+
+
+def zone(name: str | None, fallback: str) -> ZoneInfo:
+    try:
+        return ZoneInfo(name or fallback)
+    except (ZoneInfoNotFoundError, ValueError):
+        return ZoneInfo(fallback)
+
+
+def parse_stamp(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    for pattern in ("%Y-%m-%dT%H:%M:%S.%f%z", "%Y-%m-%dT%H:%M:%S%z"):
+        try:
+            return datetime.strptime(value, pattern)
+        except ValueError:
+            continue
+    return None
+
+
+def format_stamp(moment: datetime) -> str:
+    return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000+0000")
+
+
+def trigger_offset(trigger: str) -> timedelta | None:
+    match = TRIGGER.match(trigger.strip())
+    if not match:
+        return None
+    negative, weeks, days, hours, minutes, seconds = match.groups()
+    delta = timedelta(weeks=int(weeks or 0), days=int(days or 0), hours=int(hours or 0),
+                      minutes=int(minutes or 0), seconds=int(seconds or 0))
+    return -delta if negative else delta
+
+
+def local_today(local: str, now: datetime) -> date:
+    return now.astimezone(zone(local, "UTC")).date()
+
+
+def milliseconds(moment: datetime) -> int:
+    return int(moment.timestamp() * 1000)
+
+
+# --------------------------------------------------------------- normalizing
+def normalize(task: dict, project_name: str, local: str, today: date) -> dict | None:
+    """Shape a TickTick task for QML. Returns None for tasks without a date."""
+    all_day = bool(task.get("isAllDay"))
+    tz = zone(task.get("timeZone"), local)
+    here = zone(local, "UTC")
+    start = parse_stamp(task.get("startDate"))
+    due = parse_stamp(task.get("dueDate"))
+    anchor = start or due
+    if anchor is None:
+        return None
+    if all_day:
+        # All-day stamps are midnight in the task's own zone.
+        day = anchor.astimezone(tz).date()
+        last = (due or anchor).astimezone(tz).date()
+        if due and start and due > start and last > day:
+            last -= timedelta(days=1)  # TickTick stores the exclusive end day.
+        begin = datetime.combine(day, time(), here)
+        clock, until = "", ""
+    else:
+        begin = anchor.astimezone(here)
+        day = begin.date()
+        last = (due or anchor).astimezone(here).date()
+        clock = begin.strftime("%H:%M")
+        until = due.astimezone(here).strftime("%H:%M") if due and start and due > start else ""
+    alerts = []
+    for trigger in task.get("reminders") or []:
+        offset = trigger_offset(str(trigger))
+        if offset is not None:
+            alerts.append(milliseconds(begin + offset))
+    priority = task.get("priority", 0)
+    return {
+        "id": task.get("id", ""),
+        "projectId": task.get("projectId", ""),
+        "projectName": project_name,
+        "title": task.get("title") or "",
+        "content": task.get("content") or task.get("desc") or "",
+        "priority": priority if priority in PRIORITIES else 0,
+        "allDay": all_day,
+        "date": day.isoformat(),
+        "time": clock,
+        "until": until,
+        "startsAt": milliseconds(begin),
+        "overdue": last < today,
+        "alerts": sorted(set(alerts)),
+        "tags": task.get("tags") or [],
+        "parentId": task.get("parentId") or "",
+    }
+
+
+def sort_key(task: dict):
+    return (not task["overdue"], task["allDay"] and not task["overdue"], task["startsAt"],
+            -task["priority"], task["title"].lower())
+
+
+# ---------------------------------------------------------------------- http
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def read_token() -> str:
+    try:
+        result = subprocess.run(["secret-tool", "lookup", *SECRET], capture_output=True,
+                                text=True, timeout=10)
+    except FileNotFoundError:
+        raise Failure("Falta secret-tool (paquete libsecret) para leer el token de TickTick")
+    except subprocess.TimeoutExpired:
+        raise Failure("El almacén seguro no respondió. Desbloquea el llavero e inténtalo otra vez")
+    token = result.stdout.strip()
+    if result.returncode or not token:
+        raise Failure("TickTick no está conectado. Conéctalo en Tintero con «Recordar conexión»")
+    if len(token) > 8192 or any(ch.isspace() for ch in token):
+        raise Failure("El token guardado de TickTick no es válido")
+    return token
+
+
+class Api:
+    def __init__(self, token: str):
+        self.token = token
+        self.opener = urllib.request.build_opener(NoRedirect)
+
+    def request(self, method: str, path: str, body: dict | None = None):
+        data = json.dumps(body).encode() if body is not None else None
+        request = urllib.request.Request(API + path, data=data, method=method, headers={
+            "Authorization": "Bearer " + self.token,
+            "Accept": "application/json",
+            **({"Content-Type": "application/json"} if data is not None else {}),
+        })
+        try:
+            with self.opener.open(request, timeout=TIMEOUT) as response:
+                payload = response.read(MAX_BODY + 1)
+        except urllib.error.HTTPError as error:
+            if error.code in (401, 403):
+                raise Failure("TickTick rechazó el acceso. Vuelve a conectar la cuenta en Tintero")
+            if error.code == 404:
+                raise Failure("TickTick no encuentra esta tarea o lista")
+            if error.code == 429:
+                raise Failure("TickTick pide esperar antes de volver a consultar")
+            raise Failure(f"TickTick rechazó la operación (HTTP {error.code})")
+        except (urllib.error.URLError, TimeoutError, OSError):
+            raise Failure("No se pudo contactar con TickTick")
+        if len(payload) > MAX_BODY:
+            raise Failure("La respuesta de TickTick es demasiado grande")
+        if not payload.strip():
+            return None
+        try:
+            return json.loads(payload)
+        except ValueError:
+            raise Failure("TickTick devolvió una respuesta inválida")
+
+    def projects(self) -> list[dict]:
+        value = self.request("GET", "/project")
+        if not isinstance(value, list):
+            raise Failure("No se pudieron leer las listas de TickTick")
+        return [p for p in value if isinstance(p, dict) and ID.match(str(p.get("id", "")))]
+
+    def project_tasks(self, project: str) -> list[dict]:
+        value = self.request("GET", f"/project/{project}/data")
+        tasks = value.get("tasks") if isinstance(value, dict) else None
+        return [t for t in tasks if isinstance(t, dict)] if isinstance(tasks, list) else []
+
+    def task(self, project: str, task_id: str) -> dict:
+        value = self.request("GET", f"/project/{project}/task/{task_id}")
+        if not isinstance(value, dict) or value.get("id") != task_id:
+            raise Failure("TickTick devolvió una tarea diferente")
+        return value
+
+
+# ------------------------------------------------------------------ commands
+def require_id(value, label="tarea") -> str:
+    value = str(value or "")
+    if not ID.match(value):
+        raise Failure(f"Identificador de {label} inválido")
+    return value
+
+
+def schedule(day: str | None, clock: str | None, local: str, duration: timedelta = timedelta()) -> dict:
+    """Date fields for a POST body. Empty date clears the schedule."""
+    if not day:
+        return {"startDate": None, "dueDate": None, "isAllDay": False, "reminders": []}
+    if not DATE.match(day):
+        raise Failure("La fecha debe tener el formato AAAA-MM-DD")
+    try:
+        parsed = date.fromisoformat(day)
+    except ValueError:
+        raise Failure("La fecha no existe")
+    tz = zone(local, "UTC")
+    if clock:
+        match = CLOCK.match(clock.strip())
+        if not match:
+            raise Failure("La hora debe tener el formato HH:MM")
+        begin = datetime.combine(parsed, time(int(match[1]), int(match[2])), tz)
+        return {"startDate": format_stamp(begin), "dueDate": format_stamp(begin + duration),
+                "isAllDay": False, "timeZone": local}
+    begin = datetime.combine(parsed, time(), tz)
+    return {"startDate": format_stamp(begin), "dueDate": format_stamp(begin),
+            "isAllDay": True, "timeZone": local}
+
+
+def text_field(payload: dict, key: str, limit: int, required=False) -> str | None:
+    if key not in payload:
+        if required:
+            raise Failure("Escribe un título para la tarea")
+        return None
+    value = str(payload.get(key) or "").strip() if key == "title" else str(payload.get(key) or "")
+    if required and not value:
+        raise Failure("Escribe un título para la tarea")
+    if len(value) > limit:
+        raise Failure("El texto es demasiado largo")
+    return value
+
+
+def priority_field(payload: dict) -> int | None:
+    if "priority" not in payload:
+        return None
+    value = payload["priority"]
+    if value not in PRIORITIES:
+        raise Failure("Prioridad no válida")
+    return value
+
+
+def command_today(api: Api, local: str, now: datetime) -> dict:
+    today = local_today(local, now)
+    projects = [p for p in api.projects() if not p.get("closed") and p.get("kind", "TASK") != "NOTE"]
+    names = {p["id"]: p.get("name") or "" for p in projects}
+    sources = [("inbox", "Bandeja de entrada")] + [(p["id"], names[p["id"]]) for p in projects]
+    errors = []
+
+    def fetch(source):
+        project, name = source
+        try:
+            return name, api.project_tasks(project)
+        except Failure as error:
+            if project != "inbox":
+                errors.append(f"{name or project}: {error}")
+            return name, []
+
+    tasks, seen = [], set()
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        for name, items in pool.map(fetch, sources):
+            for item in items:
+                if item.get("status", 0) != 0 or item.get("id") in seen:
+                    continue
+                task = normalize(item, name, local, today)
+                if task and task["date"] <= today.isoformat():
+                    seen.add(task["id"])
+                    tasks.append(task)
+    tasks.sort(key=sort_key)
+    return {
+        "tasks": tasks,
+        "projects": [{"id": p["id"], "name": p.get("name") or "", "color": p.get("color") or ""}
+                     for p in projects if p.get("permission", "write") not in ("read", "comment")],
+        "today": today.isoformat(),
+        "timeZone": local,
+        "fetchedAt": milliseconds(now),
+        "partialError": "\n".join(errors),
+    }
+
+
+def command_create(api: Api, payload: dict, local: str, now: datetime) -> dict:
+    body = {"title": text_field(payload, "title", 512, required=True)}
+    content = text_field(payload, "content", 20000)
+    if content:
+        body["content"] = content
+    priority = priority_field(payload)
+    if priority is not None:
+        body["priority"] = priority
+    if payload.get("projectId"):
+        body["projectId"] = require_id(payload["projectId"], "lista")
+    day = payload.get("date", local_today(local, now).isoformat())
+    fields = schedule(day, payload.get("time") or "", local)
+    body.update({k: v for k, v in fields.items() if v is not None and k != "reminders"})
+    created = api.request("POST", "/task", body)
+    if not isinstance(created, dict) or not ID.match(str(created.get("id", ""))):
+        raise Failure("TickTick no confirmó la creación. Revisa la app antes de repetirla")
+    return {"task": normalize(created, "", local, local_today(local, now))}
+
+
+def command_update(api: Api, payload: dict, local: str, now: datetime) -> dict:
+    task_id, project = require_id(payload.get("id")), require_id(payload.get("projectId"), "lista")
+    current = api.task(project, task_id)
+    patch = {"id": task_id, "projectId": project}
+    for key, limit in (("title", 512), ("content", 20000)):
+        value = text_field(payload, key, limit, required=key == "title" and key in payload)
+        if value is not None:
+            patch[key] = value
+    priority = priority_field(payload)
+    if priority is not None:
+        patch["priority"] = priority
+    if "date" in payload or "time" in payload:
+        start, due = parse_stamp(current.get("startDate")), parse_stamp(current.get("dueDate"))
+        duration = due - start if start and due and due > start and not current.get("isAllDay") else timedelta()
+        existing = normalize(current, "", local, local_today(local, now))
+        day = payload.get("date", existing["date"] if existing else "")
+        clock = payload.get("time", existing["time"] if existing else "")
+        patch.update(schedule(day, clock, local, duration))
+        if not day:
+            patch.pop("timeZone", None)
+    updated = api.request("POST", f"/task/{task_id}", patch)
+    result = updated if isinstance(updated, dict) and updated.get("id") == task_id else api.task(project, task_id)
+    return {"task": normalize(result, "", local, local_today(local, now))}
+
+
+def command_complete(api: Api, payload: dict, *_):
+    task_id, project = require_id(payload.get("id")), require_id(payload.get("projectId"), "lista")
+    api.request("POST", f"/project/{project}/task/{task_id}/complete")
+    return {"id": task_id}
+
+
+def command_delete(api: Api, payload: dict, *_):
+    task_id, project = require_id(payload.get("id")), require_id(payload.get("projectId"), "lista")
+    api.request("DELETE", f"/project/{project}/task/{task_id}")
+    return {"id": task_id}
+
+
+COMMANDS = {"create": command_create, "update": command_update,
+            "complete": command_complete, "delete": command_delete}
+
+
+def run(argv: list[str], api: Api | None = None, now: datetime | None = None) -> dict:
+    if not argv or argv[0] not in ("today", *COMMANDS):
+        raise SystemExit(__doc__)
+    local = local_zone_name()
+    now = now or datetime.now(timezone.utc)
+    try:
+        api = api or Api(read_token())
+        if argv[0] == "today":
+            result = command_today(api, local, now)
+        else:
+            try:
+                payload = json.loads(argv[1]) if len(argv) > 1 else {}
+            except ValueError:
+                raise Failure("Datos de la tarea inválidos")
+            if not isinstance(payload, dict):
+                raise Failure("Datos de la tarea inválidos")
+            result = COMMANDS[argv[0]](api, payload, local, now)
+        return {"version": 1, "ok": True, "error": "", **result}
+    except Failure as error:
+        return {"version": 1, "ok": False, "error": str(error)}
+
+
+if __name__ == "__main__":
+    print(json.dumps(run(sys.argv[1:]), ensure_ascii=False))
