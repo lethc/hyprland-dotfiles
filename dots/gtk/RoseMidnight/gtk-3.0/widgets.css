@@ -4241,12 +4241,13 @@ button.close.titlebutton:not(.suggested-action):not(.destructive-action) > image
 
 button.minimize.titlebutton:not(.suggested-action):not(.destructive-action) {
   background: @rm_window_minimize;
-  color: @rm_window_minimize_ink;
+  color: transparent;
   border-radius: 999px;
 }
 
 button.minimize.titlebutton:not(.suggested-action):not(.destructive-action):hover {
   background-color: shade(@rm_window_minimize, 1.08);
+  color: @rm_window_minimize_ink;
 }
 
 button.minimize.titlebutton:not(.suggested-action):not(.destructive-action):active {
@@ -4255,12 +4256,13 @@ button.minimize.titlebutton:not(.suggested-action):not(.destructive-action):acti
 
 button.maximize.titlebutton:not(.suggested-action):not(.destructive-action) {
   background: @rm_window_maximize;
-  color: @rm_window_maximize_ink;
+  color: transparent;
   border-radius: 999px;
 }
 
 button.maximize.titlebutton:not(.suggested-action):not(.destructive-action):hover {
   background-color: shade(@rm_window_maximize, 1.08);
+  color: @rm_window_maximize_ink;
 }
 
 button.maximize.titlebutton:not(.suggested-action):not(.destructive-action):active {
@@ -4269,12 +4271,13 @@ button.maximize.titlebutton:not(.suggested-action):not(.destructive-action):acti
 
 button.close.titlebutton:not(.suggested-action):not(.destructive-action) {
   background: @rm_window_close;
-  color: @rm_window_close_ink;
+  color: transparent;
   border-radius: 999px;
 }
 
 button.close.titlebutton:not(.suggested-action):not(.destructive-action):hover {
   background-color: shade(@rm_window_close, 1.08);
+  color: @rm_window_close_ink;
 }
 
 button.close.titlebutton:not(.suggested-action):not(.destructive-action):active {

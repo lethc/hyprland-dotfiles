@@ -5456,12 +5456,13 @@ windowcontrols > button.close:not(.suggested-action):not(.destructive-action) {
 windowcontrols > button.minimize:not(.suggested-action):not(.destructive-action) > image {
   padding: 1px;
   background: @rm_window_minimize;
-  color: @rm_window_minimize_ink;
+  color: transparent;
   border-radius: 999px;
 }
 
 windowcontrols > button.minimize:not(.suggested-action):not(.destructive-action):hover > image {
   background-color: shade(@rm_window_minimize, 1.08);
+  color: @rm_window_minimize_ink;
 }
 
 windowcontrols > button.minimize:not(.suggested-action):not(.destructive-action):active > image {
@@ -5471,12 +5472,13 @@ windowcontrols > button.minimize:not(.suggested-action):not(.destructive-action)
 windowcontrols > button.maximize:not(.suggested-action):not(.destructive-action) > image {
   padding: 1px;
   background: @rm_window_maximize;
-  color: @rm_window_maximize_ink;
+  color: transparent;
   border-radius: 999px;
 }
 
 windowcontrols > button.maximize:not(.suggested-action):not(.destructive-action):hover > image {
   background-color: shade(@rm_window_maximize, 1.08);
+  color: @rm_window_maximize_ink;
 }
 
 windowcontrols > button.maximize:not(.suggested-action):not(.destructive-action):active > image {
@@ -5486,12 +5488,13 @@ windowcontrols > button.maximize:not(.suggested-action):not(.destructive-action)
 windowcontrols > button.close:not(.suggested-action):not(.destructive-action) > image {
   padding: 1px;
   background: @rm_window_close;
-  color: @rm_window_close_ink;
+  color: transparent;
   border-radius: 999px;
 }
 
 windowcontrols > button.close:not(.suggested-action):not(.destructive-action):hover > image {
   background-color: shade(@rm_window_close, 1.08);
+  color: @rm_window_close_ink;
 }
 
 windowcontrols > button.close:not(.suggested-action):not(.destructive-action):active > image {
