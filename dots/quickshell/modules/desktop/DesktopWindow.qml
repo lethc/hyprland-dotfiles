@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import QtQuick
+import "../../core"
 
 // The desktop for one monitor: a transparent bottom-layer surface over the
 // wallpaper (awww draws on the background layer), below every window. Icons
@@ -42,13 +43,33 @@ PanelWindow {
         interval: 80
         onTriggered: desktop.claimingKeyboard = false
     }
+    // While a layer with keyboard interactivity holds the keyboard, Hyprland
+    // maps new windows without initial focus, and releasing the layer then
+    // refocuses the previous window. So once the user has clicked the desktop,
+    // apps launched from the dock, search or a keybind opened unfocused, and no
+    // activewindowv2 ever arrived to release the keyboard. Hand the new window
+    // the focus Hyprland withheld. Pinned windows (picture-in-picture, sticky
+    // notes) are skipped, because their rules ask for no initial focus.
+    function focusOpenedWindow(address) {
+        if (!/^[0-9a-fA-F]+$/.test(address))
+            return;
+        const selector = '"address:0x' + address + '"';
+        Language.execDetached(["hyprctl", "eval",
+            "local w = hl.get_window(" + selector + ") "
+            + "if w ~= nil and w.mapped and not w.hidden and not w.pinned then "
+            + "hl.dispatch(hl.dsp.focus({ window = " + selector + " })) end"]);
+    }
     Connections {
         target: Hyprland
         function onRawEvent(event) {
             // A non-empty address means a window took focus (launch, click,
             // keybind or follow_mouse); an empty one is the desktop itself.
-            if (event.name === "activewindowv2" && event.data)
+            if (event.name === "activewindowv2" && event.data) {
                 desktop.releaseKeyboard();
+            } else if (event.name === "openwindow" && desktop.keyboardWanted) {
+                desktop.releaseKeyboard();
+                desktop.focusOpenedWindow(event.data.split(",")[0]);
+            }
         }
     }
     // Normal exclusion keeps icons clear of the bar and a fixed dock.
