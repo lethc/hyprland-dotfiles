@@ -180,7 +180,7 @@ hl.window_rule({
 -- Floating by Class
 hl.window_rule({
 	match = {
-		class = "^(hyprland-share-picker|org.kde.kdeconnect.daemon|nl.hjdskes.gcolor3|Waydroid|waydroid.com.metrolist.music|org.kde.keditfiletype|org.kde.gwenview|org.gnome.Loupe|org.kde.polkit-kde-authentication-agent-1)$",
+		class = "^(hyprland-share-picker|org.kde.kdeconnect.daemon|nl.hjdskes.gcolor3|Waydroid|waydroid.com.metrolist.music|org.kde.keditfiletype|org.kde.gwenview|org.gnome.Loupe|org.kde.polkit-kde-authentication-agent-1|org.inkscape.Inkscape)$",
 	},
 	float = true,
 })
