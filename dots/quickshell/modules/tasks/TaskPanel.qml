@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import "../../core"
 import "../../widgets"
@@ -17,6 +18,9 @@ PanelWindow {
     property string editingId: ""
     property string projectId: ""
     property bool projectsOpen: false
+    // Token form: shown on first run / rejected token, or opened from the key button.
+    property bool tokenFormOpen: false
+    readonly property bool showToken: store.needsToken || tokenFormOpen
 
     readonly property var overdue: store.tasks.filter(t => t.overdue)
     readonly property var current: store.tasks.filter(t => !t.overdue)
@@ -30,16 +34,32 @@ PanelWindow {
             return;
         opened = true;
         store.refresh();
-        Qt.callLater(() => titleField.forceActiveFocus());
+        Qt.callLater(panel.focusInput);
+    }
+    function focusInput() {
+        (showToken ? tokenField : titleField).forceActiveFocus();
+    }
+    function submitToken() {
+        const token = tokenField.text.trim();
+        tokenField.invalid = !token || /\s/.test(token);
+        if (tokenField.invalid)
+            return;
+        tokenField.text = "";  // Do not keep the secret in the input.
+        store.connect(token);
     }
     function close() {
         opened = false;
+        tokenFormOpen = false;
+        tokenField.text = "";
         editingId = "";
         projectsOpen = false;
     }
     function toggle() { opened ? close() : open(); }
     function handleEscape() {
-        if (projectsOpen)
+        if (tokenFormOpen && !store.needsToken) {
+            tokenFormOpen = false;
+            Qt.callLater(focusInput);
+        } else if (projectsOpen)
             projectsOpen = false;
         else if (editingId)
             editingId = "";
@@ -81,6 +101,15 @@ PanelWindow {
         height: panel.opened ? panel.height - panel.barWindow.height : 0
     }
 
+    onShowTokenChanged: if (opened) Qt.callLater(focusInput)
+    Connections {
+        target: panel.store
+        // A successful connect clears needsToken and closes a manual form.
+        function onConnectingChanged() {
+            if (!panel.store.connecting && !panel.store.connectError)
+                panel.tokenFormOpen = false;
+        }
+    }
     OverlayReveal {
         id: reveal
         shown: panel.opened
@@ -97,7 +126,8 @@ PanelWindow {
         GlassSurface {
             id: dialog
             width: 380
-            height: Math.min(content.implicitHeight + 28, panel.height - panel.barWindow.height - 28)
+            height: Math.min(Math.max(content.implicitHeight + 28, panel.projectsOpen ? projectMenu.y + projectMenu.height + 14 : 0),
+                panel.height - panel.barWindow.height - 28)
             x: panel.width - width - 14
             y: (DesktopStyle.bottom ? 14 : panel.barWindow.height + 14) - (1 - reveal.progress) * 10
             opacity: reveal.progress
@@ -108,8 +138,10 @@ PanelWindow {
             }
             ColumnLayout {
                 id: content
-                anchors.fill: parent
-                anchors.margins: 14
+                x: 14
+                y: 14
+                width: parent.width - 28
+                height: Math.min(implicitHeight, parent.height - 28)
                 spacing: 10
 
                 // Header.
@@ -141,6 +173,13 @@ PanelWindow {
                         }
                     }
                     BarTile {
+                        icon: "key"
+                        interactive: !panel.store.needsToken
+                        emphasized: panel.showToken
+                        tooltipText: Language.tr("Cambiar token de TickTick", "Change TickTick token")
+                        onClicked: panel.tokenFormOpen = !panel.tokenFormOpen
+                    }
+                    BarTile {
                         id: refreshTile
                         icon: "sync"
                         interactive: !panel.store.loading
@@ -164,11 +203,66 @@ PanelWindow {
                     }
                 }
 
+                // Token form (first run, rejected token or key button).
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: panel.showToken
+                    spacing: 8
+                    Text {
+                        Layout.fillWidth: true
+                        text: panel.store.needsToken ? Language.tr("Conecta tu cuenta de TickTick", "Connect your TickTick account")
+                            : Language.tr("Cambiar el token de TickTick", "Change the TickTick token")
+                        color: Theme.text
+                        font.family: "Google Sans Flex"
+                        font.pixelSize: 14
+                        font.weight: Font.DemiBold
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        text: Language.tr("En TickTick web abre Ajustes → Cuenta → API Token, crea un token con lectura y escritura y pégalo aquí. Se guarda en el llavero del sistema y Tintero usará el mismo.",
+                            "In TickTick web open Settings → Account → API Token, create a read/write token and paste it here. It is kept in the system keyring and Tintero shares it.")
+                        color: Theme.muted
+                        font.family: "Google Sans Flex"
+                        font.pixelSize: 12
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+                        TaskField {
+                            id: tokenField
+                            Layout.fillWidth: true
+                            placeholder: Language.tr("Token de API", "API token")
+                            input.echoMode: TextInput.Password
+                            input.inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
+                            enabled: !panel.store.connecting
+                            onAccepted: panel.submitToken()
+                            onEscaped: panel.handleEscape()
+                        }
+                        DesktopButton {
+                            text: panel.store.connecting ? Language.tr("Comprobando…", "Checking…") : Language.tr("Conectar", "Connect")
+                            primary: true
+                            implicitHeight: 30
+                            enabled: !panel.store.connecting
+                            onClicked: panel.submitToken()
+                        }
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        visible: text.length > 0
+                        wrapMode: Text.Wrap
+                        text: panel.store.connectError
+                        color: Theme.red
+                        font.family: "Google Sans Flex"
+                        font.pixelSize: 12
+                    }
+                }
+
                 // Quick add.
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 6
-                    enabled: panel.store.connected
+                    visible: !panel.showToken
                     TaskField {
                         id: titleField
                         Layout.fillWidth: true
@@ -197,7 +291,7 @@ PanelWindow {
                     Layout.preferredWidth: chipRow.implicitWidth + 16
                     radius: 11
                     color: chipMouse.containsMouse || panel.projectsOpen ? Appearance.hover : Appearance.control
-                    visible: panel.store.connected
+                    visible: !panel.showToken
                     Row {
                         id: chipRow
                         anchors.centerIn: parent
@@ -237,7 +331,7 @@ PanelWindow {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: errorText.implicitHeight + 14
-                    visible: !!(panel.store.error || panel.store.partialError)
+                    visible: !panel.showToken && !!(panel.store.error || panel.store.partialError)
                     radius: Appearance.controlRadius
                     color: Theme.alpha(Theme.red, .14)
                     Text {
@@ -255,6 +349,7 @@ PanelWindow {
                 // Task list.
                 Flickable {
                     id: list
+                    visible: !panel.showToken
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.preferredHeight: Math.min(rows.implicitHeight, 460)
@@ -313,8 +408,12 @@ PanelWindow {
                 }
             }
 
-            // Project dropdown, above the list.
+            // Project dropdown, above the list. The dialog grows to contain it, so
+            // the compositor blurs what is behind the panel; the panel's own
+            // content under the menu is blurred here, since a surface cannot
+            // blur itself.
             GlassSurface {
+                id: projectMenu
                 visible: panel.projectsOpen
                 x: projectChip.mapToItem(dialog, 0, 0).x
                 y: projectChip.mapToItem(dialog, 0, 0).y + projectChip.height + 4
@@ -322,6 +421,37 @@ PanelWindow {
                 width: 240
                 height: Math.min(projectList.contentHeight + 12, 260)
                 radius: 12
+                ShaderEffectSource {
+                    id: underMenu
+                    anchors.fill: parent
+                    sourceItem: content
+                    sourceRect: Qt.rect(projectMenu.x - content.x, projectMenu.y - content.y, projectMenu.width, projectMenu.height)
+                    live: projectMenu.visible
+                    visible: false
+                }
+                Rectangle {
+                    id: menuShape
+                    anchors.fill: parent
+                    radius: projectMenu.radius
+                    visible: false
+                    layer.enabled: true
+                }
+                MultiEffect {
+                    z: -1
+                    anchors.fill: parent
+                    source: underMenu
+                    blurEnabled: true
+                    blur: 1
+                    blurMax: 48
+                    maskEnabled: true
+                    maskSource: menuShape
+                }
+                Rectangle {
+                    z: -1
+                    anchors.fill: parent
+                    radius: projectMenu.radius
+                    color: Appearance.panel
+                }
                 ListView {
                     id: projectList
                     anchors.fill: parent

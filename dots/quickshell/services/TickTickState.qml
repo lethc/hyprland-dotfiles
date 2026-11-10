@@ -22,6 +22,11 @@ Scope {
     property string error: ""
     property string partialError: ""
     property bool connected: true
+    // First run or rejected token: the panel shows the token form.
+    property bool needsToken: false
+    property string connectError: ""
+    property string pendingToken: ""
+    readonly property bool connecting: connector.running
     property real fetchedAt: 0
     readonly property bool loading: fetcher.running
     readonly property bool saving: worker.running || queue.length > 0
@@ -85,6 +90,17 @@ Scope {
         worker.command = ["python3", Paths.script("ticktick.py"), current.action, current.payload];
         worker.running = true;
     }
+    // The token goes to the adapter on stdin; it is never in argv or env and
+    // is dropped from memory as soon as it has been written.
+    function connect(token) {
+        token = String(token || "").trim();
+        if (!token || connector.running)
+            return;
+        connectError = "";
+        pendingToken = token;
+        connector.command = ["python3", Paths.script("ticktick.py"), "connect"];
+        connector.running = true;
+    }
     function dismissReminder() {
         reminderVisible = false;
         reminderHeld = false;
@@ -145,11 +161,13 @@ Scope {
                         throw new Error("format");
                     if (!result.ok) {
                         tick.error = result.error;
-                        tick.connected = !/no está conectado|rechazó el acceso|secret-tool/.test(result.error);
+                        tick.needsToken = result.code === "no-token" || result.code === "unauthorized";
+                        tick.connected = !tick.needsToken;
                         return;
                     }
                     tick.error = "";
                     tick.connected = true;
+                    tick.needsToken = false;
                     tick.partialError = result.partialError || "";
                     // Keep optimistic removals while an edit is still pending.
                     const pending = tick.queue.concat(tick.current ? [tick.current] : [])
@@ -172,14 +190,50 @@ Scope {
         }
     }
     Process {
+        id: connector
+        stdinEnabled: true
+        onStarted: {
+            write(tick.pendingToken + "\n");
+            tick.pendingToken = "";
+        }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const result = JSON.parse(text);
+                    if (!result.ok) {
+                        tick.connectError = result.error;
+                        return;
+                    }
+                    tick.connectError = "";
+                    tick.needsToken = false;
+                    tick.connected = true;
+                    tick.error = "";
+                    tick.refresh();
+                } catch (e) {
+                    tick.connectError = Language.tr("No se pudo guardar el token", "Could not save the token");
+                }
+            }
+        }
+        onExited: (code, status) => {
+            tick.pendingToken = "";
+            if (code !== 0 || status !== 0)
+                tick.connectError = Language.tr("No se pudo ejecutar el adaptador de TickTick", "Could not run the TickTick adapter");
+        }
+    }
+    Process {
         id: worker
         stdout: StdioCollector {
             onStreamFinished: {
                 const action = tick.current?.action || "";
                 try {
                     const result = JSON.parse(text);
-                    if (!result.ok)
+                    if (!result.ok) {
                         tick.error = result.error;
+                        if (result.code === "no-token" || result.code === "unauthorized") {
+                            tick.needsToken = true;
+                            tick.connected = false;
+                        }
+                    }
                     else {
                         tick.error = "";
                         tick.saved(action);
@@ -205,7 +259,7 @@ Scope {
         function refresh(): void { tick.refresh(); }
         function remind(): void { if (tick.next) tick.showReminder(tick.next, tick.now.getTime()); }
         function status(): string {
-            return JSON.stringify({busy: tick.busy, error: tick.error, connected: tick.connected,
+            return JSON.stringify({busy: tick.busy, error: tick.error, connected: tick.connected, needsToken: tick.needsToken,
                 today: tick.today, fetchedAt: tick.fetchedAt, count: tick.tasks.length,
                 next: tick.next ? {title: tick.next.title, startsAt: tick.next.startsAt} : null,
                 reminderVisible: tick.reminderVisible});

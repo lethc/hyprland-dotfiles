@@ -7,13 +7,16 @@ Usage:
     ticktick.py update   '{"id": "...", "projectId": "...", "title": "...", "date": "...", "time": ""}'
     ticktick.py complete '{"id": "...", "projectId": "..."}'
     ticktick.py delete   '{"id": "...", "projectId": "..."}'
+    ticktick.py connect  < token-on-stdin
 
 Every command prints one JSON object on stdout: {"version": 1, "ok": bool,
 "error": str, ...}. API failures still exit 0 so the shell can show the error.
 
 The access token is the one Tintero already stores in the Secret Service
 (service com.edward00501.markdowneditor.ticktick, user access-token). It is
-read with secret-tool and never travels through argv, env or stdout.
+read with secret-tool and never travels through argv, env or stdout. On first
+use the panel asks for a token: `connect` reads it from stdin, validates it
+against the API and stores it in that same entry, so Tintero shares it.
 """
 from __future__ import annotations
 
@@ -31,6 +34,10 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 API = os.environ.get("TICKTICK_API_BASE", "https://api.ticktick.com/open/v1")
 SECRET = ["service", "com.edward00501.markdowneditor.ticktick", "username", "access-token"]
+# Same attributes the Rust keyring crate writes, so Tintero finds the token.
+SECRET_ATTRIBUTES = ["application", "rust-keyring", "service", "com.edward00501.markdowneditor.ticktick",
+                     "target", "default", "username", "access-token"]
+SECRET_LABEL = "access-token@com.edward00501.markdowneditor.ticktick:default"
 TIMEOUT = 15
 MAX_BODY = 8 * 1024 * 1024
 ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -41,7 +48,13 @@ PRIORITIES = {0, 1, 3, 5}
 
 
 class Failure(Exception):
-    """A user-facing error message (Spanish, like the rest of the shell)."""
+    """A user-facing error message (Spanish, like the rest of the shell).
+
+    code: "no-token" or "unauthorized" make the panel ask for a token."""
+
+    def __init__(self, message: str, code: str = ""):
+        super().__init__(message)
+        self.code = code
 
 
 # ---------------------------------------------------------------- time zones
@@ -171,10 +184,42 @@ def read_token() -> str:
         raise Failure("El almacén seguro no respondió. Desbloquea el llavero e inténtalo otra vez")
     token = result.stdout.strip()
     if result.returncode or not token:
-        raise Failure("TickTick no está conectado. Conéctalo en Tintero con «Recordar conexión»")
-    if len(token) > 8192 or any(ch.isspace() for ch in token):
-        raise Failure("El token guardado de TickTick no es válido")
+        raise Failure("TickTick no está conectado. Pega tu token de API para empezar", "no-token")
+    if not valid_token(token):
+        raise Failure("El token guardado de TickTick no es válido", "unauthorized")
     return token
+
+
+def valid_token(token: str) -> bool:
+    return 0 < len(token) <= 8192 and not any(ch.isspace() for ch in token)
+
+
+def store_token(token: str) -> None:
+    try:
+        result = subprocess.run(["secret-tool", "store", "--label", SECRET_LABEL, *SECRET_ATTRIBUTES],
+                                input=token, capture_output=True, text=True, timeout=30)
+    except FileNotFoundError:
+        raise Failure("Falta secret-tool (paquete libsecret) para guardar el token")
+    except subprocess.TimeoutExpired:
+        raise Failure("El almacén seguro no respondió. Desbloquea el llavero e inténtalo otra vez")
+    if result.returncode:
+        raise Failure("No se pudo guardar el token en el almacén seguro")
+
+
+def command_connect(stdin, make_api=None) -> dict:
+    """Validate a pasted token (read from stdin, never argv) and store it."""
+    token = stdin.readline().strip()
+    if not valid_token(token):
+        raise Failure("Pega un token de API válido, sin espacios", "no-token")
+    api = (make_api or Api)(token)
+    try:
+        lists = api.projects()  # Validates the token before storing it.
+    except Failure as error:
+        if error.code == "unauthorized":
+            raise Failure("TickTick rechazó este token. Revisa que tenga permiso de lectura y escritura", "no-token")
+        raise
+    store_token(token)
+    return {"lists": len(lists)}
 
 
 class Api:
@@ -194,7 +239,7 @@ class Api:
                 payload = response.read(MAX_BODY + 1)
         except urllib.error.HTTPError as error:
             if error.code in (401, 403):
-                raise Failure("TickTick rechazó el acceso. Vuelve a conectar la cuenta en Tintero")
+                raise Failure("TickTick rechazó el token. Pega uno nuevo para volver a conectar", "unauthorized")
             if error.code == 404:
                 raise Failure("TickTick no encuentra esta tarea o lista")
             if error.code == 429:
@@ -380,12 +425,14 @@ COMMANDS = {"create": command_create, "update": command_update,
             "complete": command_complete, "delete": command_delete}
 
 
-def run(argv: list[str], api: Api | None = None, now: datetime | None = None) -> dict:
-    if not argv or argv[0] not in ("today", *COMMANDS):
+def run(argv: list[str], api: Api | None = None, now: datetime | None = None, stdin=None) -> dict:
+    if not argv or argv[0] not in ("today", "connect", *COMMANDS):
         raise SystemExit(__doc__)
     local = local_zone_name()
     now = now or datetime.now(timezone.utc)
     try:
+        if argv[0] == "connect":
+            return {"version": 1, "ok": True, "error": "", **command_connect(stdin or sys.stdin)}
         api = api or Api(read_token())
         if argv[0] == "today":
             result = command_today(api, local, now)
@@ -399,7 +446,7 @@ def run(argv: list[str], api: Api | None = None, now: datetime | None = None) ->
             result = COMMANDS[argv[0]](api, payload, local, now)
         return {"version": 1, "ok": True, "error": "", **result}
     except Failure as error:
-        return {"version": 1, "ok": False, "error": str(error)}
+        return {"version": 1, "ok": False, "error": str(error), "code": error.code}
 
 
 if __name__ == "__main__":

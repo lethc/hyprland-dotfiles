@@ -157,7 +157,39 @@ class CommandTests(unittest.TestCase):
              patch.object(tt, "local_zone_name", return_value=LIMA):
             result = tt.run(["today"], now=NOW)
         self.assertFalse(result["ok"])
-        self.assertIn("Tintero", result["error"])
+        self.assertEqual(result["code"], "no-token")
+
+    def test_connect_validates_then_stores_the_stdin_token(self):
+        import io
+        api = FakeApi(projects=[{"id": "p1"}, {"id": "p2"}])
+        with patch.object(tt, "Api", return_value=api) as make, patch.object(tt, "store_token") as store:
+            result = tt.run(["connect"], stdin=io.StringIO("tok123\n"), now=NOW)
+        self.assertEqual((result["ok"], result["lists"]), (True, 2))
+        make.assert_called_once_with("tok123")
+        store.assert_called_once_with("tok123")
+
+    def test_connect_never_stores_a_rejected_or_malformed_token(self):
+        import io
+
+        class Rejecting(FakeApi):
+            def projects(self):
+                raise tt.Failure("x", "unauthorized")
+        for token, api in [("bad token\n", FakeApi()), ("\n", FakeApi()), ("tok\n", Rejecting())]:
+            with patch.object(tt, "Api", return_value=api), patch.object(tt, "store_token") as store:
+                result = tt.run(["connect"], stdin=io.StringIO(token), now=NOW)
+            self.assertFalse(result["ok"], token)
+            self.assertEqual(result["code"], "no-token")
+            store.assert_not_called()
+
+    def test_store_token_passes_the_secret_on_stdin_with_tintero_attributes(self):
+        with patch.object(tt.subprocess, "run", return_value=tt.subprocess.CompletedProcess([], 0, "", "")) as run_:
+            tt.store_token("tok123")
+        argv, kwargs = run_.call_args[0][0], run_.call_args[1]
+        self.assertNotIn("tok123", argv)
+        self.assertEqual(kwargs["input"], "tok123")
+        for pair in [("application", "rust-keyring"), ("target", "default"), ("username", "access-token")]:
+            i = argv.index(pair[0])
+            self.assertEqual(argv[i + 1], pair[1])
 
 
 if __name__ == "__main__":
