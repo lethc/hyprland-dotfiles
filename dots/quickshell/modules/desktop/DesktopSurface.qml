@@ -15,6 +15,8 @@ FocusScope {
     // Menus are drawn by DesktopWindow. `cell` is where new files should land.
     signal menuRequested(string kind, real x, real y, var cell)
     signal collectionMenuRequested(string category, real x, real y)
+    // A left click ended on the desktop: the window may claim the keyboard.
+    signal interacted()
 
     readonly property real iconSize: Layout.iconSize(store.iconSizeIndex)
     readonly property var cellSize: Layout.cell(store.iconSizeIndex)
@@ -157,6 +159,7 @@ FocusScope {
             selectOnly([tile.item.name]);
         }
         pressTile = null;
+        interacted();
     }
     function openSelection() {
         const names = selectedNames();
@@ -284,6 +287,8 @@ FocusScope {
     function backgroundReleased(source, event) {
         if (event.button === Qt.RightButton)
             releaseMenu();
+        else
+            interacted();
         bandArmed = false;
         banding = false;
     }

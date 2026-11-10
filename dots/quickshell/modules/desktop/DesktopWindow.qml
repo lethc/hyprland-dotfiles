@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Wayland
 import QtQuick
 
@@ -15,7 +16,41 @@ PanelWindow {
 
     WlrLayershell.layer: WlrLayer.Bottom
     WlrLayershell.namespace: "quickshell-desktop"
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    // Hyprland's follow_mouse hands keyboard focus to any on-demand layer under
+    // the pointer, so a full-screen desktop that always asked for it stole
+    // focus from newly opened windows on the next pointer motion. Ask for the
+    // keyboard only after the user clicks the desktop, and give it up as soon
+    // as a window becomes active. A short exclusive pulse takes focus at once,
+    // without waiting for pointer motion.
+    property bool keyboardWanted: false
+    property bool claimingKeyboard: false
+    WlrLayershell.keyboardFocus: claimingKeyboard ? WlrKeyboardFocus.Exclusive
+        : keyboardWanted ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+
+    function claimKeyboard() {
+        keyboardWanted = true;
+        claimingKeyboard = true;
+        claimTimer.restart();
+    }
+    function releaseKeyboard() {
+        claimTimer.stop();
+        claimingKeyboard = false;
+        keyboardWanted = false;
+    }
+    Timer {
+        id: claimTimer
+        interval: 80
+        onTriggered: desktop.claimingKeyboard = false
+    }
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            // A non-empty address means a window took focus (launch, click,
+            // keybind or follow_mouse); an empty one is the desktop itself.
+            if (event.name === "activewindowv2" && event.data)
+                desktop.releaseKeyboard();
+        }
+    }
     // Normal exclusion keeps icons clear of the bar and a fixed dock.
     exclusionMode: ExclusionMode.Normal
     color: "transparent"
@@ -41,6 +76,7 @@ PanelWindow {
         focus: true
         onMenuRequested: (kind, x, y, cell) => desktop.openMenu({kind: kind, x: x, y: y, cell: cell})
         onCollectionMenuRequested: (category, x, y) => desktop.openMenu({kind: "collection", x: x, y: y, category: category})
+        onInteracted: desktop.claimKeyboard()
     }
 
     DesktopMenus {
@@ -59,6 +95,9 @@ PanelWindow {
         onOpenedChanged: if (!opened) {
             desktop.menuRequest = null;
             surface.forceActiveFocus();
+            // Keyboard actions (F2 rename, Delete…) follow the menu; a menu
+            // action that opened a window releases it again via activewindowv2.
+            desktop.claimKeyboard();
         }
     }
 
