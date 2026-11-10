@@ -94,10 +94,13 @@ CURRENCIES={'$':'USD','usd':'USD','dollar':'USD','dollars':'USD','dolar':'USD','
 
 def currency_intent(query):
     query=normal(query).strip()
-    prefix=re.fullmatch(r'([$€£])\s*(\d+(?:[.,]\d+)?)(?:\s+(?:to|in|en|a)\s+(.+))?',query)
+    # The target may repeat an amount ("10pen to 10usd"); only its currency matters.
+    target=r'(?:\s+(?:to|in|en|a)\s+(?:\d+(?:[.,]\d+)?\s*)?(.+))?'
+    prefix=re.fullmatch(r'([$€£]|s/)\s*(\d+(?:[.,]\d+)?)'+target,query)
     if prefix:amount=float(prefix[2].replace(',','.'));src=CURRENCIES[prefix[1]];dst=CURRENCIES.get(prefix[3] or '')
     else:
-        m=re.fullmatch(r'(\d+(?:[.,]\d+)?)\s+(.+?)(?:\s+(?:to|in|en|a)\s+(.+))?',query)
+        # The space between amount and currency is optional: 100$, 50€, 100usd.
+        m=re.fullmatch(r'(\d+(?:[.,]\d+)?)\s*(.+?)'+target,query)
         if not m:return None
         amount=float(m[1].replace(',','.'));src=CURRENCIES.get(m[2]);dst=CURRENCIES.get(m[3] or '')
     return (amount,src,dst or ('EUR' if src=='USD' else 'USD')) if src else None
