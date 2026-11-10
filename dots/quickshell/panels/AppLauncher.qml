@@ -145,12 +145,19 @@ PanelWindow {
         else if (item.source === "menu") { barWindow.globalMenus.request("trigger",item.id); opened=false; }
         else { universal.activate(item,verb); opened=false; }
     }
+    // Pins live in clipse's own history (shared with clipse-gui). The worker
+    // handles activate before the next search, so refreshing right away
+    // already shows the new state; the launcher stays open.
+    function togglePinClip(item) {
+        universal.activate(item, "pin");
+        debounce.restart();
+    }
     function copy(value) { Language.execDetached(["wl-copy","--",value]); }
     function key(event) {
         if(deepinCompact && (event.key===Qt.Key_Return || event.key===Qt.Key_Enter)){event.accepted=true;return;}
         const ctrl=!!(event.modifiers & Qt.ControlModifier);
         if (event.key === Qt.Key_Control) { showPath=true; return; }
-        if (ctrl && event.key >= Qt.Key_0 && event.key <= Qt.Key_4) setMode(["all","apps","files","actions","clipboard"][event.key-Qt.Key_0]);
+        if (ctrl && event.key >= Qt.Key_0 && event.key <= Qt.Key_5) setMode(["all","apps","files","actions","clipboard","pinned"][event.key-Qt.Key_0]);
         else if (event.key === Qt.Key_Escape) {
             if (appMenu.visible) appMenu.visible=false;
             else if (previewOpen) previewOpen=false;
@@ -159,6 +166,7 @@ PanelWindow {
             else opened=false;
         } else if (ctrl && event.key === Qt.Key_R) { const item=matches[selected]; if (item?.path) accept(item,"reveal"); }
         else if (ctrl && event.key === Qt.Key_P && matches[selected]?.source === "app") state.togglePin(matches[selected].app);
+        else if (ctrl && event.key === Qt.Key_P && matches[selected]?.source === "clipboard") togglePinClip(matches[selected]);
         else if (ctrl && event.key === Qt.Key_C && !query.selectedText && universal.answer?.copy) copy(universal.answer.copy);
         else if (event.key === Qt.Key_Space && (ctrl || navigationActive || !query.text)) { if (previewOpen) previewOpen=false; else look(); }
         else if (event.key === Qt.Key_Tab && matches[selected]?.kind === "folders") enterFolder(matches[selected]);
@@ -282,7 +290,7 @@ PanelWindow {
         }
         Row {
             x:20;y:117;spacing:8;visible:!launcher.fileMode
-            Text {text:launcher.mode==="web" ? Language.tr("Predeterminado: ", "Default: ")+(launcher.defaultEngine?.label || "Google") : Language.tr("Ctrl + 1–4 · Cambiar de modo", "Ctrl + 1–4 · Switch modes");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11}
+            Text {text:launcher.mode==="web" ? Language.tr("Predeterminado: ", "Default: ")+(launcher.defaultEngine?.label || "Google") : ["clipboard","pinned"].includes(launcher.mode) ? Language.tr("Ctrl + P · Fijar o quitar · Ctrl + 4 / 5 · Todo o solo fijados", "Ctrl + P · Pin or unpin · Ctrl + 4 / 5 · All or pinned only") : Language.tr("Ctrl + 1–5 · Cambiar de modo", "Ctrl + 1–5 · Switch modes");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11}
             DesktopButton {visible:launcher.mode==="web";text:Language.tr("Cambiar", "Change");height:23;onClicked:launcher.toggleDefault()}
         }
         Row {

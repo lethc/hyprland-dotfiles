@@ -6,6 +6,7 @@ function modes(english) {
         {id: "files", label: english ? "Files" : "Archivos", icon: "folder_open", key: "2"},
         {id: "actions", label: english ? "Actions" : "Acciones", icon: "bolt", key: "3"},
         {id: "clipboard", label: english ? "Clipboard" : "Portapapeles", icon: "content_paste", key: "4"},
+        {id: "pinned", label: english ? "Pinned" : "Fijados", icon: "keep", key: "5"},
         {id: "web", label: "Web", icon: "language", key: ""},
         {id: "herdr", label: "Herdr", icon: "terminal", key: ""},
         {id: "bookmarks", label: english ? "Bookmarks" : "Marcadores", icon: "bookmarks", key: ""},
@@ -15,7 +16,7 @@ function modes(english) {
     ];
 }
 function modePrefix(query) {
-    const match = /^@(apps|files|actions|clipboard|web|herdr|bookmarks|wallpaper|config|places)\s([\s\S]*)$/.exec(query);
+    const match = /^@(apps|files|actions|clipboard|pinned|web|herdr|bookmarks|wallpaper|config|places)\s([\s\S]*)$/.exec(query);
     return match ? {mode: match[1], query: match[2]} : null;
 }
 function category(source, english) {

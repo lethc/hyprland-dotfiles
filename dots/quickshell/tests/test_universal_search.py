@@ -141,6 +141,28 @@ class SourceTests(unittest.TestCase):
                 s.activate(items[0]);launch.assert_called_once_with(['xdg-open',url])
             with self.assertRaises(ValueError):s.activate(dict(source='arbitrary',path='/etc/passwd'))
 
+    def test_clipboard_pin_toggles_clipse_flag_and_pinned_mode(self):
+        with tempfile.TemporaryDirectory() as d:
+            history=Path(d)/'clipboard_history.json'
+            entries=[dict(value='uno',recorded='2026-11-10 10:00:00',filePath='null',pinned=False),
+                     dict(value='dos',recorded='2026-11-10 09:00:00',filePath='null',pinned=True)]
+            history.write_text(json.dumps(dict(clipboardHistory=entries)))
+            s=Sources({})
+            with patch.object(Sources,'clipboard_history',return_value=history):
+                items=s.clipboard()
+                self.assertEqual([i['pinned'] for i in items],[False,True])
+                self.assertEqual([i['text'] for i in s.get('pinned','',enabled=('clipboard',))],['dos'])
+                first=items[0]['id']
+                # A new copy shifts positions; the id still finds the entry.
+                data=json.loads(history.read_text());data['clipboardHistory'].insert(0,dict(value='nuevo',recorded='2026-11-10 11:00:00',filePath='null',pinned=False))
+                history.write_text(json.dumps(data))
+                self.assertTrue(s.activate(dict(source='clipboard',id=first),'pin'))
+                saved=json.loads(history.read_text())['clipboardHistory']
+                self.assertEqual([e['pinned'] for e in saved],[False,True,True])
+                self.assertFalse(s.activate(dict(source='clipboard',id=first),'pin'))
+                with self.assertRaises(ValueError):s.activate(dict(source='clipboard',id='missing'),'pin')
+                self.assertEqual(sorted(p.name for p in Path(d).iterdir()),['clipboard_history.json'])
+
 
 class LiveIndexTests(unittest.TestCase):
     def test_live_create_edit_tags_and_delete(self):

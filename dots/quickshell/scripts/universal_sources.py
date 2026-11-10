@@ -55,22 +55,47 @@ class Sources:
                 if ident:result.append(dict(source='herdr',id=str(ident),title=str(ident),subtitle='Herdr',icon='terminal'))
             return result
         except (OSError,ValueError,subprocess.SubprocessError):return []
-    def clipboard(self):
+    def clipboard_history(self):
         config=read_json(CONFIG/'clipse/config.json',{})
         history=expand(config.get('historyFile','clipboard_history.json'))
         if not history.is_absolute():history=CONFIG/'clipse'/history
-        data=read_json(history,{})
+        return history
+    @staticmethod
+    def clip_id(item):
+        # Stable across new copies (the list index shifts), unlike a position.
+        raw=str(item.get('recorded',''))+'\0'+str(item.get('value','') or '')+'\0'+str(item.get('filePath','') or '')
+        return hashlib.sha256(raw.encode()).hexdigest()
+    def clipboard(self,pinned_only=False):
+        data=read_json(self.clipboard_history(),{})
         result=[]
         for n,item in enumerate(data.get('clipboardHistory',[])[:200]):
+            pinned=bool(item.get('pinned'))
+            if pinned_only and not pinned:continue
             value=item.get('value','') or '';file=item.get('filePath','') or ''
             if file=='null':file=''
             if file and not expand(file).is_absolute():file=str(CONFIG/'clipse'/file)
             if file and not Path(file).is_file():file=''
             if not value and not file:continue
             if file and not Path(file).is_absolute():file=str(CONFIG/'clipse'/file)
-            ident=hashlib.sha256((str(n)+'\0'+value+'\0'+file).encode()).hexdigest()
-            result.append(dict(source='clipboard',id=ident,title=Path(file).name if file else ' '.join(value.split())[:180],subtitle=item.get('recorded',''),icon='image' if file else 'content_paste',path=file,uri=Path(file).as_uri() if file else '',kind='images' if file else 'text',text=value))
+            ident=self.clip_id(item)
+            result.append(dict(source='clipboard',id=ident,pinned=pinned,title=Path(file).name if file else ' '.join(value.split())[:180],subtitle=('📌 ' if pinned else '')+item.get('recorded',''),icon='image' if file else 'content_paste',path=file,uri=Path(file).as_uri() if file else '',kind='images' if file else 'text',text=value))
         return result
+    def toggle_pin(self,ident):
+        """Flip clipse's own `pinned` flag, so clipse and clipse-gui agree.
+
+        clipse rewrites the file on every copy; re-read right before writing
+        and replace it atomically to keep that window as short as possible."""
+        history=self.clipboard_history()
+        data=read_json(history,None)
+        entries=data.get('clipboardHistory') if isinstance(data,dict) else None
+        if not isinstance(entries,list):raise ValueError('Clipboard history unavailable')
+        entry=next((e for e in entries if isinstance(e,dict) and self.clip_id(e)==ident),None)
+        if entry is None:raise ValueError('Clipboard entry changed')
+        entry['pinned']=not bool(entry.get('pinned'))
+        temp=history.with_name('.'+history.name+'.quickshell')
+        with open(temp,'w',encoding='utf-8') as file:json.dump(data,file,separators=(',',':'),ensure_ascii=False)  # clipse's compact style
+        os.replace(temp,history)
+        return entry['pinned']
     def actions(self,english):
         return [dict(source='action',id=i,title=en if english else es,subtitle='Acción' if not english else 'Action',icon=icon) for i,es,en,icon,args in ACTIONS]
     def get(self,mode,query,english=False,enabled=()):
@@ -79,6 +104,7 @@ class Sources:
         if mode in ('all','config') and 'config' in enabled:result+=self.bookmarks(True)
         if mode in ('all','herdr') and 'herdr' in enabled:result+=self.sessions()
         if mode in ('all','clipboard') and 'clipboard' in enabled:result+=self.clipboard()
+        if mode=='pinned' and 'clipboard' in enabled:result+=self.clipboard(True)
         if mode in ('all','actions') and 'actions' in enabled:result+=self.actions(english)
         found=[r for r in result if matches(r,query)]
         if mode=='all':
@@ -95,6 +121,7 @@ class Sources:
             if action:return launch(action[-1])
         if source=='herdr':
             if any(i['id']==ident for i in self.sessions()):return launch([self.config.get('terminal','kitty'),'--title=CodeSession','-e','herdr','session','attach',ident])
+        if source=='clipboard' and verb=='pin':return self.toggle_pin(ident)
         if source=='clipboard':
             original=next((i for i in self.clipboard() if i['id']==ident),None)
             if not original:raise ValueError('Clipboard entry changed')

@@ -664,6 +664,10 @@ Los archivos originales bajo `.scripts/rofi/` redirigen a estos scripts para con
 
 `tv-lovely`, `tv-rg`, `zen_tabs.sh` y `tabs_prompt_automation.sh` permanecen como estaban: estar bajo `~/Home/Scripts/Rofi/` no implica que usen rofi (usan Television/terminal y automatización del navegador). Smile también conserva su atajo. No se añaden dependencias: Python 3, Quickshell y las aplicaciones que ejecutaban estos atajos ya forman parte del entorno.
 
+### Portapapeles fijado
+
+En el buscador, **Ctrl+P** fija o quita el elemento del portapapeles seleccionado (texto o imagen) sin cerrar la ventana. El modo **Fijados** (chip, **Ctrl+5** o **SUPER+SHIFT+V**) muestra solo esos elementos; **Ctrl+4** vuelve a todo el portapapeles. Se usa el campo `pinned` del propio historial de clipse (`~/.config/clipse/clipboard_history.json`), así que clipse y clipse-gui ven los mismos fijados y clipse no los borra al recortar el historial. `universal_sources.py` vuelve a leer el archivo justo antes de escribir y lo reemplaza de forma atómica, con el mismo formato compacto; los elementos se identifican por fecha y contenido, no por su posición, para que una copia nueva no cambie cuál se fija.
+
 ### Búsqueda web unificada
 
 **Super + S** abre el selector. Cada motor vuelve a mostrar su código (`[g] Google`, `[rd] Reddit`, `[gteng] Google Translate (en)`, etc.). Escribir un código o un nombre parecido selecciona automáticamente la mejor coincidencia; Enter la activa para escribir la consulta. Los códigos exactos tienen prioridad sobre los prefijos y nombres parciales. Si hay coincidencias de motores, no se antepone una fila de búsqueda con el predeterminado.

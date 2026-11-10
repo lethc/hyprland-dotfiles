@@ -114,7 +114,7 @@ Scope {
     IpcHandler {
         target: "search"
         function open(mode: string): void {
-            if (["all", "apps", "files", "actions", "clipboard", "bookmarks", "config", "herdr", "wallpaper", "places", "web"].includes(mode)) { store.pendingOpen = mode; store.openRequested(mode); }
+            if (["all", "apps", "files", "actions", "clipboard", "pinned", "bookmarks", "config", "herdr", "wallpaper", "places", "web"].includes(mode)) { store.pendingOpen = mode; store.openRequested(mode); }
         }
         function status(): string { return JSON.stringify({ready: store.ready, busy: store.busy, indexing: store.indexing, count: store.indexedCount, error: store.error}); }
     }
