@@ -4224,35 +4224,61 @@ button.titlebutton:not(.suggested-action):not(.destructive-action) {
   margin: 0 0px;
 }
 
-button.minimize.titlebutton:not(.suggested-action):not(.destructive-action), button.maximize.titlebutton:not(.suggested-action):not(.destructive-action), button.close.titlebutton:not(.suggested-action):not(.destructive-action) {
-  background-color: alpha(@rm_text, 0.12);
-  color: alpha(@rm_on_accent, 0.7);
+button.minimize.titlebutton:not(.suggested-action):not(.destructive-action),
+button.maximize.titlebutton:not(.suggested-action):not(.destructive-action),
+button.close.titlebutton:not(.suggested-action):not(.destructive-action) {
+  border-radius: 999px;
+  box-shadow: none;
 }
 
-button.minimize.titlebutton:not(.suggested-action):not(.destructive-action) image, button.maximize.titlebutton:not(.suggested-action):not(.destructive-action) image, button.close.titlebutton:not(.suggested-action):not(.destructive-action) image {
+button.minimize.titlebutton:not(.suggested-action):not(.destructive-action) > image,
+button.maximize.titlebutton:not(.suggested-action):not(.destructive-action) > image,
+button.close.titlebutton:not(.suggested-action):not(.destructive-action) > image {
   padding: 0;
   background: none;
   box-shadow: none;
 }
 
-button.minimize.titlebutton:hover:not(.suggested-action):not(.destructive-action), button.maximize.titlebutton:hover:not(.suggested-action):not(.destructive-action), button.close.titlebutton:hover:not(.suggested-action):not(.destructive-action) {
-  color: @rm_on_accent;
-  background-color: alpha(currentColor, 0.15);
-  box-shadow: 0 1px 3px alpha(@rm_shadow, 0.1), inset 0 1px alpha(@rm_text, 0.1);
+button.minimize.titlebutton:not(.suggested-action):not(.destructive-action) {
+  background: @rm_window_minimize;
+  color: @rm_window_minimize_ink;
+  border-radius: 999px;
 }
 
-button.minimize.titlebutton:active:not(.suggested-action):not(.destructive-action), button.maximize.titlebutton:active:not(.suggested-action):not(.destructive-action), button.close.titlebutton:active:not(.suggested-action):not(.destructive-action) {
-  color: @rm_on_accent;
-  background-color: alpha(currentColor, 0.2);
+button.minimize.titlebutton:not(.suggested-action):not(.destructive-action):hover {
+  background-color: shade(@rm_window_minimize, 1.08);
 }
 
-button.minimize.titlebutton:backdrop:not(.suggested-action):not(.destructive-action), button.maximize.titlebutton:backdrop:not(.suggested-action):not(.destructive-action), button.close.titlebutton:backdrop:not(.suggested-action):not(.destructive-action) {
-  color: transparent;
+button.minimize.titlebutton:not(.suggested-action):not(.destructive-action):active {
+  background-color: shade(@rm_window_minimize, 0.90);
 }
 
-button.minimize.titlebutton:backdrop:hover:not(.suggested-action):not(.destructive-action), button.maximize.titlebutton:backdrop:hover:not(.suggested-action):not(.destructive-action), button.close.titlebutton:backdrop:hover:not(.suggested-action):not(.destructive-action) {
-  color: @rm_on_accent;
-  background-color: alpha(currentColor, 0.15);
+button.maximize.titlebutton:not(.suggested-action):not(.destructive-action) {
+  background: @rm_window_maximize;
+  color: @rm_window_maximize_ink;
+  border-radius: 999px;
+}
+
+button.maximize.titlebutton:not(.suggested-action):not(.destructive-action):hover {
+  background-color: shade(@rm_window_maximize, 1.08);
+}
+
+button.maximize.titlebutton:not(.suggested-action):not(.destructive-action):active {
+  background-color: shade(@rm_window_maximize, 0.90);
+}
+
+button.close.titlebutton:not(.suggested-action):not(.destructive-action) {
+  background: @rm_window_close;
+  color: @rm_window_close_ink;
+  border-radius: 999px;
+}
+
+button.close.titlebutton:not(.suggested-action):not(.destructive-action):hover {
+  background-color: shade(@rm_window_close, 1.08);
+}
+
+button.close.titlebutton:not(.suggested-action):not(.destructive-action):active {
+  background-color: shade(@rm_window_close, 0.90);
 }
 
 .monospace {
