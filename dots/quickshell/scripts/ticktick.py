@@ -109,6 +109,31 @@ def local_today(local: str, now: datetime) -> date:
     return now.astimezone(zone(local, "UTC")).date()
 
 
+MAX_REMINDERS = 5
+REMINDER_RANGE = (-60 * 24 * 30, 60 * 24)  # Up to 30 days before, one day after.
+
+
+def format_trigger(minutes: int) -> str:
+    """Minutes relative to the start (all-day: local midnight) -> TickTick TRIGGER."""
+    if minutes == 0:
+        return "TRIGGER:PT0S"
+    sign, value = ("-" if minutes < 0 else ""), abs(minutes)
+    days, rest = divmod(value, 60 * 24)
+    hours, mins = divmod(rest, 60)
+    return f"TRIGGER:{sign}P{days}DT{hours}H{mins}M0S"
+
+
+def reminders_field(payload: dict) -> list[str] | None:
+    if "reminders" not in payload:
+        return None
+    values = payload["reminders"]
+    if not isinstance(values, list) or len(values) > MAX_REMINDERS or not all(
+            isinstance(v, int) and not isinstance(v, bool) and REMINDER_RANGE[0] <= v <= REMINDER_RANGE[1]
+            for v in values):
+        raise Failure("Recordatorios no válidos")
+    return [format_trigger(v) for v in sorted(set(values))]
+
+
 def milliseconds(moment: datetime) -> int:
     return int(moment.timestamp() * 1000)
 
@@ -138,11 +163,12 @@ def normalize(task: dict, project_name: str, local: str, today: date) -> dict | 
         last = (due or anchor).astimezone(here).date()
         clock = begin.strftime("%H:%M")
         until = due.astimezone(here).strftime("%H:%M") if due and start and due > start else ""
-    alerts = []
+    alerts, offsets = [], []
     for trigger in task.get("reminders") or []:
         offset = trigger_offset(str(trigger))
         if offset is not None:
             alerts.append(milliseconds(begin + offset))
+            offsets.append(int(offset.total_seconds() // 60))
     priority = task.get("priority", 0)
     return {
         "id": task.get("id", ""),
@@ -158,6 +184,7 @@ def normalize(task: dict, project_name: str, local: str, today: date) -> dict | 
         "startsAt": milliseconds(begin),
         "overdue": last < today,
         "alerts": sorted(set(alerts)),
+        "reminders": sorted(set(offsets)),
         "tags": task.get("tags") or [],
         "parentId": task.get("parentId") or "",
     }
@@ -378,6 +405,9 @@ def command_create(api: Api, payload: dict, local: str, now: datetime) -> dict:
     day = payload.get("date", local_today(local, now).isoformat())
     fields = schedule(day, payload.get("time") or "", local)
     body.update({k: v for k, v in fields.items() if v is not None and k != "reminders"})
+    reminders = reminders_field(payload)
+    if reminders and day:
+        body["reminders"] = reminders
     created = api.request("POST", "/task", body)
     if not isinstance(created, dict) or not ID.match(str(created.get("id", ""))):
         raise Failure("TickTick no confirmó la creación. Revisa la app antes de repetirla")
@@ -404,6 +434,11 @@ def command_update(api: Api, payload: dict, local: str, now: datetime) -> dict:
         patch.update(schedule(day, clock, local, duration))
         if not day:
             patch.pop("timeZone", None)
+        else:
+            patch.pop("reminders", None)  # Unchanged unless the payload sets them.
+    reminders = reminders_field(payload)
+    if reminders is not None:
+        patch["reminders"] = reminders
     updated = api.request("POST", f"/task/{task_id}", patch)
     result = updated if isinstance(updated, dict) and updated.get("id") == task_id else api.task(project, task_id)
     return {"task": normalize(result, "", local, local_today(local, now))}

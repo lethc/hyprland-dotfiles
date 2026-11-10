@@ -228,10 +228,12 @@ Scope {
             // Quickshell 0.3.2 exposes the raw D-Bus timeout in milliseconds.
             const durationMs = n.expireTimeout > 0 ? n.expireTimeout : 7000;
             const maxToastMs = 12000;
+            // Opt-in hint for reminders that must stay on screen until acted on.
+            const sticky = (n.hints || {})["x-quickshell-sticky"] === true;
             const times = Object.assign({}, hub.deadlines);
             // Limit the floating card independently of the notification's lifetime.
             times[n.id] = {
-                toast: now + (persistent ? maxToastMs : Math.min(durationMs, maxToastMs)),
+                toast: sticky ? Number.POSITIVE_INFINITY : now + (persistent ? maxToastMs : Math.min(durationMs, maxToastMs)),
                 transient: n.transient && !persistent ? now + durationMs : 0
             };
             hub.deadlines = times;

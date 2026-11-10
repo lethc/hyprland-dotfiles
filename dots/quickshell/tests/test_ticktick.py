@@ -77,6 +77,37 @@ class NormalizeTests(unittest.TestCase):
         self.assertEqual((task["date"], task["time"]), ("2026-11-10", "21:00"))
 
 
+class ReminderTests(unittest.TestCase):
+    def test_trigger_round_trip(self):
+        for minutes in [0, -5, -30, -60, -1440, -900, 540, -90]:
+            trigger = tt.format_trigger(minutes)
+            self.assertEqual(int(tt.trigger_offset(trigger).total_seconds() // 60), minutes, trigger)
+        self.assertEqual(tt.format_trigger(0), "TRIGGER:PT0S")
+        self.assertEqual(tt.format_trigger(-1440), "TRIGGER:-P1DT0H0M0S")
+
+    def test_normalize_exposes_offsets(self):
+        task = tt.normalize({"id": "a", "startDate": "2026-11-10T20:30:00+0000",
+                             "reminders": ["TRIGGER:-PT15M", "TRIGGER:PT0S"]}, "P", LIMA, NOW.date())
+        self.assertEqual(task["reminders"], [-15, 0])
+
+    def test_create_and_update_send_reminders(self):
+        api = FakeApi()
+        run(["create", '{"title":"x","time":"16:00","reminders":[0,-30,-30]}'], api)
+        self.assertEqual(api.calls[0][2]["reminders"], ["TRIGGER:-P0DT0H30M0S", "TRIGGER:PT0S"])
+        api = FakeApi(task={"title": "x", "startDate": "2026-11-10T16:00:00+0000", "reminders": ["TRIGGER:PT0S"]})
+        run(["update", '{"id":"t1","projectId":"p1","time":"18:00"}'], api)
+        self.assertNotIn("reminders", api.calls[0][2])  # Moving the time keeps them.
+        run(["update", '{"id":"t1","projectId":"p1","reminders":[]}'], api)
+        self.assertEqual(api.calls[1][2]["reminders"], [])
+
+    def test_invalid_reminders_are_rejected(self):
+        for value in ['"x"', '[true]', '[1.5]', '[999999]', '[0,1,2,3,4,5]']:
+            api = FakeApi()
+            result = run(["create", '{"title":"x","reminders":%s}' % value], api)
+            self.assertFalse(result["ok"], value)
+            self.assertEqual(api.calls, [])
+
+
 class CommandTests(unittest.TestCase):
     def test_today_merges_inbox_and_lists_filters_future_completed_and_notes(self):
         api = FakeApi(

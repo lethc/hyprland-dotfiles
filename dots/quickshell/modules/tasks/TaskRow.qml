@@ -13,6 +13,7 @@ Rectangle {
     required property var store
     property bool editing: false
     property bool armedDelete: false
+    property bool remindersOpen: false
     signal editRequested(string id)
     signal closeRequested
 
@@ -38,8 +39,13 @@ Rectangle {
         if (priorityPicker.value !== task.priority) payload.priority = priorityPicker.value;
         if (dateField.text.trim() !== task.date) payload.date = dateField.text.trim();
         if (time !== task.time) payload.time = time;
+        const sorted = list => JSON.stringify(list.slice().sort((a, b) => a - b));
+        if (sorted(reminderPicker.offsets) !== sorted(task.reminders || [])) payload.reminders = reminderPicker.offsets;
+        const meta = reminderPicker.sticky !== store.isSticky(task.id) ? {sticky: reminderPicker.sticky} : {};
         if (Object.keys(payload).length > 2)
-            store.mutate("update", payload);
+            store.mutate("update", payload, meta);
+        else if (meta.sticky !== undefined)
+            store.setSticky(task.id, meta.sticky);
         closeRequested();
     }
     function reset() {
@@ -48,6 +54,9 @@ Rectangle {
         dateField.text = task.date;
         timeField.text = task.time;
         priorityPicker.value = task.priority;
+        reminderPicker.offsets = (task.reminders || []).slice();  // after time: allDay may reset it
+        reminderPicker.sticky = store.isSticky(task.id);
+        remindersOpen = false;
         armedDelete = false;
         titleField.invalid = timeField.invalid = dateField.invalid = false;
     }
@@ -121,6 +130,13 @@ Rectangle {
             }
         }
         Text {
+            visible: (row.task.reminders || []).length > 0
+            text: row.store.isSticky(row.task.id) ? "notifications_active" : "notifications"
+            color: Theme.muted
+            font.family: "Material Symbols Rounded"
+            font.pixelSize: 14
+        }
+        Text {
             text: row.schedule
             color: row.task.overdue ? Theme.red : Theme.muted
             font.family: "Google Sans Flex"
@@ -182,6 +198,54 @@ Rectangle {
                 id: priorityPicker
                 Layout.fillWidth: true
             }
+        }
+        Rectangle {
+            Layout.preferredHeight: 24
+            Layout.fillWidth: true
+            radius: Appearance.controlRadius
+            color: bellMouse.containsMouse || row.remindersOpen ? Appearance.hover : Appearance.control
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 8
+                anchors.rightMargin: 8
+                spacing: 6
+                Text {
+                    text: reminderPicker.sticky ? "notifications_active" : reminderPicker.offsets.length ? "notifications" : "notifications_off"
+                    color: reminderPicker.offsets.length ? Theme.accent : Theme.muted
+                    font.family: "Material Symbols Rounded"
+                    font.pixelSize: 15
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: reminderPicker.offsets.length ? reminderPicker.summary
+                        : timeField.text.trim() ? Language.tr("Sin recordatorio (avisa al empezar)", "No reminder (notifies at start)")
+                        : Language.tr("Sin recordatorio", "No reminder")
+                    elide: Text.ElideRight
+                    color: Theme.text
+                    font.family: "Google Sans Flex"
+                    font.pixelSize: 12
+                }
+                Text {
+                    text: row.remindersOpen ? "expand_less" : "expand_more"
+                    color: Theme.muted
+                    font.family: "Material Symbols Rounded"
+                    font.pixelSize: 16
+                }
+            }
+            MouseArea {
+                id: bellMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: row.remindersOpen = !row.remindersOpen
+            }
+        }
+        ReminderPicker {
+            id: reminderPicker
+            Layout.fillWidth: true
+            visible: row.remindersOpen
+            allDay: timeField.text.trim() === ""
+            onDone: row.remindersOpen = false
         }
         RowLayout {
             Layout.fillWidth: true

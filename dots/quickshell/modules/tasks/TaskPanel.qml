@@ -19,6 +19,12 @@ PanelWindow {
     property string editingId: ""
     property string projectId: ""
     property bool projectsOpen: false
+    property bool remindersOpen: false
+    // Until the picker is touched a timed task gets "on time" by default.
+    property bool remindersTouched: false
+    // Empty time = all-day; a half-typed time must not flip it back and forth.
+    readonly property bool quickAllDay: timeField.text.trim() === ""
+    readonly property var quickReminders: remindersTouched ? reminderPicker.offsets : quickAllDay ? [] : [0]
     // Token form: shown on first run / rejected token, or opened from the key button.
     property bool tokenFormOpen: false
     readonly property bool showToken: store.needsToken || tokenFormOpen
@@ -54,6 +60,7 @@ PanelWindow {
         tokenField.text = "";
         editingId = "";
         projectsOpen = false;
+        remindersOpen = false;
     }
     function toggle() { opened ? close() : open(); }
     function handleEscape() {
@@ -62,6 +69,8 @@ PanelWindow {
             Qt.callLater(focusInput);
         } else if (projectsOpen)
             projectsOpen = false;
+        else if (remindersOpen)
+            remindersOpen = false;
         else if (editingId)
             editingId = "";
         else
@@ -73,12 +82,16 @@ PanelWindow {
         timeField.invalid = time === null;
         if (titleField.invalid || timeField.invalid)
             return;
-        const payload = {title};
+        const payload = {title, reminders: quickReminders};
         if (time) payload.time = time;
         if (projectId) payload.projectId = projectId;
-        store.mutate("create", payload);
+        store.mutate("create", payload, {sticky: reminderPicker.sticky});
         titleField.text = "";
         timeField.text = "";
+        reminderPicker.offsets = [];
+        reminderPicker.sticky = false;
+        remindersTouched = false;
+        remindersOpen = false;
         titleField.forceActiveFocus();
     }
 
@@ -323,6 +336,10 @@ PanelWindow {
                     font.family: "Google Sans Flex"
                     font.pixelSize: 11
                 }
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    visible: !panel.showToken
                 Rectangle {
                     id: projectChip
                     Layout.preferredHeight: 22
@@ -361,7 +378,68 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: panel.projectsOpen = !panel.projectsOpen
+                        onClicked: {
+                            panel.remindersOpen = false;
+                            panel.projectsOpen = !panel.projectsOpen;
+                        }
+                    }
+                }
+                Rectangle {
+                    id: reminderChip
+                    Layout.preferredHeight: 22
+                    Layout.maximumWidth: 200
+                    Layout.preferredWidth: reminderRow.implicitWidth + 16
+                    radius: 11
+                    clip: true
+                    color: reminderMouse.containsMouse || panel.remindersOpen ? Appearance.hover : Appearance.control
+                    Row {
+                        id: reminderRow
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: 8
+                        spacing: 4
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: reminderPicker.sticky ? "notifications_active" : panel.quickReminders.length ? "notifications" : "notifications_off"
+                            color: panel.quickReminders.length ? Theme.accent : Theme.muted
+                            font.family: "Material Symbols Rounded"
+                            font.pixelSize: 14
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(implicitWidth, 160)
+                            elide: Text.ElideRight
+                            text: panel.remindersTouched ? reminderPicker.summary
+                                : panel.quickAllDay ? Language.tr("Sin recordatorio", "No reminder") : Language.tr("A tiempo", "On time")
+                            color: Theme.text
+                            font.family: "Google Sans Flex"
+                            font.pixelSize: 11
+                        }
+                    }
+                    MouseArea {
+                        id: reminderMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            panel.projectsOpen = false;
+                            if (!panel.remindersTouched) {
+                                reminderPicker.offsets = panel.quickReminders;
+                                panel.remindersTouched = true;
+                            }
+                            panel.remindersOpen = !panel.remindersOpen;
+                        }
+                    }
+                }
+                Item { Layout.fillWidth: true }
+                }
+                ReminderPicker {
+                    id: reminderPicker
+                    Layout.fillWidth: true
+                    visible: panel.remindersOpen && !panel.showToken
+                    allDay: panel.quickAllDay
+                    onDone: {
+                        panel.remindersOpen = false;
+                        titleField.forceActiveFocus();
                     }
                 }
 

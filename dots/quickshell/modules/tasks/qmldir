@@ -3,3 +3,4 @@ TaskPanel 1.0 TaskPanel.qml
 TaskRow 1.0 TaskRow.qml
 TaskField 1.0 TaskField.qml
 ReminderChip 1.0 ReminderChip.qml
+ReminderPicker 1.0 ReminderPicker.qml

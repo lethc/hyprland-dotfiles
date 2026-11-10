@@ -10,10 +10,11 @@ import "TickTickReminders.js" as Reminders
 Scope {
     id: tick
 
-    // Reminder schedule: minutes before a timed task starts. TickTick's own
-    // reminders on the task are added to these points.
-    property var leadMinutes: [60, 30, 15, 5, 0]
+    // Reminders come from TickTick (set in the app or in the panel); a timed
+    // task without any notifies when it starts. Each one shows the bar chip
+    // and a desktop notification with Completar / Posponer / Ver tareas.
     property int reminderSeconds: 30
+    property int snoozeMinutes: 10
     property int refreshMinutes: 5
 
     property var tasks: []
@@ -42,6 +43,11 @@ Scope {
     property bool reminderHeld: false
     property real lastTick: 0
     property var shown: ({})
+    property var snoozes: ({})
+    // Per-task "constant reminder" (notification stays until acted on). It is
+    // a local preference, kept in state/ticktick.json; TickTick has no field.
+    property var sticky: ({})
+    property bool stateReady: false
 
     readonly property date now: clock.date
     readonly property var upcoming: Reminders.upcoming(tasks, now.getTime())
@@ -74,12 +80,18 @@ Scope {
     }
     // action: create | update | complete | delete. Payload is passed as one
     // literal argv value, never through a shell.
-    function mutate(action, payload) {
+    // meta.sticky (optional) sets the constant-reminder preference.
+    function mutate(action, payload, meta) {
         if (!["create", "update", "complete", "delete"].includes(action))
             return;
-        queue = queue.concat([{action, payload: JSON.stringify(payload)}]);
-        if (action === "complete" || action === "delete")
+        meta = meta || {};
+        if (action === "update" && meta.sticky !== undefined)
+            setSticky(payload.id, meta.sticky);
+        queue = queue.concat([{action, payload: JSON.stringify(payload), meta}]);
+        if (action === "complete" || action === "delete") {
             tasks = tasks.filter(t => t.id !== payload.id);  // optimistic
+            setSticky(payload.id, false);
+        }
         drain();
     }
     function drain() {
@@ -101,6 +113,49 @@ Scope {
         connector.command = ["python3", Paths.script("ticktick.py"), "connect"];
         connector.running = true;
     }
+    function isSticky(id) {
+        return sticky[id] === true;
+    }
+    function setSticky(id, value) {
+        if (!id || isSticky(id) === !!value)
+            return;
+        const next = Object.assign({}, sticky);
+        if (value)
+            next[id] = true;
+        else
+            delete next[id];
+        sticky = next;
+        if (stateReady)
+            stateFile.setText(JSON.stringify({sticky: next}, null, 2));
+    }
+    function snooze(task) {
+        const next = Object.assign({}, snoozes);
+        next[task.id] = (next[task.id] || []).concat([now.getTime() + snoozeMinutes * 60000]);
+        snoozes = next;
+    }
+    function notify(task) {
+        const persistent = isSticky(task.id);
+        const when = task.allDay ? Language.tr("Hoy", "Today") : task.time + (task.until ? "–" + task.until : "");
+        const body = (task.allDay ? "" : relative(task) + " · ") + when + (task.projectName ? " · " + task.projectName : "");
+        notifier.createObject(tick, {
+            task,
+            command: ["notify-send", "-a", "TickTick", "-i", "appointment-soon",
+                "-u", persistent ? "critical" : "normal", "-t", persistent ? "0" : "10000"]
+                .concat(persistent ? ["-h", "boolean:x-quickshell-sticky:true"] : [])
+                .concat(["-A", "complete=" + Language.tr("Completar", "Complete"),
+                    "-A", "snooze=" + Language.tr("Posponer " + snoozeMinutes + " min", "Snooze " + snoozeMinutes + " min"),
+                    "-A", "open=" + Language.tr("Ver tareas", "Show tasks"),
+                    "--", task.title, body])
+        });
+    }
+    function handleAction(task, action) {
+        if (action === "complete")
+            mutate("complete", {id: task.id, projectId: task.projectId});
+        else if (action === "snooze")
+            snooze(task);
+        else if (action === "open")
+            panelRequested("");
+    }
     function dismissReminder() {
         reminderVisible = false;
         reminderHeld = false;
@@ -119,10 +174,12 @@ Scope {
             lastTick = at;
             return;
         }
-        const result = Reminders.due(tasks, leadMinutes, lastTick, at, shown);
+        const result = Reminders.due(tasks, lastTick, at, shown, snoozes);
         for (const key of result.keys)
             shown[key] = true;
         lastTick = at;
+        for (const item of result.fired)
+            notify(item.task);
         if (result.task)
             showReminder(result.task, result.at);
         else if (reminderTask && !tasks.some(t => t.id === reminderTask.id))
@@ -132,6 +189,34 @@ Scope {
     onNowChanged: checkReminders()
     Component.onCompleted: refresh()
 
+    // One notify-send per notification: with -A it waits and prints the
+    // chosen action, so each reminder keeps its own process until closed.
+    Component {
+        id: notifier
+        Process {
+            id: note
+            property var task
+            running: true
+            stdout: StdioCollector {
+                onStreamFinished: if (text.trim()) tick.handleAction(note.task, text.trim())
+            }
+            onExited: Qt.callLater(() => note.destroy())
+        }
+    }
+    FileView {
+        id: stateFile
+        path: Paths.ticktickState
+        blockLoading: true
+        onLoaded: {
+            try {
+                const data = JSON.parse(text());
+                if (data.sticky && typeof data.sticky === "object")
+                    tick.sticky = data.sticky;
+            } catch (e) {}
+            tick.stateReady = true;
+        }
+        onLoadFailed: tick.stateReady = true  // First run: no file yet.
+    }
     SystemClock {
         id: clock
         precision: SystemClock.Seconds
@@ -236,6 +321,8 @@ Scope {
                     }
                     else {
                         tick.error = "";
+                        if (action === "create" && tick.current?.meta?.sticky && result.task?.id)
+                            tick.setSticky(result.task.id, true);
                         tick.saved(action);
                     }
                 } catch (e) {
@@ -257,7 +344,13 @@ Scope {
         target: "ticktick"
         function toggle(): void { tick.panelRequested(""); }
         function refresh(): void { tick.refresh(); }
-        function remind(): void { if (tick.next) tick.showReminder(tick.next, tick.now.getTime()); }
+        // Shows the chip and sends the notification for the next timed task now.
+        function remind(): void {
+            if (!tick.next)
+                return;
+            tick.showReminder(tick.next, tick.now.getTime());
+            tick.notify(tick.next);
+        }
         function status(): string {
             return JSON.stringify({busy: tick.busy, error: tick.error, connected: tick.connected, needsToken: tick.needsToken,
                 today: tick.today, fetchedAt: tick.fetchedAt, count: tick.tasks.length,

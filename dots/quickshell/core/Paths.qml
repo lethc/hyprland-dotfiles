@@ -16,6 +16,7 @@ QtObject {
     readonly property string desktopState: Quickshell.shellPath("state/desktop.json")
     readonly property string launcherState: Quickshell.shellPath("state/launcher-state.json")
     readonly property string notificationHistory: Quickshell.shellPath("state/notification-history.json")
+    readonly property string ticktickState: Quickshell.shellPath("state/ticktick.json")
 
     function script(name) {
         return Quickshell.shellPath("scripts/" + name);
