@@ -666,7 +666,7 @@ Los archivos originales bajo `.scripts/rofi/` redirigen a estos scripts para con
 
 ### Portapapeles fijado
 
-En el buscador, **Ctrl+P** fija o quita el elemento del portapapeles seleccionado (texto o imagen) sin cerrar la ventana. El modo **Fijados** (chip, **Ctrl+5** o **SUPER+SHIFT+V**) muestra solo esos elementos; **Ctrl+4** vuelve a todo el portapapeles. Se usa el campo `pinned` del propio historial de clipse (`~/.config/clipse/clipboard_history.json`), así que clipse y clipse-gui ven los mismos fijados y clipse no los borra al recortar el historial. `universal_sources.py` vuelve a leer el archivo justo antes de escribir y lo reemplaza de forma atómica, con el mismo formato compacto; los elementos se identifican por fecha y contenido, no por su posición, para que una copia nueva no cambie cuál se fija.
+En el buscador, **Ctrl+P** o el botón de la chincheta a la derecha de cada elemento fija o quita ese elemento del portapapeles (texto o imagen) sin cerrar la ventana; la chincheta queda rellena mientras está fijado. **Alt+P** o el botón «Solo fijados» junto a la ayuda alterna entre todo el portapapeles y solo los fijados, conservando lo escrito; **SUPER+SHIFT+V** abre el buscador directamente en Fijados (también hay un chip). Se usa el campo `pinned` del propio historial de clipse (`~/.config/clipse/clipboard_history.json`), así que clipse y clipse-gui ven los mismos fijados y clipse no los borra al recortar el historial. `universal_sources.py` vuelve a leer el archivo justo antes de escribir y lo reemplaza de forma atómica, con el mismo formato compacto; los elementos se identifican por fecha y contenido, no por su posición, para que una copia nueva no cambie cuál se fija.
 
 ### Búsqueda web unificada
 

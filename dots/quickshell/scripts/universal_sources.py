@@ -78,7 +78,7 @@ class Sources:
             if not value and not file:continue
             if file and not Path(file).is_absolute():file=str(CONFIG/'clipse'/file)
             ident=self.clip_id(item)
-            result.append(dict(source='clipboard',id=ident,pinned=pinned,title=Path(file).name if file else ' '.join(value.split())[:180],subtitle=('📌 ' if pinned else '')+item.get('recorded',''),icon='image' if file else 'content_paste',path=file,uri=Path(file).as_uri() if file else '',kind='images' if file else 'text',text=value))
+            result.append(dict(source='clipboard',id=ident,pinned=pinned,title=Path(file).name if file else ' '.join(value.split())[:180],subtitle=item.get('recorded',''),icon='image' if file else 'content_paste',path=file,uri=Path(file).as_uri() if file else '',kind='images' if file else 'text',text=value))
         return result
     def toggle_pin(self,ident):
         """Flip clipse's own `pinned` flag, so clipse and clipse-gui agree.

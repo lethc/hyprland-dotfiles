@@ -152,12 +152,19 @@ PanelWindow {
         universal.activate(item, "pin");
         debounce.restart();
     }
+    // Alt+P / "Solo fijados": switch between the whole clipboard and pins,
+    // keeping what was typed.
+    function togglePinnedOnly() {
+        setMode(mode === "pinned" ? "clipboard" : "pinned", query.text);
+    }
     function copy(value) { Language.execDetached(["wl-copy","--",value]); }
     function key(event) {
         if(deepinCompact && (event.key===Qt.Key_Return || event.key===Qt.Key_Enter)){event.accepted=true;return;}
         const ctrl=!!(event.modifiers & Qt.ControlModifier);
         if (event.key === Qt.Key_Control) { showPath=true; return; }
-        if (ctrl && event.key >= Qt.Key_0 && event.key <= Qt.Key_5) setMode(["all","apps","files","actions","clipboard","pinned"][event.key-Qt.Key_0]);
+        const alt=!!(event.modifiers & Qt.AltModifier);
+        if (ctrl && event.key >= Qt.Key_0 && event.key <= Qt.Key_4) setMode(["all","apps","files","actions","clipboard"][event.key-Qt.Key_0]);
+        else if (alt && event.key === Qt.Key_P) togglePinnedOnly();
         else if (event.key === Qt.Key_Escape) {
             if (appMenu.visible) appMenu.visible=false;
             else if (previewOpen) previewOpen=false;
@@ -290,8 +297,14 @@ PanelWindow {
         }
         Row {
             x:20;y:117;spacing:8;visible:!launcher.fileMode
-            Text {text:launcher.mode==="web" ? Language.tr("Predeterminado: ", "Default: ")+(launcher.defaultEngine?.label || "Google") : ["clipboard","pinned"].includes(launcher.mode) ? Language.tr("Ctrl + P · Fijar o quitar · Ctrl + 4 / 5 · Todo o solo fijados", "Ctrl + P · Pin or unpin · Ctrl + 4 / 5 · All or pinned only") : Language.tr("Ctrl + 1–5 · Cambiar de modo", "Ctrl + 1–5 · Switch modes");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11}
+            Text {text:launcher.mode==="web" ? Language.tr("Predeterminado: ", "Default: ")+(launcher.defaultEngine?.label || "Google") : ["clipboard","pinned"].includes(launcher.mode) ? Language.tr("Ctrl + P · Fijar o quitar · Alt + P · Solo fijados", "Ctrl + P · Pin or unpin · Alt + P · Pinned only") : Language.tr("Ctrl + 1–4 · Cambiar de modo", "Ctrl + 1–4 · Switch modes");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11}
             DesktopButton {visible:launcher.mode==="web";text:Language.tr("Cambiar", "Change");height:23;onClicked:launcher.toggleDefault()}
+            DesktopButton {
+                visible:["clipboard","pinned"].includes(launcher.mode);height:23;y:-5
+                primary:launcher.mode==="pinned"
+                text:"📌 "+Language.tr("Solo fijados", "Pinned only")
+                onClicked:{launcher.togglePinnedOnly();query.forceActiveFocus();}
+            }
         }
         Row {
             x:20;y:150;spacing:8
@@ -341,8 +354,8 @@ PanelWindow {
                     AppIcon {x:12;y:12;width:34;height:34;visible:row.modelData.source==="app";iconSource:row.modelData.app ? launcher.icon(row.modelData.app) : ""}
                     Image {x:8;y:5;width:48;height:48;source:row.modelData.kind==="images" ? row.modelData.uri || "file://"+row.modelData.path : "";visible:source.toString().length>0;asynchronous:true;fillMode:Image.PreserveAspectFit;sourceSize.width:96;sourceSize.height:96}
                     Text {x:16;y:16;visible:row.modelData.source!=="app" && row.modelData.kind!=="images";text:row.modelData.icon || "description";font.family:"Material Symbols Rounded";font.pixelSize:27;color:Theme.accent}
-                    Text {x:64;y:9;width:parent.width-80;text:row.modelData.title;textFormat:Text.PlainText;color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:13;font.bold:launcher.selected===row.index;elide:Text.ElideRight}
-                    Text {x:64;y:32;width:parent.width-80;text:SearchLogic.category(row.modelData.source,Language.english)+" · "+(row.modelData.tags ? "#"+row.modelData.tags+" · " : "")+(row.modelData.source==="file" ? SearchLogic.size(row.modelData.size)+" · "+Qt.formatDateTime(new Date(row.modelData.mtime*1000),"dd/MM/yyyy")+" · " : "")+(row.modelData.subtitle || "");textFormat:Text.PlainText;color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:10;elide:Text.ElideMiddle}
+                    Text {x:64;y:9;width:parent.width-(row.modelData.source==="clipboard" ? 116 : 80);text:row.modelData.title;textFormat:Text.PlainText;color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:13;font.bold:launcher.selected===row.index;elide:Text.ElideRight}
+                    Text {x:64;y:32;width:parent.width-(row.modelData.source==="clipboard" ? 116 : 80);text:SearchLogic.category(row.modelData.source,Language.english)+" · "+(row.modelData.tags ? "#"+row.modelData.tags+" · " : "")+(row.modelData.source==="file" ? SearchLogic.size(row.modelData.size)+" · "+Qt.formatDateTime(new Date(row.modelData.mtime*1000),"dd/MM/yyyy")+" · " : "")+(row.modelData.subtitle || "");textFormat:Text.PlainText;color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:10;elide:Text.ElideMiddle}
                     MouseArea {
                         id:rowMouse;anchors.fill:parent;acceptedButtons:Qt.LeftButton|Qt.RightButton;hoverEnabled:true;cursorShape:Qt.PointingHandCursor
                         onDoubleClicked:launcher.accept(row.modelData)
@@ -353,6 +366,21 @@ PanelWindow {
                             } else if (row.modelData.path && event.button===Qt.LeftButton) { launcher.navigationActive=true;if(launcher.previewOpen)launcher.look();query.forceActiveFocus(); }
                             else if(event.button===Qt.LeftButton) launcher.accept(row.modelData);
                         }
+                    }
+                    // Pin / unpin (clipboard); filled while pinned.
+                    DesktopButton {
+                        x:parent.width-72;y:14;width:28;height:28
+                        visible:row.modelData.source==="clipboard"
+                        primary:!!row.modelData.pinned
+                        ToolTip.visible:hovered;ToolTip.delay:500
+                        ToolTip.text:row.modelData.pinned ? Language.tr("Quitar de fijados (Ctrl+P)", "Unpin (Ctrl+P)") : Language.tr("Fijar (Ctrl+P)", "Pin (Ctrl+P)")
+                        contentItem:Text {
+                            text:"keep";horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
+                            font.family:"Material Symbols Rounded";font.pixelSize:16
+                            font.variableAxes:({"FILL": row.modelData.pinned ? 1 : 0})
+                            color:row.modelData.pinned ? Theme.onAccent : Theme.text
+                        }
+                        onClicked:{launcher.selected=row.index;launcher.togglePinClip(row.modelData);query.forceActiveFocus();}
                     }
                     DesktopButton {
                         x:parent.width-38;y:14;width:28;height:28;text:"⌕"
