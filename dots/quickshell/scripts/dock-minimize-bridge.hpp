@@ -6,6 +6,8 @@
 #include <hyprland/src/event/EventBus.hpp>
 #include <unordered_map>
 #include <format>
+#include <cstring>
+#include <wayland-server-core.h>
 #include <utility>
 
 // Observe native minimise/maximise requests, not click coordinates or focus.
@@ -18,7 +20,12 @@ class DockMinimizeBridge {
         for (const auto& window : Desktop::windowState()->windows()) watch(window);
     }
     void stop() {
-        opened.reset(); closed.reset(); watches.clear();
+        opened.reset(); closed.reset();
+        for (const auto& window : Desktop::windowState()->windows()) {
+            if (window && watches.contains(SnapBridge::stable(window)))
+                advertiseMinimize(window, false);
+        }
+        watches.clear();
     }
 
   private:
@@ -49,6 +56,46 @@ class DockMinimizeBridge {
 #endif
         request(reference,stable,toggle ? "toggle-maximize" : (maximize ? "maximize" : "unmaximize"));
     }
+    static void advertiseMinimize(const PHLWINDOW& window, bool enabled) {
+#if QS_HYPR_WINDOW_BACKEND
+        if (window->backend().isX11()) return;
+        const auto surface = window->backend().surface();
+#else
+        const auto xdg = window->m_xdgSurface.lock();
+        const auto surface = xdg ? xdg->m_surface.lock() : nullptr;
+#endif
+        if (!surface || !surface->good()) return;
+        const auto client = surface->client();
+        if (!client) return;
+        struct Target {
+            const PHLWINDOW& window;
+            bool enabled;
+        } target{window, enabled};
+        wl_client_for_each_resource(client, [](wl_resource* resource, void* data) {
+            if (std::strcmp(wl_resource_get_class(resource), "xdg_toplevel") != 0 ||
+                wl_resource_get_version(resource) < 5)
+                return WL_ITERATOR_CONTINUE;
+            const auto top = CXDGToplevelResource::fromResource(resource);
+            const auto& target = *static_cast<Target*>(data);
+            if (!top || top->m_window.lock() != target.window) return WL_ITERATOR_CONTINUE;
+            const auto owner = top->m_owner.lock();
+            if (!owner) return WL_ITERATOR_STOP;
+
+            // Hyprland advertises fullscreen and maximize. Add the dock's
+            // minimize capability while this request handler is installed.
+            uint32_t capabilities[] = {
+                XDG_TOPLEVEL_WM_CAPABILITIES_FULLSCREEN,
+                XDG_TOPLEVEL_WM_CAPABILITIES_MAXIMIZE,
+                XDG_TOPLEVEL_WM_CAPABILITIES_MINIMIZE,
+            };
+            const size_t size = sizeof(uint32_t) * (target.enabled ? 3 : 2);
+            wl_array array{size, size, capabilities};
+            constexpr uint32_t wmCapabilitiesEvent = 3; // xdg_toplevel.wm_capabilities
+            wl_resource_post_event(resource, wmCapabilitiesEvent, &array);
+            owner->scheduleConfigure();
+            return WL_ITERATOR_STOP;
+        }, &target);
+    }
     void watch(const PHLWINDOW& window) {
         if (!window || !SnapBridge::mapped(window) || watches.contains(SnapBridge::stable(window))) return;
         const PHLWINDOWREF reference = window;
@@ -60,6 +107,7 @@ class DockMinimizeBridge {
             if (state.minimized.value_or(false)) request(reference,stable);
             if (state.maximized.has_value()) maximizeRequest(reference,stable,*state.maximized,current->backend().isX11());
         });
+        advertiseMinimize(window, true);
 #else
         if (const auto surface = window->m_xdgSurface.lock(); surface && surface->m_toplevel) {
             const auto top = surface->m_toplevel;
@@ -69,6 +117,7 @@ class DockMinimizeBridge {
                 const auto maximize = std::exchange(top->m_state.requestsMaximize,std::nullopt);
                 if (maximize.has_value()) maximizeRequest(reference,stable,*maximize);
             });
+            advertiseMinimize(window, true);
         } else if (const auto surface = window->m_xwaylandSurface.lock(); surface && !surface->m_overrideRedirect) {
             const WP<CXWaylandSurface> weak = surface;
             watches[stable].state = surface->m_events.stateChanged.listen([reference,stable,weak] {
