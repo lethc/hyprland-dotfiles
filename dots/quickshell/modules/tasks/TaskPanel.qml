@@ -296,6 +296,19 @@ PanelWindow {
                         Keys.onEnterPressed: panel.create()
                         Keys.onEscapePressed: panel.handleEscape()
                         onClicked: panel.create()
+                        // Keyboard focus: the accent border vanishes on the accent
+                        // fill, so draw a contrasting ring outside the button.
+                        scale: activeFocus ? 1.08 : 1
+                        Behavior on scale { NumberAnimation { duration: 120 } }
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: -4
+                            radius: Appearance.controlRadius + 4
+                            color: "transparent"
+                            border.width: 2
+                            border.color: Theme.text
+                            visible: addButton.activeFocus
+                        }
                     }
                 }
                 // How to write the optional time; shown while it matters.

@@ -44,6 +44,7 @@ run(
 	config.personal_files .. "Rofi/tabs_prompt_automation.sh"
 )
 run(apps, "SUPER + ALT + P", "Abrir lugares", ipc .. "search open places")
+run(apps, "SUPER + ALT + T", "Tareas de hoy (TickTick)", ipc .. "ticktick toggle")
 
 local windows = "02 Ventanas y dock"
 bind(windows, super .. " + Q", "Cerrar ventana (Quit)", hl.dsp.window.close())
