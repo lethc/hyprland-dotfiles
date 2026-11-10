@@ -9,6 +9,15 @@ import "../services/UniversalSearchLogic.js" as SearchLogic
 Rectangle {
     id: pane
     required property var previewData
+    // Clipboard entries: date beside the name, no file details or Open/Reveal
+    // buttons (they do not apply), and the preview takes the freed space.
+    property bool clipboard: false
+    property string recorded: ""
+    readonly property string clipboardDate: {
+        const match = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(recorded);
+        return match ? match[3] + "/" + match[2] + "/" + match[1] + " " + match[4] + ":" + match[5]
+            : previewData.mtime ? Qt.formatDateTime(new Date(previewData.mtime * 1000), "dd/MM/yyyy HH:mm") : "";
+    }
     signal openRequested()
     signal revealRequested()
     signal closeRequested()
@@ -23,11 +32,22 @@ Rectangle {
     }
     onVisibleChanged: if (!visible) player.stop()
     onPreviewDataChanged: player.stop()
-    Text {
-        x: 16; y: 14; width: parent.width - 56
-        text: pane.previewData.title || Language.tr("Vista previa", "Quick Look")
-        color: Theme.text; font.family: "Google Sans Flex"; font.pixelSize: 15; font.bold: true
-        elide: Text.ElideMiddle; textFormat: Text.PlainText
+    Row {
+        x: 16; y: 14; width: parent.width - 56; spacing: 10
+        Text {
+            id: titleLabel
+            width: Math.min(implicitWidth, parent.width - (dateLabel.visible ? dateLabel.implicitWidth + parent.spacing : 0))
+            text: pane.previewData.title || Language.tr("Vista previa", "Quick Look")
+            color: Theme.text; font.family: "Google Sans Flex"; font.pixelSize: 15; font.bold: true
+            elide: Text.ElideMiddle; textFormat: Text.PlainText
+        }
+        Text {
+            id: dateLabel
+            anchors.baseline: titleLabel.baseline
+            visible: pane.clipboard && text.length > 0
+            text: pane.clipboardDate
+            color: Theme.muted; font.family: "Google Sans Flex"; font.pixelSize: 12
+        }
     }
     DesktopButton {
         x: parent.width - 36; y: 8; width: 28; text: "×"
@@ -35,7 +55,7 @@ Rectangle {
     }
     Item {
         id: content
-        x: 12; y: 48; width: parent.width - 24; height: parent.height - 150
+        x: 12; y: 48; width: parent.width - 24; height: parent.height - (pane.clipboard ? 60 : 150)
         ImagePreview {
             anchors.fill: parent
             source: pane.previewData.image || ""
@@ -81,18 +101,21 @@ Rectangle {
         }
     }
     Text {
+        visible: !pane.clipboard
         x: 16; y: parent.height - 90; width: parent.width - 32
         text: [pane.previewData.mime, SearchLogic.size(pane.previewData.size), pane.previewData.mtime ? Qt.formatDateTime(new Date(pane.previewData.mtime*1000), "dd/MM/yyyy HH:mm") : ""].filter(Boolean).join(" · ")
         color: Theme.muted; font.family: "Google Sans Flex"; font.pixelSize: 11
         elide: Text.ElideRight
     }
     Text {
+        visible: !pane.clipboard
         x: 16; y: parent.height - 70; width: parent.width - 32
         text: pane.previewData.path || ""; textFormat: Text.PlainText
         color: Theme.muted; font.family: "Google Sans Flex"; font.pixelSize: 10
         elide: Text.ElideMiddle
     }
     Row {
+        visible: !pane.clipboard
         x: 12; y: parent.height - 44; spacing: 8
         DesktopButton { text: Language.tr("Abrir ↵", "Open ↵"); onClicked: pane.openRequested() }
         DesktopButton { text: Language.tr("Mostrar Ctrl+R", "Reveal Ctrl+R"); onClicked: pane.revealRequested() }

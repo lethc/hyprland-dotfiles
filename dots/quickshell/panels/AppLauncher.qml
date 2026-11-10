@@ -372,6 +372,8 @@ PanelWindow {
             SearchPreview {
                 x:body.width*.50+2;y:0;width:body.width*.50-2;height:body.height
                 visible:launcher.previewOpen;previewData:launcher.universal.preview
+                clipboard:launcher.previewItem?.source==="clipboard"
+                recorded:launcher.previewItem?.subtitle||""
                 onCloseRequested:launcher.previewOpen=false
                 onOpenRequested:launcher.accept(launcher.previewItem)
                 onRevealRequested:launcher.accept(launcher.previewItem,"reveal")
