@@ -1,0 +1,258 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Controls
+import "../../core"
+
+// One desktop file: framed thumbnail or theme icon, link/lock emblems and a
+// middle-elided label. Pointer gestures are forwarded to the desktop surface.
+Item {
+    id: tile
+
+    required property var item
+    required property var controller
+    property real iconSize: 48
+    property bool selected: false
+    property bool dropTarget: false
+    property bool dimmed: false
+    property bool renaming: false
+    property bool inCollection: false
+    readonly property bool hovered: mouse.containsMouse
+    readonly property bool framed: !!(item && (item.thumb || item.image))
+    readonly property real labelWidth: width - 8
+    readonly property int fontSize: iconSize >= 80 ? 13 : iconSize <= 32 ? 11 : 12
+    readonly property color ink: inCollection ? Theme.text : "white"
+
+    opacity: dimmed ? .45 : item && item.broken ? .6 : 1
+    Accessible.role: Accessible.ListItem
+    Accessible.name: item ? item.label : ""
+
+    Rectangle {
+        // Hover and drop-target feedback cover the whole tile, like Deepin.
+        anchors.fill: parent
+        anchors.margins: 3
+        radius: 8
+        color: tile.dropTarget ? Theme.alpha(Theme.accent, .35) : tile.hovered && !tile.selected ? Theme.alpha("white", tile.inCollection ? .10 : .14) : "transparent"
+        border.width: tile.dropTarget ? 1 : 0
+        border.color: Theme.accent
+    }
+
+    Item {
+        id: art
+        width: tile.iconSize
+        height: tile.iconSize
+        x: (tile.width - width) / 2
+        y: 8
+
+        Image {
+            id: picture
+            anchors.fill: parent
+            visible: tile.framed && status === Image.Ready
+            source: !tile.item ? "" : tile.item.thumb || (tile.item.image ? tile.item.uri : "")
+            sourceSize.width: tile.iconSize * 2
+            sourceSize.height: tile.iconSize * 2
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+            cache: true
+            smooth: true
+            mipmap: true
+        }
+        Rectangle {
+            // A thin paper frame around thumbnails, without a halo.
+            visible: picture.visible
+            x: (art.width - picture.paintedWidth) / 2 - 2
+            y: (art.height - picture.paintedHeight) / 2 - 2
+            width: picture.paintedWidth + 4
+            height: picture.paintedHeight + 4
+            color: "transparent"
+            radius: 2
+            border.width: 2
+            border.color: Qt.rgba(1, 1, 1, .92)
+            z: -1
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: -1
+                z: -1
+                radius: 3
+                color: "transparent"
+                border.width: 1
+                border.color: Qt.rgba(0, 0, 0, .22)
+            }
+        }
+        Image {
+            anchors.fill: parent
+            visible: !picture.visible
+            source: tile.item ? tile.controller.iconSource(tile.item) : ""
+            sourceSize.width: tile.iconSize * 2
+            sourceSize.height: tile.iconSize * 2
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+            smooth: true
+            mipmap: true
+        }
+        Rectangle {
+            // Selection tint keeps the icon readable.
+            anchors.fill: parent
+            visible: tile.selected
+            radius: 6
+            color: Theme.alpha(Theme.accent, .18)
+        }
+        Rectangle {
+            visible: !!(tile.item && !tile.item.writable && !tile.item.broken)
+            width: Math.max(13, tile.iconSize * .27)
+            height: width
+            radius: width / 2
+            x: -2
+            y: art.height - height + 2
+            color: Theme.orange
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, .85)
+            Text {
+                anchors.centerIn: parent
+                text: "lock"
+                font.family: "Material Symbols Rounded"
+                font.pixelSize: parent.width * .68
+                color: "white"
+            }
+        }
+        Rectangle {
+            visible: !!(tile.item && tile.item.link)
+            width: Math.max(13, tile.iconSize * .27)
+            height: width
+            radius: width / 2
+            x: art.width - width + 2
+            y: art.height - height + 2
+            color: tile.item && tile.item.broken ? Theme.red : Theme.blue
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, .85)
+            Text {
+                anchors.centerIn: parent
+                text: tile.item && tile.item.broken ? "link_off" : "arrow_outward"
+                font.family: "Material Symbols Rounded"
+                font.pixelSize: parent.width * .78
+                font.bold: true
+                color: "white"
+            }
+        }
+    }
+
+    FontMetrics {
+        id: metrics
+        font.family: "Google Sans Flex"
+        font.pixelSize: tile.fontSize
+    }
+    // Two lines with the ellipsis in the middle ("Autumn_in…inyu.jpg");
+    // a selected tile shows its complete name.
+    readonly property string shortLabel: item ? metrics.elidedText(item.label, Qt.ElideMiddle, labelWidth * 2 - fontSize * 2.6) : ""
+
+    Rectangle {
+        id: labelBack
+        visible: tile.selected && !tile.renaming
+        x: (tile.width - width) / 2
+        y: label.y - 1
+        width: Math.min(tile.labelWidth + 4, label.contentWidth + 8)
+        height: label.contentHeight + 2
+        radius: 4
+        color: Theme.accent
+    }
+    Text {
+        // Soft legibility shadow on the wallpaper.
+        visible: !tile.selected && !tile.inCollection && !tile.renaming
+        x: label.x + 1
+        y: label.y + 1
+        width: label.width
+        text: label.text
+        font: label.font
+        horizontalAlignment: label.horizontalAlignment
+        wrapMode: label.wrapMode
+        maximumLineCount: label.maximumLineCount
+        elide: label.elide
+        lineHeight: label.lineHeight
+        color: Qt.rgba(0, 0, 0, .62)
+        textFormat: Text.PlainText
+    }
+    Text {
+        id: label
+        visible: !tile.renaming
+        x: 4
+        y: art.y + art.height + 6
+        width: tile.labelWidth
+        text: tile.selected ? (tile.item ? tile.item.label : "") : tile.shortLabel
+        font.family: "Google Sans Flex"
+        font.pixelSize: tile.fontSize
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+        maximumLineCount: tile.selected ? 4 : 2
+        elide: Text.ElideRight
+        lineHeight: .95
+        color: tile.selected ? Theme.onAccent : tile.ink
+        textFormat: Text.PlainText
+    }
+
+    TextArea {
+        id: editor
+        visible: tile.renaming
+        x: 2
+        y: label.y - 3
+        width: tile.width - 4
+        height: Math.max(24, contentHeight + 8)
+        z: 5
+        wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
+        horizontalAlignment: TextEdit.AlignHCenter
+        font.family: "Google Sans Flex"
+        font.pixelSize: tile.fontSize
+        color: Theme.text
+        selectionColor: Theme.accent
+        selectedTextColor: Theme.onAccent
+        padding: 3
+        background: Rectangle {
+            radius: 4
+            color: Theme.background
+            border.width: 1
+            border.color: Theme.accent
+        }
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                event.accepted = true;
+                tile.controller.commitRename(tile.item.name, editor.text);
+            } else if (event.key === Qt.Key_Escape) {
+                event.accepted = true;
+                tile.controller.cancelRename();
+            }
+        }
+        onActiveFocusChanged: if (!activeFocus && tile.renaming)
+            tile.controller.commitRename(tile.item.name, editor.text)
+    }
+    onRenamingChanged: {
+        if (!renaming || !item)
+            return;
+        editor.text = item.name;
+        Qt.callLater(() => {
+            editor.forceActiveFocus();
+            // Select the stem, keeping the extension, as file managers do.
+            const dot = item.dir ? -1 : item.name.lastIndexOf(".");
+            editor.select(0, dot > 0 ? dot : item.name.length);
+        });
+    }
+
+    MouseArea {
+        id: mouse
+        anchors.fill: parent
+        anchors.margins: 3
+        enabled: !tile.renaming
+        hoverEnabled: true
+        preventStealing: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        cursorShape: tile.controller.dragging ? Qt.ClosedHandCursor : Qt.ArrowCursor
+        onPressed: event => tile.controller.iconPressed(tile, event)
+        onPositionChanged: event => {
+            if (pressed)
+                tile.controller.iconMoved(tile, event);
+        }
+        onReleased: event => tile.controller.iconReleased(tile, event)
+        onCanceled: tile.controller.cancelDrag()
+        onDoubleClicked: event => {
+            if (event.button === Qt.LeftButton)
+                tile.controller.openSelection();
+        }
+    }
+}

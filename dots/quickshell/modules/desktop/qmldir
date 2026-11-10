@@ -1,0 +1,10 @@
+DesktopWindow 1.0 DesktopWindow.qml
+DesktopSurface 1.0 DesktopSurface.qml
+DesktopIcon 1.0 DesktopIcon.qml
+DesktopCollection 1.0 DesktopCollection.qml
+DesktopDragGhost 1.0 DesktopDragGhost.qml
+DesktopMenu 1.0 DesktopMenu.qml
+DesktopMenuView 1.0 DesktopMenuView.qml
+DesktopMenus 1.0 DesktopMenus.qml
+DesktopSettingsDialog 1.0 DesktopSettingsDialog.qml
+DesktopSettingsContent 1.0 DesktopSettingsContent.qml

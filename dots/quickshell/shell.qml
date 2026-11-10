@@ -7,6 +7,7 @@ import QtQuick
 import "core"
 import "modules/bar"
 import "modules/dock"
+import "modules/desktop"
 import "modules/notifications"
 import "services"
 import "panels"
@@ -73,6 +74,14 @@ ShellRoot {
     }
     NotificationHub {
         id: notifications
+    }
+    // ~/Desktop icons over the wallpaper; one worker for every monitor.
+    DesktopFilesState {
+        id: desktopFiles
+        onWallpaperRequested: {
+            launcherStore.universal.pendingOpen = "wallpaper";
+            launcherStore.universal.openRequested("wallpaper");
+        }
     }
 
     Variants {
@@ -219,6 +228,16 @@ ShellRoot {
             sunset: sunsetState
             updates: updatesState
             vpn: vpnState
+        }
+    }
+    Variants {
+        model: startup.ready ? Quickshell.screens : []
+
+        DesktopWindow {
+            required property var modelData
+
+            screen: modelData
+            store: desktopFiles
         }
     }
     Variants {

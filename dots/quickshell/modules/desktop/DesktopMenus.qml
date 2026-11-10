@@ -1,0 +1,99 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import "../../core"
+
+// Menu rows for the desktop, its files and organiser collections.
+QtObject {
+    id: menus
+
+    required property var store
+    required property var surface
+    signal settingsRequested()
+
+    readonly property var sortRows: [
+        {id: "name", text: Language.tr("Nombre", "Name")},
+        {id: "mtime", text: Language.tr("Fecha de modificación", "Time modified")},
+        {id: "ctime", text: Language.tr("Fecha de creación", "Time created")},
+        {id: "size", text: Language.tr("Tamaño", "Size")},
+        {id: "type", text: Language.tr("Tipo", "Type")}
+    ]
+
+    function sortMenu() {
+        return sortRows.map(row => ({
+            text: row.text,
+            checked: store.sort === row.id,
+            run: () => store.setSort(row.id)
+        }));
+    }
+    function separator() { return {separator: true}; }
+
+    function desktopRows(cell) {
+        const templates = [{text: Language.tr("Documento de texto", "Text document"), icon: "description", run: () => store.newFile("", cell)}];
+        if (store.templates.length)
+            templates.push(separator());
+        for (const template of store.templates)
+            templates.push({text: template.label, icon: "draft", run: () => store.newFile(template.path, cell)});
+        const rows = [
+            {text: Language.tr("Nueva carpeta", "New folder"), icon: "create_new_folder", shortcut: "Ctrl+Mayús+N", run: () => store.newFolder(cell)},
+            {text: Language.tr("Nuevo documento", "New document"), icon: "note_add", children: templates},
+            separator(),
+            {text: Language.tr("Seleccionar todo", "Select all"), icon: "select_all", shortcut: "Ctrl+A", enabled: surface.visibleItems.length > 0, run: () => surface.selectAll()},
+            {text: Language.tr("Pegar", "Paste"), icon: "content_paste", shortcut: "Ctrl+V", enabled: store.clipboardHasFiles || store.clipboardHasImage, run: () => store.paste(cell)},
+            {text: Language.tr("Actualizar", "Refresh"), icon: "refresh", shortcut: "F5", run: () => store.refresh()},
+            separator()
+        ];
+        if (store.organizer && !store.organized)
+            rows.push({text: Language.tr("Organizar escritorio", "Organise desktop"), icon: "dashboard_customize", run: () => store.organize()});
+        if (store.organized) {
+            rows.push({text: store.collectionsHidden ? Language.tr("Mostrar colecciones", "Show collections") : Language.tr("Ocultar colecciones", "Hide collections"),
+                       icon: store.collectionsHidden ? "visibility" : "visibility_off", shortcut: store.hideShortcut ? "Alt+O" : "",
+                       enabled: store.hideShortcut, run: () => store.toggleCollections()});
+            rows.push({text: Language.tr("Desagrupar escritorio", "Ungroup desktop"), icon: "grid_view", run: () => store.ungroup()});
+        }
+        rows.push({text: Language.tr("Ordenar por", "Sort by"), icon: "sort", children: sortMenu()});
+        rows.push({text: Language.tr("Ajustes del escritorio", "Desktop settings"), icon: "tune", run: () => menus.settingsRequested()});
+        rows.push(separator());
+        rows.push({text: Language.tr("Abrir en el terminal", "Open in terminal"), icon: "terminal", run: () => store.openTerminal("")});
+        rows.push({text: Language.tr("Abrir la carpeta Escritorio", "Open Desktop folder"), icon: "folder_open", run: () => store.openFolder()});
+        rows.push(separator());
+        rows.push({text: Language.tr("Ajustes de pantalla", "Display settings"), icon: "monitor", run: () => store.displaySettings()});
+        rows.push({text: Language.tr("Cambiar fondo de pantalla", "Change wallpaper"), icon: "wallpaper", run: () => store.changeWallpaper()});
+        return rows;
+    }
+
+    function itemRows() {
+        const names = surface.selectedNames();
+        const single = names.length === 1 ? surface.byName[names[0]] : null;
+        const rows = [
+            {text: Language.tr("Abrir", "Open"), icon: "open_in_new", shortcut: Language.tr("Intro", "Enter"), run: () => store.open(names)}
+        ];
+        if (single && single.dir)
+            rows.push({text: Language.tr("Abrir en el terminal", "Open in terminal"), icon: "terminal", run: () => store.openTerminal(single.name)});
+        rows.push(separator());
+        rows.push({text: Language.tr("Cortar", "Cut"), icon: "content_cut", shortcut: "Ctrl+X", run: () => store.cut(names)});
+        rows.push({text: Language.tr("Copiar", "Copy"), icon: "content_copy", shortcut: "Ctrl+C", run: () => store.copy(names)});
+        rows.push({text: Language.tr("Copiar ruta", "Copy path"), icon: "link", run: () => store.copyPath(names)});
+        if (single)
+            rows.push({text: Language.tr("Renombrar", "Rename"), icon: "edit", shortcut: "F2", enabled: !single.broken || single.link, run: () => surface.beginRename(single.name)});
+        rows.push(separator());
+        if (single)
+            rows.push({text: Language.tr("Mostrar en el gestor de archivos", "Show in file manager"), icon: "folder_open", run: () => store.reveal(single.name)});
+        if (store.organized && names.some(name => store.excluded.includes(name)))
+            rows.push({text: Language.tr("Devolver a su colección", "Return to its collection"), icon: "move_down",
+                       run: () => store.setLayout(undefined, undefined, store.excluded.filter(name => !names.includes(name)))});
+        rows.push({text: Language.tr("Mover a la papelera", "Move to trash"), icon: "delete", shortcut: Language.tr("Supr", "Del"), destructive: true, run: () => store.trash(names)});
+        return rows;
+    }
+
+    function collectionRows(category) {
+        const folded = !!store.collapsed[category];
+        return [
+            {text: folded ? Language.tr("Expandir", "Expand") : Language.tr("Contraer", "Collapse"), icon: folded ? "unfold_more" : "unfold_less", run: () => store.toggleCollapsed(category)},
+            {text: Language.tr("Ordenar por", "Sort by"), icon: "sort", children: sortMenu()},
+            separator(),
+            {text: Language.tr("Ocultar colecciones", "Hide collections"), icon: "visibility_off", shortcut: store.hideShortcut ? "Alt+O" : "", enabled: store.hideShortcut, run: () => store.toggleCollections()},
+            {text: Language.tr("Desagrupar escritorio", "Ungroup desktop"), icon: "grid_view", run: () => store.ungroup()},
+            {text: Language.tr("Ajustes del escritorio", "Desktop settings"), icon: "tune", run: () => menus.settingsRequested()}
+        ];
+    }
+}
