@@ -47,6 +47,16 @@ hl.layer_rule({
     no_anim = true,
 })
 
+-- Desktop icons: no compositor blur. With blur + ignore_alpha this full-screen
+-- transparent bottom layer leaves a mask behind that keeps hyprbars from
+-- painting over the icon edges, so outlines of desktop icons showed through
+-- window title bars (most visible on translucent Kitty). The desktop menu has
+-- its own namespace and keeps its blur.
+hl.layer_rule({
+    match = { namespace = "^quickshell-desktop$" },
+    blur = false,
+})
+
 -- The optional clear-glass bar uses a very light tint. Keep its blur even
 -- below the generic Quickshell alpha cutoff; other panels retain that cutoff.
 hl.layer_rule({
