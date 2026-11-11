@@ -3,7 +3,7 @@
 // Default arrangement selected from the user's reference bar.
 var left = ["left:arch", "left:workspaces", "left:workspace-name", "left:todos", "left:notes", "left:layout", "left:separator", "left:applications", "left:menu"];
 // Theme and power retain their optional native slots, hidden by ControlLayout defaults.
-var status = ["sunset", "vpn", "ram", "disk", "cpu", "updates", "volume", "battery", "network", "settings", "clock", "theme", "power"];
+var status = ["ticktick", "sunset", "vpn", "ram", "disk", "cpu", "updates", "volume", "battery", "network", "settings", "clock", "theme", "power"];
 var tray = ["tray:chrome_status_icon_1%3AChatGPT", "tray:chrome_status_icon_1%3A", "tray:clipse-gui%3Aclipse-gui", "tray:TelegramDesktop%3ATelegramDesktop", "tray:Fcitx%3AInput%20Method", "tray:MEGAsync%3AMEGAsync"];
 
 function right(trayKeys) {

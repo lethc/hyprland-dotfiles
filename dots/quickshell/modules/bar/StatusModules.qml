@@ -18,6 +18,8 @@ GridLayout {
     required property var sunset
     required property var vpn
     required property var controlProvider
+    required property bool ticktickOpen
+    signal ticktickRequested
     signal detailsRequested(bool battery, var item)
     signal statsMenuRequested(var item)
     signal powerRequested
@@ -38,7 +40,7 @@ GridLayout {
     function showControl(id){return ControlCenter.inBar(id,barWindow.screen.name) && (!compactDeepin || ["volume","network","settings","clock","battery"].includes(id));}
     readonly property var extraControls: ControlCenter.barIdsFor(barWindow.screen.name).filter(id => !Defaults.status.includes(id) && !compactDeepin)
     readonly property var defaultKeys: {
-        const keys = Defaults.right(SystemTray.items.values.map((item, index) => trayKey(item, index)).filter((key,index)=>!compactDeepin || index<2)).filter(key => key.startsWith("tray:") || status.showControl(key));
+        const keys = Defaults.right(SystemTray.items.values.map((item, index) => trayKey(item, index)).filter((key,index)=>!compactDeepin || index<2)).filter(key => key === "ticktick" || key.startsWith("tray:") || status.showControl(key));
         const extras = extraControls.map(id => ControlCenter.barKey(id));
         keys.splice(Math.max(0, keys.indexOf("clock")), 0, ...extras);
         return keys;
@@ -55,6 +57,8 @@ GridLayout {
                 name: item?.title || item?.tooltipTitle || Language.tr("Bandeja del sistema", "System tray")
             };
         }
+        if (key === "ticktick")
+            return {key, id: "", icon: "task_alt", name: "TickTick"};
         const id = ControlCenter.controlIdForKey(key), info = controlProvider.dataFor(id);
         return {
             key,
@@ -177,6 +181,20 @@ GridLayout {
                 barWindow: status.barWindow
                 onMenuRequested: (item, positionX) => status.trayRequested(item, positionX)
             }
+        }
+    }
+    BarReorderItem {
+        reorderKey: "ticktick"
+        column: status.columnFor(reorderKey)
+        reorderSurface: status
+        onDropped: (key, positionX) => status.drop(key, positionX)
+        control: StatusTile {
+            icon: "task_alt"
+            interactive: true
+            emphasized: status.ticktickOpen
+            tooltipText: Language.tr("TickTick · Tareas de hoy", "TickTick · Today's tasks") + " · Super + Alt + T"
+            Accessible.name: tooltipText
+            onClicked: status.ticktickRequested()
         }
     }
     BarReorderItem {

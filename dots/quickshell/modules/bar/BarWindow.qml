@@ -36,16 +36,18 @@ PanelWindow {
         return (special !== DockConfig.minimizedWorkspace ? special : "") || monitor?.activeWorkspace?.name || monitor?.lastIpcObject?.activeWorkspace?.name || "";
     }
     required property var vpn
-    // Same rule as the dock: a visible fullscreen window disables the hot corner.
-    readonly property bool fullscreenOnScreen: {
-        const info = monitor?.lastIpcObject;
-        if (!info)
-            return false;
-        const workspace = info.specialWorkspace?.name || info.activeWorkspace?.name || "";
-        return Hyprland.toplevels.values.some(window => {
-            const client = window.lastIpcObject;
-            return client?.mapped !== false && !client?.hidden && client?.monitor === info.id && (client?.workspace?.name === workspace || client?.pinned) && (Number(client?.fullscreen) & 2) !== 0;
-        });
+    function openTasks() {
+        if (taskPanel.item)
+            taskPanel.item.open();
+        else
+            taskPanel.active = true;
+    }
+
+    function toggleTasks() {
+        if (taskPanel.item?.opened)
+            taskPanel.item.close();
+        else
+            openTasks();
     }
 
     function registerControlBar() {
@@ -174,30 +176,41 @@ PanelWindow {
         tooltipText:status.deepinExpanded?Language.tr("Contraer bandeja", "Collapse tray"):Language.tr("Expandir bandeja", "Expand tray")
         onClicked:status.deepinExpanded=!status.deepinExpanded
     }
-    // TickTick: upcoming-task reminder left of the tray, hot-corner panel.
+    // A timed reminder can also open the same TickTick panel.
     ReminderChip {
         id: reminder
         anchors.right: DesktopStyle.deepin ? deepinTrayToggle.left : status.left
         anchors.rightMargin: visible ? Appearance.barControlSpacing : 0
         anchors.verticalCenter: parent.verticalCenter
         store: bar.ticktick
-        onOpenRequested: taskPanel.open()
+        onOpenRequested: bar.openTasks()
     }
-    TaskPanel {
+    Loader {
         id: taskPanel
-        barWindow: bar
-        store: bar.ticktick
-    }
-    TaskCorner {
-        screen: bar.screen
-        suppressed: bar.fullscreenOnScreen || taskPanel.opened
-        onTriggered: taskPanel.open()
+        active: false
+        property var draft: null
+
+        onLoaded: {
+            item.restoreDraft(draft);
+            item.open();
+        }
+        sourceComponent: TaskPanel {
+            barWindow: bar
+            store: bar.ticktick
+            onRetainedChanged: if (!retained)
+                Qt.callLater(() => {
+                    if (taskPanel.item && !taskPanel.item.retained) {
+                        taskPanel.draft = taskPanel.item.draft();
+                        taskPanel.active = false;
+                    }
+                })
+        }
     }
     Connections {
         target: bar.ticktick
         function onPanelRequested(output) {
             if (output ? output === bar.screen.name : bar.isFocused)
-                taskPanel.toggle();
+                bar.toggleTasks();
         }
     }
     StatusModules {
@@ -212,6 +225,7 @@ PanelWindow {
         hub: bar.hub
         network: bar.network
         sunset: bar.sunset
+        ticktickOpen: taskPanel.item?.opened ?? false
         updates: bar.updates
         vpn: bar.vpn
 
@@ -223,6 +237,7 @@ PanelWindow {
         onDetailsRequested: (battery, item) => popups.showDetails(battery, item)
         onPowerRequested: popups.togglePower()
         onSettingsRequested: popups.toggleSettingsPanel()
+        onTicktickRequested: bar.toggleTasks()
         onUpdatesRequested: item => popups.toggleUpdates(item)
         onUpdatesMenuRequested: item => popups.toggleUpdatesMenu(item)
         onThemeRequested: item => popups.toggleTheme(item)

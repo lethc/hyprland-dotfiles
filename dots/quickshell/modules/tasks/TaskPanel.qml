@@ -16,6 +16,7 @@ PanelWindow {
     required property var barWindow
     required property var store
     property bool opened: false
+    readonly property bool retained: reveal.retained
     property string editingId: ""
     property string projectId: ""
     property bool projectsOpen: false
@@ -131,7 +132,27 @@ PanelWindow {
         projectsOpen = false;
         remindersOpen = false;
     }
-    function toggle() { opened ? close() : open(); }
+    function draft() {
+        return {
+            title: titleField.text,
+            time: timeField.text,
+            projectId: projectId,
+            remindersTouched: remindersTouched,
+            offsets: reminderPicker.offsets,
+            sticky: reminderPicker.sticky
+        };
+    }
+
+    function restoreDraft(draft) {
+        if (!draft)
+            return;
+        titleField.text = draft.title;
+        timeField.text = draft.time;
+        projectId = draft.projectId;
+        remindersTouched = draft.remindersTouched;
+        reminderPicker.offsets = draft.offsets;
+        reminderPicker.sticky = draft.sticky;
+    }
     function handleEscape() {
         if (tokenFormOpen && !store.needsToken) {
             tokenFormOpen = false;
@@ -170,7 +191,7 @@ PanelWindow {
     screen: barWindow.screen
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
-    visible: reveal.retained
+    visible: retained
     anchors {
         top: true
         bottom: true
