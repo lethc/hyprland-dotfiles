@@ -4215,13 +4215,14 @@ messagedialog.background.csd decoration {
   background-color: @rm_background;
 }
 
+/* Match Hyprbar's buttons (config/plugin/bar.lua): 12px circles, 12px apart. */
 button.titlebutton:not(.suggested-action):not(.destructive-action) {
-  min-height: 16px;
-  min-width: 16px;
+  min-height: 12px;
+  min-width: 12px;
   /* min-height: 22px; */
   /* min-width: 22px; */
   padding: 0;
-  margin: 0 0px;
+  margin: 0 3px; /* plus the 6px box spacing */
 }
 
 button.minimize.titlebutton:not(.suggested-action):not(.destructive-action),
@@ -4237,6 +4238,10 @@ button.close.titlebutton:not(.suggested-action):not(.destructive-action) > image
   padding: 0;
   background: none;
   box-shadow: none;
+  /* GTK3 cannot shrink icons in CSS: draw the 16px symbol at 12px and let
+     negative margins shrink its allocation so the button stays a 12px circle. */
+  margin: -2px;
+  -gtk-icon-transform: scale(0.75);
 }
 
 button.minimize.titlebutton:not(.suggested-action):not(.destructive-action) {

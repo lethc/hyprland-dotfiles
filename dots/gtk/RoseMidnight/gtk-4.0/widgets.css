@@ -5433,10 +5433,11 @@ window.ssd {
   box-shadow: 0 0 0 1px alpha(@rm_text, 0.12);
 }
 
+/* Match Hyprbar's buttons (config/plugin/bar.lua): 12px circles, 12px apart. */
 windowcontrols > button:not(.suggested-action):not(.destructive-action) {
-  min-height: 16px;
-  min-width: 16px;
-  padding: 9px 0;
+  min-height: 12px;
+  min-width: 12px;
+  padding: 12px 0;
   margin-left: 0px;
   margin-right: 0px;
   /* min-height: 22px; */
@@ -5503,7 +5504,7 @@ windowcontrols > button.close:not(.suggested-action):not(.destructive-action):ac
 
 /* $window-space: if($window_button == 'mac', $space-size * 1.5, $space-size); */
 windowcontrols {
-  border-spacing: 6px;
+  border-spacing: 12px;
 }
 
 windowcontrols:not(.empty).start:dir(ltr), windowcontrols:not(.empty).end:dir(rtl) {
@@ -5519,6 +5520,8 @@ windowcontrols:not(.empty).start:dir(rtl), windowcontrols:not(.empty).end:dir(lt
 windowcontrols > button:not(.suggested-action):not(.destructive-action) > image {
   border-radius: 100%;
   padding: 0;
+  /* With the 1px padding of each button's image this draws a 12px circle. */
+  -gtk-icon-size: 10px;
 }
 
 
