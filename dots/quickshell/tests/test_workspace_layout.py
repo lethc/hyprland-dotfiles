@@ -38,6 +38,20 @@ class WorkspaceLayoutTests(unittest.TestCase):
         layout.apply(self.request|{'workspaceId':-123,'workspace':name})
         code=self.execute.call_args.args[0][-1];self.assertNotIn(name,code)
         self.assertIn('\\',layout.lua_string(name))
+    def test_named_workspace_uses_its_address_when_ipc_omits_id(self):
+        named = {'name': 'K:extra', 'address': 'K:extra'}
+        self.monitor['activeWorkspace'] = named
+        request = {'mode': 'dwindle', 'monitor': 'HDMI-A-1', 'workspace': named['name'],
+                   'workspaceAddress': named['address']}
+        self.assertTrue(layout.apply(request)['ok'])
+        self.assertIn('w.name==', self.execute.call_args.args[0][-1])
+        with self.assertRaises(ValueError):
+            layout.apply(request | {'workspaceAddress': 'stale'})
+        data = {'monitors': [self.monitor], 'workspaces': [named | {'monitor': 'HDMI-A-1'}],
+                'clients': []}
+        with patch.object(layout, 'query', side_effect=data.__getitem__):
+            self.assertEqual(layout.status(request)['mode'], 'auto')
+
     def test_compositor_error_is_reported(self):
         self.execute.return_value='error: stale workspace'
         with self.assertRaises(ValueError):layout.apply(self.request)

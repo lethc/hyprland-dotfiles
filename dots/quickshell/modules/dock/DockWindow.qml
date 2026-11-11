@@ -31,7 +31,7 @@ PanelWindow {
         if (!info)
             return false;
         const special = info.specialWorkspace?.name || "";
-        const workspace = special || info.activeWorkspace?.name || "";
+        const workspace = special || monitor.activeWorkspace?.name || info.activeWorkspace?.name || "";
         return Hyprland.toplevels.values.some(window => {
             const client = window.lastIpcObject;
             return client?.mapped !== false && !client?.hidden && client?.monitor === info.id && (client?.workspace?.name === workspace || client?.pinned) && (Number(client?.fullscreen) & 2) !== 0;
@@ -43,7 +43,7 @@ PanelWindow {
         const info = monitor?.lastIpcObject;
         if (!info)
             return false;
-        const normal = info.activeWorkspace?.name || "";
+        const normal = monitor.activeWorkspace?.name || info.activeWorkspace?.name || "";
         const special = info.specialWorkspace?.name || "";
         return Hyprland.toplevels.values.some(window => {
             const client = window.lastIpcObject;

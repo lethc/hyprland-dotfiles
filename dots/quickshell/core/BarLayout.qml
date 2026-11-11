@@ -9,6 +9,14 @@ Scope {
     id: preferences
     property var snapshot: ({})
     property var previews: ({})
+    property var previewOutputs: []
+    readonly property bool previewRequested: previewOutputs.length > 0
+
+    function requestPreviews(output, requested) {
+        const present = previewOutputs.includes(output);
+        if (requested !== present)
+            previewOutputs = requested ? previewOutputs.concat(output) : previewOutputs.filter(name => name !== output);
+    }
     function publishPreview(output, side, items) {
         if (JSON.stringify(previews[output]?.[side]) === JSON.stringify(items))
             return;

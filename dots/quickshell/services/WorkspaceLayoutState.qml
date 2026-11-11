@@ -11,12 +11,22 @@ Scope {
     property var choices: ({})
     property var request: null
     property string error: ""
-    property bool refreshPending: false
     readonly property bool busy: worker.running
     readonly property string workspaceName: barWindow.taskWorkspaceName
-    readonly property var workspace: Hyprland.workspaces.values.find(w => w.name === workspaceName && w.monitor?.name === barWindow.screen.name)
-    readonly property string contextKey: barWindow.screen.name + ":" + (workspace?.id ?? "") + ":" + workspaceName
-    readonly property string mode: choices[contextKey] || "auto"
+    readonly property var workspace: {
+        const active = barWindow.monitor?.activeWorkspace;
+        if (active?.name === workspaceName)
+            return active;
+        return Hyprland.workspaces.values.find(w => w.name === workspaceName && w.monitor?.name === barWindow.screen.name);
+    }
+    readonly property string workspaceAddress: workspace?.address || ""
+    readonly property string contextKey: barWindow.screen.name + ":" + workspaceAddress + ":" + workspaceName
+    readonly property bool hasTiled: workspace?.toplevels.values.some(window => {
+        const client = window.lastIpcObject;
+        return client?.mapped && client.floating === false;
+    }) ?? false
+    readonly property string nativeMode: workspace?.lastIpcObject?.tiledLayout || "dwindle"
+    readonly property string mode: hasTiled ? nativeMode : choices[contextKey] || "auto"
     readonly property var layouts: [
         {id: "auto", name: Language.tr("Flotante (cascada)", "Floating (cascade)"), shortName: Language.tr("Libre", "Free"), icon: "filter_none", detail: Language.tr("Ventanas escalonadas y Snap manual", "Cascaded windows and manual Snap")},
         {id: "dwindle", name: "Dwindle", shortName: "Dwindle", icon: "view_quilt", detail: "Mosaico con divisiones sucesivas"},
@@ -25,20 +35,18 @@ Scope {
         {id: "monocle", name: "Monocle", shortName: "Monocle", icon: "crop_square", detail: "Una ventana visible cada vez"}
     ]
     readonly property var selected: layouts.find(layout => layout.id === mode) || layouts[0]
-    onContextKeyChanged: { error = ""; refreshDelay.restart(); }
-    Timer { id: refreshDelay; interval: 40; onTriggered: state.refresh() }
+    onContextKeyChanged: error = ""
+
     function refresh() {
-        if (!workspace)
-            return;
-        if (busy) { refreshPending = true; return; }
-        request = {action: "status", monitor: barWindow.screen.name, workspace: workspaceName, workspaceId: workspace.id, key: contextKey};
-        worker.running = true;
+        Hyprland.refreshWorkspaces();
+        Hyprland.refreshToplevels();
     }
+
     function choose(mode) {
-        if (busy || !workspace || !layouts.some(layout => layout.id === mode))
+        if (busy || !workspaceAddress || !layouts.some(layout => layout.id === mode))
             return;
         error = "";
-        request = {action: "set", mode: mode, monitor: barWindow.screen.name, workspace: workspaceName, workspaceId: workspace.id, key: contextKey};
+        request = {action: "set", mode: mode, monitor: barWindow.screen.name, workspace: workspaceName, workspaceAddress: workspaceAddress, key: contextKey};
         worker.running = true;
     }
     Process {
@@ -51,23 +59,14 @@ Scope {
                 try {
                     const result = JSON.parse(text);
                     if (result.ok) {
-                        const next = Object.assign({}, state.choices);
-                        if (state.request.action !== "status" || result.hasTiled || !next[state.request.key])
-                            next[state.request.key] = result.mode;
-                        state.choices = next;
-                        if (state.request.action !== "status") {
-                        Hyprland.refreshToplevels();
-                        Hyprland.refreshMonitors();
-                        if (typeof Hyprland.refreshWorkspaces === "function") Hyprland.refreshWorkspaces();
-                        }
-                    } else if (state.request.key === state.contextKey)
-                        state.error = result.error || "No se pudo cambiar el layout.";
+                        state.choices = Object.assign({}, state.choices, {[state.request.key]: result.mode});
+                        state.refresh();
+                    } else if (state.request.key === state.contextKey) {
+                        state.error = result.error || Language.t("No se pudo cambiar el layout.");
+                    }
                 } catch (error) {
-                    state.error = "No se pudo cambiar el layout.";
-                }
-                if (state.refreshPending || state.request.key !== state.contextKey) {
-                    state.refreshPending = false;
-                    refreshDelay.restart();
+                    if (state.request.key === state.contextKey)
+                        state.error = Language.t("No se pudo cambiar el layout.");
                 }
             }
         }
@@ -76,7 +75,7 @@ Scope {
         target: Hyprland
         function onRawEvent(event) {
             if (event.name === "configreloaded")
-                { state.choices = ({}); refreshDelay.restart(); }
+                state.choices = ({});
         }
     }
 }

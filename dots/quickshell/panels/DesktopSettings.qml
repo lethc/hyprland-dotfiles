@@ -11,11 +11,13 @@ FloatingWindow {
     required property var controlProvider
     property string page: "personalization"
     property var monitorList: []
-    readonly property var detectedMonitors: Hyprland.monitors.values.map(m => ({
+    readonly property bool previewActive: visible && page === "controls"
+    readonly property var detectedMonitors: previewActive ? Hyprland.monitors.values.map(m => ({
                 name: m.name,
                 width: m.lastIpcObject?.width,
                 height: m.lastIpcObject?.height
-            }))
+            })) : []
+    onPreviewActiveChanged: BarLayout.requestPreviews(barWindow.screen.name, previewActive)
     function syncMonitors() {
         // IPC refreshes may replace monitor objects without changing a display.
         // Keep delegates alive while they hold a pointer grab.

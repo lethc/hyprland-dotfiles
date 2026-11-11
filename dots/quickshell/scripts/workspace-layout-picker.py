@@ -48,7 +48,7 @@ def ordered_modes(history, current):
 
 def context_key(request):
     return json.dumps([os.environ.get('HYPRLAND_INSTANCE_SIGNATURE', ''), request['monitor'],
-                       request['workspaceId'], request['workspace']], ensure_ascii=False)
+                       request.get('workspaceId', request.get('workspaceAddress')), request['workspace']], ensure_ascii=False)
 
 
 def current_mode(request, history):
@@ -104,7 +104,11 @@ def main():
     workspace = monitor.get('specialWorkspace') or {}
     if not workspace.get('name') or workspace['name'] == 'special:quickshell-dock':
         workspace = monitor['activeWorkspace']
-    request = {'monitor': monitor['name'], 'workspace': workspace['name'], 'workspaceId': workspace['id']}
+    request = {'monitor': monitor['name'], 'workspace': workspace['name']}
+    if 'id' in workspace:
+        request['workspaceId'] = workspace['id']
+    else:
+        request['workspaceAddress'] = workspace['address']
     path = state_root() / 'hypr/workspace-layout-history.json'
     history = read_history(path)
     current, native = current_mode(request, history)

@@ -61,12 +61,13 @@ PanelWindow {
     }
     Connections {
         target: Hyprland
+        enabled: desktop.keyboardWanted
         function onRawEvent(event) {
             // A non-empty address means a window took focus (launch, click,
             // keybind or follow_mouse); an empty one is the desktop itself.
             if (event.name === "activewindowv2" && event.data) {
                 desktop.releaseKeyboard();
-            } else if (event.name === "openwindow" && desktop.keyboardWanted) {
+            } else if (event.name === "openwindow") {
                 desktop.releaseKeyboard();
                 desktop.focusOpenedWindow(event.data.split(",")[0]);
             }
@@ -104,7 +105,7 @@ PanelWindow {
         id: builder
         store: desktop.store
         surface: surface
-        onSettingsRequested: settings.show()
+        onSettingsRequested: settings.active = true
     }
 
     DesktopMenu {
@@ -122,17 +123,26 @@ PanelWindow {
         }
     }
 
-    DesktopSettingsDialog {
+    Loader {
         id: settings
-        store: desktop.store
-        screen: desktop.screen
+        active: false
+        onLoaded: item.show()
+        sourceComponent: DesktopSettingsDialog {
+            store: desktop.store
+            screen: desktop.screen
+            onVisibleChanged: if (!visible)
+                Qt.callLater(() => {
+                    if (settings.item && !settings.item.visible)
+                        settings.active = false;
+                })
+        }
     }
 
     Connections {
         target: desktop.store
         function onSettingsRequested(name) {
             if (name === desktop.screen.name)
-                settings.show();
+                settings.active = true;
         }
     }
 }

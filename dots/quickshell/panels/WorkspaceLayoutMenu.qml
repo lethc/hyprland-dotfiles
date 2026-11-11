@@ -23,8 +23,10 @@ PopupWindow {
     visible: false
     onHoveredChanged: closeDelay.restart()
     onTriggerHoveredChanged: closeDelay.restart()
-    onVisibleChanged: if (visible)
-        closeDelay.restart()
+    onVisibleChanged: if (visible) {
+        state.refresh();
+        closeDelay.restart();
+    }
     Connections {
         target: menu.state
         function onContextKeyChanged() { menu.visible = false; }

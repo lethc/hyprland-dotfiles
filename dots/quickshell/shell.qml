@@ -205,13 +205,19 @@ ShellRoot {
             shell.toggleShortcuts();
         }
     }
+    // The normal workspace and monitor focus already update through Quickshell's
+    // IPC model. Refresh snapshots for special overlays and workspace transfers.
+    Timer {
+        id: monitorRefresh
+        interval: 0
+        onTriggered: Hyprland.refreshMonitors()
+    }
     Connections {
-        function onRawEvent(event) {
-            if (["activespecial", "activespecialv2", "workspace", "workspacev2", "focusedmon", "focusedmonv2", "moveworkspace", "moveworkspacev2"].includes(event.name))
-                Hyprland.refreshMonitors();
-        }
-
         target: Hyprland
+        function onRawEvent(event) {
+            if (event.name === "activespecial" || event.name === "moveworkspacev2")
+                monitorRefresh.start();
+        }
     }
     Variants {
         model: startup.ready ? Quickshell.screens : []

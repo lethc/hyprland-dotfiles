@@ -71,6 +71,7 @@ PanelWindow {
     onMonitorChanged: Qt.callLater(registerControlBar)
     Component.onDestruction: if (screen) {
         ControlCenter.removeOutput(screen.name);
+        BarLayout.requestPreviews(screen.name, false);
         BarLayout.removePreview(screen.name);
     }
     Connections {

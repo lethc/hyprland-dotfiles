@@ -21,10 +21,8 @@ BarTile {
     onClicked: menuRequested(tile)
     onHoveredChanged: {
         hoverChanged(hovered);
-        if (hovered && !BarLayout.unlocked) {
-            layoutState.refresh();
+        if (hovered && !BarLayout.unlocked)
             delay.restart();
-        }
         else
             delay.stop();
     }
