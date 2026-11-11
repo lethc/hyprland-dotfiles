@@ -4,11 +4,14 @@ import QtQuick.Controls
 import "../core"
 import "../widgets"
 
-// Read-only overview of the top bar: what a fresh installation uses, and
-// which elements now use another option. `groups` comes from
-// BarDefaultsReport.report().
+// Overview of the top bar: what a fresh installation uses, which elements
+// now use another option, and editors to change or restore each one.
+// `groups` comes from BarDefaultsReport.report(); edits are only requested
+// here and applied by DesktopSettings.applyBarEdit().
 Item {
     id: page
+
+    signal editRequested(var edit, var value)
 
     property var groups: []
     property bool changedOnly: false
@@ -114,7 +117,7 @@ Item {
                             width: rows.width
                             height: 26
                             Text {
-                                width: parent.width * .42
+                                width: parent.width * .32
                                 elide: Text.ElideRight
                                 text: card.modelData.title
                                 color: Theme.text
@@ -123,7 +126,7 @@ Item {
                                 font.bold: true
                             }
                             Text {
-                                x: parent.width * .44
+                                x: parent.width * .34
                                 y: 2
                                 text: Language.tr("Predeterminado", "Default")
                                 color: Theme.muted
@@ -139,9 +142,10 @@ Item {
                                 id: line
                                 required property var modelData
                                 required property int index
+                                readonly property var edit: modelData.edit
                                 objectName: "bar-defaults-row-" + modelData.id
                                 width: rows.width
-                                height: line.modelData.changed ? 52 : 34
+                                height: line.modelData.changed ? 56 : 40
 
                                 Rectangle {
                                     visible: line.index > 0
@@ -150,8 +154,8 @@ Item {
                                     color: Appearance.divider
                                 }
                                 Text {
-                                    y: 9
-                                    width: parent.width * .42
+                                    y: 12
+                                    width: parent.width * .32
                                     elide: Text.ElideRight
                                     text: line.modelData.label
                                     color: Theme.text
@@ -159,9 +163,9 @@ Item {
                                     font.pixelSize: 12
                                 }
                                 Text {
-                                    x: parent.width * .44
-                                    y: 9
-                                    width: parent.width - x
+                                    x: parent.width * .34
+                                    y: 12
+                                    width: parent.width * .30
                                     elide: Text.ElideRight
                                     text: line.modelData.defaultValue
                                     color: Theme.muted
@@ -172,9 +176,9 @@ Item {
                                 Rectangle {
                                     objectName: "bar-defaults-current-" + line.modelData.id
                                     visible: line.modelData.changed
-                                    x: parent.width * .44 - 6
-                                    y: 27
-                                    width: Math.min(parent.width - x, current.implicitWidth + 12)
+                                    x: parent.width * .34 - 6
+                                    y: 31
+                                    width: Math.min(parent.width * .30 + 6, current.implicitWidth + 12)
                                     height: 20
                                     radius: 6
                                     color: Theme.alpha(Theme.accent, .16)
@@ -189,6 +193,119 @@ Item {
                                         font.family: "Google Sans Flex"
                                         font.pixelSize: 11
                                         font.bold: true
+                                    }
+                                }
+                                Row {
+                                    anchors.right: parent.right
+                                    y: 6
+                                    height: 28
+                                    spacing: 6
+
+                                    ComboBox {
+                                        id: picker
+                                        objectName: "bar-defaults-choice-" + line.modelData.id
+                                        visible: line.edit?.type === "choice"
+                                        width: Math.min(176, line.width * .30)
+                                        height: 28
+                                        model: visible ? line.edit.options : []
+                                        textRole: "label"
+                                        valueRole: "value"
+                                        currentIndex: visible ? line.edit.options.findIndex(option => option.value === line.edit.value) : -1
+                                        font.family: "Google Sans Flex"
+                                        font.pixelSize: 12
+                                        onActivated: index => page.editRequested(line.edit, line.edit.options[index].value)
+                                        Accessible.name: line.modelData.label
+                                        background: Rectangle {
+                                            radius: 8
+                                            color: picker.down ? Appearance.pressed : picker.hovered ? Appearance.hover : Appearance.control
+                                            border.width: picker.visualFocus ? 1 : 0
+                                            border.color: Theme.accent
+                                        }
+                                        contentItem: Text {
+                                            leftPadding: 10
+                                            rightPadding: 24
+                                            text: picker.displayText
+                                            elide: Text.ElideRight
+                                            verticalAlignment: Text.AlignVCenter
+                                            color: Theme.text
+                                            font: picker.font
+                                        }
+                                        indicator: Text {
+                                            x: picker.width - width - 6
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: "expand_more"
+                                            font.family: "Material Symbols Rounded"
+                                            font.pixelSize: 18
+                                            color: Theme.muted
+                                        }
+                                        delegate: ItemDelegate {
+                                            id: option
+                                            required property var modelData
+                                            required property int index
+                                            width: ListView.view ? ListView.view.width : picker.width
+                                            height: 30
+                                            highlighted: picker.highlightedIndex === index
+                                            contentItem: Text {
+                                                text: option.modelData.label
+                                                elide: Text.ElideRight
+                                                verticalAlignment: Text.AlignVCenter
+                                                color: option.modelData.value === line.edit?.value ? Theme.accent : Theme.text
+                                                font.family: "Google Sans Flex"
+                                                font.pixelSize: 12
+                                                font.bold: option.modelData.value === line.edit?.value
+                                            }
+                                            background: Rectangle {
+                                                radius: 6
+                                                color: option.highlighted ? Appearance.hover : "transparent"
+                                            }
+                                        }
+                                        popup: Popup {
+                                            y: picker.height + 4
+                                            width: Math.max(picker.width, 200)
+                                            implicitHeight: Math.min(contentItem.implicitHeight + 12, 280)
+                                            padding: 6
+                                            contentItem: ListView {
+                                                clip: true
+                                                implicitHeight: contentHeight
+                                                model: picker.popup.visible ? picker.delegateModel : null
+                                                currentIndex: picker.highlightedIndex
+                                                ScrollIndicator.vertical: ScrollIndicator {}
+                                            }
+                                            background: Rectangle {
+                                                radius: 10
+                                                color: Theme.surface
+                                                border.width: 1
+                                                border.color: Appearance.hairline
+                                            }
+                                        }
+                                    }
+                                    DesktopSwitch {
+                                        objectName: "bar-defaults-toggle-" + line.modelData.id
+                                        visible: line.edit?.type === "toggle"
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        checked: visible && line.edit.value === true
+                                        onToggled: page.editRequested(line.edit, checked)
+                                        Accessible.name: line.modelData.label
+                                    }
+                                    DesktopButton {
+                                        objectName: "bar-defaults-restore-" + line.modelData.id
+                                        // Keep the slot so editors line up whether or not a row changed.
+                                        visible: !!line.edit
+                                        enabled: line.modelData.changed
+                                        opacity: enabled ? 1 : 0
+                                        width: 28
+                                        height: 28
+                                        leftPadding: 0
+                                        rightPadding: 0
+                                        flat: true
+                                        text: "restart_alt"
+                                        font.family: "Material Symbols Rounded"
+                                        font.pixelSize: 18
+                                        onClicked: page.editRequested(line.edit, line.edit.defaultRaw)
+                                        Accessible.name: Language.tr("Restaurar valor predeterminado", "Restore default")
+                                        ToolTip.visible: hovered
+                                        ToolTip.delay: 500
+                                        ToolTip.text: Language.tr("Restaurar: ", "Restore: ") + line.modelData.defaultValue
                                     }
                                 }
                             }

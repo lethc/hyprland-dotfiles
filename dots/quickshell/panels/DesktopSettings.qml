@@ -13,6 +13,39 @@ FloatingWindow {
     property var desktopFiles: null
     // Web search engine names, for the top bar defaults page.
     property var searchEngines: []
+    // Applies a BarDefaultsReport row edit through the setter that owns it.
+    // "reset" rows ignore value and restore the default.
+    function applyBarEdit(edit, value) {
+        if (!edit)
+            return;
+        const key = edit.key;
+        switch (edit.target) {
+        case "appearance":
+            if (key === "barMaterial") AppearanceSettings.setBarMaterial(value);
+            else if (key === "archLogoMode") AppearanceSettings.setArchLogoMode(value);
+            else if (key === "workspaceNameMode") AppearanceSettings.setWorkspaceNameMode(value);
+            else if (["workspaceNameBold", "workspaceNameItalic", "workspaceNameOutline"].includes(key)) AppearanceSettings.setWorkspaceNameStyle(key, value);
+            else if (key === "systemStatsMode") AppearanceSettings.setSystemStatsMode(value);
+            else if (key === "updatesCountMode") AppearanceSettings.setUpdatesCountMode(value);
+            else if (key === "webSearchEngine") AppearanceSettings.setWebSearchEngine(value);
+            break;
+        case "clock":
+            AppearanceSettings.setClockOption(key, value);
+            break;
+        case "control":
+            ControlCenter.setLocation(key, value);
+            break;
+        case "order":
+            BarLayout.update({[key]: []});
+            break;
+        case "monitorBars":
+            (edit.outputs || []).forEach(output => ControlCenter.resetMonitorBar(output));
+            break;
+        case "monitorOrders":
+            (edit.outputs || []).forEach(output => BarLayout.resetMonitor(output));
+            break;
+        }
+    }
     property string page: "personalization"
     property var monitorList: []
     readonly property bool previewActive: visible && page === "controls"
@@ -67,6 +100,7 @@ FloatingWindow {
             onPersonalizationRequested: settings.page = "personalization"
             onDesktopRequested: settings.page = "desktop"
             onBarRequested: settings.page = "bar"
+            onBarEditRequested: (edit, value) => settings.applyBarEdit(edit, value)
             onMoveRequested: settings.startSystemMove()
             onCloseRequested: settings.visible = false
             onColorsRequested: {

@@ -10,7 +10,10 @@
 // keep both in sync when a preference or its default changes.
 //
 // report(state, english, engines) -> [{id, title, rows: [{id, label,
-//     defaultValue, currentValue, changed}]}]
+//     defaultValue, currentValue, changed, edit}]}]
+// edit says how Settings changes the row: {target, key, type, value,
+//     defaultRaw, options}. type is "choice" (options: [{value, label}]),
+//     "toggle" (booleans) or "reset" (only restoring the default).
 // state: {appearance, controls, layout}: the AppearanceSettings, ControlCenter
 //        and BarLayout snapshots. engines: [{value, label}] for web search.
 
@@ -23,8 +26,24 @@ function choice(english, labels, value) {
 
 function yesNo(english, value) { return value ? tr(english, "Sí", "Yes") : tr(english, "No", "No"); }
 
-function row(id, label, defaultValue, currentValue) {
-    return {id: id, label: label, defaultValue: defaultValue, currentValue: currentValue, changed: defaultValue !== currentValue};
+function row(id, label, defaultValue, currentValue, edit) {
+    return {id: id, label: label, defaultValue: defaultValue, currentValue: currentValue, changed: defaultValue !== currentValue, edit: edit || null};
+}
+
+function options(english, labels) {
+    return Object.keys(labels).map(value => ({value: value, label: choice(english, labels, value)}));
+}
+
+function choiceEdit(target, key, english, labels, defaultRaw, value) {
+    return {target: target, key: key, type: "choice", value: value, defaultRaw: defaultRaw, options: options(english, labels)};
+}
+
+function toggleEdit(target, key, defaultRaw, value) {
+    return {target: target, key: key, type: "toggle", value: value, defaultRaw: defaultRaw, options: []};
+}
+
+function resetEdit(target, key) {
+    return {target: target, key: key, type: "reset", value: null, defaultRaw: null, options: []};
 }
 
 // The same normalisation AppearanceSettings applies to its snapshot.
@@ -60,7 +79,11 @@ function engineLabel(engines, id) {
 
 function appearanceGroups(snapshot, english, engines) {
     const d = appearance({}), c = appearance(snapshot);
-    const pick = (labels, key) => row(key, "", choice(english, labels, d[key]), choice(english, labels, c[key]));
+    const pick = (labels, key) => row(key, "", choice(english, labels, d[key]), choice(english, labels, c[key]), choiceEdit("appearance", key, english, labels, d[key], c[key]));
+    const flag = (key, label) => row(key, label, yesNo(english, d[key]), yesNo(english, c[key]), toggleEdit("appearance", key, d[key], c[key]));
+    const engineLabels = {};
+    (engines || []).forEach(engine => engineLabels[engine.value] = [engine.label, engine.label]);
+    if (!engineLabels[c.webSearchEngine]) engineLabels[c.webSearchEngine] = [c.webSearchEngine, c.webSearchEngine];
     const named = (r, label) => Object.assign(r, {label: label});
     return [
         {id: "bar", title: tr(english, "Apariencia de la barra", "Bar appearance"), rows: [
@@ -69,22 +92,23 @@ function appearanceGroups(snapshot, english, engines) {
             named(pick(logoModes, "archLogoMode"), tr(english, "Color", "Colour"))]},
         {id: "workspace-name", title: tr(english, "Nombre del espacio", "Workspace name"), rows: [
             named(pick(nameModes, "workspaceNameMode"), tr(english, "Color", "Colour")),
-            row("workspaceNameBold", tr(english, "Negrita", "Bold"), yesNo(english, d.workspaceNameBold), yesNo(english, c.workspaceNameBold)),
-            row("workspaceNameItalic", tr(english, "Cursiva", "Italic"), yesNo(english, d.workspaceNameItalic), yesNo(english, c.workspaceNameItalic)),
-            row("workspaceNameOutline", tr(english, "Contorno de las letras", "Letter outline"), yesNo(english, d.workspaceNameOutline), yesNo(english, c.workspaceNameOutline))]},
+            flag("workspaceNameBold", tr(english, "Negrita", "Bold")),
+            flag("workspaceNameItalic", tr(english, "Cursiva", "Italic")),
+            flag("workspaceNameOutline", tr(english, "Contorno de las letras", "Letter outline"))]},
         {id: "stats", title: tr(english, "Indicadores del sistema", "System indicators"), rows: [
             named(pick(statsModes, "systemStatsMode"), tr(english, "Estilo", "Style"))]},
         {id: "updates", title: tr(english, "Actualizaciones", "Updates"), rows: [
             named(pick(updateModes, "updatesCountMode"), tr(english, "Contador", "Counter"))]},
         {id: "search", title: tr(english, "Búsqueda web", "Web search"), rows: [
-            row("webSearchEngine", tr(english, "Buscador predeterminado", "Default search engine"), engineLabel(engines, d.webSearchEngine), engineLabel(engines, c.webSearchEngine))]}
+            row("webSearchEngine", tr(english, "Buscador predeterminado", "Default search engine"), engineLabel(engines, d.webSearchEngine), engineLabel(engines, c.webSearchEngine),
+                choiceEdit("appearance", "webSearchEngine", english, engineLabels, d.webSearchEngine, c.webSearchEngine))]}
     ];
 }
 
 function clockGroup(snapshot, english) {
     const d = ClockFormat.settings({}), c = ClockFormat.settings(snapshot);
-    const flag = (key, es, en) => row(key, tr(english, es, en), yesNo(english, d[key]), yesNo(english, c[key]));
-    const pick = (key, labels, es, en) => row(key, tr(english, es, en), choice(english, labels, d[key]), choice(english, labels, c[key]));
+    const flag = (key, es, en) => row(key, tr(english, es, en), yesNo(english, d[key]), yesNo(english, c[key]), toggleEdit("clock", key, d[key], c[key]));
+    const pick = (key, labels, es, en) => row(key, tr(english, es, en), choice(english, labels, d[key]), choice(english, labels, c[key]), choiceEdit("clock", key, english, labels, d[key], c[key]));
     return {id: "clock", title: tr(english, "Fecha y hora", "Date and time"), rows: [
         flag("clockShowWeekday", "Día de la semana", "Day of the week"),
         flag("clockShowDate", "Día y mes", "Day and month"),
@@ -113,11 +137,12 @@ function controlsGroup(snapshot, english) {
         const fallback = ControlLayout.location({}, id), current = ControlLayout.location(s, id);
         if (!inBar(fallback) && !inBar(current))
             return;
-        rows.push(row("control:" + id, controlName(english, id, s.remembered), choice(english, locations, fallback), choice(english, locations, current)));
+        rows.push(row("control:" + id, controlName(english, id, s.remembered), choice(english, locations, fallback), choice(english, locations, current),
+            choiceEdit("control", id, english, locations, fallback, current)));
     });
     const outputs = Object.keys(s.monitorBars || {});
     if (outputs.length)
-        rows.push(row("control:monitors", tr(english, "Controles por monitor", "Per-monitor controls"), tr(english, "Iguales en todos", "Same on all"), tr(english, "Propios en ", "Custom on ") + outputs.join(", ")));
+        rows.push(row("control:monitors", tr(english, "Controles por monitor", "Per-monitor controls"), tr(english, "Iguales en todos", "Same on all"), tr(english, "Propios en ", "Custom on ") + outputs.join(", "), Object.assign(resetEdit("monitorBars", "monitorBars"), {outputs: outputs})));
     return {id: "controls", title: tr(english, "Controles en la barra", "Bar controls"), rows: rows};
 }
 
@@ -134,11 +159,11 @@ function orderGroup(snapshot, english) {
     const standard = tr(english, "Predeterminado", "Default"), custom = tr(english, "Personalizado", "Custom");
     const outputs = Object.keys(s.monitorOrders || {});
     const rows = [
-        row("order:left", tr(english, "Lado izquierdo", "Left side"), standard, sameOrder(s.leftOrder, BarDefaults.left) ? standard : custom),
-        row("order:right", tr(english, "Lado derecho", "Right side"), standard, sameOrder(s.order, BarDefaults.status) ? standard : custom)
+        row("order:left", tr(english, "Lado izquierdo", "Left side"), standard, sameOrder(s.leftOrder, BarDefaults.left) ? standard : custom, resetEdit("order", "leftOrder")),
+        row("order:right", tr(english, "Lado derecho", "Right side"), standard, sameOrder(s.order, BarDefaults.status) ? standard : custom, resetEdit("order", "order"))
     ];
     if (outputs.length)
-        rows.push(row("order:monitors", tr(english, "Orden por monitor", "Per-monitor order"), tr(english, "Igual en todos", "Same on all"), tr(english, "Propio en ", "Custom on ") + outputs.join(", ")));
+        rows.push(row("order:monitors", tr(english, "Orden por monitor", "Per-monitor order"), tr(english, "Igual en todos", "Same on all"), tr(english, "Propio en ", "Custom on ") + outputs.join(", "), Object.assign(resetEdit("monitorOrders", "monitorOrders"), {outputs: outputs})));
     return {id: "order", title: tr(english, "Orden de los elementos", "Item order"), rows: rows};
 }
 

@@ -168,6 +168,13 @@ Scope {
         if (meta(id))
             save(Layout.move(snapshot, id, place, before, meta(id)));
     }
+    // Changes where a control lives without moving it within the bar order.
+    function setLocation(id, place) {
+        if (meta(id))
+            save(Layout.configure(snapshot, id, {
+                location: place
+            }, meta(id)));
+    }
     function resize(id, shape) {
         if (meta(id))
             save(Layout.configure(snapshot, id, {

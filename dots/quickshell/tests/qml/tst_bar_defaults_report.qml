@@ -36,6 +36,24 @@ TestCase {
         verify(rows["order:right"].changed); verify(!rows["order:left"].changed);
         compare(Report.changedCount(groups), 7);
     }
+    function test_rows_describe_how_to_edit_them() {
+        const rows = rowsById(Report.report({appearance: {barMaterial: "clear", workspaceNameBold: false, clockOrder: "time-date"},
+            controls: {monitorBars: {"eDP-1": []}}}, false, [{value: "g", label: "Google"}, {value: "y", label: "Yandex"}]));
+        compare(rows.barMaterial.edit.target, "appearance"); compare(rows.barMaterial.edit.type, "choice");
+        compare(rows.barMaterial.edit.value, "clear"); compare(rows.barMaterial.edit.defaultRaw, "standard");
+        compare(rows.barMaterial.edit.options.map(o => o.value), ["standard", "transparent", "clear"]);
+        compare(rows.workspaceNameBold.edit.type, "toggle"); compare(rows.workspaceNameBold.edit.value, false); compare(rows.workspaceNameBold.edit.defaultRaw, true);
+        compare(rows.clockOrder.edit.target, "clock"); compare(rows.clockOrder.edit.value, "time-date");
+        compare(rows.clockShowSeconds.edit.type, "toggle");
+        compare(rows.webSearchEngine.edit.options.map(o => o.label), ["Google", "Yandex"]);
+        compare(rows["control:clock"].edit.target, "control"); compare(rows["control:clock"].edit.key, "clock"); compare(rows["control:clock"].edit.defaultRaw, "bar");
+        compare(rows["order:left"].edit.type, "reset"); compare(rows["order:left"].edit.key, "leftOrder");
+        compare(rows["control:monitors"].edit.outputs, ["eDP-1"]);
+    }
+    function test_unknown_saved_engine_is_still_selectable() {
+        const rows = rowsById(Report.report({appearance: {webSearchEngine: "custom"}}, false, [{value: "g", label: "Google"}]));
+        verify(rows.webSearchEngine.edit.options.some(o => o.value === "custom"));
+    }
     function test_tray_icons_and_missing_controls_do_not_count_as_reordering() {
         const rows = rowsById(Report.report({layout: {order: ["tray:a", "sunset", "tray:b", "vpn", "clock"]}}, false, []));
         verify(!rows["order:right"].changed);

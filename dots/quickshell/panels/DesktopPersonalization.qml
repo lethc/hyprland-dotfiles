@@ -18,6 +18,7 @@ Item {
     signal personalizationRequested()
     signal desktopRequested()
     signal barRequested()
+    signal barEditRequested(var edit, var value)
     signal moveRequested()
     signal closeRequested()
     signal colorsRequested()
@@ -124,6 +125,7 @@ Item {
             visible:page.activePage==="bar"
             x:26;y:76;width:parent.width-52;height:parent.height-y-24
             groups:page.barReport
+            onEditRequested:(edit,value)=>page.barEditRequested(edit,value)
         }
         ScrollView {
             visible:page.activePage==="personalization"

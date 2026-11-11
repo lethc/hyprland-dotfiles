@@ -65,7 +65,8 @@ TestCase {
  SignalSpy{id:colors;target:page;signalName:"colorsRequested"}
  SignalSpy{id:controls;target:page;signalName:"controlsRequested"}
  SignalSpy{id:closed;target:page;signalName:"closeRequested"}
- function init(){page.controlsActive=false;page.desktopActive=false;page.barActive=false;page.barReport=[];desktopStore.enabled=true;desktopStore.preferencesReady=true;test.width=900;test.height=640;Language.english=false;Theme.mode="dark";AppearanceSettings.ready=true;AppearanceSettings.desktopStyle="current";findChild(page,"personalization-search").clear();colors.clear();controls.clear();closed.clear();moved.clear();nativeWindow.edges=[];wait(20);waitForPolish(page);}
+ SignalSpy{id:barEdits;target:page;signalName:"barEditRequested"}
+ function init(){page.controlsActive=false;page.desktopActive=false;page.barActive=false;page.barReport=[];barEdits.clear();desktopStore.enabled=true;desktopStore.preferencesReady=true;test.width=900;test.height=640;Language.english=false;Theme.mode="dark";AppearanceSettings.ready=true;AppearanceSettings.desktopStyle="current";findChild(page,"personalization-search").clear();colors.clear();controls.clear();closed.clear();moved.clear();nativeWindow.edges=[];wait(20);waitForPolish(page);}
  function test_cards_switch_by_mouse_and_keyboard(){
   const current=findChild(page,"desktop-style-current"),bottom=findChild(page,"desktop-style-bottom");
   verify(current.selected);verify(!bottom.selected);verify(current.width>200);verify(bottom.x>current.x);
@@ -123,15 +124,26 @@ TestCase {
  function test_bar_defaults_page_lists_defaults_and_changes(){
   const nav=findChild(page,"desktop-nav-bar"),barPage=findChild(page,"bar-defaults-page");
   verify(nav.visible);verify(!barPage.visible);
-  page.barReport=[{id:"bar",title:"Apariencia de la barra",rows:[{id:"barMaterial",label:"Material",defaultValue:"Estándar",currentValue:"Transparente con blur",changed:true}]},
-                  {id:"arch",title:"Logo de Arch",rows:[{id:"archLogoMode",label:"Color",defaultValue:"Seguir el tema",currentValue:"Seguir el tema",changed:false}]}];
+  const material={target:"appearance",key:"barMaterial",type:"choice",value:"transparent",defaultRaw:"standard",options:[{value:"standard",label:"Estándar"},{value:"transparent",label:"Transparente con blur"},{value:"clear",label:"Transparente sin blur"}]};
+  const bold={target:"appearance",key:"workspaceNameBold",type:"toggle",value:true,defaultRaw:true,options:[]};
+  page.barReport=[{id:"bar",title:"Apariencia de la barra",rows:[{id:"barMaterial",label:"Material",defaultValue:"Estándar",currentValue:"Transparente con blur",changed:true,edit:material}]},
+                  {id:"arch",title:"Logo de Arch",rows:[{id:"archLogoMode",label:"Color",defaultValue:"Seguir el tema",currentValue:"Seguir el tema",changed:false,edit:null},
+                                                        {id:"workspaceNameBold",label:"Negrita",defaultValue:"Sí",currentValue:"Sí",changed:false,edit:bold}]}];
   mouseClick(nav);verify(page.barActive);waitForPolish(page);
   verify(barPage.visible);compare(nav.background.color,Theme.accent);verify(!findChild(page,"desktop-style-current").visible);verify(!findChild(page,"desktop-page").visible);
   compare(barPage.changedCount,1);verify(findChild(barPage,"bar-defaults-count").text.startsWith("1 opción"));
   verify(findChild(barPage,"bar-defaults-row-archLogoMode").visible);
   verify(findChild(barPage,"bar-defaults-current-barMaterial").visible);verify(!findChild(barPage,"bar-defaults-current-archLogoMode").visible);
+  const picker=findChild(barPage,"bar-defaults-choice-barMaterial");verify(picker.visible);compare(picker.currentIndex,1);
+  picker.activated(2);compare(barEdits.count,1);compare(barEdits.signalArguments[0][0].key,"barMaterial");compare(barEdits.signalArguments[0][1],"clear");
+  const restore=findChild(barPage,"bar-defaults-restore-barMaterial");verify(restore.enabled);mouseClick(restore);
+  compare(barEdits.count,2);compare(barEdits.signalArguments[1][1],"standard");
+  const toggle=findChild(barPage,"bar-defaults-toggle-workspaceNameBold");verify(toggle.visible);verify(toggle.checked);
+  verify(!findChild(barPage,"bar-defaults-restore-workspaceNameBold").enabled);
+  mouseClick(toggle);compare(barEdits.count,3);compare(barEdits.signalArguments[2][1],false);
+  verify(!findChild(barPage,"bar-defaults-choice-archLogoMode").visible);
   mouseClick(findChild(barPage,"bar-defaults-changed-only"));verify(barPage.changedOnly);waitForPolish(page);
-  compare(barPage.visibleGroups.length,1);compare(barPage.visibleGroups[0].id,"bar");
+  compare(barPage.visibleGroups.length,1);compare(barPage.visibleGroups[0].rows.length,1);compare(barPage.visibleGroups[0].id,"bar");
   mouseClick(findChild(page,"desktop-nav-personalization"));verify(!page.barActive);verify(!barPage.visible);
  }
  function test_light_dark_and_short_screen_render(){

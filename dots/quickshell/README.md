@@ -804,7 +804,12 @@ La página **Barra superior** (`settings open desktop-bar`) lista los valores
 por defecto de una instalación nueva: apariencia, logo de Arch, nombre del
 espacio, indicadores, actualizaciones, buscador web, fecha y hora, controles y
 orden. Cada opción distinta de la predeterminada muestra el valor actual
-(«Ahora: …») y el interruptor **Solo cambios** oculta el resto. Los datos salen
+(«Ahora: …») y el interruptor **Solo cambios** oculta el resto. Cada fila se
+edita ahí mismo (lista o interruptor) y el botón ↺ restaura el valor
+predeterminado; el orden y los ajustes por monitor solo se restauran. Los
+cambios pasan por los mismos setters que los menús de la barra
+(`DesktopSettings.applyBarEdit`); cambiar la ubicación de un control conserva
+su posición en la barra. Los datos salen
 de `core/BarDefaultsReport.js`; si cambias un valor por defecto en
 `AppearanceSettings.qml`, actualiza también su función `appearance()`.
 
