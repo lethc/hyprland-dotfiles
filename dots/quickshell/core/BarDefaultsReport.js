@@ -55,7 +55,7 @@ function appearance(snapshot) {
         workspaceNameMode: s.workspaceNameMode === "accent" ? "accent" : "neutral",
         workspaceNameBold: s.workspaceNameBold !== false,
         workspaceNameItalic: s.workspaceNameItalic === true,
-        workspaceNameOutline: s.workspaceNameOutline !== false,
+        workspaceNameOutline: s.workspaceNameOutline === true,
         systemStatsMode: s.systemStatsMode === "rings" ? "rings" : "compact",
         updatesCountMode: s.updatesCountMode === "sources" ? "sources" : "total",
         webSearchEngine: typeof s.webSearchEngine === "string" ? s.webSearchEngine : "g"

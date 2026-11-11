@@ -15,6 +15,7 @@ TestCase {
         const rows = rowsById(groups);
         compare(rows.barMaterial.defaultValue, "Estándar");
         compare(rows.workspaceNameBold.defaultValue, "Sí");
+        compare(rows.workspaceNameOutline.defaultValue, "No");
         compare(rows.clockShowSeconds.defaultValue, "No");
         compare(rows["control:clock"].defaultValue, "Solo en la barra");
         compare(rows["control:network"].defaultValue, "Barra y panel");

@@ -14,7 +14,7 @@ Scope {
     readonly property string workspaceNameMode: snapshot.workspaceNameMode === "accent" ? "accent" : "neutral"
     readonly property bool workspaceNameBold: snapshot.workspaceNameBold !== false
     readonly property bool workspaceNameItalic: snapshot.workspaceNameItalic === true
-    readonly property bool workspaceNameOutline: snapshot.workspaceNameOutline !== false
+    readonly property bool workspaceNameOutline: snapshot.workspaceNameOutline === true
     readonly property string systemStatsMode: snapshot.systemStatsMode === "rings" ? "rings" : "compact"
     readonly property string updatesCountMode: snapshot.updatesCountMode === "sources" ? "sources" : "total"
     readonly property string webSearchEngine: typeof snapshot.webSearchEngine === "string" ? snapshot.webSearchEngine : "g"
