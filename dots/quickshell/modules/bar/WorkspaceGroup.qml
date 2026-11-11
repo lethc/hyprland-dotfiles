@@ -16,7 +16,8 @@ Scope {
             "special:notes": Language.t("Notas"),
             "special:todos": Language.t("Tareas")
         })
-    readonly property var names: ["", "Cyþan", "Līþan", "Wǣpn", "Wæl", "Ġemynd", "Ġesiht", "Hām", "Sċēawere", "Mēce", "Frēoþ"]
+    // Workspaces 1-10 shown as Roman numerals; higher numbers fall back to digits.
+    readonly property var names: ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 
     signal windowsRequested
     signal launcherRequested
