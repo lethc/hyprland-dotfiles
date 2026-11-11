@@ -14,6 +14,7 @@ import "panels"
 
 ShellRoot {
     id: shell
+    readonly property alias desktopFiles: desktopFiles
 
     signal toggleStartMenu()
     signal toggleLauncher
@@ -174,7 +175,7 @@ ShellRoot {
         }
 
         function open(page: string): void {
-            if (["overview", "theme", "language", "controls", "desktop", "desktop-controls","wifi","audio"].includes(page))
+            if (["overview", "theme", "language", "controls", "desktop", "desktop-controls", "desktop-widget","wifi","audio"].includes(page))
                 shell.openSettings(page);
         }
         function close(): void { shell.closeSettings(); }
@@ -241,7 +242,8 @@ ShellRoot {
         }
     }
     Variants {
-        model: startup.ready ? Quickshell.screens : []
+        // Wait for the saved preference so a disabled desktop never flashes in.
+        model: startup.ready && desktopFiles.preferencesReady && desktopFiles.enabled ? Quickshell.screens : []
 
         DesktopWindow {
             required property var modelData

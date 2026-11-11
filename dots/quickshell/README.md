@@ -217,9 +217,11 @@ El estado existente se conserva en `state/launcher-state.json` y `state/notifica
 
 Las posiciones, el orden, los ajustes y el estado del organizador se guardan en `state/desktop.json` (ignorado por Git). `config/desktop.json` define el terminal, el gestor de archivos y la herramienta de pantallas. `scripts/desktop-files.py` vigila la carpeta con inotify y valida cada operación: solo actúa sobre elementos directos del Escritorio, no ejecuta su contenido, envía a la papelera con `gio trash` y usa `wl-copy`/`wl-paste` (`text/uri-list`) para copiar y pegar.
 
-IPC: `qs ipc call desktop status`, `refresh`, `organize`, `ungroup`, `toggleCollections` y `settings`. Puedes asignar Alt+O u otra combinación global a `toggleCollections`; dentro del escritorio ya funciona sin atajo de Hyprland.
+Ajustes → **Escritorio** tiene un interruptor para activar o desactivar todo el widget (iconos y menú contextual); la preferencia se guarda en `state/desktop.json`. `qs ipc call settings open desktop-widget` abre esa página.
 
-Pruebas: `python -m unittest tests.test_desktop_files tests.test_desktop_layout tests.test_desktop_surface`.
+IPC: `qs ipc call desktop status`, `enable`, `disable`, `toggle`, `refresh`, `organize`, `ungroup`, `toggleCollections` y `settings`. Puedes asignar Alt+O u otra combinación global a `toggleCollections`; dentro del escritorio ya funciona sin atajo de Hyprland.
+
+Pruebas: `python -m unittest tests.test_desktop_files tests.test_desktop_layout tests.test_desktop_surface tests.test_desktop_personalization`.
 
 ## Dock
 

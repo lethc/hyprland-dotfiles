@@ -16,7 +16,7 @@ class PersonalizationTests(unittest.TestCase):
             root=Path(directory)
             for folder in ['panels','widgets','core']:(root/folder).mkdir()
             shutil.copyfile(ROOT/'panels/DesktopPersonalization.qml',root/'panels/DesktopPersonalization.qml')
-            for name in ['DesktopStyleCard','DesktopButton','WindowResizeHandles']:
+            for name in ['DesktopStyleCard','DesktopButton','DesktopSwitch','WindowResizeHandles']:
                 shutil.copyfile(ROOT/'widgets'/f'{name}.qml',root/'widgets'/f'{name}.qml')
             (root/'widgets/SurfaceEdge.qml').write_text('import QtQuick\nItem{property real radius:0;property real strength:1}')
             defs={
@@ -56,7 +56,8 @@ import "widgets"
 TestCase {
  id:test;name:"Personalization";when:windowShown;visible:true;width:900;height:640
  Rectangle{anchors.fill:parent;color:Theme.background}
- DesktopPersonalization{id:page;anchors.fill:parent;onPersonalizationRequested:controlsActive=false}
+ QtObject{id:desktopStore;property bool preferencesReady:true;property bool enabled:true;function setEnabled(value){enabled=value}}
+ DesktopPersonalization{id:page;anchors.fill:parent;desktopFiles:desktopStore;onPersonalizationRequested:{controlsActive=false;desktopActive=false}onDesktopRequested:desktopActive=true}
  Item{id:controlsContent;parent:page.contentItem;anchors.fill:parent;visible:page.controlsActive}
  QtObject{id:nativeWindow;property var edges:[];function startSystemResize(edge){edges=edges.concat([edge])}}
  WindowResizeHandles{anchors.fill:parent;window:nativeWindow}
@@ -64,7 +65,7 @@ TestCase {
  SignalSpy{id:colors;target:page;signalName:"colorsRequested"}
  SignalSpy{id:controls;target:page;signalName:"controlsRequested"}
  SignalSpy{id:closed;target:page;signalName:"closeRequested"}
- function init(){page.controlsActive=false;test.width=900;test.height=640;Language.english=false;Theme.mode="dark";AppearanceSettings.ready=true;AppearanceSettings.desktopStyle="current";findChild(page,"personalization-search").clear();colors.clear();controls.clear();closed.clear();moved.clear();nativeWindow.edges=[];wait(20);waitForPolish(page);}
+ function init(){page.controlsActive=false;page.desktopActive=false;desktopStore.enabled=true;desktopStore.preferencesReady=true;test.width=900;test.height=640;Language.english=false;Theme.mode="dark";AppearanceSettings.ready=true;AppearanceSettings.desktopStyle="current";findChild(page,"personalization-search").clear();colors.clear();controls.clear();closed.clear();moved.clear();nativeWindow.edges=[];wait(20);waitForPolish(page);}
  function test_cards_switch_by_mouse_and_keyboard(){
   const current=findChild(page,"desktop-style-current"),bottom=findChild(page,"desktop-style-bottom");
   verify(current.selected);verify(!bottom.selected);verify(current.width>200);verify(bottom.x>current.x);
@@ -107,6 +108,17 @@ TestCase {
   compare(nav.background.color,Theme.accent);verify(!findChild(page,"desktop-style-current").visible);
   compare(controlsContent.width,page.width-page.sidebarWidth);
   mouseClick(personal);verify(!page.controlsActive);verify(!controlsContent.visible);verify(findChild(page,"desktop-style-current").visible);
+ }
+ function test_desktop_page_toggles_the_desktop(){
+  const nav=findChild(page,"desktop-nav-desktop"),card=findChild(page,"desktop-page"),toggle=findChild(page,"desktop-enabled-switch");
+  verify(nav.visible);verify(!card.visible);
+  mouseClick(nav);verify(page.desktopActive);waitForPolish(page);
+  verify(card.visible);compare(nav.background.color,Theme.accent);verify(!findChild(page,"desktop-style-current").visible);
+  verify(toggle.checked);mouseClick(toggle);verify(!desktopStore.enabled);verify(!toggle.checked);
+  mouseClick(toggle);verify(desktopStore.enabled);
+  desktopStore.preferencesReady=false;verify(!toggle.enabled);mouseClick(toggle);verify(desktopStore.enabled);
+  desktopStore.enabled=false;verify(!toggle.checked);
+  mouseClick(findChild(page,"desktop-nav-personalization"));verify(!page.desktopActive);verify(!card.visible);verify(findChild(page,"desktop-style-current").visible);
  }
  function test_light_dark_and_short_screen_render(){
   for(const mode of ["light","dark"]){Theme.mode=mode;waitForPolish(page);verify(grabImage(page).width===900);}

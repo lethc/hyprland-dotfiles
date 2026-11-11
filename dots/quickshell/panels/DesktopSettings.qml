@@ -9,6 +9,7 @@ FloatingWindow {
     id: settings
     required property var barWindow
     required property var controlProvider
+    property var desktopFiles: null
     property string page: "personalization"
     property var monitorList: []
     readonly property bool previewActive: visible && page === "controls"
@@ -46,7 +47,7 @@ FloatingWindow {
         focus: true
         Keys.onEscapePressed: {
             if(BarLayout.unlocked){ControlCenter.finishEditing();controlPage.cancelDrag();}
-            else if (settings.page === "controls")
+            else if (settings.page === "controls" || settings.page === "desktop")
                 settings.page = "personalization";
             else
                 settings.visible = false;
@@ -55,7 +56,10 @@ FloatingWindow {
             id: personalization
             anchors.fill: parent
             controlsActive: settings.page === "controls"
+            desktopActive: settings.page === "desktop"
+            desktopFiles: settings.desktopFiles
             onPersonalizationRequested: settings.page = "personalization"
+            onDesktopRequested: settings.page = "desktop"
             onMoveRequested: settings.startSystemMove()
             onCloseRequested: settings.visible = false
             onColorsRequested: {

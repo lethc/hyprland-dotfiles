@@ -7,8 +7,13 @@ import "../widgets"
 Item {
     id: page
     property bool controlsActive:false
+    property bool desktopActive:false
+    // DesktopFilesState; null hides nothing but disables the switch.
+    property var desktopFiles:null
+    readonly property string activePage: controlsActive?"controls":desktopActive?"desktop":"personalization"
     property alias contentItem:body
     signal personalizationRequested()
+    signal desktopRequested()
     signal moveRequested()
     signal closeRequested()
     signal colorsRequested()
@@ -49,6 +54,7 @@ Item {
             Repeater {
                 model:[
                     {id:"personalization",icon:"palette",title:Language.tr("Personalización", "Personalisation")},
+                    {id:"desktop",icon:"desktop_windows",title:Language.tr("Escritorio", "Desktop")},
                     {id:"colors",icon:"contrast",title:Language.tr("Colores", "Colours")},
                     {id:"controls",icon:"tune",title:Language.tr("Controles", "Controls")}
                 ]
@@ -60,12 +66,13 @@ Item {
                     onClicked: {
                         if (modelData.id==="colors")page.colorsRequested();
                         else if (modelData.id==="controls")page.controlsRequested();
+                        else if (modelData.id==="desktop")page.desktopRequested();
                         else {search.clear();page.personalizationRequested();}
                     }
-                    background:Rectangle {radius:9;color:nav.modelData.id===(page.controlsActive?"controls":"personalization")?Theme.accent:nav.hovered?Appearance.hover:"transparent"}
+                    background:Rectangle {radius:9;color:nav.modelData.id===page.activePage?Theme.accent:nav.hovered?Appearance.hover:"transparent"}
                     contentItem:Item {
-                        Text {x:10;anchors.verticalCenter:parent.verticalCenter;text:nav.modelData.icon;color:nav.modelData.id===(page.controlsActive?"controls":"personalization")?Appearance.menuAccentInk:Theme.muted;font.family:"Material Symbols Rounded";font.pixelSize:21}
-                        Text {x:40;width:parent.width-44;anchors.verticalCenter:parent.verticalCenter;text:nav.modelData.title;elide:Text.ElideRight;color:nav.modelData.id===(page.controlsActive?"controls":"personalization")?Appearance.menuAccentInk:Theme.text;font.family:"Google Sans Flex";font.pixelSize:12}
+                        Text {x:10;anchors.verticalCenter:parent.verticalCenter;text:nav.modelData.icon;color:nav.modelData.id===page.activePage?Appearance.menuAccentInk:Theme.muted;font.family:"Material Symbols Rounded";font.pixelSize:21}
+                        Text {x:40;width:parent.width-44;anchors.verticalCenter:parent.verticalCenter;text:nav.modelData.title;elide:Text.ElideRight;color:nav.modelData.id===page.activePage?Appearance.menuAccentInk:Theme.text;font.family:"Google Sans Flex";font.pixelSize:12}
                     }
                 }
             }
@@ -83,10 +90,31 @@ Item {
             cursorShape:pressed?Qt.ClosedHandCursor:Qt.OpenHandCursor
             onPressed:page.moveRequested()
         }
-        Text {visible:!page.controlsActive;x:28;y:27;text:Language.tr("Personalización", "Personalisation");color:Theme.accent;font.family:"Google Sans Flex";font.pixelSize:16}
+        Text {visible:!page.controlsActive;x:28;y:27;text:page.desktopActive?Language.tr("Escritorio", "Desktop"):Language.tr("Personalización", "Personalisation");color:Theme.accent;font.family:"Google Sans Flex";font.pixelSize:16}
         DesktopButton {visible:!page.controlsActive;objectName:"desktop-settings-close";x:parent.width-width-18;y:18;width:32;height:30;text:"×";flat:true;onClicked:page.closeRequested();Accessible.name:Language.tr("Cerrar", "Close")}
+        Rectangle {
+            id:desktopCard
+            visible:page.activePage==="desktop"
+            objectName:"desktop-page"
+            x:26;y:76;width:parent.width-52;height:76;radius:12
+            color:Theme.alpha(Theme.surface,Appearance.light?.85:.70)
+            Text {x:16;anchors.verticalCenter:parent.verticalCenter;text:"desktop_windows";font.family:"Material Symbols Rounded";font.pixelSize:24;color:Theme.accent}
+            Column {
+                x:54;anchors.verticalCenter:parent.verticalCenter;width:parent.width-x-74;spacing:4
+                Text {width:parent.width;text:Language.tr("Widget de escritorio", "Desktop widget");elide:Text.ElideRight;color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:13}
+                Text {width:parent.width;wrapMode:Text.WordWrap;text:Language.tr("Iconos de la carpeta Escritorio y menú contextual sobre el fondo de pantalla", "Desktop folder icons and the right-click menu over the wallpaper");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11}
+            }
+            DesktopSwitch {
+                objectName:"desktop-enabled-switch"
+                anchors.right:parent.right;anchors.rightMargin:18;anchors.verticalCenter:parent.verticalCenter
+                enabled:!!page.desktopFiles && page.desktopFiles.preferencesReady
+                checked:!page.desktopFiles || page.desktopFiles.enabled
+                onToggled:if (page.desktopFiles) page.desktopFiles.setEnabled(checked)
+                Accessible.name:Language.tr("Widget de escritorio", "Desktop widget")
+            }
+        }
         ScrollView {
-            visible:!page.controlsActive
+            visible:page.activePage==="personalization"
             id:scroll;objectName:"personalization-scroll";x:26;y:76;width:parent.width-52;height:parent.height-y-24
             clip:true
             contentWidth:availableWidth

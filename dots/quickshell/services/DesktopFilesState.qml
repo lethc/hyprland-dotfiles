@@ -28,6 +28,8 @@ Scope {
     signal settingsRequested(string screenName)
     signal wallpaperRequested()
 
+    // The whole desktop (icons and the right-click menu over the wallpaper).
+    readonly property bool enabled: preferences.enabled !== false
     readonly property bool autoArrange: preferences.autoArrange === true
     readonly property int iconSizeIndex: Number.isInteger(preferences.iconSize) ? Math.max(0, Math.min(4, preferences.iconSize)) : 1
     // The organizer is available by default; nothing is grouped until requested.
@@ -59,6 +61,7 @@ Scope {
         preferences = Object.assign({}, preferences, patch, {version: 1});
         saveTimer.restart();
     }
+    function setEnabled(value) { update({enabled: !!value}); }
     function setAutoArrange(value) { update({autoArrange: !!value}); }
     function setIconSize(index) { update({iconSize: Math.max(0, Math.min(4, Math.round(index)))}); }
     function setOrganizer(value) {
@@ -299,12 +302,15 @@ Scope {
     IpcHandler {
         target: "desktop"
         function refresh(): void { store.refresh(); }
+        function enable(): void { store.setEnabled(true); }
+        function disable(): void { store.setEnabled(false); }
+        function toggle(): void { store.setEnabled(!store.enabled); }
         function organize(): void { store.organize(); }
         function ungroup(): void { store.ungroup(); }
         function toggleCollections(): void { store.toggleCollections(); }
         function settings(): void { store.settingsRequested(Hyprland.focusedMonitor?.name || store.iconScreen); }
         function status(): string {
-            return JSON.stringify({ready: store.ready, directory: store.directory, items: store.items.length,
+            return JSON.stringify({enabled: store.enabled, ready: store.ready, directory: store.directory, items: store.items.length,
                 organizer: store.organizer, organized: store.organized, hidden: store.collectionsHidden,
                 screen: store.iconScreen, error: store.error});
         }
