@@ -1,0 +1,153 @@
+.pragma library
+.import "ClockFormat.js" as ClockFormat
+.import "ControlLayout.js" as ControlLayout
+.import "ControlCatalog.js" as ControlCatalog
+.import "BarDefaults.js" as BarDefaults
+
+// Compares every top bar preference with the value a fresh installation uses.
+// Clock, control and order defaults come from the code that applies them,
+// evaluated with an empty snapshot. appearance() mirrors AppearanceSettings;
+// keep both in sync when a preference or its default changes.
+//
+// report(state, english, engines) -> [{id, title, rows: [{id, label,
+//     defaultValue, currentValue, changed}]}]
+// state: {appearance, controls, layout}: the AppearanceSettings, ControlCenter
+//        and BarLayout snapshots. engines: [{value, label}] for web search.
+
+function tr(english, es, en) { return english ? en : es; }
+
+function choice(english, labels, value) {
+    const pair = labels[value];
+    return pair ? tr(english, pair[0], pair[1]) : String(value);
+}
+
+function yesNo(english, value) { return value ? tr(english, "Sí", "Yes") : tr(english, "No", "No"); }
+
+function row(id, label, defaultValue, currentValue) {
+    return {id: id, label: label, defaultValue: defaultValue, currentValue: currentValue, changed: defaultValue !== currentValue};
+}
+
+// The same normalisation AppearanceSettings applies to its snapshot.
+function appearance(snapshot) {
+    const s = snapshot || {};
+    return {
+        barMaterial: ["transparent", "clear"].includes(s.barMaterial) ? s.barMaterial : "standard",
+        archLogoMode: s.archLogoMode === "original" ? "original" : "theme",
+        workspaceNameMode: s.workspaceNameMode === "accent" ? "accent" : "neutral",
+        workspaceNameBold: s.workspaceNameBold !== false,
+        workspaceNameItalic: s.workspaceNameItalic === true,
+        workspaceNameOutline: s.workspaceNameOutline !== false,
+        systemStatsMode: s.systemStatsMode === "rings" ? "rings" : "compact",
+        updatesCountMode: s.updatesCountMode === "sources" ? "sources" : "total",
+        webSearchEngine: typeof s.webSearchEngine === "string" ? s.webSearchEngine : "g"
+    };
+}
+
+var materials = {standard: ["Estándar", "Standard"], transparent: ["Transparente con blur", "Transparent with blur"], clear: ["Transparente sin blur", "Transparent without blur"]};
+var logoModes = {theme: ["Seguir el tema", "Follow the theme"], original: ["Azul original de Arch", "Original Arch blue"]};
+var nameModes = {neutral: ["Neutro (blanco/negro)", "Neutral (white/black)"], accent: ["Acento del tema", "Theme accent"]};
+var statsModes = {compact: ["Nombre y porcentaje", "Name and percentage"], rings: ["Anillos e iconos", "Rings and icons"]};
+var updateModes = {total: ["Un solo contador (total)", "One counter (total)"], sources: ["Separar Arch y AUR", "Separate Arch and AUR"]};
+var weekdayStyles = {long: ["Nombre del día completo", "Full weekday name"], short: ["Día abreviado", "Abbreviated weekday"]};
+var dateFormats = {text: ["Día y mes en texto", "Day and month as text"], dmy: ["Día / mes", "Day / month"], mdy: ["Mes / día", "Month / day"]};
+var clockOrders = {"date-time": ["Después de la fecha", "After the date"], "time-date": ["Antes de la fecha", "Before the date"]};
+var locations = {both: ["Barra y panel", "Bar and panel"], bar: ["Solo en la barra", "Bar only"], panel: ["Solo en el panel", "Panel only"], gallery: ["Oculto (galería)", "Hidden (gallery)"]};
+
+function engineLabel(engines, id) {
+    const engine = (engines || []).find(item => item.value === id);
+    return engine ? engine.label : id;
+}
+
+function appearanceGroups(snapshot, english, engines) {
+    const d = appearance({}), c = appearance(snapshot);
+    const pick = (labels, key) => row(key, "", choice(english, labels, d[key]), choice(english, labels, c[key]));
+    const named = (r, label) => Object.assign(r, {label: label});
+    return [
+        {id: "bar", title: tr(english, "Apariencia de la barra", "Bar appearance"), rows: [
+            named(pick(materials, "barMaterial"), tr(english, "Material", "Material"))]},
+        {id: "arch", title: tr(english, "Logo de Arch", "Arch logo"), rows: [
+            named(pick(logoModes, "archLogoMode"), tr(english, "Color", "Colour"))]},
+        {id: "workspace-name", title: tr(english, "Nombre del espacio", "Workspace name"), rows: [
+            named(pick(nameModes, "workspaceNameMode"), tr(english, "Color", "Colour")),
+            row("workspaceNameBold", tr(english, "Negrita", "Bold"), yesNo(english, d.workspaceNameBold), yesNo(english, c.workspaceNameBold)),
+            row("workspaceNameItalic", tr(english, "Cursiva", "Italic"), yesNo(english, d.workspaceNameItalic), yesNo(english, c.workspaceNameItalic)),
+            row("workspaceNameOutline", tr(english, "Contorno de las letras", "Letter outline"), yesNo(english, d.workspaceNameOutline), yesNo(english, c.workspaceNameOutline))]},
+        {id: "stats", title: tr(english, "Indicadores del sistema", "System indicators"), rows: [
+            named(pick(statsModes, "systemStatsMode"), tr(english, "Estilo", "Style"))]},
+        {id: "updates", title: tr(english, "Actualizaciones", "Updates"), rows: [
+            named(pick(updateModes, "updatesCountMode"), tr(english, "Contador", "Counter"))]},
+        {id: "search", title: tr(english, "Búsqueda web", "Web search"), rows: [
+            row("webSearchEngine", tr(english, "Buscador predeterminado", "Default search engine"), engineLabel(engines, d.webSearchEngine), engineLabel(engines, c.webSearchEngine))]}
+    ];
+}
+
+function clockGroup(snapshot, english) {
+    const d = ClockFormat.settings({}), c = ClockFormat.settings(snapshot);
+    const flag = (key, es, en) => row(key, tr(english, es, en), yesNo(english, d[key]), yesNo(english, c[key]));
+    const pick = (key, labels, es, en) => row(key, tr(english, es, en), choice(english, labels, d[key]), choice(english, labels, c[key]));
+    return {id: "clock", title: tr(english, "Fecha y hora", "Date and time"), rows: [
+        flag("clockShowWeekday", "Día de la semana", "Day of the week"),
+        flag("clockShowDate", "Día y mes", "Day and month"),
+        flag("clockShowYear", "Año", "Year"),
+        flag("clockShowTime", "Hora", "Time"),
+        flag("clockShowSeconds", "Segundos", "Seconds"),
+        flag("clock24Hour", "Hora de 24 horas", "24-hour time"),
+        flag("clockShowPeriod", "Mostrar a. m. / p. m.", "Show AM / PM"),
+        pick("clockWeekdayStyle", weekdayStyles, "Nombre del día", "Weekday name"),
+        pick("clockDateFormat", dateFormats, "Formato de la fecha", "Date format"),
+        pick("clockOrder", clockOrders, "Posición de la hora", "Time position")]};
+}
+
+function controlName(english, id, remembered) {
+    const meta = ControlCatalog.base(english).find(item => item.id === id) || (remembered || {})[id];
+    return meta ? meta.name : id;
+}
+
+// A control belongs in this report when the bar shows it by default or now.
+function controlsGroup(snapshot, english) {
+    const s = snapshot || {};
+    const inBar = location => location === "bar" || location === "both";
+    const ids = ControlCatalog.base(english).map(item => item.id).concat(Object.keys(s.controls || {}));
+    const rows = [];
+    ids.filter((id, index) => ids.indexOf(id) === index).forEach(id => {
+        const fallback = ControlLayout.location({}, id), current = ControlLayout.location(s, id);
+        if (!inBar(fallback) && !inBar(current))
+            return;
+        rows.push(row("control:" + id, controlName(english, id, s.remembered), choice(english, locations, fallback), choice(english, locations, current)));
+    });
+    const outputs = Object.keys(s.monitorBars || {});
+    if (outputs.length)
+        rows.push(row("control:monitors", tr(english, "Controles por monitor", "Per-monitor controls"), tr(english, "Iguales en todos", "Same on all"), tr(english, "Propios en ", "Custom on ") + outputs.join(", ")));
+    return {id: "controls", title: tr(english, "Controles en la barra", "Bar controls"), rows: rows};
+}
+
+// Only the relative order of keys both lists contain matters: tray icons and
+// optional controls come and go without changing the user's arrangement.
+function sameOrder(saved, defaults) {
+    const common = (saved || []).filter(key => defaults.includes(key));
+    const expected = defaults.filter(key => common.includes(key));
+    return common.every((key, index) => key === expected[index]);
+}
+
+function orderGroup(snapshot, english) {
+    const s = snapshot || {};
+    const standard = tr(english, "Predeterminado", "Default"), custom = tr(english, "Personalizado", "Custom");
+    const outputs = Object.keys(s.monitorOrders || {});
+    const rows = [
+        row("order:left", tr(english, "Lado izquierdo", "Left side"), standard, sameOrder(s.leftOrder, BarDefaults.left) ? standard : custom),
+        row("order:right", tr(english, "Lado derecho", "Right side"), standard, sameOrder(s.order, BarDefaults.status) ? standard : custom)
+    ];
+    if (outputs.length)
+        rows.push(row("order:monitors", tr(english, "Orden por monitor", "Per-monitor order"), tr(english, "Igual en todos", "Same on all"), tr(english, "Propio en ", "Custom on ") + outputs.join(", ")));
+    return {id: "order", title: tr(english, "Orden de los elementos", "Item order"), rows: rows};
+}
+
+function report(state, english, engines) {
+    const s = state || {};
+    return appearanceGroups(s.appearance, english, engines)
+        .concat([clockGroup(s.appearance, english), controlsGroup(s.controls, english), orderGroup(s.layout, english)]);
+}
+
+function changedCount(groups) {
+    return groups.reduce((total, group) => total + group.rows.filter(item => item.changed).length, 0);
+}

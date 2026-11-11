@@ -800,6 +800,14 @@ Clic derecho en un espacio libre de la barra → **Ajustes del escritorio…**, 
 qs ipc -p ~/.config/quickshell call settings open desktop
 ```
 
+La página **Barra superior** (`settings open desktop-bar`) lista los valores
+por defecto de una instalación nueva: apariencia, logo de Arch, nombre del
+espacio, indicadores, actualizaciones, buscador web, fecha y hora, controles y
+orden. Cada opción distinta de la predeterminada muestra el valor actual
+(«Ahora: …») y el interruptor **Solo cambios** oculta el resto. Los datos salen
+de `core/BarDefaultsReport.js`; si cambias un valor por defecto en
+`AppearanceSettings.qml`, actualiza también su función `appearance()`.
+
 La página **Personalización** muestra tres tarjetas con vista previa: **Escritorio
 actual** (barra superior y dock), **Escritorio inferior** (barra de tareas) y
 **Deepin / UOS** (aplicaciones centradas y paneles propios). Seleccionar

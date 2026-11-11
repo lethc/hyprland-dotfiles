@@ -8,12 +8,16 @@ Item {
     id: page
     property bool controlsActive:false
     property bool desktopActive:false
+    property bool barActive:false
+    // BarDefaultsReport.report() groups for the top bar page.
+    property var barReport:[]
     // DesktopFilesState; null hides nothing but disables the switch.
     property var desktopFiles:null
-    readonly property string activePage: controlsActive?"controls":desktopActive?"desktop":"personalization"
+    readonly property string activePage: controlsActive?"controls":desktopActive?"desktop":barActive?"bar":"personalization"
     property alias contentItem:body
     signal personalizationRequested()
     signal desktopRequested()
+    signal barRequested()
     signal moveRequested()
     signal closeRequested()
     signal colorsRequested()
@@ -55,6 +59,7 @@ Item {
                 model:[
                     {id:"personalization",icon:"palette",title:Language.tr("Personalización", "Personalisation")},
                     {id:"desktop",icon:"desktop_windows",title:Language.tr("Escritorio", "Desktop")},
+                    {id:"bar",icon:"toolbar",title:Language.tr("Barra superior", "Top bar")},
                     {id:"colors",icon:"contrast",title:Language.tr("Colores", "Colours")},
                     {id:"controls",icon:"tune",title:Language.tr("Controles", "Controls")}
                 ]
@@ -67,6 +72,7 @@ Item {
                         if (modelData.id==="colors")page.colorsRequested();
                         else if (modelData.id==="controls")page.controlsRequested();
                         else if (modelData.id==="desktop")page.desktopRequested();
+                        else if (modelData.id==="bar")page.barRequested();
                         else {search.clear();page.personalizationRequested();}
                     }
                     background:Rectangle {radius:9;color:nav.modelData.id===page.activePage?Theme.accent:nav.hovered?Appearance.hover:"transparent"}
@@ -90,7 +96,7 @@ Item {
             cursorShape:pressed?Qt.ClosedHandCursor:Qt.OpenHandCursor
             onPressed:page.moveRequested()
         }
-        Text {visible:!page.controlsActive;x:28;y:27;text:page.desktopActive?Language.tr("Escritorio", "Desktop"):Language.tr("Personalización", "Personalisation");color:Theme.accent;font.family:"Google Sans Flex";font.pixelSize:16}
+        Text {visible:!page.controlsActive;x:28;y:27;text:page.desktopActive?Language.tr("Escritorio", "Desktop"):page.barActive?Language.tr("Barra superior", "Top bar"):Language.tr("Personalización", "Personalisation");color:Theme.accent;font.family:"Google Sans Flex";font.pixelSize:16}
         DesktopButton {visible:!page.controlsActive;objectName:"desktop-settings-close";x:parent.width-width-18;y:18;width:32;height:30;text:"×";flat:true;onClicked:page.closeRequested();Accessible.name:Language.tr("Cerrar", "Close")}
         Rectangle {
             id:desktopCard
@@ -112,6 +118,12 @@ Item {
                 onToggled:if (page.desktopFiles) page.desktopFiles.setEnabled(checked)
                 Accessible.name:Language.tr("Widget de escritorio", "Desktop widget")
             }
+        }
+        BarDefaultsPage {
+            objectName:"bar-defaults-page"
+            visible:page.activePage==="bar"
+            x:26;y:76;width:parent.width-52;height:parent.height-y-24
+            groups:page.barReport
         }
         ScrollView {
             visible:page.activePage==="personalization"

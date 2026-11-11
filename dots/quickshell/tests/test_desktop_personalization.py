@@ -15,7 +15,7 @@ class PersonalizationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
             for folder in ['panels','widgets','core']:(root/folder).mkdir()
-            shutil.copyfile(ROOT/'panels/DesktopPersonalization.qml',root/'panels/DesktopPersonalization.qml')
+            for name in ['DesktopPersonalization','BarDefaultsPage']:shutil.copyfile(ROOT/'panels'/f'{name}.qml',root/'panels'/f'{name}.qml')
             for name in ['DesktopStyleCard','DesktopButton','DesktopSwitch','WindowResizeHandles']:
                 shutil.copyfile(ROOT/'widgets'/f'{name}.qml',root/'widgets'/f'{name}.qml')
             (root/'widgets/SurfaceEdge.qml').write_text('import QtQuick\nItem{property real radius:0;property real strength:1}')
@@ -57,7 +57,7 @@ TestCase {
  id:test;name:"Personalization";when:windowShown;visible:true;width:900;height:640
  Rectangle{anchors.fill:parent;color:Theme.background}
  QtObject{id:desktopStore;property bool preferencesReady:true;property bool enabled:true;function setEnabled(value){enabled=value}}
- DesktopPersonalization{id:page;anchors.fill:parent;desktopFiles:desktopStore;onPersonalizationRequested:{controlsActive=false;desktopActive=false}onDesktopRequested:desktopActive=true}
+ DesktopPersonalization{id:page;anchors.fill:parent;desktopFiles:desktopStore;onPersonalizationRequested:{controlsActive=false;desktopActive=false;barActive=false}onDesktopRequested:desktopActive=true;onBarRequested:barActive=true}
  Item{id:controlsContent;parent:page.contentItem;anchors.fill:parent;visible:page.controlsActive}
  QtObject{id:nativeWindow;property var edges:[];function startSystemResize(edge){edges=edges.concat([edge])}}
  WindowResizeHandles{anchors.fill:parent;window:nativeWindow}
@@ -65,7 +65,7 @@ TestCase {
  SignalSpy{id:colors;target:page;signalName:"colorsRequested"}
  SignalSpy{id:controls;target:page;signalName:"controlsRequested"}
  SignalSpy{id:closed;target:page;signalName:"closeRequested"}
- function init(){page.controlsActive=false;page.desktopActive=false;desktopStore.enabled=true;desktopStore.preferencesReady=true;test.width=900;test.height=640;Language.english=false;Theme.mode="dark";AppearanceSettings.ready=true;AppearanceSettings.desktopStyle="current";findChild(page,"personalization-search").clear();colors.clear();controls.clear();closed.clear();moved.clear();nativeWindow.edges=[];wait(20);waitForPolish(page);}
+ function init(){page.controlsActive=false;page.desktopActive=false;page.barActive=false;page.barReport=[];desktopStore.enabled=true;desktopStore.preferencesReady=true;test.width=900;test.height=640;Language.english=false;Theme.mode="dark";AppearanceSettings.ready=true;AppearanceSettings.desktopStyle="current";findChild(page,"personalization-search").clear();colors.clear();controls.clear();closed.clear();moved.clear();nativeWindow.edges=[];wait(20);waitForPolish(page);}
  function test_cards_switch_by_mouse_and_keyboard(){
   const current=findChild(page,"desktop-style-current"),bottom=findChild(page,"desktop-style-bottom");
   verify(current.selected);verify(!bottom.selected);verify(current.width>200);verify(bottom.x>current.x);
@@ -119,6 +119,20 @@ TestCase {
   desktopStore.preferencesReady=false;verify(!toggle.enabled);mouseClick(toggle);verify(desktopStore.enabled);
   desktopStore.enabled=false;verify(!toggle.checked);
   mouseClick(findChild(page,"desktop-nav-personalization"));verify(!page.desktopActive);verify(!card.visible);verify(findChild(page,"desktop-style-current").visible);
+ }
+ function test_bar_defaults_page_lists_defaults_and_changes(){
+  const nav=findChild(page,"desktop-nav-bar"),barPage=findChild(page,"bar-defaults-page");
+  verify(nav.visible);verify(!barPage.visible);
+  page.barReport=[{id:"bar",title:"Apariencia de la barra",rows:[{id:"barMaterial",label:"Material",defaultValue:"Estándar",currentValue:"Transparente con blur",changed:true}]},
+                  {id:"arch",title:"Logo de Arch",rows:[{id:"archLogoMode",label:"Color",defaultValue:"Seguir el tema",currentValue:"Seguir el tema",changed:false}]}];
+  mouseClick(nav);verify(page.barActive);waitForPolish(page);
+  verify(barPage.visible);compare(nav.background.color,Theme.accent);verify(!findChild(page,"desktop-style-current").visible);verify(!findChild(page,"desktop-page").visible);
+  compare(barPage.changedCount,1);verify(findChild(barPage,"bar-defaults-count").text.startsWith("1 opción"));
+  verify(findChild(barPage,"bar-defaults-row-archLogoMode").visible);
+  verify(findChild(barPage,"bar-defaults-current-barMaterial").visible);verify(!findChild(barPage,"bar-defaults-current-archLogoMode").visible);
+  mouseClick(findChild(barPage,"bar-defaults-changed-only"));verify(barPage.changedOnly);waitForPolish(page);
+  compare(barPage.visibleGroups.length,1);compare(barPage.visibleGroups[0].id,"bar");
+  mouseClick(findChild(page,"desktop-nav-personalization"));verify(!page.barActive);verify(!barPage.visible);
  }
  function test_light_dark_and_short_screen_render(){
   for(const mode of ["light","dark"]){Theme.mode=mode;waitForPolish(page);verify(grabImage(page).width===900);}

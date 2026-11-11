@@ -50,6 +50,7 @@ Scope {
         barWindow: popups.barWindow
         controlProvider: quickSettings
         desktopFiles: popups.commands.desktopFiles
+        searchEngines: popups.launcherState.universal.engines
         onColorsRequested: popups.commands.openSettings("theme")
         onControlsRequested: popups.commands.openSettings("controls")
     }
@@ -461,7 +462,7 @@ Scope {
         }
         function onOpenSettings(page) {
             if (!popups.barWindow.isFocused) return;
-            if (page === "desktop" || page === "desktop-controls" || page === "desktop-widget") { desktopSettings.page=page==="desktop-controls"?"controls":page==="desktop-widget"?"desktop":"personalization"; popups.openDesktopSettings(); return; }
+            if (page === "desktop" || page === "desktop-controls" || page === "desktop-widget" || page === "desktop-bar") { desktopSettings.page=page==="desktop-controls"?"controls":page==="desktop-widget"?"desktop":page==="desktop-bar"?"bar":"personalization"; popups.openDesktopSettings(); return; }
             popups.hidePanels([themePopup, trayMenu, systemPopup, batteryPopup, notificationCenter, powerMenu]);
             quickSettings.resetDetails();
             quickSettings.visible = true;

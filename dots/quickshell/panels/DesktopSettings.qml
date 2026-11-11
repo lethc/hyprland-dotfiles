@@ -4,12 +4,15 @@ import Quickshell.Hyprland
 import QtQuick
 import "../core"
 import "../widgets"
+import "../core/BarDefaultsReport.js" as BarReport
 
 FloatingWindow {
     id: settings
     required property var barWindow
     required property var controlProvider
     property var desktopFiles: null
+    // Web search engine names, for the top bar defaults page.
+    property var searchEngines: []
     property string page: "personalization"
     property var monitorList: []
     readonly property bool previewActive: visible && page === "controls"
@@ -47,7 +50,7 @@ FloatingWindow {
         focus: true
         Keys.onEscapePressed: {
             if(BarLayout.unlocked){ControlCenter.finishEditing();controlPage.cancelDrag();}
-            else if (settings.page === "controls" || settings.page === "desktop")
+            else if (["controls", "desktop", "bar"].includes(settings.page))
                 settings.page = "personalization";
             else
                 settings.visible = false;
@@ -57,9 +60,13 @@ FloatingWindow {
             anchors.fill: parent
             controlsActive: settings.page === "controls"
             desktopActive: settings.page === "desktop"
+            barActive: settings.page === "bar"
+            // Built only while the page is open; the snapshots stay live.
+            barReport: barActive ? BarReport.report({appearance: AppearanceSettings.snapshot, controls: ControlCenter.snapshot, layout: BarLayout.snapshot}, Language.english, settings.searchEngines) : []
             desktopFiles: settings.desktopFiles
             onPersonalizationRequested: settings.page = "personalization"
             onDesktopRequested: settings.page = "desktop"
+            onBarRequested: settings.page = "bar"
             onMoveRequested: settings.startSystemMove()
             onCloseRequested: settings.visible = false
             onColorsRequested: {
