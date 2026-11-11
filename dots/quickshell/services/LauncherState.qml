@@ -9,7 +9,7 @@ Scope {
     readonly property alias universal: universalStore
     UniversalSearchState { id: universalStore }
 
-    readonly property var apps: DesktopEntries.applications.values.filter(app => !app.noDisplay)
+    readonly property var apps: Applications.values
     property string error: ""
     readonly property var pinnedApps: pins.map(id => apps.find(app => app.id === id)).filter(app => !!app)
     property var pins: ["zen", "kitty", "org.kde.dolphin", "google-chrome"]

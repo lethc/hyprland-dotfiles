@@ -46,7 +46,7 @@ Scope {
     readonly property var audioGroups: Audio.groups(playback)
     readonly property var catalog: {
         const values = Catalog.base(Language.english);
-        DesktopEntries.applications.values.filter(app => !app.noDisplay).forEach(app => values.push({
+        Applications.entries.forEach(app => values.push({
                 id: "app:" + app.id,
                 name: app.name,
                 icon: app.icon,

@@ -7,3 +7,4 @@ singleton DockConfig 1.0 DockConfig.qml
 singleton Language 1.0 Language.qml
 singleton ControlCenter 1.0 ControlCenter.qml
 singleton DesktopStyle 1.0 DesktopStyle.qml
+singleton Applications 1.0 Applications.qml

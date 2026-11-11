@@ -39,6 +39,7 @@ QtObject {
 }''')
             definitions={
                 'DesktopEntries':'property var applications: ({values:[{id:"first-app",name:"Explorador de temas de Plasma con nombre muy largo",icon:"apps"},{id:"pdfcraft",name:"PdfCraft",icon:"apps"},{id:"dolphin",name:"Dolphin",icon:"apps"}]})' ,
+                'Applications':'readonly property var values: DesktopEntries.applications.values;readonly property var entries: values',
                 'Pipewire':'property var nodes: ({values:[]})',
                 'Mpris':'property var players: ({values:[]})',
                 'Paths':'property string controlCenterState:"unused"',
