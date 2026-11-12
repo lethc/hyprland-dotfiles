@@ -27,12 +27,13 @@ Item {
     Accessible.name: item ? item.label : ""
 
     Rectangle {
-        // Hover and drop-target feedback cover the whole tile, like Deepin.
+        // Only a folder under a drag is highlighted; hovering draws nothing.
         anchors.fill: parent
         anchors.margins: 3
         radius: 8
-        color: tile.dropTarget ? Theme.alpha(Theme.accent, .35) : tile.hovered && !tile.selected ? Theme.alpha("white", tile.inCollection ? .10 : .14) : "transparent"
-        border.width: tile.dropTarget ? 1 : 0
+        visible: tile.dropTarget
+        color: Theme.alpha(Theme.accent, .35)
+        border.width: 1
         border.color: Theme.accent
     }
 

@@ -16,7 +16,9 @@ function iconSize(index) {
 }
 function cell(index) {
     const size = iconSize(index);
-    return {w: Math.max(88, size + 46), h: size + 76, icon: size};
+    // Rows as tight as Deepin's: two label lines fit below the icon, and a
+    // 1080p monitor holds nine rows at the default size.
+    return {w: Math.max(88, size + 46), h: size + 64, icon: size};
 }
 function grid(width, height, c) {
     return {

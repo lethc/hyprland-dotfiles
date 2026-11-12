@@ -15,11 +15,11 @@ TestCase {
         compare(Layout.iconSize(-3), 32);
         const c = Layout.cell(1);
         compare(c.w, 94);
-        compare(c.h, 124);
+        compare(c.h, 112);
         const dims = Layout.grid(1000, 640, c);
         compare(dims.cols, 10);
         compare(dims.rows, 5);
-        compare(Layout.cellAt(8 + 94 * 2 + 5, 8 + 124 + 3, c, dims).col, 2);
+        compare(Layout.cellAt(8 + 94 * 2 + 5, 8 + 112 + 3, c, dims).col, 2);
         compare(Layout.cellAt(5000, 5000, c, dims).row, 4);
     }
 
