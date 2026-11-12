@@ -50,7 +50,7 @@ run(apps, "SUPER + ALT + T", "Tareas de hoy (TickTick)", ipc .. "ticktick toggle
 local windows = "02 Ventanas y dock"
 bind(windows, super .. " + Q", "Cerrar ventana (Quit)", hl.dsp.window.close())
 bind(windows, "ALT + F4", "Cerrar ventana (alternativa)", hl.dsp.window.close())
-run(windows, super .. " + M", "Minimizar en el dock (Minimize)", ipc .. "dock minimizeActive")
+run(windows, shift .. " + M", "Minimizar en el dock (Minimize)", ipc .. "dock minimizeActive")
 bind(windows, super .. " + F", "Alternar flotante (80% centrado si es la única ventana)", function()
 	geometry.toggle_float(hl.get_active_window())
 end)
@@ -66,7 +66,7 @@ bind(
 	"Alternar maximizada",
 	hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })
 )
-bind(windows, shift .. " + M", "Snap Completa: ocupar el área útil como ventana flotante", function()
+bind(windows, super .. " + M", "Snap Completa: ocupar el área útil como ventana flotante", function()
 	local window = hl.get_active_window()
 	if window then
 		geometry.snap(window, window.monitor, 0, 0, 1, 1)
