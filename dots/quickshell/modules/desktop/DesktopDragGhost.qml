@@ -3,7 +3,8 @@ import QtQuick
 import "../../core"
 
 // Follows the pointer while icons are dragged. One file shows its icon and
-// name; several files show a stack of cards with a counter at the top left.
+// name; several files show a Deepin-style stack: cards share one spot, the
+// back ones tilted so their edges show, with a counter at the bottom right.
 Item {
     id: ghost
 
@@ -14,13 +15,9 @@ Item {
     readonly property bool stacked: count > 1
     readonly property real cardWidth: Math.round(iconSize * 2.5)
     readonly property real cardHeight: Math.round(iconSize * 1.7)
-    // Back cards fan out to the left, so each shows a strip wide enough for
-    // its icon: a folder behind two pictures stays recognisable.
-    readonly property int cards: Math.min(3, count)
-    readonly property real spread: Math.round(iconSize * .85)
 
-    width: stacked ? cardWidth + 16 + spread * (cards - 1) : iconSize + 56
-    height: stacked ? cardHeight + 16 : iconSize + 44
+    width: stacked ? cardWidth + 30 : iconSize + 56
+    height: stacked ? cardHeight + 30 : iconSize + 44
 
     function preview(entry) {
         if (!entry)
@@ -80,14 +77,15 @@ Item {
             z: 3 - depth
             width: ghost.cardWidth
             height: ghost.cardHeight
-            x: 12 + ghost.spread * (ghost.cards - 1 - depth)
-            y: 12 - depth * 4
-            rotation: -3 * depth
+            x: 14
+            y: 14
+            rotation: depth === 0 ? 0 : depth === 1 ? -10 : 9
             radius: 7
             antialiasing: true
-            color: thumb ? Qt.rgba(1, 1, 1, .95) : Theme.alpha(Theme.background, .88)
-            opacity: depth === 0 ? .96 : .92 - depth * .06
-            border.width: 1
+            // Pictures get a white frame; icons (folders…) fill the card.
+            color: thumb ? Qt.rgba(1, 1, 1, .95) : "transparent"
+            opacity: depth === 0 ? .96 : .82
+            border.width: thumb ? 1 : 0
             border.color: Qt.rgba(0, 0, 0, .18)
             Image {
                 anchors.fill: parent
@@ -101,29 +99,35 @@ Item {
                 mipmap: true
                 clip: true
             }
-            Image {
-                // The front card centres its icon; back cards use their strip.
+            Item {
+                // Themed icons leave a transparent margin; crop it so the
+                // folder's colour reaches the card edges, like Deepin.
                 visible: !card.thumb
-                width: card.depth === 0 ? ghost.iconSize * 1.15 : Math.min(ghost.spread - 6, ghost.iconSize)
-                height: width
-                x: card.depth === 0 ? (parent.width - width) / 2 : (ghost.spread - width) / 2
-                y: (parent.height - height) / 2
-                source: card.thumb ? "" : ghost.controller.iconSource(card.entry)
-                sourceSize.width: width * 2
-                sourceSize.height: width * 2
-                fillMode: Image.PreserveAspectFit
-                asynchronous: true
-                smooth: true
-                mipmap: true
+                anchors.fill: parent
+                clip: true
+                Image {
+                    anchors.fill: parent
+                    anchors.leftMargin: -parent.width * .08
+                    anchors.rightMargin: -parent.width * .08
+                    anchors.topMargin: -parent.height * .14
+                    anchors.bottomMargin: -parent.height * .1
+                    source: card.thumb ? "" : ghost.controller.iconSource(card.entry)
+                    sourceSize.width: ghost.cardWidth * 2
+                    sourceSize.height: ghost.cardHeight * 2
+                    fillMode: Image.Stretch
+                    asynchronous: true
+                    smooth: true
+                    mipmap: true
+                }
             }
         }
     }
     Rectangle {
-        // Counter badge at the top left of the stack.
+        // Counter badge at the bottom right of the front card.
         visible: ghost.stacked
         z: 10
-        x: 0
-        y: 0
+        x: 14 + ghost.cardWidth - width / 2 - 2
+        y: 14 + ghost.cardHeight - height / 2 - 2
         width: Math.max(22, counter.implicitWidth + 12)
         height: 22
         radius: 11
