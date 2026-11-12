@@ -14,8 +14,12 @@ Item {
     readonly property bool stacked: count > 1
     readonly property real cardWidth: Math.round(iconSize * 2.5)
     readonly property real cardHeight: Math.round(iconSize * 1.7)
+    // Back cards fan out to the left, so each shows a strip wide enough for
+    // its icon: a folder behind two pictures stays recognisable.
+    readonly property int cards: Math.min(3, count)
+    readonly property real spread: Math.round(iconSize * .85)
 
-    width: stacked ? cardWidth + 16 : iconSize + 56
+    width: stacked ? cardWidth + 16 + spread * (cards - 1) : iconSize + 56
     height: stacked ? cardHeight + 16 : iconSize + 44
 
     function preview(entry) {
@@ -76,13 +80,13 @@ Item {
             z: 3 - depth
             width: ghost.cardWidth
             height: ghost.cardHeight
-            x: 12 - depth * 6
-            y: 12 - depth * 6
-            rotation: depth === 0 ? 0 : depth === 1 ? -4 : 4
+            x: 12 + ghost.spread * (ghost.cards - 1 - depth)
+            y: 12 - depth * 4
+            rotation: -3 * depth
             radius: 7
             antialiasing: true
             color: thumb ? Qt.rgba(1, 1, 1, .95) : Theme.alpha(Theme.background, .88)
-            opacity: depth === 0 ? .96 : .78 - depth * .12
+            opacity: depth === 0 ? .96 : .92 - depth * .06
             border.width: 1
             border.color: Qt.rgba(0, 0, 0, .18)
             Image {
@@ -98,10 +102,12 @@ Item {
                 clip: true
             }
             Image {
+                // The front card centres its icon; back cards use their strip.
                 visible: !card.thumb
-                anchors.centerIn: parent
-                width: ghost.iconSize * 1.15
+                width: card.depth === 0 ? ghost.iconSize * 1.15 : Math.min(ghost.spread - 6, ghost.iconSize)
                 height: width
+                x: card.depth === 0 ? (parent.width - width) / 2 : (ghost.spread - width) / 2
+                y: (parent.height - height) / 2
                 source: card.thumb ? "" : ghost.controller.iconSource(card.entry)
                 sourceSize.width: width * 2
                 sourceSize.height: width * 2
