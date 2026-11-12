@@ -5,6 +5,8 @@ import "../../widgets"
 
 // Context menu with one level of submenus, drawn like the dock and bar menus.
 // Rows: {text, icon, shortcut, enabled, checked, destructive, separator, children, run}.
+// Minimal text rows like Deepin's: `icon` is ignored; a checked row shows a
+// check mark where shortcuts go.
 Item {
     id: view
 
@@ -13,8 +15,8 @@ Item {
     property int current: -1
     property int branch: -1
     property int childCurrent: -1
-    readonly property real mainWidth: 236
-    readonly property real childWidth: 214
+    readonly property real mainWidth: 220
+    readonly property real childWidth: 196
     readonly property int rowHeight: DesktopStyle.deepin ? 26 : 24
     readonly property var children_: branch >= 0 && rows[branch] ? rows[branch].children || [] : []
 
@@ -118,16 +120,7 @@ Item {
         Text {
             visible: !row.modelData.separator
             anchors.verticalCenter: parent.verticalCenter
-            x: 7
-            text: row.modelData.checked ? "check" : row.modelData.icon || ""
-            font.family: "Material Symbols Rounded"
-            font.pixelSize: 15
-            color: row.active ? row.ink : row.modelData.checked ? Theme.accent : row.modelData.destructive ? Theme.red : Theme.muted
-        }
-        Text {
-            visible: !row.modelData.separator
-            anchors.verticalCenter: parent.verticalCenter
-            x: 30
+            x: 14
             width: parent.width - x - shortcut.width - 14
             text: row.modelData.text || ""
             elide: Text.ElideRight
@@ -142,10 +135,11 @@ Item {
             anchors.right: parent.right
             anchors.rightMargin: 8
             anchors.verticalCenter: parent.verticalCenter
-            text: row.modelData.children && row.modelData.children.length ? (view.growLeft ? "‹" : "›") : row.modelData.shortcut || ""
-            font.family: "Google Sans Flex"
-            font.pixelSize: row.modelData.children ? 16 : 11
-            color: row.active ? row.ink : Theme.muted
+            text: row.modelData.children && row.modelData.children.length ? (view.growLeft ? "‹" : "›")
+                : row.modelData.checked ? "check" : row.modelData.shortcut || ""
+            font.family: row.modelData.checked && !row.modelData.children ? "Material Symbols Rounded" : "Google Sans Flex"
+            font.pixelSize: row.modelData.children ? 16 : row.modelData.checked ? 15 : 11
+            color: row.active ? row.ink : row.modelData.checked ? Theme.accent : Theme.muted
         }
         MouseArea {
             anchors.fill: parent
