@@ -32,16 +32,39 @@ PanelWindow {
         keyboardWanted = true;
         claimingKeyboard = true;
         claimTimer.restart();
+        claimCheck.restart();
     }
     function releaseKeyboard() {
         claimTimer.stop();
+        claimCheck.stop();
         claimingKeyboard = false;
         keyboardWanted = false;
+    }
+    // Taking the keyboard leaves the previous window active in Hyprland, and
+    // a click only refocuses a window that is not already active. Clicking
+    // that window afterwards therefore left the keyboard on the desktop, with
+    // no event to release it. Give the keyboard back whenever the pointer
+    // leaves the desktop; Hyprland then refocuses the last window. Leaving
+    // ends a rename like clicking elsewhere does: the editor saves on focus loss.
+    function pointerLeft() {
+        if (!keyboardWanted)
+            return;
+        if (surface.renamingName)
+            surface.forceActiveFocus();
+        releaseKeyboard();
     }
     Timer {
         id: claimTimer
         interval: 80
         onTriggered: desktop.claimingKeyboard = false
+    }
+    Timer {
+        // A claim made while the pointer is elsewhere (a menu closed over a
+        // window) gets no leave event; let it go unless a rename needs it.
+        id: claimCheck
+        interval: 250
+        onTriggered: if (!pointer.hovered && !surface.renamingName)
+            desktop.releaseKeyboard()
     }
     // While a layer with keyboard interactivity holds the keyboard, Hyprland
     // maps new windows without initial focus, and releasing the layer then
@@ -99,6 +122,12 @@ PanelWindow {
         onMenuRequested: (kind, x, y, cell) => desktop.openMenu({kind: kind, x: x, y: y, cell: cell})
         onCollectionMenuRequested: (category, x, y) => desktop.openMenu({kind: "collection", x: x, y: y, category: category})
         onInteracted: desktop.claimKeyboard()
+
+        HoverHandler {
+            id: pointer
+            onHoveredChanged: if (!hovered)
+                desktop.pointerLeft()
+        }
     }
 
     DesktopMenus {
