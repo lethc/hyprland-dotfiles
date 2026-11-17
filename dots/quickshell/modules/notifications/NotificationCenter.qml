@@ -99,7 +99,7 @@ PopupWindow {
                 width: (parent.width - parent.spacing) * 0.40
                 text: Language.t("Borrar todo")
                 enabled: center.hub.history.length > 0
-                onClicked: center.hub.clear()
+                onClicked: clearAll.start()
             }
         }
     }
@@ -114,6 +114,9 @@ PopupWindow {
         spacing: 8
         model: center.hub.groups
         boundsBehavior: Flickable.StopAtBounds
+        transform: Translate {
+            id: listDrift
+        }
         ScrollBar.vertical: ScrollBar {
             id: notificationScroll
             width: 5
@@ -137,6 +140,32 @@ PopupWindow {
             group: modelData
             hub: center.hub
             onToggleRequested: center.toggleGroup(modelData.key)
+        }
+    }
+    // "Borrar todo" sweeps the whole list away before clearing the history.
+    SequentialAnimation {
+        id: clearAll
+        ParallelAnimation {
+            NumberAnimation {
+                target: listDrift
+                property: "x"
+                to: 48
+                duration: 200
+                easing.type: Easing.InCubic
+            }
+            NumberAnimation {
+                target: notificationList
+                property: "opacity"
+                to: 0
+                duration: 200
+            }
+        }
+        ScriptAction {
+            script: {
+                center.hub.clear();
+                listDrift.x = 0;
+                notificationList.opacity = 1;
+            }
         }
     }
     GlassSurface {

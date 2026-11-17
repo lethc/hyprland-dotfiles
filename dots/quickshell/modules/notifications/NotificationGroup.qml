@@ -13,7 +13,63 @@ Item {
     readonly property bool collapsed: multiple && !expanded
     signal toggleRequested
 
-    implicitHeight: content.implicitHeight + (collapsed ? 12 : 0)
+    // Expanding and collapsing animate the height; the clip reveals or hides
+    // the cards while the groups below follow. Creation does not animate:
+    // the list rebuilds its delegates whenever the history changes.
+    property bool animateHeight: false
+    property real shownHeight: content.implicitHeight + (collapsed ? 12 : 0)
+    property real expandedAt: 0
+    property bool leaving: false
+    onExpandedChanged: expandedAt = Date.now()
+    Component.onCompleted: Qt.callLater(() => groupCard.animateHeight = true)
+    Behavior on shownHeight {
+        enabled: groupCard.animateHeight && !groupCard.leaving
+        NumberAnimation {
+            duration: 220
+            easing.type: Easing.OutCubic
+        }
+    }
+    implicitHeight: shownHeight
+    clip: true
+
+    // Clearing the group slides it away, closes its gap, then removes it.
+    function dismiss() {
+        if (leaving)
+            return;
+        leaving = true;
+        leave.start();
+    }
+    transform: Translate {
+        id: drift
+    }
+    SequentialAnimation {
+        id: leave
+        ParallelAnimation {
+            NumberAnimation {
+                target: drift
+                property: "x"
+                to: groupCard.width * .35
+                duration: 170
+                easing.type: Easing.InCubic
+            }
+            NumberAnimation {
+                target: groupCard
+                property: "opacity"
+                to: 0
+                duration: 170
+            }
+        }
+        NumberAnimation {
+            target: groupCard
+            property: "shownHeight"
+            to: 0
+            duration: 150
+            easing.type: Easing.InOutCubic
+        }
+        ScriptAction {
+            script: groupCard.hub.dismissGroup(groupCard.group.items)
+        }
+    }
     HoverHandler {
         id: groupHover
     }
@@ -163,7 +219,7 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: groupCard.hub.dismissGroup(groupCard.group.items)
+                    onClicked: groupCard.dismiss()
                 }
             }
         }
@@ -171,7 +227,10 @@ Item {
             model: groupCard.expanded ? groupCard.group.items : groupCard.group.items.slice(0, 1)
             NotificationCard {
                 required property var modelData
+                required property int index
                 width: content.width
+                Component.onCompleted: if (groupCard.expanded && index > 0 && Date.now() - groupCard.expandedAt < 150)
+                    enter((index - 1) * 35)
                 embedded: groupCard.collapsed
                 expanded: groupCard.expanded
                 groupCount: groupCard.collapsed ? groupCard.group.items.length : 0

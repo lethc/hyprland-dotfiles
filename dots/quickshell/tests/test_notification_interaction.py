@@ -99,12 +99,27 @@ TestCase {
     function test_single_close_does_not_toggle_or_clear_group() {
         const target=findChild(card,"notification-dismiss");verify(target!==null);
         mouseClick(target,target.width/2,target.height/2);
-        compare(recordDismisses,1);compare(groupDismisses,0);compare(toggles,0);
+        // The card slides away and closes its gap before the record goes.
+        compare(recordDismisses,0);
+        tryCompare(tests,"recordDismisses",1,1000);compare(groupDismisses,0);compare(toggles,0);
     }
     function test_group_close_does_not_toggle_or_dismiss_one() {
         const target=findChild(card,"notification-group-dismiss");verify(target!==null);
         mouseClick(target,target.width/2,target.height/2);
-        compare(groupDismisses,1);compare(recordDismisses,0);compare(toggles,0);
+        compare(groupDismisses,0);verify(card.leaving);
+        tryCompare(tests,"groupDismisses",1,1000);compare(recordDismisses,0);compare(toggles,0);
+        compare(card.shownHeight,0);
+    }
+    function test_expanding_animates_height_and_staggers_cards() {
+        wait(50);
+        const collapsed=card.height;
+        mouseClick(card,40,18);compare(card.expanded,true);
+        const content=findChild(card,"notification-group-header").parent;
+        wait(40);
+        verify(card.height>collapsed && card.height<content.implicitHeight-1,"the group grows instead of jumping");
+        tryVerify(()=>Math.abs(card.height-content.implicitHeight)<1,1000);
+        const cards=[];for(const child of content.children) if(child.notification!==undefined) cards.push(child);
+        compare(cards.length,2);tryCompare(cards[1],"opacity",1,1000);
     }
 }
 ''')

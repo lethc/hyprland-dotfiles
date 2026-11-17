@@ -24,6 +24,83 @@ Rectangle {
     property real receivedAt: notification.timestamp || 0
     property real now: hub?.now ?? Date.now()
 
+    // Dismissing slides the card right while it fades, then closes its gap;
+    // only then is the record removed, so the cards below move up smoothly.
+    property bool leaving: false
+    function dismiss() {
+        if (leaving)
+            return;
+        leaving = true;
+        leave.start();
+    }
+    function finishDismiss() {
+        if (hub)
+            hub.dismissRecord(notification);
+        else
+            notification.dismiss();
+    }
+    // Cards revealed by expanding a group drop in, one after another.
+    function enter(delay) {
+        opacity = 0;
+        drift.y = -10;
+        entrance.delay = delay;
+        entrance.restart();
+    }
+    transform: Translate {
+        id: drift
+    }
+    SequentialAnimation {
+        id: leave
+        ParallelAnimation {
+            NumberAnimation {
+                target: drift
+                property: "x"
+                to: card.width * .35
+                duration: 160
+                easing.type: Easing.InCubic
+            }
+            NumberAnimation {
+                target: card
+                property: "opacity"
+                to: 0
+                duration: 160
+            }
+        }
+        NumberAnimation {
+            target: card
+            property: "height"
+            to: 0
+            duration: 140
+            easing.type: Easing.InOutCubic
+        }
+        ScriptAction {
+            script: card.finishDismiss()
+        }
+    }
+    SequentialAnimation {
+        id: entrance
+        property int delay: 0
+        PauseAnimation {
+            duration: entrance.delay
+        }
+        ParallelAnimation {
+            NumberAnimation {
+                target: card
+                property: "opacity"
+                to: 1
+                duration: 180
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                target: drift
+                property: "y"
+                to: 0
+                duration: 200
+                easing.type: Easing.OutCubic
+            }
+        }
+    }
+
     border.width: 0
     color: embedded ? "transparent" : Appearance.notification
     implicitHeight: Math.max(40, content.implicitHeight) + 24
@@ -144,12 +221,7 @@ Rectangle {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (card.hub)
-                            card.hub.dismissRecord(card.notification);
-                        else
-                            card.notification.dismiss();
-                    }
+                    onClicked: card.dismiss()
                 }
             }
         }
