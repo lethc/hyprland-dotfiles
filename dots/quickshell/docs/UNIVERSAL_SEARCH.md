@@ -71,7 +71,7 @@ la acción «Portapapeles completo» abre Clipse si se necesita su interfaz.
 - Cálculos: `6*(7+8)`, `sqrt(81)`, `2^8`, `20% of 150`.
 - Unidades: `56km`, `56 km to mi`, `20c`, `5 gal`, `60 mph`, `5 kg to lb`.
   `gal` significa galón estadounidense; `uk gal` permite especificar imperial.
-- Divisas: `56 euro`, `$70`, `100 USD to PEN`, con fecha y fuente del cambio.
+- Divisas: `56 euro`, `$70`, `100 USD to EUR`, con fecha y fuente del cambio. Sin destino se convierte a soles (PEN); los soles, a dólares.
 - Hora: `time in Paris`, `hora en Londres` o una zona IANA como `hora en Asia/Tokyo`.
 - Clima: `weather in London`, `clima en Lima`.
 - Diccionario inglés: `meaning superfluous`, `meaning of hello` o `hello meaning`.

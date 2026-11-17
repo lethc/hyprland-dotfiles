@@ -97,18 +97,18 @@ class AnswerTests(unittest.TestCase):
         self.assertEqual(convert('5 gal'),'18.92705892 L')
         self.assertIsNone(convert('5 kg to km'))
     def test_currency_accepts_compact_and_suffix_forms(self):
-        self.assertEqual(currency_intent('100$'),(100.,'USD','EUR'))
-        self.assertEqual(currency_intent('50€'),(50.,'EUR','USD'))
-        self.assertEqual(currency_intent('100usd'),(100.,'USD','EUR'))
+        self.assertEqual(currency_intent('100$'),(100.,'USD','PEN'))
+        self.assertEqual(currency_intent('50€'),(50.,'EUR','PEN'))
+        self.assertEqual(currency_intent('100usd'),(100.,'USD','PEN'))
         self.assertEqual(currency_intent('s/100'),(100.,'PEN','USD'))
         self.assertEqual(currency_intent('10pen to 10usd'),(10.,'PEN','USD'))
         self.assertIsNone(currency_intent('2026'))
     def test_currency_requires_recognised_explicit_intent_and_attributes_date(self):
-        self.assertEqual(currency_intent('$70'),(70.,'USD','EUR'))
+        self.assertEqual(currency_intent('$70'),(70.,'USD','PEN'))
         self.assertEqual(currency_intent('56 euro to pen'),(56.,'EUR','PEN'))
         a=Answers()
         with patch.object(a,'fetch',return_value={'rate':1.2,'date':'2026-10-27'}) as fetch:
-            answer=a.answer('56 euro');self.assertEqual(answer['copy'],'67.2 USD')
+            answer=a.answer('56 euro');self.assertEqual(answer['copy'],'67.2 PEN')
             self.assertIn('2026-10-27',answer['provider']);fetch.assert_called_once()
         with patch.object(a,'fetch') as fetch:
             self.assertIsNone(a.answer('my private document'))

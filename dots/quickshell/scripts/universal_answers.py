@@ -103,7 +103,8 @@ def currency_intent(query):
         m=re.fullmatch(r'(\d+(?:[.,]\d+)?)\s*(.+?)'+target,query)
         if not m:return None
         amount=float(m[1].replace(',','.'));src=CURRENCIES.get(m[2]);dst=CURRENCIES.get(m[3] or '')
-    return (amount,src,dst or ('EUR' if src=='USD' else 'USD')) if src else None
+    # Without a target, convert to soles; soles themselves go to dollars.
+    return (amount,src,dst or ('USD' if src=='PEN' else 'PEN')) if src else None
 
 ZONES={'paris':'Europe/Paris','london':'Europe/London','londres':'Europe/London','lima':'America/Lima','madrid':'Europe/Madrid','tokyo':'Asia/Tokyo','tokio':'Asia/Tokyo','new york':'America/New_York','nueva york':'America/New_York','beijing':'Asia/Shanghai','pekin':'Asia/Shanghai','shanghai':'Asia/Shanghai','sydney':'Australia/Sydney','berlin':'Europe/Berlin','berlin':'Europe/Berlin','rome':'Europe/Rome','roma':'Europe/Rome','utc':'UTC','mexico':'America/Mexico_City','bogota':'America/Bogota','buenos aires':'America/Argentina/Buenos_Aires'}
 
