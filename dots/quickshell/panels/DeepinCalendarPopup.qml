@@ -4,7 +4,7 @@ import QtQuick
 import "../core"
 import "../widgets"
 
-PopupWindow {
+AnimatedPopup {
     id: popup
     required property var barWindow
     signal fullViewRequested
@@ -14,7 +14,6 @@ PopupWindow {
     implicitWidth: Math.min(580, barWindow.screen.width - 24)
     implicitHeight: 310
     color: "transparent"
-    grabFocus: true
     visible: false
     GlassSurface {
         BarReveal { shown: popup.visible }

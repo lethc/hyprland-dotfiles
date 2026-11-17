@@ -97,6 +97,8 @@ Scope {
         for (const panel of panels) {
             if (panel === appLauncher)
                 appLauncher.opened = false;
+            else if (panel === quickSettings || panel === powerMenu)
+                panel.shown = false; // animated close; `visible` stays for the exit
             else
                 panel.visible = false;
         }
@@ -143,7 +145,7 @@ Scope {
         quickSettings.resetDetails();
         shortcutGuide.visible = false;
         popups.hidePanels([themePopup, trayMenu, systemPopup, batteryPopup, notificationCenter, powerMenu]);
-        quickSettings.visible = true;
+        quickSettings.shown = true;
         quickSettings.vpnOpen = false;
         quickSettings.mixerOpen = false;
         quickSettings.themeOpen = false;
@@ -154,7 +156,7 @@ Scope {
         quickSettings.resetDetails();
         shortcutGuide.visible = false;
         popups.hidePanels([notificationCenter, powerMenu]);
-        quickSettings.visible = true;
+        quickSettings.shown = true;
         quickSettings.themeOpen = false;
         quickSettings.languageOpen = false;
         quickSettings.wifiOpen = false;
@@ -234,16 +236,16 @@ Scope {
     }
     function togglePower() {
         shortcutGuide.visible = false;
-        const wasVisible = powerMenu.visible;
+        const wasVisible = powerMenu.shown;
         popups.hidePanels([appLauncher, windowSwitcher, quickSettings, notificationCenter, themePopup, trayMenu, systemPopup, batteryPopup, taskMenu]);
-        powerMenu.visible = !wasVisible;
+        powerMenu.shown = !wasVisible;
     }
     function toggleSettingsPanel() {
         shortcutGuide.visible = false;
         popups.hidePanels([themePopup, trayMenu, systemPopup, batteryPopup, notificationCenter, powerMenu]);
-        const overviewVisible = quickSettings.visible && !quickSettings.detailOpen;
+        const overviewVisible = quickSettings.shown && !quickSettings.detailOpen;
         quickSettings.resetDetails();
-        quickSettings.visible = !overviewVisible;
+        quickSettings.shown = !overviewVisible;
     }
     function toggleTaskMenu(target, positionX) {
         updatesPopup.visible = false;
@@ -425,13 +427,13 @@ Scope {
         resolveIcon: popups.desktop.appIcon
     }
     Connections {
-        function onCloseSettings() { desktopSettings.visible=false; quickSettings.visible=false; }
+        function onCloseSettings() { desktopSettings.visible=false; quickSettings.shown=false; }
         function onTogglePower() {
             appSwitcher.visible=false;
             if (popups.barWindow.isFocused)
                 popups.togglePower();
             else
-                powerMenu.visible = false;
+                powerMenu.shown = false;
         }
         function onToggleShortcuts() {
             appSwitcher.visible=false;
@@ -465,7 +467,7 @@ Scope {
             if (page === "desktop" || page === "desktop-controls" || page === "desktop-widget" || page === "desktop-bar") { desktopSettings.page=page==="desktop-controls"?"controls":page==="desktop-widget"?"desktop":page==="desktop-bar"?"bar":"personalization"; popups.openDesktopSettings(); return; }
             popups.hidePanels([themePopup, trayMenu, systemPopup, batteryPopup, notificationCenter, powerMenu]);
             quickSettings.resetDetails();
-            quickSettings.visible = true;
+            quickSettings.shown = true;
             quickSettings.galleryOpen = page === "controls";
             ControlCenter.editing = page === "controls";
             quickSettings.wifiOpen = page === "wifi";
@@ -480,7 +482,7 @@ Scope {
             if (popups.barWindow.isFocused)
                 popups.toggleSettingsPanel();
             else
-                quickSettings.visible = false;
+                quickSettings.shown = false;
         }
         function onToggleWindows() {
             appSwitcher.visible=false;

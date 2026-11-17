@@ -436,7 +436,7 @@ GridLayout {
         control: StatusTile {
             hoverFill: Appearance.hover
             Accessible.name: Language.t("Ajustes rápidos")
-            fill: status.controlProvider.visible ? Appearance.selection : "transparent"
+            fill: status.controlProvider.shown ? Appearance.selection : "transparent"
             icon: ""
             tooltipText: Language.t("Ajustes rápidos")
             ink: Theme.text

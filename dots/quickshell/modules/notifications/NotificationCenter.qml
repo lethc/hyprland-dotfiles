@@ -8,7 +8,7 @@ import "../../panels"
 
 // A transparent, full-height rail. Only the header and notification cards paint
 // a surface; the unused part of the screen stays visible and outside the mask.
-PopupWindow {
+AnimatedPopup {
     id: center
 
     required property var barWindow
@@ -25,7 +25,6 @@ PopupWindow {
     anchor.rect.y: DesktopStyle.popupY(barWindow.height, implicitHeight, 12)
     anchor.window: barWindow
     color: "transparent"
-    grabFocus: true
     implicitHeight: Math.max(1, barWindow.screen.height - barWindow.height - 24)
     implicitWidth: Math.min(420, barWindow.screen.width - 24)
     visible: false

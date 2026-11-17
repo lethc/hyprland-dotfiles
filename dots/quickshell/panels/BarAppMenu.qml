@@ -6,7 +6,7 @@ import "../widgets"
 
 // A click-opened native popup can paint above the layer-shell taskbar. Its
 // actions are shared with the legacy menu, including address/PID safeguards.
-PopupWindow {
+AnimatedPopup {
     id: popup
     required property var barWindow
     required property var actions
@@ -40,7 +40,6 @@ PopupWindow {
     implicitWidth: 210
     implicitHeight: content.implicitHeight + 12
     color: "transparent"
-    grabFocus: true
     visible: false
     MenuSurface {
         BarReveal { shown: popup.visible }

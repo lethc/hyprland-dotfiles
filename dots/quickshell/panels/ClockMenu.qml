@@ -5,7 +5,7 @@ import QtQuick.Controls
 import "../core"
 import "../widgets"
 
-PopupWindow {
+AnimatedPopup {
     id: menu
     required property var barWindow
     property real positionX: 0
@@ -14,7 +14,6 @@ PopupWindow {
     anchor.rect.y: DesktopStyle.popupY(barWindow.height, implicitHeight, 6)
     implicitWidth: 292
     implicitHeight: Math.min(content.implicitHeight + 16, barWindow.screen.height - barWindow.height - 24)
-    grabFocus: true
     color: "transparent"
     visible: false
     readonly property var sections: [

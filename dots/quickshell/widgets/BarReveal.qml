@@ -2,10 +2,11 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "../core"
 
-// Entrance for surfaces the bar opens. Put it inside the surface: on each
-// show the parent slides in from the bar's edge while it fades in, down from
-// a top bar and up from a bottom one, so it follows the desktop style that
-// moves the bar. The window still closes at once: callers hide it directly.
+// Entrance and exit for surfaces the bar opens. Put it inside the surface: on
+// each show the parent slides in from the bar's edge while it fades in, down
+// from a top bar and up from a bottom one, and on hide it returns the same
+// way. The window has to stay mapped for the exit: AnimatedPopup and the
+// overlays keep it for `exitDuration` after `shown` turns false.
 Item {
     id: reveal
 
@@ -15,6 +16,7 @@ Item {
     // +1 starts below the final place (bottom bar), -1 above it (top bar).
     readonly property real side: DesktopStyle.bottom ? 1 : -1
     property real progress: 1
+    readonly property int exitDuration: 160
 
     visible: false
     width: 0
@@ -34,6 +36,7 @@ Item {
     // takes a while to map would otherwise finish animating before it shows.
     property bool waiting: false
     function play() {
+        exit.stop();
         entrance.stop();
         progress = 0;
         waiting = true;
@@ -54,8 +57,16 @@ Item {
         if (shown)
             play();
     }
-    onShownChanged: if (shown)
-        play()
+    onShownChanged: {
+        if (shown) {
+            play();
+        } else {
+            waiting = false;
+            fallback.stop();
+            entrance.stop();
+            exit.restart();
+        }
+    }
     Connections {
         target: reveal.Window.window
         function onFrameSwapped() {
@@ -68,6 +79,15 @@ Item {
         onTriggered: reveal.start()
     }
 
+    NumberAnimation {
+        id: exit
+        target: reveal
+        property: "progress"
+        to: 0
+        duration: reveal.exitDuration
+        // Start fading at once: an accelerating curve looks like a cut.
+        easing.type: Easing.OutQuad
+    }
     NumberAnimation {
         id: entrance
         target: reveal

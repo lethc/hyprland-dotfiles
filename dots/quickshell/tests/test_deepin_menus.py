@@ -24,7 +24,8 @@ class DeepinMenuTests(unittest.TestCase):
                 source = (ROOT / f'panels/{name}.qml').read_text().replace('import Quickshell\n', '')
                 source = '\n'.join(line for line in source.splitlines() if not line.strip().startswith('anchor.'))
                 (root / f'panels/{name}.qml').write_text(source)
-            (root / 'panels/PopupWindow.qml').write_text('''import QtQuick
+            for stub in ['PopupWindow', 'AnimatedPopup']:
+                (root / f'panels/{stub}.qml').write_text('''import QtQuick
 Item {
  property color color; property bool grabFocus
  property QtObject anchor: QtObject {

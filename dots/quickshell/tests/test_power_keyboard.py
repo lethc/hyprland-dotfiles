@@ -17,6 +17,7 @@ class PowerKeyboardTests(unittest.TestCase):
             source=source.replace('import Quickshell\n','').replace('import Quickshell.Wayland\n','').replace('PanelWindow {','Item {',1)
             source='\n'.join(line for line in source.splitlines() if not any(line.strip().startswith(x) for x in ['screen:', 'color: "transparent"', 'exclusionMode:', 'WlrLayershell.']))
             source=source.replace('anchors { top: true; bottom: true; left: true; right: true }','anchors.fill: parent')
+            source=source.replace('mask: Region {','property Item inputMask: Item {')
             (root/'panels/PowerMenu.qml').write_text(source)
             definitions={
                 'Language':'property var commands:[]; function tr(es,en){return es;} function t(s){return s;} function execDetached(args){commands=commands.concat([args]);}',
@@ -38,8 +39,8 @@ TestCase {
  id:test;name:"PowerKeyboard";width:700;height:600;visible:true;when:windowShown
  PowerMenu {id:panel;barWindow:({})}
  function focused(){return panel.Window.window.activeFocusItem;}
- function init(){panel.visible=false;Language.commands=[];panel.visible=true;tryVerify(()=>focused() && focused().modelData && focused().modelData.option==="--logout");}
- function cleanup(){panel.visible=false;}
+ function init(){panel.shown=false;Language.commands=[];panel.shown=true;tryVerify(()=>focused() && focused().modelData && focused().modelData.option==="--logout");}
+ function cleanup(){panel.shown=false;}
  function test_tab_and_backtab_wrap(){
   for(const name of ["--reboot","--shutdown"]){keyClick(Qt.Key_Tab);compare(focused().modelData.option,name);}
   keyClick(Qt.Key_Tab);verify(!focused().modelData);
@@ -50,14 +51,14 @@ TestCase {
  }
  function test_enter_space_confirmation(){
   keyClick(Qt.Key_Tab);keyClick(Qt.Key_Return);compare(panel.armed,"--reboot");compare(Language.commands,[]);
-  keyClick(Qt.Key_Space);compare(Language.commands,[["systemctl","reboot"]]);verify(!panel.visible);
+  keyClick(Qt.Key_Space);compare(Language.commands,[["systemctl","reboot"]]);verify(!panel.shown);
  }
  function test_focus_change_disarms_and_escape_cancels(){
   keyClick(Qt.Key_Return);compare(panel.armed,"--logout");keyClick(Qt.Key_Tab);compare(panel.armed,"");
   keyClick(Qt.Key_Return);compare(panel.armed,"--reboot");compare(Language.commands,[]);
-  keyClick(Qt.Key_Escape);verify(!panel.visible);compare(Language.commands,[]);
+  keyClick(Qt.Key_Escape);verify(!panel.shown);compare(Language.commands,[]);
  }
- function test_cancel_from_keyboard(){keyClick(Qt.Key_Backtab);keyClick(Qt.Key_Space);verify(!panel.visible);compare(Language.commands,[]);}
+ function test_cancel_from_keyboard(){keyClick(Qt.Key_Backtab);keyClick(Qt.Key_Space);verify(!panel.shown);compare(Language.commands,[]);}
 }
 ''')
             result=subprocess.run([str(RUNNER),'-input',str(root/'tst_power_keyboard.qml')],env={**os.environ,'QT_QPA_PLATFORM':'offscreen','QT_QUICK_BACKEND':'software'},text=True,capture_output=True,timeout=30)

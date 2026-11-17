@@ -4,7 +4,7 @@ import QtQuick
 import "../core"
 import "../widgets"
 
-PopupWindow {
+AnimatedPopup {
     id: menu
 
     signal shortcutsRequested
@@ -16,7 +16,6 @@ PopupWindow {
     anchor.rect.y: DesktopStyle.popupY(barWindow.height, implicitHeight, 4)
     anchor.window: barWindow
     color: "transparent"
-    grabFocus: true
     implicitHeight: content.implicitHeight + 12
     implicitWidth: 216
     visible: false

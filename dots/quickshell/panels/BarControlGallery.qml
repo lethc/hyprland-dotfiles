@@ -26,8 +26,15 @@ PanelWindow {
         const p = item.mapToItem(panel.contentItem, x, y);
         return Qt.point(origin.x + p.x, origin.y + p.y);
     }
-    onOpenedChanged: if (!opened && ControlCenter.drag?.source === "bar-gallery" && dragging)
-        ControlCenter.cancelDrag("bar gallery closed")
+    onOpenedChanged: {
+        if (opened) {
+            closeHold.stop();
+            return;
+        }
+        closeHold.restart();
+        if (ControlCenter.drag?.source === "bar-gallery" && dragging)
+            ControlCenter.cancelDrag("bar gallery closed");
+    }
     Connections {
         target: ControlCenter
         function onEditingFinished() { panel.opened = false; }
@@ -40,7 +47,12 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell-bar-controls"
     // Do not change keyboard interactivity in response to drag start/end.
     WlrLayershell.keyboardFocus: opened ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-    visible: opened || dragging
+    // Stay mapped while BarReveal plays the exit; the mask already drops input.
+    visible: opened || dragging || closeHold.running
+    Timer {
+        id: closeHold
+        interval: 180
+    }
     mask: Region {
         y: DesktopStyle.bottom ? 0 : panel.barWindow.height
         width: panel.opened ? panel.width : 0

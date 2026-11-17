@@ -5,7 +5,7 @@ import QtQuick.Controls
 import "../core"
 import "../widgets"
 
-PopupWindow {
+AnimatedPopup {
     id: popup
     required property var barWindow
     required property var state
@@ -22,7 +22,6 @@ PopupWindow {
     implicitWidth: Math.min(420, barWindow.screen.width - 24)
     implicitHeight: Math.min(580, barWindow.screen.height - barWindow.height - 100)
     color: "transparent"
-    grabFocus: true
     visible: false
     GlassSurface {
         BarReveal { shown: popup.visible }

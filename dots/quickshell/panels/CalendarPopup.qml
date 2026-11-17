@@ -3,7 +3,7 @@ import Quickshell
 import QtQuick
 import "../widgets"
 
-PopupWindow {
+AnimatedPopup {
     id: popup
     required property var barWindow
     property real positionX: 0
@@ -13,7 +13,6 @@ PopupWindow {
     implicitWidth: 376
     implicitHeight: 452
     color: "transparent"
-    grabFocus: true
     visible: false
     CalendarContent { anchors.fill: parent; onCloseRequested: popup.visible = false
         BarReveal { shown: popup.visible }

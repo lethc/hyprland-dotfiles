@@ -6,7 +6,7 @@ import "../widgets"
 
 // QML menus use the same live palette as the bar instead of a cached native
 // QApplication palette. QsMenuOpener retains the app's dynamic D-Bus actions.
-PopupWindow {
+AnimatedPopup {
     id: popup
 
     required property var barWindow
@@ -54,7 +54,6 @@ PopupWindow {
     anchor.rect.y: DesktopStyle.popupY(barWindow.height, implicitHeight, 6)
     anchor.window: barWindow
     color: "transparent"
-    grabFocus: true
     implicitHeight: Math.min(content.implicitHeight + 12, Math.max(160, barWindow.screen.height - barWindow.height - 30))
     implicitWidth: 252
     visible: false

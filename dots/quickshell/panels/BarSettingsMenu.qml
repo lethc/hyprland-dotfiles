@@ -4,7 +4,7 @@ import QtQuick
 import "../core"
 import "../widgets"
 
-PopupWindow {
+AnimatedPopup {
     id: menu
     required property var barWindow
     property real positionX: 8
@@ -16,7 +16,6 @@ PopupWindow {
     implicitWidth: 280
     implicitHeight: content.implicitHeight + 12
     color: "transparent"
-    grabFocus: true
     visible: false
     MenuSurface {
         BarReveal { shown: menu.visible }

@@ -19,7 +19,7 @@ PanelWindow {
             return;
         }
         armed = "";
-        visible = false;
+        shown = false;
         if (option === "--logout")
             Language.execDetached(["hyprctl", "eval", "hl.dispatch(hl.dsp.exit())"]);
         else
@@ -31,13 +31,29 @@ PanelWindow {
     anchors { top: true; bottom: true; left: true; right: true }
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-power"
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-    visible: false
-    onVisibleChanged: {
+    // `shown` is the logical state; the surface stays mapped, without keyboard
+    // or input, while BarReveal plays the exit.
+    property bool shown: false
+    WlrLayershell.keyboardFocus: shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    visible: shown || closeHold.running
+    mask: Region {
+        width: menu.shown ? menu.width : 0
+        height: menu.shown ? menu.height : 0
+    }
+    Timer {
+        id: closeHold
+        interval: 180
+    }
+    onShownChanged: {
         armed = "";
-        if (visible)
+        if (!shown) {
+            closeHold.restart();
+            return;
+        }
+        closeHold.stop();
+        if (shown)
             Qt.callLater(() => {
-                if (menu.visible)
+                if (menu.shown)
                     actions.itemAt(0)?.forceActiveFocus(Qt.TabFocusReason);
             });
     }
@@ -45,14 +61,14 @@ PanelWindow {
     Item {
         anchors.fill: parent
         focus: true
-        Keys.onEscapePressed: menu.visible = false
+        Keys.onEscapePressed: menu.shown = false
         MouseArea {
             anchors.fill: parent
-            onClicked: menu.visible = false
+            onClicked: menu.shown = false
         }
         GlassSurface {
             anchors.centerIn: parent
-            BarReveal { shown: menu.visible }
+            BarReveal { shown: menu.shown }
             width: Math.min(520, menu.width - 48)
             height: content.implicitHeight + 48
             radius: Appearance.panelRadius
@@ -159,7 +175,7 @@ PanelWindow {
                             actions.itemAt(2).forceActiveFocus(Qt.BacktabFocusReason);
                         } else if ([Qt.Key_Return, Qt.Key_Enter].includes(event.key)) {
                             event.accepted = true;
-                            menu.visible = false;
+                            menu.shown = false;
                         }
                     }
                     Rectangle {
@@ -172,7 +188,7 @@ PanelWindow {
                     }
                     width: parent.width
                     text: Language.tr("Cancelar · Esc", "Cancel · Esc")
-                    onClicked: menu.visible = false
+                    onClicked: menu.shown = false
                 }
             }
         }

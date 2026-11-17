@@ -80,7 +80,7 @@ PanelWindow {
             galleryOpen = false;
             ControlCenter.editing = false;
         } else
-            visible = false;
+            shown = false;
     }
     function refresh() {
         desktop.refreshQuickStatus();
@@ -230,7 +230,7 @@ PanelWindow {
     function details(id) {
         resetDetails();
         selectedControl = "";
-        visible = true;
+        shown = true;
         if (id === "network")
             wifiOpen = true;
         else if (id === "vpn")
@@ -245,7 +245,7 @@ PanelWindow {
         else if (["audio", "player"].includes(ControlCenter.meta(id)?.kind) || ["brightness", "media"].includes(id))
             detailControl = id;
         else if (id === "bluetooth") {
-            visible = false;
+            shown = false;
             run(["bluedevil-wizard"]);
         } else
             trigger(id);
@@ -255,7 +255,7 @@ PanelWindow {
         if (!meta || !dataFor(id).enabled)
             return;
         if (meta.kind === "app") {
-            visible = false;
+            shown = false;
             launcherState.launch(launcherState.apps.find(app => app.id === id.slice(4)));
             return;
         }
@@ -315,24 +315,24 @@ PanelWindow {
             sunset.request("toggle");
             break;
         case "lock":
-            visible = false;
+            shown = false;
             run(["hyprlock"]);
             break;
         case "power":
-            visible = false;
+            shown = false;
             powerRequested();
             break;
         case "launcher":
-            visible = false;
+            shown = false;
             barWindow.dockState.launchpadRequested(screen.name);
             break;
         case "settings":
-            visible = true;
+            shown = true;
             galleryOpen = true;
             ControlCenter.editing = true;
             break;
         default:
-            visible = false;
+            shown = false;
             systemRequested(id);
             break;
         }
@@ -360,7 +360,7 @@ PanelWindow {
             p.togglePlaying();
     }
     function openOptions(id) {
-        visible = true;
+        shown = true;
         selectedControl = id;
     }
     function point(item, x, y) {
@@ -403,7 +403,10 @@ PanelWindow {
     // Do not steal the bar's native pointer grab while it is dragging into this surface.
     // Keep native keyboard interactivity stable while the button is held.
     // Changing it on drag start makes Hyprland release the bar's pointer grab.
-    WlrLayershell.keyboardFocus: openedForDrag ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
+    // `shown` is the logical state; the surface stays mapped for the exit
+    // animation, without keyboard or input, so it never blocks what follows.
+    property bool shown: false
+    WlrLayershell.keyboardFocus: openedForDrag || !shown ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-settings"
     screen: barWindow.screen
@@ -415,18 +418,28 @@ PanelWindow {
         left: true
         right: true
     }
-    visible: false
+    visible: shown || closeHold.running
     mask: Region {
         x: 0
         y: DesktopStyle.bottom ? 0 : panel.barWindow.height
-        width: panel.width
-        height: panel.height - panel.barWindow.height
+        width: panel.shown ? panel.width : 0
+        height: panel.shown ? panel.height - panel.barWindow.height : 0
     }
-    onVisibleChanged: {
-        if (visible) {
+    Timer {
+        id: closeHold
+        interval: 180
+    }
+    onShownChanged: {
+        if (shown) {
+            closeHold.stop();
             refresh();
             sunset.request("status");
         } else {
+            closeHold.restart();
+        }
+    }
+    onVisibleChanged: {
+        if (!visible) {
             if (ControlCenter.drag?.output === screen.name)
                 ControlCenter.cancelDrag("settings hidden");
             resetDetails();
@@ -447,7 +460,7 @@ PanelWindow {
     Connections {
         target: panel.vpn
         function onAuthenticationRequested() {
-            panel.visible = false;
+            panel.shown = false;
         }
     }
     Connections {
@@ -459,12 +472,12 @@ PanelWindow {
         function onDragStarted(output) {
             if (output !== panel.screen.name || ControlCenter.drag?.barOnly)
                 return;
-            panel.openedForDrag = !panel.visible;
-            panel.visible = true;
+            panel.openedForDrag = !panel.shown;
+            panel.shown = true;
         }
         function onDragCompleted(place) {
             if (panel.openedForDrag && ["gallery", "cancel"].includes(place))
-                panel.visible = false;
+                panel.shown = false;
             panel.openedForDrag = false;
         }
     }
@@ -485,7 +498,7 @@ PanelWindow {
             anchors.fill: parent
             onClicked: {
                 panel.selectedControl = "";
-                panel.visible = false;
+                panel.shown = false;
             }
         }
         Item {
@@ -500,7 +513,7 @@ PanelWindow {
             Keys.onEscapePressed: panel.handleEscape()
             focus: true
             BarReveal {
-                shown: panel.visible
+                shown: panel.shown
             }
             GlassSurface {
                 anchors.fill:parent
@@ -577,7 +590,7 @@ PanelWindow {
 
                         width: 28
                         text: "×"
-                        onClicked: panel.visible = false
+                        onClicked: panel.shown = false
                     }
                 }
             }
@@ -671,7 +684,7 @@ PanelWindow {
                     onBack: panel.resetDetails()
                     onChanged: panel.refresh()
                     onAdvanced: {
-                        panel.visible = false;
+                        panel.shown = false;
                         panel.run(["nm-connection-editor"]);
                     }
                 }
@@ -685,7 +698,7 @@ PanelWindow {
                     vpn: panel.vpn
                     onBack: panel.resetDetails()
                     onTerminalRequested: mode => {
-                        panel.visible = false;
+                        panel.shown = false;
                         panel.vpn.terminal(mode);
                     }
                 }
@@ -733,7 +746,7 @@ PanelWindow {
                     AudioMixer {
                         id: audioMixer
                         width: parent.width
-                        active: panel.visible && panel.mixerOpen
+                        active: panel.shown && panel.mixerOpen
                     }
                     ScrollBar.vertical: ScrollBar {
                         policy: ScrollBar.AsNeeded

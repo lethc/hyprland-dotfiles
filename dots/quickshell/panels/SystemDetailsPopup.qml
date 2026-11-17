@@ -6,7 +6,7 @@ import QtQuick.Controls
 import "../core"
 import "../widgets"
 
-PopupWindow {
+AnimatedPopup {
     id: popup
     required property var barWindow
     required property var desktop
@@ -26,7 +26,6 @@ PopupWindow {
     anchor.rect.y: DesktopStyle.popupY(barWindow.height, implicitHeight, 8)
     anchor.window: barWindow
     color: "transparent"
-    grabFocus: true
     implicitHeight: Math.min(battery ? 390 : 640, barWindow.screen.height - 140)
     implicitWidth: Math.min(battery ? 380 : 420, barWindow.screen.width - 24)
     visible: false
