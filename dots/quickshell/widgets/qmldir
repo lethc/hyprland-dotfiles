@@ -13,6 +13,8 @@ ControlCenterGlyph 1.0 ControlCenterGlyph.qml
 BarTooltip 1.0 BarTooltip.qml
 HorizontalModuleStrip 1.0 HorizontalModuleStrip.qml
 OverlayReveal 1.0 OverlayReveal.qml
+BarReveal 1.0 BarReveal.qml
+ViewSlide 1.0 ViewSlide.qml
 ChoiceChip 1.0 ChoiceChip.qml
 MetricGauge 1.0 MetricGauge.qml
 UsageChart 1.0 UsageChart.qml

@@ -17,6 +17,7 @@ PopupWindow {
     implicitWidth: 340
     visible: false
     GlassSurface {
+        BarReveal { shown: popup.visible }
         anchors.fill: parent
         border.color: Appearance.hairline
         color: Appearance.panel

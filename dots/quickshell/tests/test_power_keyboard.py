@@ -28,6 +28,7 @@ class PowerKeyboardTests(unittest.TestCase):
             (root/'widgets/GlassSurface.qml').write_text('import QtQuick\nRectangle{}')
             (root/'widgets/SurfaceEdge.qml').write_text('import QtQuick\nItem{property real radius:0}')
             (root/'widgets/ChoiceChip.qml').write_text('import QtQuick.Controls\nButton{}')
+            (root/'widgets/BarReveal.qml').write_text('import QtQuick\nItem{required property bool shown}')
             (root/'tst_power_keyboard.qml').write_text('''pragma ComponentBehavior: Bound
 import QtQuick
 import QtTest

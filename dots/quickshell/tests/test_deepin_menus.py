@@ -17,7 +17,7 @@ class DeepinMenuTests(unittest.TestCase):
             root = Path(directory)
             for name in ['core', 'widgets', 'panels']:
                 (root / name).mkdir()
-            for name in ['GlassSurface', 'MenuSurface', 'SurfaceEdge', 'DeepinMenuItem', 'ControlToolTip']:
+            for name in ['GlassSurface', 'MenuSurface', 'SurfaceEdge', 'DeepinMenuItem', 'ControlToolTip', 'BarReveal']:
                 shutil.copyfile(ROOT / f'widgets/{name}.qml', root / f'widgets/{name}.qml')
             shutil.copyfile(ROOT / 'core/Appearance.qml', root / 'core/Appearance.qml')
             for name in ['BarAppMenu', 'BarSettingsMenu']:

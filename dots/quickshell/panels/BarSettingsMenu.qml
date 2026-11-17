@@ -19,6 +19,7 @@ PopupWindow {
     grabFocus: true
     visible: false
     MenuSurface {
+        BarReveal { shown: menu.visible }
         anchors.fill: parent
         legacyRadius: 12
         focus: true

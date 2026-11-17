@@ -36,6 +36,7 @@ PopupWindow {
             {key:"clockOrder", value:"date-time", label:Language.tr("Después de la fecha", "After the date")},
             {key:"clockOrder", value:"time-date", label:Language.tr("Antes de la fecha", "Before the date")}]}]
     MenuSurface {
+        BarReveal { shown: menu.visible }
         anchors.fill: parent; legacyRadius: 12; focus: true
         Keys.onEscapePressed: menu.visible = false
         Flickable {

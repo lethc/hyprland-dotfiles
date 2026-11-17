@@ -52,6 +52,7 @@ PanelWindow {
         }
         GlassSurface {
             anchors.centerIn: parent
+            BarReveal { shown: menu.visible }
             width: Math.min(520, menu.width - 48)
             height: content.implicitHeight + 48
             radius: Appearance.panelRadius

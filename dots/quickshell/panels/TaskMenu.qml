@@ -49,6 +49,7 @@ PopupWindow {
     }
 
     MenuSurface {
+        BarReveal { shown: menu.visible }
         anchors.fill: parent
         border.color: Appearance.hairline
         color: Appearance.panel

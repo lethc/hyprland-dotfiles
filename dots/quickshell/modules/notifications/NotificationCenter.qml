@@ -50,6 +50,10 @@ PopupWindow {
             center.expandedKeys = center.expandedKeys.filter(key => keys.includes(key));
         }
     }
+    BarReveal {
+        shown: center.visible
+        target: center.contentItem
+    }
     GlassSurface {
         id: header
         Keys.onEscapePressed: center.visible = false

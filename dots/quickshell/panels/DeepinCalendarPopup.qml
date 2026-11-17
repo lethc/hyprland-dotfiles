@@ -17,6 +17,7 @@ PopupWindow {
     grabFocus: true
     visible: false
     GlassSurface {
+        BarReveal { shown: popup.visible }
         anchors.fill: parent
         radius: DesktopStyle.kali ? 6 : 12
         focus: true

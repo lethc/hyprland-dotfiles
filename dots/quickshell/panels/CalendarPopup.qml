@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import Quickshell
 import QtQuick
+import "../widgets"
 
 PopupWindow {
     id: popup
@@ -14,5 +15,7 @@ PopupWindow {
     color: "transparent"
     grabFocus: true
     visible: false
-    CalendarContent { anchors.fill: parent; onCloseRequested: popup.visible = false }
+    CalendarContent { anchors.fill: parent; onCloseRequested: popup.visible = false
+        BarReveal { shown: popup.visible }
+    }
 }

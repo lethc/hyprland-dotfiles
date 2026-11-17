@@ -25,6 +25,7 @@ PopupWindow {
     grabFocus: true
     visible: false
     GlassSurface {
+        BarReveal { shown: popup.visible }
         anchors.fill: parent
         color: Appearance.panel
         border.color: Appearance.hairline

@@ -39,6 +39,7 @@ PopupWindow {
             menu.visible = false
     }
     MenuSurface {
+        BarReveal { shown: menu.visible }
         anchors.fill: parent
         legacyRadius: 12
         HoverHandler { id: pointer }

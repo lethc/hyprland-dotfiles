@@ -56,6 +56,7 @@ PanelWindow {
             onClicked: panel.opened = false
         }
         ControlGallery {
+            BarReveal { shown: panel.opened }
             outputName: panel.barWindow.screen.name
             id: gallery
             provider: panel.provider

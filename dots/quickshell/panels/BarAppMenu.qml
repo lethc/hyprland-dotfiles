@@ -43,6 +43,7 @@ PopupWindow {
     grabFocus: true
     visible: false
     MenuSurface {
+        BarReveal { shown: popup.visible }
         id: surface
         anchors.fill: parent
         focus: true

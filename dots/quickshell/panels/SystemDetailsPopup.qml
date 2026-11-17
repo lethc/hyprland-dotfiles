@@ -43,6 +43,7 @@ PopupWindow {
     }
     Timer { interval: 2000; repeat: true; running: popup.visible; onTriggered: popup.refresh() }
     GlassSurface {
+        BarReveal { shown: popup.visible }
         anchors.fill: parent
         border.width: 0
         radius: DesktopStyle.kali ? 6 : 20

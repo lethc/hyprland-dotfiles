@@ -48,6 +48,15 @@ PanelWindow {
     property string selectedControl: ""
     property string detailControl: ""
     readonly property bool detailOpen: vpnOpen || wifiOpen || themeOpen || languageOpen || mixerOpen || detailControl.length > 0
+    // The page the column shows, and how deep it is: the control grid, a
+    // detail pane, then the mixer opened from a detail. Views slide in from
+    // the right when going deeper and from the left when coming back.
+    readonly property string viewKey: mixerOpen ? "mixer" : wifiOpen ? "wifi" : vpnOpen ? "vpn" : themeOpen ? "theme"
+        : languageOpen ? "language" : detailControl.length > 0 ? "control:" + detailControl : "grid"
+    readonly property int viewDepth: mixerOpen ? 2 : detailOpen ? 1 : 0
+    property int shownDepth: 0
+    readonly property bool viewForward: viewDepth >= shownDepth
+    onViewKeyChanged: Qt.callLater(() => panel.shownDepth = panel.viewDepth)
     readonly property var items: ControlCenter.panelIds.map(id => ({
                 id,
                 shape: ControlCenter.shape(id)
@@ -490,6 +499,9 @@ PanelWindow {
             onHeightChanged: Qt.callLater(panel.updateRegions)
             Keys.onEscapePressed: panel.handleEscape()
             focus: true
+            BarReveal {
+                shown: panel.visible
+            }
             GlassSurface {
                 anchors.fill:parent
                 visible:DesktopStyle.deepin
@@ -582,6 +594,11 @@ PanelWindow {
                     }
                 }
             }
+            ViewSlide {
+                target: controls
+                key: panel.viewKey
+                forward: panel.viewForward
+            }
             Flickable {
                 id: controls
                 objectName: "controls-grid"
@@ -628,6 +645,10 @@ PanelWindow {
                 visible: panel.detailOpen
                 embedded:DesktopStyle.deepin
                 radius: DesktopStyle.kali ? 6 : DesktopStyle.deepin?8:20
+                ViewSlide {
+                    key: panel.viewKey
+                    forward: panel.viewForward
+                }
                 MouseArea {
                     anchors.fill: parent
                 }
@@ -729,6 +750,10 @@ PanelWindow {
             y: column.y
             visible: panel.galleryOpen
             onSelected: id => panel.openOptions(id)
+            // Side panels enter from the column they belong to.
+            ViewSlide {
+                key: panel.galleryOpen
+            }
             onCloseRequested: {
                 panel.galleryOpen = false;
                 ControlCenter.editing = false;
@@ -745,6 +770,9 @@ PanelWindow {
             height: optionList.implicitHeight + 24
             radius: DesktopStyle.kali ? 6 : 16
             visible: panel.selectedControl.length > 0
+            ViewSlide {
+                key: panel.selectedControl
+            }
             MouseArea {
                 anchors.fill: parent
             }
