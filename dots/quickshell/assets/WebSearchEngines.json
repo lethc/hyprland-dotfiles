@@ -52,13 +52,15 @@
     "id": "we",
     "label": "Wikipedia (en)",
     "url": "https://en.wikipedia.org/wiki/",
-    "icon": "wikipedia.svg"
+    "icon": "wikipedia.svg",
+    "iconOnDark": "wikipedia-on-dark.svg"
   },
   {
     "id": "ws",
     "label": "Wikipedia (es)",
     "url": "https://es.wikipedia.org/wiki/",
-    "icon": "wikipedia.svg"
+    "icon": "wikipedia.svg",
+    "iconOnDark": "wikipedia-on-dark.svg"
   },
   {
     "id": "so",
@@ -71,7 +73,8 @@
     "label": "DeepL (en → pt)",
     "url": "https://www.deepl.com/translator#en/pt/",
     "label_es": "Traductor DeepL (en → pt)",
-    "icon": "deepl.svg"
+    "icon": "deepl.svg",
+    "iconOnDark": "deepl-on-dark.svg"
   },
   {
     "id": "gt",
@@ -97,7 +100,8 @@
     "id": "gh",
     "label": "GitHub",
     "url": "https://github.com/search?q=",
-    "icon": "github.svg"
+    "icon": "github.svg",
+    "iconOnDark": "github-on-dark.svg"
   },
   {
     "id": "yt",

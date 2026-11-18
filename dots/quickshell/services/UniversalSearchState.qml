@@ -25,11 +25,14 @@ Scope {
     signal openRequested(string mode)
     signal filesChanged()
     property var rawEngines: []
-    // iconFile: the engine's flat logo from assets/engine-icons, tinted by the UI
-    // ('' keeps the globe).
+    // iconFile: the engine's logo in its brand colour from assets/engine-icons;
+    // near-black brands have a light variant for dark themes ('' keeps the globe).
+    function engineIcon(item) {
+        const name = !Appearance.light && item.iconOnDark ? item.iconOnDark : item.icon;
+        return /^[a-z0-9-]+\.svg$/.test(name || "") ? Quickshell.shellPath("assets/engine-icons/" + name) : "";
+    }
     readonly property var engines: rawEngines.map(item => ({value: item.id, label: Language.english ? item.label : item.label_es || item.label, url: item.url, aliases: [item.label, item.label_es || item.label],
-        iconFile: /^[a-z0-9-]+\.svg$/.test(item.icon || "") ? Quickshell.shellPath("assets/engine-icons/" + item.icon) : ""}))
-
+        iconFile: engineIcon(item)}))
     function write(value) { if (ready && worker.running) worker.write(JSON.stringify(value) + "\n"); }
     function search(mode, query, scope, kind) {
         serial++;

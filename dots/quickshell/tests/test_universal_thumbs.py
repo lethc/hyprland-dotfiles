@@ -125,10 +125,15 @@ class EngineIconTests(unittest.TestCase):
         engines = json.loads((ROOT / 'assets/WebSearchEngines.json').read_text())
         for engine in engines:
             self.assertRegex(engine.get('icon', ''), r'^[a-z0-9-]+\.svg$', engine['id'])
-            svg = (ROOT / 'assets/engine-icons' / engine['icon']).read_text()
-            self.assertTrue(svg.lstrip().startswith('<svg'), engine['id'])
-            # Shapes only: nothing that could load or run anything.
-            self.assertIsNone(re.search(r'<script|<image|foreignObject|href=|on[a-z]+=', svg, re.I), engine['id'])
+            for key in ('icon', 'iconOnDark'):
+                if key not in engine:
+                    continue
+                svg = (ROOT / 'assets/engine-icons' / engine[key]).read_text()
+                self.assertTrue(svg.lstrip().startswith('<svg'), engine['id'])
+                # Shapes only: nothing that could load or run anything.
+                self.assertIsNone(re.search(r'<script|<image|foreignObject|href=|on[a-z]+=', svg, re.I), engine['id'])
+                # Every logo carries its own colour (brand, or a light ink for dark themes).
+                self.assertRegex(svg, r'(fill|stroke)="#[0-9A-Fa-f]{6}"', engine['id'])
 
     def test_web_menu_receives_the_logo_path(self):
         spec = importlib.util.spec_from_file_location('web_search', ROOT / 'scripts/web-search.py')
@@ -168,9 +173,9 @@ TestCase {
   v.thumbs={"/x/a.pdf":{thumb:"file:///t/a.png",text:""}};compare(v.shown,"preview");
   v.item={source:"file",kind:"images",path:"/x/b.png",uri:"file:///x/b.png"};compare(v.shown,"image");
   v.thumbs={};v.item={source:"clipboard",text:"copied",icon:"content_paste"};compare(v.shown,"glyph");
-  // Engine logos are tinted silhouettes at glyph size, not full-size images.
-  v.item={source:"engine",icon:"language",monochrome:true,iconFile:"/i/g.svg"};compare(v.shown,"icon");
-  verify(!findChild(v,"search-file-type-icon").visible);compare(findChild(v,"search-file-type-icon").width,v.glyphSize*.85);
+  // Engine logos are drawn at glyph size, not filling the slot.
+  v.item={source:"engine",icon:"language",logo:true,iconFile:"/i/g.svg"};compare(v.shown,"icon");
+  compare(findChild(v,"search-file-type-icon").width,v.glyphSize*.85);
  }
  function test_missing_icon_file_falls_back_to_glyph(){
   v.thumbs={};v.item={source:"file",kind:"documents",path:"/x/c.zip",icon:"description",iconFile:"/nonexistent/zip.png"};

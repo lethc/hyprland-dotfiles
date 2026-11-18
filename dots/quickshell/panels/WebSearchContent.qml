@@ -184,7 +184,7 @@ GlassSurface {
             SearchFileIcon {
                 x: 10; anchors.verticalCenter: parent.verticalCenter
                 width: 24; height: 24; glyphSize: 22
-                item: ({icon: "language", monochrome: true, iconFile: row.modelData.iconFile || ""})
+                item: ({icon: "language", logo: true, iconFile: (!Appearance.light && row.modelData.iconFileOnDark) || row.modelData.iconFile || ""})
             }
             Text {
                 x: 40; anchors.verticalCenter: parent.verticalCenter; width: 56
