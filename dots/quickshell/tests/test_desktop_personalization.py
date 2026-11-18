@@ -162,6 +162,14 @@ TestCase {
   page.path="personalization/controls";waitForPolish(page);verify(page.controlsActive);verify(controlsContent.visible);verify(!barPage.visible);
   compare(controlsContent.width,page.width-page.sidebarWidth);verify(!findChild(page,"desktop-settings-close").visible);
  }
+ function test_icon_buttons_show_their_glyphs(){
+  // The default 10 px padding of DesktopButton once elided the close glyph away.
+  const img=grabImage(page);
+  function bright(item){const p=item.mapToItem(page,0,0);let n=0;
+   for(let x=0;x<item.width;x++)for(let y=0;y<item.height;y++){const c=img.pixel(p.x+x,p.y+y);if(c.r+c.g+c.b>1.5)n++}return n}
+  const close=findChild(page,"desktop-settings-close");verify(!close.contentItem.truncated);
+  verify(bright(close)>10,"close glyph is drawn");
+ }
  function test_native_move_resize_and_close(){
   const header=findChild(page,"desktop-settings-titlebar");
   mousePress(header,100,24);compare(moved.count,1);mouseRelease(header,100,24);

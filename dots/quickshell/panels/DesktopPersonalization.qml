@@ -211,6 +211,9 @@ Item {
             y: 22
             width: 32
             height: 30
+            // The default 10 px padding left no room for the glyph.
+            leftPadding: 0
+            rightPadding: 0
             flat: true
             text: "close"
             font.family: "Material Symbols Rounded"
