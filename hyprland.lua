@@ -200,6 +200,8 @@ require("config.env")
 require("config.monitor")
 -- ANIMATIONS
 require("config.animation")
+-- CHOICES FROM THE QUICKSHELL SETTINGS WINDOW (after the defaults above)
+require("config.user_settings").apply()
 -- AUTOSTART
 require("config.autostart")
 -- LAYER RULES

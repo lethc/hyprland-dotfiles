@@ -1,0 +1,194 @@
+pragma Singleton
+pragma ComponentBehavior: Bound
+import Quickshell
+import Quickshell.Io
+import QtQuick
+import "HyprSettingsLogic.js" as Logic
+
+// Hyprland options and display modes chosen in the Settings window. Choices
+// are saved to state/hyprland.json, which config/user_settings.lua applies at
+// startup, and are applied live through `hyprctl eval`.
+Scope {
+    id: hypr
+
+    property var schema: ({options: []})
+    property var saved: ({version: 1, options: {}, monitors: {}})
+    property var live: ({})
+    property var monitors: []
+    property bool loaded: false
+    property bool stateReady: false
+    property string error: ""
+    readonly property bool ready: stateReady && schema.options.length > 0
+    // Display changes wait for confirmation, then revert on their own.
+    property var pendingMonitor: null
+    property int revertSeconds: 0
+
+    function option(key) {
+        return Logic.option(schema, key);
+    }
+    function defaultFor(key) {
+        if (key === "decoration.rounding" && AppearanceSettings.desktopStyle === "kali")
+            return 6;
+        return option(key)?.default;
+    }
+    // Rows for options this Hyprland does not report stay hidden.
+    function supported(key) {
+        return !!option(key) && (!loaded || live[key] !== undefined);
+    }
+    function value(key) {
+        return Logic.current(option(key), saved.options, live, defaultFor(key));
+    }
+    function changed(key) {
+        return saved.options && Object.prototype.hasOwnProperty.call(saved.options, key);
+    }
+    function refresh() {
+        if (!reader.running)
+            reader.running = true;
+    }
+    function write(next) {
+        saved = next;
+        storage.setText(JSON.stringify(next, null, 2) + "\n");
+    }
+    function apply(lua) {
+        if (lua)
+            Quickshell.execDetached(["hyprctl", "eval", lua]);
+    }
+    function set(key, raw) {
+        const opt = option(key);
+        const value = Logic.validate(opt, raw);
+        if (!ready || value === undefined)
+            return false;
+        const options = Object.assign({}, saved.options, {[key]: value});
+        write(Object.assign({}, saved, {options}));
+        apply(Logic.configLua(key, value));
+        live = Object.assign({}, live, {[key]: value});
+        return true;
+    }
+    function reset(key) {
+        if (!ready || !changed(key))
+            return;
+        const options = Object.assign({}, saved.options);
+        delete options[key];
+        write(Object.assign({}, saved, {options}));
+        const fallback = defaultFor(key);
+        apply(Logic.configLua(key, fallback));
+        live = Object.assign({}, live, {[key]: fallback});
+    }
+
+    // Display: apply now, keep only after confirmation.
+    function changeMonitor(name, patch) {
+        const monitor = monitors.find(m => m.name === name);
+        if (!ready || !monitor)
+            return;
+        if (pendingMonitor)
+            revertMonitor();
+        const spec = Logic.monitorSpec(monitor, patch);
+        const previous = Logic.monitorSpec(monitor, {});
+        pendingMonitor = {name, patch, previous};
+        apply(Logic.monitorLua(spec));
+        revertSeconds = 15;
+        countdown.restart();
+        refreshLater.restart();
+    }
+    function keepMonitor() {
+        if (!pendingMonitor)
+            return;
+        const p = pendingMonitor;
+        const monitorsState = Object.assign({}, saved.monitors);
+        monitorsState[p.name] = Object.assign({}, monitorsState[p.name], p.patch);
+        write(Object.assign({}, saved, {monitors: monitorsState}));
+        pendingMonitor = null;
+        countdown.stop();
+    }
+    function revertMonitor() {
+        if (!pendingMonitor)
+            return;
+        apply(Logic.monitorLua(pendingMonitor.previous));
+        pendingMonitor = null;
+        countdown.stop();
+        refreshLater.restart();
+    }
+    function resetMonitor(name) {
+        if (!saved.monitors || !saved.monitors[name])
+            return;
+        const monitorsState = Object.assign({}, saved.monitors);
+        delete monitorsState[name];
+        write(Object.assign({}, saved, {monitors: monitorsState}));
+    }
+
+    Timer {
+        id: countdown
+        interval: 1000
+        repeat: true
+        onTriggered: {
+            hypr.revertSeconds -= 1;
+            if (hypr.revertSeconds <= 0)
+                hypr.revertMonitor();
+        }
+    }
+    Timer {
+        id: refreshLater
+        interval: 700
+        onTriggered: hypr.refresh()
+    }
+
+    Process {
+        id: reader
+        command: ["python3", Quickshell.shellPath("scripts/hypr_settings.py")]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const data = JSON.parse(this.text);
+                    hypr.live = data.options || {};
+                    hypr.monitors = data.monitors || [];
+                    hypr.loaded = true;
+                } catch (e) {
+                    hypr.error = Language.tr("No se pudo leer la configuración de Hyprland.", "Could not read the Hyprland settings.");
+                }
+            }
+        }
+    }
+    FileView {
+        id: schemaFile
+        path: Quickshell.shellPath("config/hypr-options.json")
+        blockLoading: true
+        printErrors: false
+        onLoaded: {
+            try {
+                hypr.schema = JSON.parse(text());
+            } catch (e) {
+                hypr.error = Language.tr("Esquema de opciones de Hyprland inválido.", "Invalid Hyprland options schema.");
+            }
+        }
+    }
+    FileView {
+        id: storage
+        path: Quickshell.shellPath("state/hyprland.json")
+        blockLoading: true
+        atomicWrites: true
+        printErrors: false
+        onLoadFailed: failure => {
+            hypr.stateReady = failure === FileViewError.FileNotFound;
+            if (!hypr.stateReady)
+                hypr.error = Language.tr("No se pudieron cargar los ajustes de Hyprland.", "Could not load the Hyprland settings.");
+        }
+        onLoaded: {
+            try {
+                const data = JSON.parse(text());
+                hypr.saved = {
+                    version: 1,
+                    options: data.options && typeof data.options === "object" ? data.options : {},
+                    monitors: data.monitors && typeof data.monitors === "object" ? data.monitors : {}
+                };
+                hypr.stateReady = true;
+            } catch (e) {
+                hypr.stateReady = false;
+                hypr.error = Language.tr("hyprland.json no es válido; se conservó el archivo.", "hyprland.json is invalid; the file was kept.");
+            }
+        }
+    }
+    Component.onCompleted: {
+        schemaFile.text();
+        storage.text();
+    }
+}

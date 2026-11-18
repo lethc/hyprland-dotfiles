@@ -1,13 +1,14 @@
 local config = require("config.variable")
+local user_settings = require("config.user_settings")
 
 -- MONITOR
-hl.monitor({
+hl.monitor(user_settings.monitor({
 	output = config.external_monitor,
 	mode = "preferred",
 	position = "0x0",
 	scale = 1,
-})
-hl.monitor({
+}))
+hl.monitor(user_settings.monitor({
 	output = config.laptop_monitor,
 	-- disabled = true,
 	-- reserved_area = { top = 10, bottom = 10, left = 0, right = 0 },
@@ -16,4 +17,4 @@ hl.monitor({
 	mode = "preferred",
 	position = "1920x515",
 	scale = 1,
-})
+}))
