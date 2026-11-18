@@ -16,7 +16,7 @@ ListView {
     Connections {
         target: DesktopStyle
         function onStyleNameChanged() {
-            context.close();
+            appMenu.visible = false;
         }
     }
     readonly property var state: barWindow.dockState
@@ -67,12 +67,11 @@ ListView {
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             onClicked: event => {
                 if (event.button === Qt.RightButton) {
+                    // The menu is its own popup window: an in-bar Popup was
+                    // clipped to the bar's height and showed only one row.
                     context.entry = entry.modelData;
-                    if (DesktopStyle.deepin) {
-                        deepinContext.positionX = entry.mapToItem(tasks.barWindow.contentItem, entry.width / 2, 0).x;
-                        deepinContext.visible = true;
-                    } else
-                        context.popup(entry.x, tasks.height - context.implicitHeight - 8);
+                    appMenu.positionX = entry.mapToItem(tasks.barWindow.contentItem, entry.width / 2, 0).x;
+                    appMenu.visible = true;
                     return;
                 }
                 if (entry.modelData.window)
@@ -82,55 +81,26 @@ ListView {
             }
         }
         ControlToolTip {
-            visible: !DesktopStyle.deepin && pointer.containsMouse
+            visible: !DesktopStyle.deepin && pointer.containsMouse && !appMenu.visible
             text: entry.modelData.name || entry.modelData.id
             delay: 700
         }
         BarTooltip {
             target: entry
-            hovered: DesktopStyle.deepin && pointer.containsMouse && !deepinContext.visible
+            hovered: DesktopStyle.deepin && pointer.containsMouse && !appMenu.visible
             text: entry.modelData.name || entry.modelData.id
         }
     }
     BarAppMenu {
-        id: deepinContext
+        id: appMenu
         barWindow: tasks.barWindow
         actions: [openAction, newAction, pinAction, closeAction, optionsAction]
     }
-    Menu {
+    // The entry whose menu is open; the actions below read it.
+    QtObject {
         id: context
         property var entry: null
         readonly property string appId: entry?.window ? tasks.state.windowAppId(entry.window) : entry?.id || ""
-        popupType: Popup.Item
-        width: 190
-        background: MenuSurface {
-            legacyRadius: 8
-        }
-        DeepinMenuItem {
-            action: openAction
-            visible: openAction.available
-            height: visible ? implicitHeight : 0
-        }
-        DeepinMenuItem {
-            action: newAction
-            visible: newAction.available
-            height: visible ? implicitHeight : 0
-        }
-        DeepinMenuItem {
-            action: pinAction
-            visible: pinAction.available
-            height: visible ? implicitHeight : 0
-        }
-        DeepinMenuItem {
-            action: closeAction
-            visible: closeAction.available
-            height: visible ? implicitHeight : 0
-        }
-        DeepinMenuItem {
-            action: optionsAction
-            visible: optionsAction.available
-            height: visible ? implicitHeight : 0
-        }
     }
     Action {
         id: openAction

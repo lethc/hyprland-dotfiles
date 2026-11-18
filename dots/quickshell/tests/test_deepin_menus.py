@@ -163,6 +163,16 @@ TestCase {
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertNotIn('ReferenceError', result.stdout + result.stderr)
 
+    def test_taskbar_menu_is_a_popup_window_in_every_style(self):
+        # An in-bar Popup is clipped to the bar's height: only one row showed.
+        source = (ROOT / 'modules/bar/BottomTasks.qml').read_text()
+        self.assertNotRegex(source, r'(?m)^\s*Menu \{')
+        self.assertNotIn('Popup.Item', source)
+        self.assertIn('BarAppMenu {', source)
+        right_click = source[source.index('Qt.RightButton) {'):source.index('return;', source.index('Qt.RightButton) {'))]
+        self.assertIn('appMenu.visible = true', right_click)
+        self.assertNotIn('DesktopStyle.deepin', right_click)
+
 
 if __name__ == '__main__':
     unittest.main()
