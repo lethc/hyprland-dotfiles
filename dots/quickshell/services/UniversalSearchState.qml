@@ -18,6 +18,8 @@ Scope {
     property var pending: null
     property string error: ""
     property string pendingOpen: ""
+    // Previews that arrive after the results, by path: {thumb} or {text}.
+    property var thumbs: ({})
     property bool preferencesReady: false
     property var enabledSources: ["apps", "files", "actions", "clipboard", "bookmarks", "config", "herdr", "web", "online"]
     signal openRequested(string mode)
@@ -93,6 +95,11 @@ Scope {
                         if (data.error) store.error = data.error;
                     } else if (data.type === "answer" && data.id === store.serial) store.answer = data.answer;
                     else if (data.type === "preview" && data.id === store.previewSerial) store.preview = data.preview;
+                    else if (data.type === "thumb" && data.path) {
+                        const next = Object.keys(store.thumbs).length > 400 ? {} : Object.assign({}, store.thumbs);
+                        next[data.path] = {thumb: data.thumb || "", text: data.text || ""};
+                        store.thumbs = next;
+                    }
                     else if (data.type === "actionError") {
                         store.error = data.error;
                         Language.execDetached(["notify-send", Language.tr("Búsqueda universal", "Universal search"), data.error]);

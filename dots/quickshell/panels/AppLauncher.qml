@@ -352,8 +352,7 @@ PanelWindow {
                     width:results.width;height:58;radius:DesktopStyle.kali?4:10
                     color:launcher.selected===index ? Appearance.selection : rowMouse.containsMouse ? Appearance.hover : "transparent"
                     AppIcon {x:12;y:12;width:34;height:34;visible:row.modelData.source==="app";iconSource:row.modelData.app ? launcher.icon(row.modelData.app) : ""}
-                    Image {x:8;y:5;width:48;height:48;source:row.modelData.kind==="images" ? row.modelData.uri || "file://"+row.modelData.path : "";visible:source.toString().length>0;asynchronous:true;fillMode:Image.PreserveAspectFit;sourceSize.width:96;sourceSize.height:96}
-                    Text {x:16;y:16;visible:row.modelData.source!=="app" && row.modelData.kind!=="images";text:row.modelData.icon || "description";font.family:"Material Symbols Rounded";font.pixelSize:27;color:Theme.accent}
+                    SearchFileIcon {x:8;y:5;width:48;height:48;visible:row.modelData.source!=="app";item:row.modelData;thumbs:launcher.universal.thumbs;glyphSize:27}
                     Text {x:64;y:9;width:parent.width-(row.modelData.source==="clipboard" ? 116 : 80);text:row.modelData.title;textFormat:Text.PlainText;color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:13;font.bold:launcher.selected===row.index;elide:Text.ElideRight}
                     Text {x:64;y:32;width:parent.width-(row.modelData.source==="clipboard" ? 116 : 80);text:SearchLogic.category(row.modelData.source,Language.english)+" · "+(row.modelData.tags ? "#"+row.modelData.tags+" · " : "")+(row.modelData.source==="file" ? SearchLogic.size(row.modelData.size)+" · "+Qt.formatDateTime(new Date(row.modelData.mtime*1000),"dd/MM/yyyy")+" · " : "")+(row.modelData.subtitle || "");textFormat:Text.PlainText;color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:10;elide:Text.ElideMiddle}
                     MouseArea {
@@ -399,8 +398,7 @@ PanelWindow {
                     id:tile;required property var modelData;required property int index
                     width:suggestions.cellWidth-6;height:118;radius:DesktopStyle.kali?4:12
                     color:launcher.selected===index ? Appearance.selection : tileMouse.containsMouse ? Appearance.hover : "transparent"
-                    Image {anchors.horizontalCenter:parent.horizontalCenter;y:8;width:110;height:72;source:tile.modelData.kind==="images" ? tile.modelData.uri || "file://"+tile.modelData.path : "";visible:source.toString().length>0;asynchronous:true;fillMode:Image.PreserveAspectFit;sourceSize.width:200;sourceSize.height:150}
-                    Text {anchors.horizontalCenter:parent.horizontalCenter;y:20;text:tile.modelData.icon || "description";visible:tile.modelData.kind!=="images";color:Theme.accent;font.family:"Material Symbols Rounded";font.pixelSize:48}
+                    SearchFileIcon {anchors.horizontalCenter:parent.horizontalCenter;y:8;width:110;height:72;item:tile.modelData;thumbs:launcher.universal.thumbs;glyphSize:48}
                     Text {x:8;y:86;width:parent.width-16;text:tile.modelData.title;textFormat:Text.PlainText;color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:11;elide:Text.ElideMiddle;horizontalAlignment:Text.AlignHCenter}
                     MouseArea {id:tileMouse;anchors.fill:parent;hoverEnabled:true;cursorShape:Qt.PointingHandCursor;onClicked:{launcher.selected=tile.index;launcher.accept(tile.modelData);}}
                 }

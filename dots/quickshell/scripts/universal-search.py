@@ -13,6 +13,7 @@ from universal_sources import Sources
 from universal_answers import Answers
 from universal_preview import preview
 from universal_watch import FileWatcher
+from universal_thumbs import Thumbnails,icon_file,wants_preview
 
 DEFAULTS=dict(roots=['~'],exclude=[],wallpaperRoots=['~/Pictures/wallpapers/Wallpapers'],
               bookmarkFiles=['~/Home/Scripts/my_bookmarks','~/.config/bookmenu/bookmarks'],
@@ -22,7 +23,8 @@ class Backend:
         self.config={**DEFAULTS,**config};self.cache=cache
         self.index=FileIndex(cache,self.config['roots'],self.config['exclude'])
         self.sources=Sources(self.config);self.answers=Answers();self.stop=threading.Event()
-        self.output_lock=threading.Lock();self.queries=queue.Queue(maxsize=1);self.previews=queue.Queue(maxsize=1);self.online=queue.Queue(maxsize=1)
+        self.output_lock=threading.Lock();self.queries=queue.Queue(maxsize=1);self.previews=queue.Queue(maxsize=1);self.online=queue.Queue(maxsize=1);self.thumb_jobs=queue.Queue(maxsize=1)
+        self.thumbs=Thumbnails(cache)
         self.watcher=FileWatcher(self.index,self.changed,self.stop);self.index.watch_directory=self.watcher.add
         self.latest=0;self.preview_id=0;self.index_thread=None;self.last_notify=0
     def emit(self,type,**data):
@@ -57,9 +59,33 @@ class Backend:
                 for item in items:item['source']='wallpaper'
             else:items+=self.index.search(text,request.get('scope',''),kind,36)
         if ident!=self.latest:return
+        pending=self.decorate(items)
         items=self.sources.get(mode,text,request.get('english',False),enabled)+items
         self.emit('results',id=ident,items=items[:60]);self.status()
         if mode in ('all','web','actions') and text.strip():self.replace(self.online,request)
+        if pending:self.replace(self.thumb_jobs,(ident,pending))
+    def decorate(self,items):
+        """Add Nirvana icons and ready previews; return files still needing one."""
+        pending=[]
+        for item in items:
+            if item.get('source')!='file' or item.get('kind')=='images':continue
+            item['iconFile']=icon_file(item['path'],item.get('kind')=='folders')
+            if item.get('kind')=='folders':continue
+            # File managers may already have thumbnailed any type (Office, …).
+            ready=self.thumbs.cached(item['path'])
+            if ready:item.update(ready)
+            elif ready is None and wants_preview(item['path']):pending.append(item['path'])
+        return pending
+    def thumb_loop(self):
+        while not self.stop.is_set():
+            try:ident,paths=self.thumb_jobs.get(timeout=.5)
+            except queue.Empty:continue
+            for path in paths:
+                # A newer search makes the rest of this batch irrelevant.
+                if ident!=self.latest or self.stop.is_set():break
+                try:result=self.thumbs.make(path)
+                except Exception:result={}
+                if result:self.emit('thumb',path=path,**result)
     def query_loop(self):
         while not self.stop.is_set():
             try:r=self.queries.get(timeout=.5)
@@ -82,7 +108,7 @@ class Backend:
             except Exception as error:result=dict(error=str(error))
             if r['id']==self.preview_id:self.emit('preview',id=r['id'],preview=result)
     def run(self):
-        for target in (self.query_loop,self.preview_loop,self.answer_loop,self.watcher.run):threading.Thread(target=target,daemon=True).start()
+        for target in (self.query_loop,self.preview_loop,self.answer_loop,self.thumb_loop,self.watcher.run):threading.Thread(target=target,daemon=True).start()
         self.emit('ready');self.status(True);self.reindex()
         for line in sys.stdin:
             if len(line)>1_000_000:continue
@@ -101,7 +127,7 @@ class Backend:
                     except Exception as error:self.emit('actionError',error=str(error))
                 elif action=='close':
                     self.latest+=1;self.preview_id+=1
-                    for q in (self.queries,self.previews,self.online):
+                    for q in (self.queries,self.previews,self.online,self.thumb_jobs):
                         try:q.get_nowait()
                         except queue.Empty:pass
             except (ValueError,KeyError,TypeError):continue

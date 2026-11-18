@@ -57,6 +57,15 @@ Busca por nombre, ruta, contenido, extensión o etiquetas de Dolphin
 - `/Documents` busca carpetas; Enter selecciona una como ámbito de búsqueda.
 - Los filtros visuales permiten elegir PDF, documentos, imágenes, vídeo, audio
   y carpetas. Sin consulta, Archivos y Fondos muestran una cuadrícula reciente.
+- Cada archivo muestra su contenido cuando es posible: la primera página de un
+  PDF, un fotograma de un vídeo, la portada incrustada de una canción y las
+  primeras líneas de un Markdown o texto. Se reutilizan las miniaturas de
+  `~/.cache/thumbnails` que crean los gestores de archivos (también para
+  Office); las demás se generan en segundo plano (`pdftoppm`, `ffmpeg`) y se
+  guardan en `~/.cache/quickshell/search/search-thumbs`, recordando también
+  los archivos sin vista previa. Sin vista previa, archivos y carpetas usan el
+  icono de su tipo del tema **Nirvana** (`scripts/universal_thumbs.py`), sea
+  cual sea el tema activo; si Nirvana no lo tiene, queda el glifo de siempre.
 
 La vista previa admite imágenes, texto, primera página de PDF, carpetas,
 reproducción de audio y vídeo. Los archivos se abren mediante GIO en su aplicación predeterminada, respetando

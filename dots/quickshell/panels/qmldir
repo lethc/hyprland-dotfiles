@@ -43,3 +43,4 @@ DeepinCalendarPopup 1.0 DeepinCalendarPopup.qml
 BarAppMenu 1.0 BarAppMenu.qml
 
 AppSwitcher 1.0 AppSwitcher.qml
+SearchFileIcon 1.0 SearchFileIcon.qml
