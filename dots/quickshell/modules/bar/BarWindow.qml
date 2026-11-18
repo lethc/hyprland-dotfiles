@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
+import Quickshell.Services.SystemTray
 import QtQuick
 import "../../core"
 import "../notifications"
@@ -170,7 +171,8 @@ PanelWindow {
     }
     BarTile {
         id: deepinTrayToggle
-        visible:DesktopStyle.deepin
+        // Only the tray icons fold behind it; without any there is nothing to show.
+        visible:DesktopStyle.deepin && SystemTray.items.values.length > 0
         anchors.right:status.left;anchors.rightMargin:4;anchors.verticalCenter:parent.verticalCenter
         implicitWidth:26;icon:status.deepinExpanded?"chevron_right":"chevron_left";interactive:true
         tooltipText:status.deepinExpanded?Language.tr("Contraer bandeja", "Collapse tray"):Language.tr("Expandir bandeja", "Expand tray")
