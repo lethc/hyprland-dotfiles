@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import Quickshell
 import QtQuick
 import QtQuick.Layouts
 import "../../core"
@@ -9,37 +10,28 @@ Item {
     id: deepin
     required property var barWindow
     required property var desktop
-    required property var menus
-    required property var desktopMenus
-    property bool applicationMenuOpen: false
     property real rightWidth: 0
     signal launcherRequested
     signal searchRequested
     signal windowsRequested
-    signal desktopActionRequested(string action, var item)
     signal taskMenuRequested(var target, real positionX)
-    readonly property var leftKeys: ["left:deepin-launcher", "left:deepin-search", "left:deepin-workspaces", "left:deepin-menu"]
+    // The launcher sits first among the centred apps, not in this group.
+    readonly property var leftKeys: ["left:deepin-search", "left:deepin-workspaces"]
+    readonly property string nirvanaLauncher: {
+        const data = Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share";
+        return "file://" + data + "/icons/Nirvana/places/64/deepin-launcher.png";
+    }
     readonly property var orderedKeys: BarLayout.arrange(leftKeys, "left", barWindow.screen.name)
     readonly property var buttons: [
         {
             key: leftKeys[0],
-            name: Language.tr("Aplicaciones", "Applications"),
-            icon: "apps"
-        },
-        {
-            key: leftKeys[1],
             name: Language.tr("Buscar", "Search"),
             icon: "search"
         },
         {
-            key: leftKeys[2],
+            key: leftKeys[1],
             name: Language.tr("Vista multitarea", "Multitasking view"),
             icon: "view_agenda"
-        },
-        {
-            key: leftKeys[3],
-            name: Language.tr("Menú de aplicación", "Application menu"),
-            icon: "menu"
         }
     ]
     function publish() {
@@ -53,7 +45,6 @@ Item {
     Connections {
         target: DesktopStyle
         function onStyleNameChanged() {
-            deepin.applicationMenuOpen=false;
             Qt.callLater(deepin.publish);
         }
     }
@@ -67,7 +58,7 @@ Item {
         columnSpacing: 4
         rowSpacing: 0
         rows: 1
-        columns: 4
+        columns: deepin.leftKeys.length
         Repeater {
             model: deepin.buttons
             BarReorderItem {
@@ -89,42 +80,71 @@ Item {
                     tooltipText: slot.modelData.name
                     onClicked: {
                         if (slot.reorderKey === deepin.leftKeys[0])
-                            deepin.launcherRequested();
-                        else if (slot.reorderKey === deepin.leftKeys[1])
                             deepin.searchRequested();
-                        else if (slot.reorderKey === deepin.leftKeys[2])
+                        else
                             deepin.windowsRequested();
-                        else if (deepinMenu.items.length)
-                            deepin.applicationMenuOpen = !deepin.applicationMenuOpen;
                     }
                 }
             }
         }
     }
-    BottomTasks {
-        id: apps
-        visible: !deepin.applicationMenuOpen
+    // The launcher opens the centred app group, like Deepin's dock.
+    Row {
+        id: center
+        spacing: 4
         x: Math.max(left.width + 24, Math.min((parent.width - width) / 2, parent.width - deepin.rightWidth - width - 20))
         anchors.verticalCenter: parent.verticalCenter
-        availableWidth: Math.max(0, parent.width - left.width - deepin.rightWidth - 60)
-        width: implicitWidth
-        barWindow: deepin.barWindow
-        desktop: deepin.desktop
-        onTaskMenuRequested: (target, x) => deepin.taskMenuRequested(target, apps.x + x)
-    }
-    GlobalMenuBar {
-        id: deepinMenu
-        visible: deepin.applicationMenuOpen
-        x: left.width + 20
-        anchors.verticalCenter: parent.verticalCenter
-        availableWidth: Math.max(0, parent.width - x - deepin.rightWidth - 20)
-        barWindow: deepin.barWindow
-        menus: deepin.menus
-        desktopMenus: deepin.desktopMenus
-        onItemsChanged: if (!items.length)
-            deepin.applicationMenuOpen = false
-        onMenuOpenChanged: if (!menuOpen)
-            deepin.applicationMenuOpen = false
-        onDesktopActionRequested: (action, item) => deepin.desktopActionRequested(action, item)
+        Rectangle {
+            id: launcher
+            objectName: "deepin-launcher"
+            width: 36
+            height: apps.height
+            radius: Appearance.controlRadius
+            color: launcherPointer.pressed ? Appearance.pressed : launcherPointer.containsMouse ? Appearance.hover : "transparent"
+            // Nirvana's launcher icon, whatever the active icon theme;
+            // the previous glyph remains if Nirvana is not installed.
+            Image {
+                id: launcherIcon
+                anchors.centerIn: parent
+                width: 28
+                height: 28
+                sourceSize: Qt.size(56, 56)
+                source: deepin.nirvanaLauncher
+                smooth: true
+                mipmap: true
+                fillMode: Image.PreserveAspectFit
+                visible: status === Image.Ready
+            }
+            Text {
+                anchors.centerIn: parent
+                visible: launcherIcon.status !== Image.Ready
+                text: "apps"
+                font.family: "Material Symbols Rounded"
+                font.pixelSize: 23
+                color: Theme.text
+            }
+            MouseArea {
+                id: launcherPointer
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: deepin.launcherRequested()
+            }
+            BarTooltip {
+                target: launcher
+                hovered: launcherPointer.containsMouse
+                text: Language.tr("Aplicaciones", "Applications")
+            }
+            Accessible.role: Accessible.Button
+            Accessible.name: Language.tr("Aplicaciones", "Applications")
+        }
+        BottomTasks {
+            id: apps
+            availableWidth: Math.max(0, deepin.width - left.width - deepin.rightWidth - launcher.width - 64)
+            width: implicitWidth
+            barWindow: deepin.barWindow
+            desktop: deepin.desktop
+            onTaskMenuRequested: (target, x) => deepin.taskMenuRequested(target, center.x + apps.x + x)
+        }
     }
 }

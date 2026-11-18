@@ -898,10 +898,11 @@ ya tiene cabecera y cierre propios. El resto de paneles conserva su tipo origina
 El tercer estilo **Deepin / UOS**, disponible en Personalización, comparte todas
 las paletas claras/oscuras y los servicios existentes. Tiene una barra inferior
 de 52 px, aplicaciones fijadas centradas, indicadores de ejecución, menús de
-abrir/fijar/quitar/cerrar, reloj de dos líneas y bandeja contraíble. Durante la
-edición se muestran todos los controles; se conserva la composición por monitor.
-El botón de menú permite seguir usando los menús globales de aplicaciones en
-el centro de la barra. El botón de aplicaciones abre una lista y cuadrícula de aplicaciones frecuentes,
+abrir/fijar/quitar/cerrar, reloj de dos líneas y bandeja contraíble (la flecha
+solo pliega los iconos de la bandeja). A la izquierda quedan la búsqueda y la
+vista multitarea; se conserva la composición por monitor. El botón de
+aplicaciones es el primero del grupo central y usa el icono `deepin-launcher`
+del tema Nirvana (o el glifo `apps` si no está instalado). Abre una lista y cuadrícula de aplicaciones frecuentes,
 con búsqueda, carpetas personales, energía y acceso al buscador universal.
 `qs ipc call launcher start` abre este menú en Deepin y el buscador en los otros
 estilos. Los atajos y modos del buscador universal siguen disponibles.

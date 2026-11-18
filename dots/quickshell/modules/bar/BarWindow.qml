@@ -134,12 +134,11 @@ PanelWindow {
     }
     DeepinBar {
         anchors.fill:parent;visible:DesktopStyle.deepin
-        barWindow:bar;desktop:bar.desktop;menus:bar.globalMenus;desktopMenus:desktopMenu;rightWidth:status.width+32+(reminder.visible?reminder.width+4:0)
+        barWindow:bar;desktop:bar.desktop;rightWidth:status.width+32+(reminder.visible?reminder.width+4:0)
         onLauncherRequested:popups.toggleDeepinLauncher()
         onSearchRequested:popups.toggleLauncher()
         onWindowsRequested:bar.commands.toggleWindows()
         onTaskMenuRequested:(target,x)=>popups.toggleTaskMenu(target,x)
-        onDesktopActionRequested:(action,item)=>popups.openDesktopAction(action,item)
     }
     LeftModules {
         id: leftModules
