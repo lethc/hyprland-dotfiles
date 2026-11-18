@@ -1,0 +1,78 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import "../../core"
+import "../../widgets"
+
+SettingsPage {
+    id: page
+    property var desktopFiles: null
+    readonly property bool ready: !!desktopFiles && desktopFiles.preferencesReady
+    SettingsGroup {
+        title: Language.tr("Escritorio", "Desktop")
+        SettingsRow {
+            objectName: "desktop-page"
+            title: Language.tr("Widget de escritorio", "Desktop widget")
+            detail: Language.tr("Iconos de la carpeta Escritorio y menú contextual sobre el fondo de pantalla", "Desktop folder icons and the right-click menu over the wallpaper")
+            DesktopSwitch {
+                objectName: "desktop-enabled-switch"
+                anchors.verticalCenter: parent.verticalCenter
+                enabled: page.ready
+                checked: !page.desktopFiles || page.desktopFiles.enabled
+                onToggled: if (page.desktopFiles) page.desktopFiles.setEnabled(checked)
+                Accessible.name: Language.tr("Widget de escritorio", "Desktop widget")
+            }
+        }
+    }
+    SettingsGroup {
+        visible: page.ready && page.desktopFiles.enabled
+        title: Language.tr("Iconos", "Icons")
+        SettingsRow {
+            title: Language.tr("Tamaño de los iconos", "Icon size")
+            SettingsCombo {
+                options: [Language.tr("Muy pequeño", "Tiny"), Language.tr("Pequeño", "Small"), Language.tr("Mediano", "Medium"), Language.tr("Grande", "Large"), Language.tr("Muy grande", "Huge")].map((label, value) => ({value, label}))
+                value: page.desktopFiles?.iconSizeIndex ?? 1
+                onPicked: v => page.desktopFiles.setIconSize(v)
+            }
+        }
+        SettingsRow {
+            title: Language.tr("Ordenar por", "Sort by")
+            SettingsCombo {
+                options: [
+                    {value: "name", label: Language.tr("Nombre", "Name")},
+                    {value: "mtime", label: Language.tr("Fecha de modificación", "Date modified")},
+                    {value: "ctime", label: Language.tr("Fecha de creación", "Date created")},
+                    {value: "size", label: Language.tr("Tamaño", "Size")},
+                    {value: "type", label: Language.tr("Tipo", "Type")}
+                ]
+                value: page.desktopFiles?.sort ?? "name"
+                onPicked: v => page.desktopFiles.setSort(v)
+            }
+        }
+        SettingsRow {
+            title: Language.tr("Organizar automáticamente", "Auto-arrange")
+            DesktopSwitch {
+                anchors.verticalCenter: parent.verticalCenter
+                checked: !!page.desktopFiles?.autoArrange
+                onToggled: page.desktopFiles.setAutoArrange(checked)
+            }
+        }
+        SettingsRow {
+            visible: (page.desktopFiles?.monitorNames.length ?? 0) > 1
+            title: Language.tr("Pantalla de los iconos", "Icons display")
+            SettingsCombo {
+                options: (page.desktopFiles?.monitorNames ?? []).map(name => ({value: name, label: name}))
+                value: page.desktopFiles?.iconScreen ?? ""
+                onPicked: v => page.desktopFiles.setMonitor(v)
+            }
+        }
+        SettingsRow {
+            title: Language.tr("Agrupar por tipo", "Group by type")
+            detail: Language.tr("Reúne los archivos en colecciones", "Gathers files into collections")
+            DesktopSwitch {
+                anchors.verticalCenter: parent.verticalCenter
+                checked: !!page.desktopFiles?.organized
+                onToggled: checked ? page.desktopFiles.organize() : page.desktopFiles.ungroup()
+            }
+        }
+    }
+}

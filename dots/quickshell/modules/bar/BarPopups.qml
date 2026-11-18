@@ -4,6 +4,7 @@ import QtQuick
 import "../notifications"
 import "../../panels"
 import "../../core"
+import "../../panels/settings/SettingsCatalog.js" as Catalog
 
 // Own per-monitor popup instances and coordinate their visibility and anchors.
 Scope {
@@ -51,8 +52,7 @@ Scope {
         controlProvider: quickSettings
         desktopFiles: popups.commands.desktopFiles
         searchEngines: popups.launcherState.universal.engines
-        onColorsRequested: popups.commands.openSettings("theme")
-        onControlsRequested: popups.commands.openSettings("controls")
+        universal: popups.launcherState.universal
     }
     Connections {
         target: DesktopStyle
@@ -464,7 +464,13 @@ Scope {
         }
         function onOpenSettings(page) {
             if (!popups.barWindow.isFocused) return;
-            if (page === "desktop" || page === "desktop-controls" || page === "desktop-widget" || page === "desktop-bar") { desktopSettings.page=page==="desktop-controls"?"controls":page==="desktop-widget"?"desktop":page==="desktop-bar"?"bar":"personalization"; popups.openDesktopSettings(); return; }
+            if (page === "desktop" || page.startsWith("desktop-") || page.startsWith("settings")) {
+                // desktop-controls/-widget/-bar keep working; "settings:<path>" opens any page.
+                const legacy = {"desktop": "personalization", "desktop-controls": "personalization/controls", "desktop-widget": "personalization/desktop", "desktop-bar": "personalization/bar"};
+                desktopSettings.page = legacy[page] || Catalog.normalize(page.replace(/^settings:?/, "") || "personalization");
+                popups.openDesktopSettings();
+                return;
+            }
             popups.hidePanels([themePopup, trayMenu, systemPopup, batteryPopup, notificationCenter, powerMenu]);
             quickSettings.resetDetails();
             quickSettings.shown = true;

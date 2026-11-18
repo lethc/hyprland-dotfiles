@@ -34,3 +34,8 @@ DeepinControlFace 1.0 DeepinControlFace.qml
 DeepinCalendar 1.0 DeepinCalendar.qml
 DeepinMenuItem 1.0 DeepinMenuItem.qml
 MenuSurface 1.0 MenuSurface.qml
+SettingsGroup 1.0 SettingsGroup.qml
+SettingsRow 1.0 SettingsRow.qml
+SettingsLink 1.0 SettingsLink.qml
+SettingsCombo 1.0 SettingsCombo.qml
+SettingsSlider 1.0 SettingsSlider.qml

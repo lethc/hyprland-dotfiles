@@ -1,0 +1,84 @@
+.pragma library
+
+// Every section and subpage of the Settings window. Paths are "section" or
+// "section/page"; `words` only feed the sidebar search.
+var sections = [
+    {id: "system", icon: "computer", title: ["Sistema", "System"], pages: [
+        {id: "display", icon: "monitor", title: ["Pantalla", "Display"], detail: ["Resolución, frecuencia, escala y luz nocturna", "Resolution, refresh rate, scaling and night light"], words: "monitor resolucion resolution hz refresco escala scale rotacion rotation brillo night sunset"},
+        {id: "language", icon: "translate", title: ["Idioma", "Language"], detail: ["Idioma de la interfaz y de la terminal", "Interface and terminal language"], words: "idioma language español english terminal region"},
+        {id: "datetime", icon: "schedule", title: ["Fecha y hora", "Date and time"], detail: ["Reloj de la barra y zona horaria", "Bar clock and time zone"], words: "reloj clock fecha date hora time 24 am pm segundos seconds zona timezone"},
+        {id: "about", icon: "info", title: ["Acerca de este equipo", "About this computer"], detail: ["Sistema, procesador, memoria y versiones", "System, processor, memory and versions"], words: "about acerca kernel cpu ram memoria version hyprland quickshell"}
+    ]},
+    {id: "personalization", icon: "palette", title: ["Personalización", "Personalisation"], pages: [
+        {id: "theme", icon: "dashboard", title: ["Tema del escritorio", "Desktop theme"], detail: ["Escritorio actual, inferior, Deepin o Kali", "Current, bottom, Deepin or Kali desktop"], words: "estilo style deepin kali tema theme escritorio"},
+        {id: "colors", icon: "contrast", title: ["Colores", "Colours"], detail: ["Paleta clara u oscura y cambio automático", "Light or dark palette and automatic switching"], words: "colores colors colours paleta palette claro oscuro light dark automatico"},
+        {id: "bar", icon: "toolbar", title: ["Barra superior", "Top bar"], detail: ["Valores de cada elemento de la barra", "Values for each bar element"], words: "barra bar reloj logo espacios workspaces actualizaciones updates material"},
+        {id: "controls", icon: "tune", title: ["Controles", "Controls"], detail: ["Qué hay en la barra y en Ajustes rápidos", "What appears in the bar and Quick Settings"], words: "controles controls quick ajustes rapidos panel ordenar"},
+        {id: "desktop", icon: "desktop_windows", title: ["Escritorio", "Desktop"], detail: ["Iconos sobre el fondo de pantalla", "Icons over the wallpaper"], words: "escritorio desktop iconos icons widget fondo wallpaper ordenar"},
+        {id: "dock", icon: "space_dashboard", title: ["Dock", "Dock"], detail: ["Posición, tamaño y ocultación automática", "Position, size and auto-hide"], words: "dock iconos posicion position ocultar hide ampliacion magnification"}
+    ]},
+    {id: "windows", icon: "select_window", title: ["Ventanas", "Windows"], pages: [
+        {id: "effects", icon: "auto_awesome", title: ["Efectos", "Effects"], detail: ["Esquinas, bordes, desenfoque, sombras y animaciones", "Corners, borders, blur, shadows and animations"], words: "esquinas rounding borde border blur desenfoque sombra shadow opacidad opacity animaciones animations dim gaps espacio"},
+        {id: "layout", icon: "view_quilt", title: ["Distribución", "Layout"], detail: ["Mosaico, columnas y ventanas flotantes", "Tiling, columns and floating windows"], words: "layout distribucion dwindle master scrolling columnas snap imantar foco focus"}
+    ]},
+    {id: "devices", icon: "keyboard", title: ["Dispositivos", "Devices"], pages: [
+        {id: "keyboard", icon: "keyboard", title: ["Teclado", "Keyboard"], detail: ["Distribución y repetición de teclas", "Layout and key repeat"], words: "teclado keyboard distribucion layout repeticion repeat numlock"},
+        {id: "mouse", icon: "mouse", title: ["Ratón y panel táctil", "Mouse and touchpad"], detail: ["Velocidad, desplazamiento y clic", "Speed, scrolling and clicking"], words: "raton mouse touchpad panel tactil velocidad speed scroll desplazamiento natural zurdo left cursor foco"}
+    ]},
+    {id: "search", icon: "search", title: ["Buscador", "Search"], pages: [
+        {id: "sources", icon: "manage_search", title: ["Buscador universal", "Universal search"], detail: ["Fuentes de resultados y motor web", "Result sources and web engine"], words: "buscador search launcher fuentes sources web google motor engine archivos files apps"}
+    ]}
+];
+
+// Pairs that went through a QML model arrive as sequences, not JS arrays.
+function text(pair, english) {
+    if (pair === undefined || pair === null)
+        return "";
+    if (typeof pair === "string")
+        return pair;
+    return String(pair[english ? 1 : 0] ?? pair[0] ?? "");
+}
+
+function section(id) {
+    return sections.find(s => s.id === id) || sections[0];
+}
+
+function page(path) {
+    const parts = String(path || "").split("/");
+    const s = section(parts[0]);
+    return parts.length > 1 ? s.pages.find(p => p.id === parts[1]) || null : null;
+}
+
+// "bar" -> "personalization/bar"; unknown paths fall back to a section.
+function normalize(path) {
+    const parts = String(path || "").split("/");
+    if (parts.length > 1) {
+        const s = sections.find(item => item.id === parts[0]);
+        if (s && s.pages.some(p => p.id === parts[1]))
+            return s.id + "/" + parts[1];
+        if (s)
+            return s.id;
+    }
+    const s = sections.find(item => item.id === parts[0]);
+    if (s)
+        return s.pages.length === 1 ? s.id + "/" + s.pages[0].id : s.id;
+    for (const item of sections)
+        if (item.pages.some(p => p.id === parts[0]))
+            return item.id + "/" + parts[0];
+    return "personalization";
+}
+
+function search(query, english) {
+    const words = String(query || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim().split(/\s+/).filter(Boolean);
+    if (!words.length)
+        return [];
+    const plain = value => value.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+    const results = [];
+    for (const s of sections)
+        for (const p of s.pages) {
+            const haystack = plain([p.title[0], p.title[1], p.detail[0], p.detail[1], s.title[0], s.title[1], p.words].join(" "));
+            if (words.every(word => haystack.includes(word)))
+                results.push({path: s.id + "/" + p.id, icon: p.icon, title: text(p.title, english), detail: text(s.title, english) + " · " + text(p.detail, english)});
+        }
+    return results;
+}

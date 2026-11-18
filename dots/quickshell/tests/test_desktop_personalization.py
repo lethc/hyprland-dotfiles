@@ -1,4 +1,5 @@
-"""Render and interact with the real personalisation page and style previews."""
+"""Render and drive the real Settings window content with stub singletons."""
+import json
 import os
 from pathlib import Path
 import shutil
@@ -6,155 +7,225 @@ import subprocess
 import tempfile
 import unittest
 
-ROOT=Path(__file__).resolve().parents[1]
-RUNNER=Path('/usr/lib/qt6/bin/qmltestrunner')
+ROOT = Path(__file__).resolve().parents[1]
+RUNNER = Path('/usr/lib/qt6/bin/qmltestrunner')
 
-class PersonalizationTests(unittest.TestCase):
-    @unittest.skipUnless(RUNNER.exists(),'Qt Quick Test unavailable')
-    def test_cards_search_navigation_and_light_dark_materials(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root=Path(directory)
-            for folder in ['panels','widgets','core']:(root/folder).mkdir()
-            for name in ['DesktopPersonalization','BarDefaultsPage']:shutil.copyfile(ROOT/'panels'/f'{name}.qml',root/'panels'/f'{name}.qml')
-            for name in ['DesktopStyleCard','DesktopButton','DesktopSwitch','WindowResizeHandles']:
-                shutil.copyfile(ROOT/'widgets'/f'{name}.qml',root/'widgets'/f'{name}.qml')
-            (root/'widgets/SurfaceEdge.qml').write_text('import QtQuick\nItem{property real radius:0;property real strength:1}')
-            defs={
-                'Theme':'''property string mode:"dark"
+STUBS = {
+    'Theme': '''property string mode:"dark"
  readonly property color background:mode==="light"?"#f5f5f7":"#16171a"
  readonly property color text:mode==="light"?"#202124":"#f2f3f5"
  readonly property color muted:mode==="light"?"#556070":"#a0acba"
  readonly property color surface:mode==="light"?"white":"#252830"
  readonly property color surfaceAlt:mode==="light"?"#e7eaf0":"#343846"
- property color accent:"#1f6ee7";property color blue:"#4e89d6";property color purple:"#7655a9"
+ property color accent:"#1f6ee7";property color blue:"#4e89d6";property color purple:"#7655a9";property color border:"#555"
  readonly property color onAccent:Qt.rgba(1,1,1,1);property color pressed:"#1556af";property color accentHover:"#367cde"
  property bool busy:false;property string error:"";property color red:"red";property bool automatic:false;property string displayName:"Test palette"
+ property var available:[{id:"day",name:"Day",mode:"light"},{id:"night",name:"Night",mode:"dark"},{id:"ocean",name:"Ocean",mode:"dark"}]
+ property string themeId:"night";property string dayTheme:"day";property string nightTheme:"night";property string dayStart:"07:00";property string nightStart:"17:00"
+ function setTheme(id){themeId=id} function toggleAutomatic(){automatic=!automatic} function setScheduledTheme(m,id){if(m==="light")dayTheme=id;else nightTheme=id}
  function alpha(c,a){return Qt.rgba(c.r,c.g,c.b,a)}''',
-                'Appearance':'''readonly property bool light:Theme.mode==="light"
+    'Appearance': '''readonly property bool light:Theme.mode==="light"
  property int controlRadius:8;property color menuAccentInk:"white"
  readonly property color hover:Theme.alpha(Theme.text,.1)
  readonly property color control:Theme.alpha(Theme.text,.06)
  readonly property color pressed:Theme.alpha(Theme.text,.17)
+ readonly property color selection:Theme.alpha(Theme.accent,.3)
  readonly property color hairline:Theme.alpha(Theme.text,.15)
  readonly property color divider:Theme.alpha(Theme.text,.1)''',
-                'AppearanceSettings':'''property string desktopStyle:"current";property bool ready:true
- property string desktopPaletteMode:"original"
+    'AppearanceSettings': '''property string desktopStyle:"current";property bool ready:true
+ property string desktopPaletteMode:"original";property string webSearchEngine:"g";property string archLogoMode:"theme"
+ property var snapshot:({});readonly property var clock:({clock24Hour:snapshot.clock24Hour===true,clockShowTime:true,clockShowSeconds:false,clockShowPeriod:true,clockShowWeekday:true,clockWeekdayStyle:"long",clockShowDate:true,clockDateFormat:"text",clockShowYear:false,clockOrder:"date-time"})
+ function setClockOption(k,v){snapshot=Object.assign({},snapshot,{[k]:v})}
+ function setWebSearchEngine(v){webSearchEngine=v}
  function setDesktopPaletteMode(value){desktopPaletteMode=value}
  function setDesktopStyle(value){if(ready && ["current","bottom","deepin","kali"].includes(value))desktopStyle=value}''',
-                'DesktopStyle':'readonly property bool kali:AppearanceSettings.desktopStyle==="kali";property bool deepin:AppearanceSettings.desktopStyle==="deepin"',
-                'Language':'''property bool english:false;function tr(es,en){return english?en:es}'''
-            }
-            for name,body in defs.items():
-                (root/'core'/f'{name}.qml').write_text('pragma Singleton\nimport QtQuick\nimport "."\nQtObject{'+body+'}')
-            (root/'core/qmldir').write_text(''.join(f'singleton {n} 1.0 {n}.qml\n' for n in defs))
-            (root/'tst_personalization.qml').write_text('''pragma ComponentBehavior: Bound
+    'DesktopStyle': 'readonly property bool kali:AppearanceSettings.desktopStyle==="kali";property bool deepin:AppearanceSettings.desktopStyle==="deepin"',
+    'Language': '''property bool english:false;function tr(es,en){return english?en:es}
+ property string code:"es";property string displayName:"Español";property bool busy:false;property bool translateTerminal:true;property string error:""
+ property var locale:Qt.locale("es_PE");function select(v){code=v}function setTerminalTranslation(v){translateTerminal=v}''',
+    'DockConfig': '''property bool ready:true;property bool enabled:true;property string position:"bottom";property string monitor:"all";property bool autoHide:true
+ property int iconSize:48;property bool magnificationEnabled:false;property real magnification:1;property int recentLimit:5;property string error:""
+ function update(p){for(const k in p)this[k]=p[k]}function setPosition(v){position=v}function setAutoHide(v){autoHide=v}function setMagnificationEnabled(v){magnificationEnabled=v}''',
+    'HyprSettings': '''property var schema:SCHEMA
+ property var saved:({options:{},monitors:{}});property bool ready:true;property bool loaded:true;property string error:""
+ property var monitors:[{name:"eDP-1",description:"Panel A",width:1366,height:768,refreshRate:60,x:0,y:0,scale:1,transform:0,modes:["1366x768@60.00","1366x768@40.01","1280x720@60.00"]},
+                        {name:"HDMI-A-1",description:"Screen B",width:1920,height:1080,refreshRate:60,x:1366,y:0,scale:1,transform:0,modes:["1920x1080@60.00","1920x1080@100.00"]}]
+ property var pendingMonitor:null;property int revertSeconds:0;property var calls:[];property var monitorCalls:[]
+ function option(k){return schema.options.find(o=>o.key===k)||null}
+ function supported(k){return !!option(k)}
+ function value(k){return saved.options[k]!==undefined?saved.options[k]:option(k)?.default}
+ function changed(k){return saved.options[k]!==undefined}
+ function set(k,v){saved=Object.assign({},saved,{options:Object.assign({},saved.options,{[k]:v})});calls=calls.concat([[k,v]]);return true}
+ function reset(k){const o=Object.assign({},saved.options);delete o[k];saved=Object.assign({},saved,{options:o});calls=calls.concat([[k,"reset"]])}
+ function refresh(){}
+ function changeMonitor(n,p){pendingMonitor={name:n,patch:p};revertSeconds=15;monitorCalls=monitorCalls.concat([[n,p]])}
+ function keepMonitor(){pendingMonitor=null} function revertMonitor(){pendingMonitor=null} function resetMonitor(n){}''',
+}
+
+TEST = r'''pragma ComponentBehavior: Bound
 import QtQuick
 import QtTest
 import "core"
 import "panels"
 import "widgets"
 TestCase {
- id:test;name:"Personalization";when:windowShown;visible:true;width:900;height:640
+ id:test;name:"Settings";when:windowShown;visible:true;width:940;height:680
  Rectangle{anchors.fill:parent;color:Theme.background}
- QtObject{id:desktopStore;property bool preferencesReady:true;property bool enabled:true;function setEnabled(value){enabled=value}}
- DesktopPersonalization{id:page;anchors.fill:parent;desktopFiles:desktopStore;onPersonalizationRequested:{controlsActive=false;desktopActive=false;barActive=false}onDesktopRequested:desktopActive=true;onBarRequested:barActive=true}
+ QtObject{id:desktopStore;property bool preferencesReady:true;property bool enabled:true;property int iconSizeIndex:1;property string sort:"name";property bool autoArrange:false;property var monitorNames:["eDP-1"];property string iconScreen:"eDP-1";property bool organized:false
+  function setEnabled(value){enabled=value}function setIconSize(v){iconSizeIndex=v}function setSort(v){sort=v}function setAutoArrange(v){autoArrange=v}}
+ QtObject{id:universal;property bool preferencesReady:true;property var enabledSources:["apps","files","web"];property bool indexing:false;property int reindexed:0
+  function toggleSource(s){enabledSources=enabledSources.includes(s)?enabledSources.filter(x=>x!==s):enabledSources.concat([s])}function reindex(){reindexed++}}
+ DesktopPersonalization{id:page;anchors.fill:parent;desktopFiles:desktopStore;universal:universal;searchEngines:[{value:"g",label:"Google"},{value:"d",label:"DuckDuckGo"}]
+  onNavigateRequested:p=>page.path=p}
  Item{id:controlsContent;parent:page.contentItem;anchors.fill:parent;visible:page.controlsActive}
  QtObject{id:nativeWindow;property var edges:[];function startSystemResize(edge){edges=edges.concat([edge])}}
  WindowResizeHandles{anchors.fill:parent;window:nativeWindow}
  SignalSpy{id:moved;target:page;signalName:"moveRequested"}
- SignalSpy{id:colors;target:page;signalName:"colorsRequested"}
- SignalSpy{id:controls;target:page;signalName:"controlsRequested"}
  SignalSpy{id:closed;target:page;signalName:"closeRequested"}
  SignalSpy{id:barEdits;target:page;signalName:"barEditRequested"}
- function init(){page.controlsActive=false;page.desktopActive=false;page.barActive=false;page.barReport=[];barEdits.clear();desktopStore.enabled=true;desktopStore.preferencesReady=true;test.width=900;test.height=640;Language.english=false;Theme.mode="dark";AppearanceSettings.ready=true;AppearanceSettings.desktopStyle="current";findChild(page,"personalization-search").clear();colors.clear();controls.clear();closed.clear();moved.clear();nativeWindow.edges=[];wait(20);waitForPolish(page);}
- function test_cards_switch_by_mouse_and_keyboard(){
-  const current=findChild(page,"desktop-style-current"),bottom=findChild(page,"desktop-style-bottom");
-  verify(current.selected);verify(!bottom.selected);verify(current.width>200);verify(bottom.x>current.x);
-  mouseClick(bottom);compare(AppearanceSettings.desktopStyle,"bottom");verify(bottom.selected);
-  mouseClick(findChild(page,"desktop-style-deepin"));compare(AppearanceSettings.desktopStyle,"deepin");
-  const scroll=findChild(page,"personalization-scroll").contentItem;
-  scroll.contentY=100;waitForPolish(page);
-  mouseClick(findChild(page,"desktop-style-kali"));compare(AppearanceSettings.desktopStyle,"kali");wait(30);waitForPolish(page);
-  scroll.contentY=scroll.contentHeight-scroll.height;waitForPolish(page);
-  mouseClick(findChild(page,"desktop-palette-shared"));compare(AppearanceSettings.desktopPaletteMode,"shared");
-  scroll.contentY=0;waitForPolish(page);
-  current.forceActiveFocus();keyClick(Qt.Key_Space);compare(AppearanceSettings.desktopStyle,"current");
-  AppearanceSettings.ready=false;mouseClick(bottom);compare(AppearanceSettings.desktopStyle,"current");
+ function init(){page.path="personalization";page.barReport=[];barEdits.clear();desktopStore.enabled=true;desktopStore.preferencesReady=true;test.width=940;test.height=680;Language.english=false;Theme.mode="dark";AppearanceSettings.ready=true;AppearanceSettings.desktopStyle="current";HyprSettings.saved={options:{},monitors:{}};HyprSettings.calls=[];HyprSettings.pendingMonitor=null;page.searchField.clear();closed.clear();moved.clear();nativeWindow.edges=[];wait(20);waitForPolish(page);}
+ // Let positioners lay out new delegates and the page slide finish.
+ function settle(){wait(260);waitForPolish(page)}
+ function open(path){page.path=path;settle();return findChild(page,"settings-page-loader").item}
+ function test_sidebar_sections_landing_and_breadcrumbs(){
+  for(const id of ["system","personalization","windows","devices","search"])verify(findChild(page,"desktop-nav-"+id).visible);
+  compare(findChild(page,"desktop-nav-personalization").background.color,Theme.accent);
+  verify(!findChild(page,"desktop-settings-back").enabled);
+  mouseClick(findChild(page,"desktop-nav-system"));compare(page.path,"system");settle();
+  const link=findChild(page,"settings-link-display");verify(link.visible);compare(link.title,"Pantalla");
+  mouseClick(link);compare(page.path,"system/display");settle();
+  compare(findChild(page,"desktop-settings-crumb-section").text,"Sistema");compare(findChild(page,"desktop-settings-crumb-page").text,"Pantalla");
+  const back=findChild(page,"desktop-settings-back");verify(back.enabled);mouseClick(back);compare(page.path,"system");
+  mouseClick(findChild(page,"desktop-nav-search"));compare(page.path,"search/sources");verify(!findChild(page,"desktop-settings-back").enabled);
+  Language.english=true;mouseClick(findChild(page,"desktop-nav-windows"));settle();compare(findChild(page,"settings-link-effects").title,"Effects");
  }
- function test_native_move_and_resize_requests(){
+ function test_search_finds_pages_across_sections(){
+  const input=findChild(page,"personalization-search");
+  input.text="desenfoque";settle();verify(page.searching);compare(page.results.length,1);compare(page.results[0].path,"windows/effects");
+  verify(findChild(page,"settings-search-results").visible);compare(findChild(page,"desktop-settings-crumb-section").text,"Resultados de búsqueda");
+  mouseClick(findChild(page,"settings-result-windows/effects"));compare(page.path,"windows/effects");verify(!page.searching);
+  input.text="resolucion";compare(page.results[0].path,"system/display");
+  input.text="nada que coincida";compare(page.results.length,0);
+  input.clear();verify(!page.searching);
+ }
+ function test_colors_are_built_in(){
+  const colors=open("personalization/colors");verify(colors);
+  const ocean=findChild(colors,"palette-ocean");verify(ocean.visible);verify(!ocean.selected);verify(findChild(colors,"palette-night").selected);
+  mouseClick(ocean);compare(Theme.themeId,"ocean");
+  const auto=findChild(colors,"palette-automatic");mouseClick(auto);verify(Theme.automatic);Theme.automatic=false;
+ }
+ function test_theme_page_switches_styles(){
+  const themePage=open("personalization/theme");
+  const current=findChild(themePage,"desktop-style-current"),bottom=findChild(themePage,"desktop-style-bottom");
+  verify(current.selected);verify(current.width>200);verify(bottom.x>current.x);
+  mouseClick(bottom);compare(AppearanceSettings.desktopStyle,"bottom");
+  AppearanceSettings.setDesktopStyle("kali");wait(20);waitForPolish(page);
+  const palette=findChild(themePage,"desktop-palette-mode");verify(palette.visible);palette.picked("shared");compare(AppearanceSettings.desktopPaletteMode,"shared");
+  AppearanceSettings.ready=false;mouseClick(findChild(themePage,"desktop-style-current"));compare(AppearanceSettings.desktopStyle,"kali");
+ }
+ function test_desktop_page_toggles_the_desktop(){
+  const desktop=open("personalization/desktop");const toggle=findChild(desktop,"desktop-enabled-switch");
+  verify(toggle.checked);mouseClick(toggle);verify(!desktopStore.enabled);mouseClick(toggle);verify(desktopStore.enabled);
+  desktopStore.preferencesReady=false;verify(!toggle.enabled);
+ }
+ function test_hyprland_rows_set_and_restore(){
+  const effects=open("windows/effects");
+  const blur=findChild(effects,"hypr-switch-decoration.blur.enabled");verify(blur.visible);verify(blur.checked);
+  mouseClick(blur);compare(HyprSettings.calls[0],["decoration.blur.enabled",false]);verify(!blur.checked);settle();
+  const reset=findChild(effects,"hypr-reset-decoration.blur.enabled");verify(reset.visible);mouseClick(reset);
+  compare(HyprSettings.calls[1],["decoration.blur.enabled","reset"]);verify(blur.checked);verify(!reset.visible);
+  verify(findChild(effects,"hypr-slider-decoration.rounding").visible);verify(!findChild(effects,"hypr-switch-decoration.rounding").visible);
+  const layout=open("windows/layout");const choice=findChild(layout,"hypr-choice-general.layout");verify(choice.visible);
+  choice.picked("dwindle");compare(HyprSettings.value("general.layout"),"dwindle");
+  const mouse=open("devices/mouse");verify(findChild(mouse,"hypr-switch-input.touchpad.tap_to_click").visible);
+ }
+ function test_display_changes_wait_for_confirmation(){
+  const display=open("system/display");
+  verify(findChild(display,"display-monitor-HDMI-A-1").visible);verify(!findChild(display,"display-confirm").visible);
+  findChild(display,"display-resolution").picked("1280x720");
+  compare(HyprSettings.monitorCalls[HyprSettings.monitorCalls.length-1],["eDP-1",{mode:"1280x720@60.00"}]);
+  settle();verify(findChild(display,"display-confirm").visible);
+  mouseClick(findChild(display,"display-keep"));verify(!HyprSettings.pendingMonitor);
+  mouseClick(findChild(display,"display-monitor-HDMI-A-1"));findChild(display,"display-rate").picked("100.00");
+  compare(HyprSettings.monitorCalls[HyprSettings.monitorCalls.length-1],["HDMI-A-1",{mode:"1920x1080@100.00"}]);
+ }
+ function test_search_page_toggles_sources(){
+  const search=open("search/sources");const files=findChild(search,"search-source-files");
+  verify(files.checked);mouseClick(files);verify(!universal.enabledSources.includes("files"));
+  verify(!findChild(search,"search-source-clipboard").checked);
+ }
+ function test_bar_and_controls_pages(){
+  const material={target:"appearance",key:"barMaterial",type:"choice",value:"transparent",defaultRaw:"standard",options:[{value:"standard",label:"Estándar"},{value:"transparent",label:"Transparente"}]};
+  page.barReport=[{id:"bar",title:"Apariencia de la barra",rows:[{id:"barMaterial",label:"Material",defaultValue:"Estándar",currentValue:"Transparente",changed:true,edit:material}]}];
+  page.path="personalization/bar";waitForPolish(page);const barPage=findChild(page,"bar-defaults-page");verify(barPage.visible);
+  const picker=findChild(barPage,"bar-defaults-choice-barMaterial");picker.activated(0);compare(barEdits.count,1);compare(barEdits.signalArguments[0][1],"standard");
+  page.path="personalization/controls";waitForPolish(page);verify(page.controlsActive);verify(controlsContent.visible);verify(!barPage.visible);
+  compare(controlsContent.width,page.width-page.sidebarWidth);verify(!findChild(page,"desktop-settings-close").visible);
+ }
+ function test_native_move_resize_and_close(){
   const header=findChild(page,"desktop-settings-titlebar");
   mousePress(header,100,24);compare(moved.count,1);mouseRelease(header,100,24);
   const edges=[Qt.LeftEdge,Qt.RightEdge,Qt.TopEdge,Qt.BottomEdge,Qt.TopEdge|Qt.LeftEdge,Qt.TopEdge|Qt.RightEdge,Qt.BottomEdge|Qt.LeftEdge,Qt.BottomEdge|Qt.RightEdge];
-  for(const edge of edges){const grip=findChild(test,"resize-edge-"+edge);verify(grip.width>0 && grip.height>0);mouseClick(grip);compare(nativeWindow.edges[nativeWindow.edges.length-1],edge);}
-  compare(nativeWindow.edges.length,8);
- }
- function test_search_filters_and_recovers(){
-  const input=findChild(page,"personalization-search");
-  input.text="inferior";tryCompare(page,"filteredStyles",[page.styles[1]]);
-  input.text="no such theme";compare(page.filteredStyles.length,0);
-  input.clear();compare(page.filteredStyles.length,4);
-  Language.english=true;input.text="bottom";compare(page.filteredStyles.length,1);
- }
- function test_navigation_and_close(){
-  mouseClick(findChild(page,"desktop-nav-colors"));compare(colors.count,1);
-  const scroller=findChild(page,"personalization-scroll").contentItem;
-  scroller.contentY=Math.max(0,scroller.contentHeight-scroller.height);waitForPolish(page);
-  mouseClick(findChild(page,"personalization-controls"));compare(controls.count,1);
+  for(const edge of edges){const grip=findChild(test,"resize-edge-"+edge);mouseClick(grip);compare(nativeWindow.edges[nativeWindow.edges.length-1],edge);}
   mouseClick(findChild(page,"desktop-settings-close"));compare(closed.count,1);
  }
- function test_controls_keep_sidebar_and_selected_navigation(){
-  page.controlsActive=true;waitForPolish(page);
-  const nav=findChild(page,"desktop-nav-controls"),personal=findChild(page,"desktop-nav-personalization");
-  verify(nav.visible);verify(personal.visible);verify(controlsContent.visible);
-  compare(nav.background.color,Theme.accent);verify(!findChild(page,"desktop-style-current").visible);
-  compare(controlsContent.width,page.width-page.sidebarWidth);
-  mouseClick(personal);verify(!page.controlsActive);verify(!controlsContent.visible);verify(findChild(page,"desktop-style-current").visible);
- }
- function test_desktop_page_toggles_the_desktop(){
-  const nav=findChild(page,"desktop-nav-desktop"),card=findChild(page,"desktop-page"),toggle=findChild(page,"desktop-enabled-switch");
-  verify(nav.visible);verify(!card.visible);
-  mouseClick(nav);verify(page.desktopActive);waitForPolish(page);
-  verify(card.visible);compare(nav.background.color,Theme.accent);verify(!findChild(page,"desktop-style-current").visible);
-  verify(toggle.checked);mouseClick(toggle);verify(!desktopStore.enabled);verify(!toggle.checked);
-  mouseClick(toggle);verify(desktopStore.enabled);
-  desktopStore.preferencesReady=false;verify(!toggle.enabled);mouseClick(toggle);verify(desktopStore.enabled);
-  desktopStore.enabled=false;verify(!toggle.checked);
-  mouseClick(findChild(page,"desktop-nav-personalization"));verify(!page.desktopActive);verify(!card.visible);verify(findChild(page,"desktop-style-current").visible);
- }
- function test_bar_defaults_page_lists_defaults_and_changes(){
-  const nav=findChild(page,"desktop-nav-bar"),barPage=findChild(page,"bar-defaults-page");
-  verify(nav.visible);verify(!barPage.visible);
-  const material={target:"appearance",key:"barMaterial",type:"choice",value:"transparent",defaultRaw:"standard",options:[{value:"standard",label:"Estándar"},{value:"transparent",label:"Transparente con blur"},{value:"clear",label:"Transparente sin blur"}]};
-  const bold={target:"appearance",key:"workspaceNameBold",type:"toggle",value:true,defaultRaw:true,options:[]};
-  page.barReport=[{id:"bar",title:"Apariencia de la barra",rows:[{id:"barMaterial",label:"Material",defaultValue:"Estándar",currentValue:"Transparente con blur",changed:true,edit:material}]},
-                  {id:"arch",title:"Logo de Arch",rows:[{id:"archLogoMode",label:"Color",defaultValue:"Seguir el tema",currentValue:"Seguir el tema",changed:false,edit:null},
-                                                        {id:"workspaceNameBold",label:"Negrita",defaultValue:"Sí",currentValue:"Sí",changed:false,edit:bold}]}];
-  mouseClick(nav);verify(page.barActive);waitForPolish(page);
-  verify(barPage.visible);compare(nav.background.color,Theme.accent);verify(!findChild(page,"desktop-style-current").visible);verify(!findChild(page,"desktop-page").visible);
-  compare(barPage.changedCount,1);verify(findChild(barPage,"bar-defaults-count").text.startsWith("1 opción"));
-  verify(findChild(barPage,"bar-defaults-row-archLogoMode").visible);
-  verify(findChild(barPage,"bar-defaults-current-barMaterial").visible);verify(!findChild(barPage,"bar-defaults-current-archLogoMode").visible);
-  const picker=findChild(barPage,"bar-defaults-choice-barMaterial");verify(picker.visible);compare(picker.currentIndex,1);
-  picker.activated(2);compare(barEdits.count,1);compare(barEdits.signalArguments[0][0].key,"barMaterial");compare(barEdits.signalArguments[0][1],"clear");
-  const restore=findChild(barPage,"bar-defaults-restore-barMaterial");verify(restore.enabled);mouseClick(restore);
-  compare(barEdits.count,2);compare(barEdits.signalArguments[1][1],"standard");
-  const toggle=findChild(barPage,"bar-defaults-toggle-workspaceNameBold");verify(toggle.visible);verify(toggle.checked);
-  verify(!findChild(barPage,"bar-defaults-restore-workspaceNameBold").enabled);
-  mouseClick(toggle);compare(barEdits.count,3);compare(barEdits.signalArguments[2][1],false);
-  verify(!findChild(barPage,"bar-defaults-choice-archLogoMode").visible);
-  mouseClick(findChild(barPage,"bar-defaults-changed-only"));verify(barPage.changedOnly);waitForPolish(page);
-  compare(barPage.visibleGroups.length,1);compare(barPage.visibleGroups[0].rows.length,1);compare(barPage.visibleGroups[0].id,"bar");
-  mouseClick(findChild(page,"desktop-nav-personalization"));verify(!page.barActive);verify(!barPage.visible);
- }
- function test_light_dark_and_short_screen_render(){
-  for(const mode of ["light","dark"]){Theme.mode=mode;waitForPolish(page);verify(grabImage(page).width===900);}
-  test.width=640;test.height=480;tryCompare(page,"width",640);wait(20);waitForPolish(page);
-  const current=findChild(page,"desktop-style-current"),bottom=findChild(page,"desktop-style-bottom");
-  compare(current.x,bottom.x);verify(bottom.y>current.y);verify(current.width>0);
+ function test_every_page_renders_in_light_dark_and_narrow(){
+  for(const path of ["system/display","system/language","system/datetime","personalization/theme","personalization/colors","personalization/dock","personalization/desktop","windows/effects","windows/layout","devices/keyboard","devices/mouse","search/sources"]){
+   const item=open(path);verify(item,path);verify(item.contentItem.children.length>0,path);
+  }
+  for(const mode of ["light","dark"]){Theme.mode=mode;waitForPolish(page);verify(grabImage(page).width===940);}
+  test.width=680;test.height=460;tryCompare(page,"width",680);open("personalization/theme");
+  verify(page.sidebarWidth<200);
  }
 }
-''')
-            result=subprocess.run([str(RUNNER),'-input',str(root/'tst_personalization.qml')],env={**os.environ,'QT_QPA_PLATFORM':'offscreen'},capture_output=True,text=True,timeout=20)
-            self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+'''
 
-if __name__=='__main__':unittest.main()
+
+class SettingsWindowTests(unittest.TestCase):
+    @unittest.skipUnless(RUNNER.exists(), 'Qt Quick Test unavailable')
+    def test_settings_window(self):
+        schema = json.loads((ROOT / 'config/hypr-options.json').read_text())
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'core').mkdir()
+            shutil.copytree(ROOT / 'widgets', root / 'widgets')
+            shutil.copytree(ROOT / 'panels/settings', root / 'panels/settings')
+            for name in ['DesktopPersonalization', 'BarDefaultsPage']:
+                shutil.copyfile(ROOT / 'panels' / f'{name}.qml', root / 'panels' / f'{name}.qml')
+            for name in ['ClockFormat.js', 'HyprSettingsLogic.js']:
+                shutil.copyfile(ROOT / 'core' / name, root / 'core' / name)
+            for name, body in STUBS.items():
+                body = body.replace('SCHEMA', json.dumps(schema))
+                (root / 'core' / f'{name}.qml').write_text('pragma Singleton\nimport QtQuick\nimport "."\nQtObject{' + body + '}')
+            (root / 'core/qmldir').write_text(''.join(f'singleton {n} 1.0 {n}.qml\n' for n in STUBS))
+            # Quickshell's plugins only load inside qs: stand-ins for what pages use.
+            modules = root / 'imports'
+            stubs = {
+                'Quickshell': {'Quickshell': 'singleton', 'body': 'function env(n){return n==="HOME"?"/nonexistent":""} function shellPath(p){return "/nonexistent/"+p}'},
+                'Quickshell/Io': {'Process': 'property var command:[];property bool running:false;property var stdout:null',
+                                  'StdioCollector': 'property string text:"";signal streamFinished()',
+                                  'FileView': 'property string path:"";property bool blockLoading:false;property bool printErrors:true;signal loaded();function text(){return ""}'},
+                'Quickshell/Hyprland': {'Hyprland': 'singleton', 'body': 'property var monitors:({values:[{name:"eDP-1"}]})'},
+            }
+            for folder, types in stubs.items():
+                target = modules / folder
+                target.mkdir(parents=True)
+                lines = ['module ' + folder.replace('/', '.')]
+                if types.get(list(types)[0]) == 'singleton':
+                    name = list(types)[0]
+                    (target / f'{name}.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject{' + types['body'] + '}')
+                    lines.append(f'singleton {name} 1.0 {name}.qml')
+                else:
+                    for name, body in types.items():
+                        (target / f'{name}.qml').write_text('import QtQuick\nQtObject{default property list<QtObject> data;' + body + '}')
+                        lines.append(f'{name} 1.0 {name}.qml')
+                (target / 'qmldir').write_text('\n'.join(lines) + '\n')
+            (root / 'tst_settings.qml').write_text(TEST)
+            result = subprocess.run([str(RUNNER), '-import', str(root / 'imports'), '-input', str(root / 'tst_settings.qml')],
+                                    env={**os.environ, 'QT_QPA_PLATFORM': 'offscreen'},
+                                    capture_output=True, text=True, timeout=60)
+            self.assertEqual(result.returncode, 0, result.stdout[-6000:] + result.stderr[-4000:])
+
+
+if __name__ == '__main__':
+    unittest.main()

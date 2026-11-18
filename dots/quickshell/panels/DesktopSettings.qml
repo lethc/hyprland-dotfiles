@@ -1,10 +1,12 @@
 pragma ComponentBehavior: Bound
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
 import QtQuick
 import "../core"
 import "../widgets"
 import "../core/BarDefaultsReport.js" as BarReport
+import "settings/SettingsCatalog.js" as Catalog
 
 FloatingWindow {
     id: settings
@@ -13,6 +15,8 @@ FloatingWindow {
     property var desktopFiles: null
     // Web search engine names, for the top bar defaults page.
     property var searchEngines: []
+    // UniversalSearchState, for the search page.
+    property var universal: null
     // Applies a BarDefaultsReport row edit through the setter that owns it.
     // "reset" rows ignore value and restore the default.
     function applyBarEdit(edit, value) {
@@ -46,9 +50,14 @@ FloatingWindow {
             break;
         }
     }
+    // "section" or "section/page" (see panels/settings/SettingsCatalog.js).
     property string page: "personalization"
+    function open(path) {
+        page = Catalog.normalize(path);
+        visible = true;
+    }
     property var monitorList: []
-    readonly property bool previewActive: visible && page === "controls"
+    readonly property bool previewActive: visible && page === "personalization/controls"
     readonly property var detectedMonitors: previewActive ? Hyprland.monitors.values.map(m => ({
                 name: m.name,
                 width: m.lastIpcObject?.width,
@@ -63,18 +72,48 @@ FloatingWindow {
     }
     onDetectedMonitorsChanged: syncMonitors()
     Component.onCompleted: syncMonitors()
-    onVisibleChanged: if (!visible && controlPage)
-        controlPage.cancelDrag()
-    signal colorsRequested
-    signal controlsRequested
+    onVisibleChanged: {
+        if (visible)
+            return;
+        if (controlPage)
+            controlPage.cancelDrag();
+        rememberSize();
+    }
     // Stable identity for the narrowly scoped floating/decoration rules.
     title: "Quickshell Settings"
     screen: barWindow.screen
     visible: false
     color: "transparent"
-    minimumSize: Qt.size(640, page === "controls" ? 560 : 420)
-    implicitWidth: Math.min(900, barWindow.screen.width - 48)
-    implicitHeight: Math.min(640, barWindow.screen.height - 96)
+    minimumSize: Qt.size(680, page === "personalization/controls" ? 560 : 460)
+    // The window reopens at the size it was closed with.
+    property var savedSize: null
+    function readSize(text) {
+        try {
+            const data = JSON.parse(text);
+            if (Number.isFinite(data.width) && Number.isFinite(data.height))
+                savedSize = {width: data.width, height: data.height};
+        } catch (e) {}
+    }
+    implicitWidth: Math.max(680, Math.min(savedSize ? savedSize.width : 940, barWindow.screen.width - 48))
+    implicitHeight: Math.max(460, Math.min(savedSize ? savedSize.height : 680, barWindow.screen.height - 96))
+    function rememberSize() {
+        const w = Math.round(width), h = Math.round(height);
+        if (w < 200 || h < 200 || (savedSize && savedSize.width === w && savedSize.height === h))
+            return;
+        savedSize = {width: w, height: h};
+        sizeFile.setText(JSON.stringify(savedSize) + "\n");
+    }
+    FileView {
+        id: sizeFile
+        path: Quickshell.shellPath("state/settings-window.json")
+        blockLoading: true
+        atomicWrites: true
+        printErrors: false
+        // Every monitor's bar has its own Settings window; they share one size.
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: settings.readSize(text())
+    }
     onClosed: visible = false
     GlassSurface {
         anchors.fill: parent
@@ -82,38 +121,36 @@ FloatingWindow {
         color: Theme.alpha(Theme.background, .97)
         focus: true
         Keys.onEscapePressed: {
-            if(BarLayout.unlocked){ControlCenter.finishEditing();controlPage.cancelDrag();}
-            else if (["controls", "desktop", "bar"].includes(settings.page))
-                settings.page = "personalization";
-            else
-                settings.visible = false;
+            if (BarLayout.unlocked) {
+                ControlCenter.finishEditing();
+                controlPage.cancelDrag();
+            } else if (!personalization.back()) {
+                if (settings.page === "personalization/controls")
+                    settings.page = "personalization";
+                else
+                    settings.visible = false;
+            }
         }
         DesktopPersonalization {
             id: personalization
             anchors.fill: parent
-            controlsActive: settings.page === "controls"
-            desktopActive: settings.page === "desktop"
-            barActive: settings.page === "bar"
+            path: settings.page
             // Built only while the page is open; the snapshots stay live.
             barReport: barActive ? BarReport.report({appearance: AppearanceSettings.snapshot, controls: ControlCenter.snapshot, layout: BarLayout.snapshot}, Language.english, settings.searchEngines) : []
             desktopFiles: settings.desktopFiles
-            onPersonalizationRequested: settings.page = "personalization"
-            onDesktopRequested: settings.page = "desktop"
-            onBarRequested: settings.page = "bar"
+            sunset: settings.barWindow.sunset ?? null
+            universal: settings.universal
+            searchEngines: settings.searchEngines
+            onNavigateRequested: path => settings.page = path
             onBarEditRequested: (edit, value) => settings.applyBarEdit(edit, value)
             onMoveRequested: settings.startSystemMove()
             onCloseRequested: settings.visible = false
-            onColorsRequested: {
-                settings.visible = false;
-                settings.colorsRequested();
-            }
-            onControlsRequested: settings.page = "controls"
         }
         ControlSettingsPage {
             id: controlPage
             parent: personalization.contentItem
             anchors.fill: parent
-            visible: settings.page === "controls"
+            visible: personalization.controlsActive
             provider: settings.controlProvider
             monitors: settings.monitorList
             onMoveRequested: settings.startSystemMove()

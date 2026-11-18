@@ -794,13 +794,54 @@ cerrar la vista o redimensionarla restablece el ajuste. Se mantiene la resoluci�
 original de la imagen, sujeta al límite de memoria del decodificador de Qt.
 
 
-### Estilos globales del escritorio
+### Ventana de Ajustes
 
 Clic derecho en un espacio libre de la barra → **Ajustes del escritorio…**, o:
 
 ```bash
 qs ipc -p ~/.config/quickshell call settings open desktop
 ```
+
+La ventana sigue la organización de Deepin: cinco secciones en la columna
+lateral, y en cada una una lista de páginas (icono, título, resumen y ›). Arriba
+aparece la ruta «Sección / Página»; la flecha ‹, Escape o un clic en la sección
+vuelven atrás. El buscador lateral encuentra cualquier página por su nombre o por
+palabras como «desenfoque», «resolución» o «zurdo».
+
+| Sección | Páginas |
+| --- | --- |
+| Sistema | Pantalla (resolución, frecuencia, escala, rotación, luz nocturna) · Idioma · Fecha y hora (formato del reloj de la barra) · Acerca de este equipo |
+| Personalización | Tema del escritorio · Colores · Barra superior · Controles · Escritorio · Dock |
+| Ventanas | Efectos (esquinas, bordes, huecos, opacidad, desenfoque, sombras, animaciones) · Distribución (layout, columnas, imantado, foco) |
+| Dispositivos | Teclado (distribución, repetición) · Ratón y panel táctil |
+| Buscador | Fuentes del buscador universal, motor web, reindexar archivos |
+
+Cualquier página se abre por IPC con su ruta: `settings open settings:windows/effects`,
+`settings open settings:system/display`, etc. Siguen funcionando `desktop`,
+`desktop-bar`, `desktop-widget` y `desktop-controls`.
+
+**Colores** está integrada en la ventana (ya no cierra Ajustes para abrir
+Ajustes rápidos): cada paleta se dibuja con sus propios colores, y debajo se
+configuran el cambio automático y las paletas de día y de noche.
+
+**Ventanas, Dispositivos y Pantalla** cambian Hyprland al momento con
+`hyprctl eval`. Las opciones disponibles, sus rangos y sus textos están en
+`config/hypr-options.json`; añadir una opción ahí y su clave en una página de
+`panels/DesktopPersonalization.qml` basta para que aparezca. Los cambios se
+guardan en `state/hyprland.json` y `~/.config/hypr/config/user_settings.lua` los
+vuelve a aplicar al iniciar Hyprland, después de los valores de `hyprland.lua`.
+Ese archivo se lee como datos: solo se aplican opciones del esquema, con su tipo
+y rango. El botón ↺ de cada fila vuelve al valor de `hyprland.lua`. Los valores
+mostrados salen de `hyprctl getoption` (`scripts/hypr_settings.py`).
+
+Un cambio de pantalla se aplica y muestra «¿Mantener esta configuración?»; si no
+se confirma en 15 s, vuelve al modo anterior. Lo confirmado se guarda por
+monitor en `state/hyprland.json` y `config/monitor.lua` lo usa al iniciar.
+
+La ventana recuerda el tamaño con el que se cerró (`state/settings-window.json`)
+y lo comparte entre monitores.
+
+### Estilos globales del escritorio
 
 La página **Barra superior** (`settings open desktop-bar`) lista los valores
 por defecto de una instalación nueva: apariencia, logo de Arch, nombre del
@@ -815,11 +856,10 @@ su posición en la barra. Los datos salen
 de `core/BarDefaultsReport.js`; si cambias un valor por defecto en
 `AppearanceSettings.qml`, actualiza también su función `appearance()`.
 
-La página **Personalización** muestra tres tarjetas con vista previa: **Escritorio
+La página **Personalización → Tema del escritorio** muestra las tarjetas con vista previa: **Escritorio
 actual** (barra superior y dock), **Escritorio inferior** (barra de tareas) y
 **Deepin / UOS** (aplicaciones centradas y paneles propios). Seleccionar
-una tarjeta aplica el estilo; también se puede elegir con Tab y Espacio. El buscador
-filtra las tarjetas y opciones, y la columna lateral da acceso a colores y controles. Es una base para desarrollar otra composición, no una copia terminada
+una tarjeta aplica el estilo; también se puede elegir con Tab y Espacio. Es una base para desarrollar otra composición, no una copia terminada
 de Windows. El estilo inferior incorpora las aplicaciones fijadas y las ventanas
 abiertas/minimizadas a su barra de tareas y oculta el dock separado. Los tres estilos
 comparten Snap, paleta clara/oscura, servicios, preferencias y edición/transferencia
@@ -846,7 +886,8 @@ La ventana de Ajustes es una **FloatingWindow** normal (título estable
 `Quickshell Settings`, app-id `org.quickshell`), no una capa de pantalla completa.
 Se mueve arrastrando su cabecera y se redimensiona desde sus cuatro bordes u ocho
 zonas contando las esquinas. Usa las operaciones nativas `startSystemMove` y
-`startSystemResize`, con un mínimo de 640 × 420 y tamaño inicial de hasta 900 × 640.
+`startSystemResize`, con un mínimo de 680 × 460 y tamaño inicial de 940 × 680
+(después, el último con el que se cerró).
 La página adapta las tarjetas y desplaza el contenido si falta altura. Escape o
 el botón de cerrar ocultan solo Ajustes; Quickshell sigue funcionando. Hyprland
 la centra como utilidad flotante y la excluye del reparto automático, incluso en
