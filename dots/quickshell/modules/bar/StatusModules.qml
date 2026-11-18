@@ -36,9 +36,12 @@ GridLayout {
     signal clockMenuRequested(var item)
 
     property bool deepinExpanded:false
-    readonly property bool compactDeepin:DesktopStyle.deepin && !deepinExpanded && !BarLayout.unlocked
-    function showControl(id){return ControlCenter.inBar(id,barWindow.screen.name) && (!compactDeepin || ["volume","network","settings","clock","battery"].includes(id));}
-    readonly property var extraControls: ControlCenter.barIdsFor(barWindow.screen.name).filter(id => !Defaults.status.includes(id) && !compactDeepin)
+    // Deepin keeps a fixed set of controls; its arrow only reveals the
+    // tray icons beyond the first two. Editing the bar shows everything.
+    readonly property bool deepinControls:DesktopStyle.deepin && !BarLayout.unlocked
+    readonly property bool compactDeepin:deepinControls && !deepinExpanded
+    function showControl(id){return ControlCenter.inBar(id,barWindow.screen.name) && (!deepinControls || ["volume","network","settings","clock","battery"].includes(id));}
+    readonly property var extraControls: ControlCenter.barIdsFor(barWindow.screen.name).filter(id => !Defaults.status.includes(id) && !deepinControls)
     readonly property var defaultKeys: {
         const keys = Defaults.right(SystemTray.items.values.map((item, index) => trayKey(item, index)).filter((key,index)=>!compactDeepin || index<2)).filter(key => key === "ticktick" || key.startsWith("tray:") || status.showControl(key));
         const extras = extraControls.map(id => ControlCenter.barKey(id));

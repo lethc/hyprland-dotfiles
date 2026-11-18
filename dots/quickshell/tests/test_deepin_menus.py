@@ -173,6 +173,18 @@ TestCase {
         self.assertIn('appMenu.visible = true', right_click)
         self.assertNotIn('DesktopStyle.deepin', right_click)
 
+    def test_deepin_arrow_only_reveals_tray_icons(self):
+        source = (ROOT / 'modules/bar/StatusModules.qml').read_text()
+        show = source[source.index('function showControl'):source.index('\n', source.index('function showControl'))]
+        extra = source[source.index('readonly property var extraControls'):source.index('\n', source.index('readonly property var extraControls'))]
+        # Controls depend only on the style (and bar editing), never on the arrow.
+        self.assertIn('deepinControls', show)
+        self.assertNotIn('compactDeepin', show)
+        self.assertNotIn('compactDeepin', extra)
+        self.assertNotIn('deepinExpanded', source.split('readonly property bool deepinControls')[1].split('\n')[0])
+        # The arrow still limits the tray to its first two icons.
+        self.assertIn('visible:!status.compactDeepin || index<2', source)
+
 
 if __name__ == '__main__':
     unittest.main()
