@@ -73,8 +73,10 @@ FloatingWindow {
     onDetectedMonitorsChanged: syncMonitors()
     Component.onCompleted: syncMonitors()
     onVisibleChanged: {
-        if (visible)
+        if (visible) {
+            HyprSettings.refresh();
             return;
+        }
         if (controlPage)
             controlPage.cancelDrag();
         rememberSize();
@@ -86,6 +88,7 @@ FloatingWindow {
     color: "transparent"
     minimumSize: Qt.size(680, page === "personalization/controls" ? 560 : 460)
     // The window reopens at the size it was closed with.
+    readonly property real cornerRadius: Math.max(0, Number(HyprSettings.value("decoration.rounding")) || 0)
     property var savedSize: null
     function readSize(text) {
         try {
@@ -117,7 +120,9 @@ FloatingWindow {
     onClosed: visible = false
     GlassSurface {
         anchors.fill: parent
-        radius: DesktopStyle.kali ? 6 : DesktopStyle.deepin ? 12 : 16
+        // Hyprland rounds and borders this window with decoration.rounding;
+        // any other radius leaves a gap between its border and these corners.
+        radius: settings.cornerRadius
         color: Theme.alpha(Theme.background, .97)
         focus: true
         Keys.onEscapePressed: {
@@ -135,6 +140,7 @@ FloatingWindow {
             id: personalization
             anchors.fill: parent
             path: settings.page
+            radius: settings.cornerRadius
             // Built only while the page is open; the snapshots stay live.
             barReport: barActive ? BarReport.report({appearance: AppearanceSettings.snapshot, controls: ControlCenter.snapshot, layout: BarLayout.snapshot}, Language.english, settings.searchEngines) : []
             desktopFiles: settings.desktopFiles

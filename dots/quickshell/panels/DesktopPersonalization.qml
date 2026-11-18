@@ -18,6 +18,8 @@ Item {
     property var sunset: null
     property var universal: null
     property var searchEngines: []
+    // The window's corner radius; the sidebar rounds the same way.
+    property real radius: 16
     readonly property string section: path.split("/")[0]
     readonly property string subpage: path.split("/")[1] || ""
     readonly property var sectionInfo: Catalog.section(section)
@@ -51,12 +53,18 @@ Item {
         return true;
     }
 
-    Rectangle {
+    // One rounded shape with its right corners clipped off: squaring them
+    // with a second rectangle doubled the translucent tint into a stripe.
+    Item {
         width: page.sidebarWidth
         height: parent.height
-        radius: 16
-        color: Theme.alpha(Theme.accent, DesktopStyle.deepin ? (Appearance.light ? .13 : .08) : (Appearance.light ? .09 : .07))
-        Rectangle { anchors.right: parent.right; width: 16; height: parent.height; color: parent.color }
+        clip: true
+        Rectangle {
+            width: parent.width + radius
+            height: parent.height
+            radius: page.radius
+            color: Theme.alpha(Theme.accent, DesktopStyle.deepin ? (Appearance.light ? .13 : .08) : (Appearance.light ? .09 : .07))
+        }
         MouseArea {
             objectName: "desktop-settings-sidebar-titlebar"
             width: parent.width
@@ -119,7 +127,6 @@ Item {
             }
         }
     }
-    Rectangle { x: page.sidebarWidth - 1; width: 1; height: parent.height; color: Appearance.divider }
 
     Item {
         id: body
