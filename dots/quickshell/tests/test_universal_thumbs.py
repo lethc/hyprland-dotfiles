@@ -118,6 +118,27 @@ class PreviewTests(unittest.TestCase):
         self.assertFalse(thumbs.wants_preview('/x/a.zip'))
 
 
+class EngineIconTests(unittest.TestCase):
+    def test_every_engine_has_a_flat_svg_logo(self):
+        import json
+        import re
+        engines = json.loads((ROOT / 'assets/WebSearchEngines.json').read_text())
+        for engine in engines:
+            self.assertRegex(engine.get('icon', ''), r'^[a-z0-9-]+\.svg$', engine['id'])
+            svg = (ROOT / 'assets/engine-icons' / engine['icon']).read_text()
+            self.assertTrue(svg.lstrip().startswith('<svg'), engine['id'])
+            # Shapes only: nothing that could load or run anything.
+            self.assertIsNone(re.search(r'<script|<image|foreignObject|href=|on[a-z]+=', svg, re.I), engine['id'])
+
+    def test_web_menu_receives_the_logo_path(self):
+        spec = importlib.util.spec_from_file_location('web_search', ROOT / 'scripts/web-search.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertTrue(module.engine_icon({'icon': 'google.svg'}).endswith('assets/engine-icons/google.svg'))
+        self.assertEqual(module.engine_icon({'icon': '../secret.svg'}), '')
+        self.assertEqual(module.engine_icon({}), '')
+
+
 @unittest.skipUnless(RUNNER.exists(), 'Qt Quick Test unavailable')
 class VisualTests(unittest.TestCase):
     def test_priority_of_pictures(self):
@@ -147,6 +168,9 @@ TestCase {
   v.thumbs={"/x/a.pdf":{thumb:"file:///t/a.png",text:""}};compare(v.shown,"preview");
   v.item={source:"file",kind:"images",path:"/x/b.png",uri:"file:///x/b.png"};compare(v.shown,"image");
   v.thumbs={};v.item={source:"clipboard",text:"copied",icon:"content_paste"};compare(v.shown,"glyph");
+  // Engine logos are tinted silhouettes at glyph size, not full-size images.
+  v.item={source:"engine",icon:"language",monochrome:true,iconFile:"/i/g.svg"};compare(v.shown,"icon");
+  verify(!findChild(v,"search-file-type-icon").visible);compare(findChild(v,"search-file-type-icon").width,v.glyphSize*.85);
  }
  function test_missing_icon_file_falls_back_to_glyph(){
   v.thumbs={};v.item={source:"file",kind:"documents",path:"/x/c.zip",icon:"description",iconFile:"/nonexistent/zip.png"};

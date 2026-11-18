@@ -181,14 +181,19 @@ GlassSurface {
             color: rowMouse.containsMouse || web.selected === index ? Appearance.selection : "transparent"
             Accessible.role: Accessible.Button
             Accessible.name: row.modelData.value + " · " + row.modelData.label
+            SearchFileIcon {
+                x: 10; anchors.verticalCenter: parent.verticalCenter
+                width: 24; height: 24; glyphSize: 22
+                item: ({icon: "language", monochrome: true, iconFile: row.modelData.iconFile || ""})
+            }
             Text {
-                x: 12; anchors.verticalCenter: parent.verticalCenter; width: 64
+                x: 40; anchors.verticalCenter: parent.verticalCenter; width: 56
                 text: "[" + row.modelData.value + "]"
                 font.family: "Google Sans Flex"; font.pixelSize: 12; font.bold: true
                 color: Theme.accent
             }
             Text {
-                x: 84; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 120
+                x: 100; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 136
                 text: row.modelData.label; textFormat: Text.PlainText
                 font.family: "Google Sans Flex"; font.pixelSize: 13; color: Theme.text
             }

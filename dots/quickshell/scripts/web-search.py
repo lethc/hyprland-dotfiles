@@ -20,6 +20,13 @@ def search_url(engines, engine, query):
     return selected['url'] + quote(query.strip(), safe='')
 
 
+def engine_icon(item):
+    """The engine's bundled logo, or '' to keep the generic glyph."""
+    name = item.get('icon', '')
+    path = ROOT/'assets/engine-icons'/name
+    return str(path) if name and '/' not in name and path.is_file() else ''
+
+
 def main():
     engines = json.loads((ROOT/'assets/WebSearchEngines.json').read_text())
     initial = ALIASES.get(sys.argv[1], sys.argv[1]) if len(sys.argv)>1 else ''
@@ -27,7 +34,7 @@ def main():
         raise ValueError('Unknown search engine')
     english = (os.environ.get('LANGUAGE') or os.environ.get('LC_ALL') or os.environ.get('LC_MESSAGES') or os.environ.get('LANG') or '').startswith('en')
     items = [dict(label=item['label'] if english else item.get('label_es',item['label']),
-                  value=item['id'],icon='',aliases=list(dict.fromkeys([item['label'],item.get('label_es',item['label']),*item.get('aliases',[])])))
+                  value=item['id'],icon='',iconFile=engine_icon(item),aliases=list(dict.fromkeys([item['label'],item.get('label_es',item['label']),*item.get('aliases',[])])))
              for item in engines]
     result = subprocess.run([str(ROOT/'scripts/menu-client.py'),'--web','--engine',initial],
                             input=json.dumps(items),capture_output=True,text=True)

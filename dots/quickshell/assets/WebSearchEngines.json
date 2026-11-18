@@ -2,90 +2,107 @@
   {
     "id": "g",
     "label": "Google",
-    "url": "https://www.google.com/search?q="
+    "url": "https://www.google.com/search?q=",
+    "icon": "google.svg"
   },
   {
     "id": "b",
     "label": "Bing",
-    "url": "https://www.bing.com/search?q="
+    "url": "https://www.bing.com/search?q=",
+    "icon": "bing.svg"
   },
   {
     "id": "br",
     "label": "Brave",
-    "url": "https://search.brave.com/search?q="
+    "url": "https://search.brave.com/search?q=",
+    "icon": "brave.svg"
   },
   {
     "id": "y",
     "label": "Yandex",
-    "url": "https://yandex.com/search/?text="
+    "url": "https://yandex.com/search/?text=",
+    "icon": "yandex.svg"
   },
   {
     "id": "im",
     "label": "Yandex Images",
     "url": "https://yandex.com/images/search?text=",
-    "label_es": "Imágenes de Yandex"
+    "label_es": "Imágenes de Yandex",
+    "icon": "yandex.svg"
   },
   {
     "id": "d",
     "label": "DuckDuckGo",
-    "url": "https://duckduckgo.com/?q="
+    "url": "https://duckduckgo.com/?q=",
+    "icon": "duckduckgo.svg"
   },
   {
     "id": "rd",
     "label": "Reddit",
-    "url": "https://www.reddit.com/search?q="
+    "url": "https://www.reddit.com/search?q=",
+    "icon": "reddit.svg"
   },
   {
     "id": "sp",
     "label": "StartPage",
-    "url": "https://www.startpage.com/do/search?query="
+    "url": "https://www.startpage.com/do/search?query=",
+    "icon": "startpage.svg"
   },
   {
     "id": "we",
     "label": "Wikipedia (en)",
-    "url": "https://en.wikipedia.org/wiki/"
+    "url": "https://en.wikipedia.org/wiki/",
+    "icon": "wikipedia.svg"
   },
   {
     "id": "ws",
     "label": "Wikipedia (es)",
-    "url": "https://es.wikipedia.org/wiki/"
+    "url": "https://es.wikipedia.org/wiki/",
+    "icon": "wikipedia.svg"
   },
   {
     "id": "so",
     "label": "Stack Overflow",
-    "url": "https://stackoverflow.com/search?q="
+    "url": "https://stackoverflow.com/search?q=",
+    "icon": "stackoverflow.svg"
   },
   {
     "id": "dl",
     "label": "DeepL (en → pt)",
     "url": "https://www.deepl.com/translator#en/pt/",
-    "label_es": "Traductor DeepL (en → pt)"
+    "label_es": "Traductor DeepL (en → pt)",
+    "icon": "deepl.svg"
   },
   {
     "id": "gt",
     "label": "Google Translate (es)",
     "url": "https://translate.google.com/?sl=auto&tl=es&text=",
-    "label_es": "Traductor de Google (es)"
+    "label_es": "Traductor de Google (es)",
+    "icon": "google-translate.svg"
   },
   {
     "id": "gteng",
     "label": "Google Translate (en)",
     "url": "https://translate.google.com/?sl=auto&tl=en&text=",
-    "label_es": "Traductor de Google (en)"
+    "label_es": "Traductor de Google (en)",
+    "icon": "google-translate.svg"
   },
   {
     "id": "aw",
     "label": "Arch Wiki",
-    "url": "https://wiki.archlinux.org/index.php?search="
+    "url": "https://wiki.archlinux.org/index.php?search=",
+    "icon": "archwiki.svg"
   },
   {
     "id": "gh",
     "label": "GitHub",
-    "url": "https://github.com/search?q="
+    "url": "https://github.com/search?q=",
+    "icon": "github.svg"
   },
   {
     "id": "yt",
     "label": "YouTube",
-    "url": "https://www.youtube.com/results?search_query="
+    "url": "https://www.youtube.com/results?search_query=",
+    "icon": "youtube.svg"
   }
 ]

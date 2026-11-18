@@ -25,7 +25,10 @@ Scope {
     signal openRequested(string mode)
     signal filesChanged()
     property var rawEngines: []
-    readonly property var engines: rawEngines.map(item => ({value: item.id, label: Language.english ? item.label : item.label_es || item.label, url: item.url, aliases: [item.label, item.label_es || item.label]}))
+    // iconFile: the engine's flat logo from assets/engine-icons, tinted by the UI
+    // ('' keeps the globe).
+    readonly property var engines: rawEngines.map(item => ({value: item.id, label: Language.english ? item.label : item.label_es || item.label, url: item.url, aliases: [item.label, item.label_es || item.label],
+        iconFile: /^[a-z0-9-]+\.svg$/.test(item.icon || "") ? Quickshell.shellPath("assets/engine-icons/" + item.icon) : ""}))
 
     function write(value) { if (ready && worker.running) worker.write(JSON.stringify(value) + "\n"); }
     function search(mode, query, scope, kind) {

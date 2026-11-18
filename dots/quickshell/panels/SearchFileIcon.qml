@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Effects
 import "../core"
 
 // The picture for one search result, best first: the image itself, a
@@ -18,6 +19,8 @@ Item {
     readonly property string iconFile: item?.iconFile ? "file://" + item.iconFile : ""
     readonly property string shown: image ? "image" : preview ? "preview" : text ? "text" : iconFile ? "icon" : "glyph"
     readonly property bool video: item?.kind === "video"
+    // Flat logos (web search engines) are drawn at glyph size in the text colour.
+    readonly property bool monochrome: !!item?.monochrome
 
     Image {
         id: picture
@@ -92,9 +95,11 @@ Item {
         id: typeIcon
         objectName: "search-file-type-icon"
         anchors.centerIn: parent
-        width: Math.min(parent.width, parent.height)
+        width: visual.monochrome ? visual.glyphSize * .85 : Math.min(parent.width, parent.height)
         height: width
-        visible: (visual.shown === "icon" || (visual.shown === "preview" && picture.status === Image.Error)) && status === Image.Ready
+        // A hidden mask for monochrome logos; shown as is otherwise.
+        layer.enabled: visual.monochrome
+        visible: !visual.monochrome && (visual.shown === "icon" || (visual.shown === "preview" && picture.status === Image.Error)) && status === Image.Ready
         source: visual.iconFile
         asynchronous: true
         sourceSize.width: width * 2
@@ -102,6 +107,22 @@ Item {
         fillMode: Image.PreserveAspectFit
         smooth: true
         mipmap: true
+    }
+    // The logo's shape filled with the theme's text colour.
+    Rectangle {
+        id: ink
+        anchors.fill: typeIcon
+        color: Theme.text
+        visible: false
+        layer.enabled: visual.monochrome
+    }
+    MultiEffect {
+        objectName: "search-file-logo"
+        anchors.fill: typeIcon
+        visible: visual.monochrome && visual.shown === "icon" && typeIcon.status === Image.Ready
+        source: ink
+        maskEnabled: true
+        maskSource: typeIcon
     }
     // The original glyph, for icon themes without the needed icon.
     Text {

@@ -56,10 +56,10 @@ PanelWindow {
     function icon(app) { return app.icon?.startsWith("/") ? "file://" + app.icon : resolveIcon(app.icon || app.id); }
     function appResult(app) { return {source: "app", id: app.id, title: app.name, subtitle: app.genericName || app.id, app: app, icon: app.icon}; }
     function buildResults() {
-        if (choosingDefault) return WebSearch.filter(universal.engines, query.text).map(e => ({source:"engine",id:e.value,title:"["+e.value+"]  "+e.label,subtitle:Language.tr("Usar como buscador predeterminado", "Use as default search engine"),icon:"language"}));
+        if (choosingDefault) return WebSearch.filter(universal.engines, query.text).map(e => ({source:"engine",id:e.value,title:"["+e.value+"]  "+e.label,subtitle:Language.tr("Usar como buscador predeterminado", "Use as default search engine"),icon:"language",iconFile:e.iconFile,monochrome:true}));
         if (mode === "web") {
-            if (webIntent.kind === "engine" || (!chosenEngine && !query.text)) return WebSearch.filter(universal.engines,query.text).map(e => ({source:"engine",id:e.value,title:"["+e.value+"]  "+e.label,subtitle:Language.tr("Escribe el código y Espacio", "Type the code and Space"),icon:"language"}));
-            return query.text.trim() ? [{source:"web",id:webIntent.engine,title:Language.tr("Buscar con ", "Search with ")+(WebSearch.engine(universal.engines,webIntent.engine)?.label || "")+": "+webIntent.query,subtitle:"↵",icon:"language",query:webIntent.query}] : [];
+            if (webIntent.kind === "engine" || (!chosenEngine && !query.text)) return WebSearch.filter(universal.engines,query.text).map(e => ({source:"engine",id:e.value,title:"["+e.value+"]  "+e.label,subtitle:Language.tr("Escribe el código y Espacio", "Type the code and Space"),icon:"language",iconFile:e.iconFile,monochrome:true}));
+            return query.text.trim() ? [{source:"web",id:webIntent.engine,title:Language.tr("Buscar con ", "Search with ")+(WebSearch.engine(universal.engines,webIntent.engine)?.label || "")+": "+webIntent.query,subtitle:"↵",icon:"language",iconFile:WebSearch.engine(universal.engines,webIntent.engine)?.iconFile || "",monochrome:true,query:webIntent.query}] : [];
         }
         let apps=[];
         if (["all","apps"].includes(mode) && universal.enabledSources.includes("apps") && !query.text.startsWith("/") && !/(?:ext|type|tag|tipo|etiqueta):/.test(query.text) && !query.text.startsWith("#")) {
@@ -78,8 +78,8 @@ PanelWindow {
         if (mode === "all" && query.text.trim() && universal.enabledSources.includes("web") && !fileMode) {
             const engines=WebSearch.filter(universal.engines,query.text);
             const recognized=engines.filter(e => WebSearch.matchScore(e,WebSearch.normalize(query.text)) <= 3);
-            if (recognized.length) return recognized.map(e=>({source:"engine",id:e.value,title:"["+e.value+"]  "+e.label,subtitle:Language.tr("Buscar en la web", "Search the web"),icon:"language"})).concat(apps,items);
-            items=items.concat([{source:"web",id:defaultEngine?.value || "g",title:Language.tr("Buscar en la web: ", "Search the web: ")+query.text.trim(),subtitle:defaultEngine?.label || "Google",query:query.text.trim(),icon:"language"}]);
+            if (recognized.length) return recognized.map(e=>({source:"engine",id:e.value,title:"["+e.value+"]  "+e.label,subtitle:Language.tr("Buscar en la web", "Search the web"),icon:"language",iconFile:e.iconFile,monochrome:true})).concat(apps,items);
+            items=items.concat([{source:"web",id:defaultEngine?.value || "g",title:Language.tr("Buscar en la web: ", "Search the web: ")+query.text.trim(),subtitle:defaultEngine?.label || "Google",query:query.text.trim(),icon:"language",iconFile:defaultEngine?.iconFile || "",monochrome:true}]);
         }
         return apps.concat(items);
     }
