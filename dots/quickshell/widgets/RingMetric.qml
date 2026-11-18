@@ -26,13 +26,14 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: hover.pressed ? Appearance.pressed : hover.containsMouse ? Appearance.hover : "transparent"
-        radius: height / 2
+        // Same shape as BarTile, so every bar button highlights alike.
+        radius: DesktopStyle.kali ? 3 : DesktopStyle.deepin ? 4 : height / 2
 
         SurfaceEdge {
             anchors.fill: parent
             radius: parent.radius
             strength: .5
-            visible: hover.containsMouse
+            visible: !DesktopStyle.kali && !DesktopStyle.deepin && hover.containsMouse
         }
         Behavior on color {
             ColorAnimation {
