@@ -19,11 +19,20 @@ Scope {
             return;
         pending = false;
         const plain = AppearanceSettings.barMaterial === "clear";
-        update.command = ["hyprctl", "eval", "assert(quickshell_bar_no_blur, 'Missing quickshell bar material rule'); quickshell_bar_no_blur:set_enabled(" + (plain ? "true" : "false") + ")"];
+        // Same condition as BarSurface.clearGlass: its light tint needs a low blur cutoff.
+        const glass = AppearanceSettings.barMaterial === "transparent" && !DesktopStyle.kali && !DesktopStyle.bottom;
+        update.command = ["hyprctl", "eval", "assert(quickshell_bar_no_blur, 'Missing quickshell bar material rule'); quickshell_bar_no_blur:set_enabled(" + (plain ? "true" : "false") + ")"
+            + "; if quickshell_bar_clear_glass then quickshell_bar_clear_glass:set_enabled(" + (glass ? "true" : "false") + ") end"];
         update.running = true;
     }
     Component.onCompleted: synchronize()
     onEnabledChanged: synchronize()
+    Connections {
+        target: DesktopStyle
+        function onStyleNameChanged() {
+            state.synchronize();
+        }
+    }
     Connections {
         target: AppearanceSettings
         function onBarMaterialChanged() {

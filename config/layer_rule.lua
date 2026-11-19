@@ -57,12 +57,25 @@ hl.layer_rule({
     blur = false,
 })
 
--- The optional clear-glass bar uses a very light tint. Keep its blur even
--- below the generic Quickshell alpha cutoff; other panels retain that cutoff.
+-- Panels that fade out when they close: the bar (its popups use the bar's
+-- rule), Quick Settings, the power menu and the bar control gallery. Hyprland
+-- blurs every pixel above ignore_alpha at full strength, so a low cutoff kept a
+-- blurred box on screen while the panel faded, and 0 blurred the whole
+-- surface, square corners included. Their bodies are at least 0.78 opaque, so
+-- 0.5 keeps them blurred at rest and drops the blur as soon as they fade.
 hl.layer_rule({
-    match = { namespace = "^quickshell-bar$" },
+    match = { namespace = "^quickshell-(bar|settings|power|bar-controls)$" },
     blur = true,
-    ignore_alpha = 0,
+    ignore_alpha = 0.5,
+})
+
+-- The optional clear-glass bar is tinted only 0.12-0.24, so it needs a lower
+-- cutoff; BarMaterialState enables this rule only while it is in use.
+quickshell_bar_clear_glass = hl.layer_rule({
+    name = "quickshell-bar-clear-glass",
+    match = { namespace = "^quickshell-bar$" },
+    enabled = false,
+    ignore_alpha = 0.1,
 })
 
 -- Toggle just the bar's blur at runtime; its popup menus keep their blur.
