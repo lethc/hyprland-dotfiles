@@ -33,7 +33,8 @@ AnimatedPopup {
             }
             Repeater {
                 model: [{mode: "compact", label: Language.tr("Nombre y porcentaje", "Name and percentage")},
-                        {mode: "rings", label: Language.tr("Anillos e iconos", "Rings and icons")}]
+                        {mode: "rings", label: Language.tr("Anillos e iconos", "Rings and icons")},
+                        {mode: "grouped", label: Language.tr("Barra compacta", "Compact bar")}]
                 Rectangle {
                     id: row
                     required property var modelData

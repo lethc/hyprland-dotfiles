@@ -49,7 +49,14 @@ GridLayout {
         keys.splice(Math.max(0, keys.indexOf("clock")), 0, ...extras);
         return keys;
     }
-    readonly property var orderedKeys: BarLayout.arrangeOutput(ControlCenter.arrangeBar(BarLayout.arrange(defaultKeys), barWindow.screen.name), "right", barWindow.screen.name)
+    readonly property var arrangedKeys: BarLayout.arrangeOutput(ControlCenter.arrangeBar(BarLayout.arrange(defaultKeys), barWindow.screen.name), "right", barWindow.screen.name)
+    // Use the first configured metric's position. Editing restores the original
+    // slots so per-monitor placements and drag targets keep their identities.
+    readonly property string groupedMetricKey: AppearanceSettings.systemStatsMode === "grouped" && !BarLayout.unlocked
+        ? arrangedKeys.find(key => Defaults.systemMetrics.includes(key)) || "" : ""
+    readonly property var orderedKeys: groupedMetricKey
+        ? arrangedKeys.filter(key => key === groupedMetricKey || !Defaults.systemMetrics.includes(key))
+        : arrangedKeys
     readonly property var previewItems: orderedKeys.map(key => {
         if (key.startsWith("tray:")) {
             const index = SystemTray.items.values.findIndex((item, index) => trayKey(item, index) === key), item = SystemTray.items.values[index];
@@ -63,6 +70,8 @@ GridLayout {
         }
         if (key === "ticktick")
             return {key, id: "", icon: "task_alt", name: "TickTick"};
+        if (key === groupedMetricKey)
+            return {key, id: "", icon: "monitoring", name: Language.tr("Resumen del sistema", "System overview")};
         const id = ControlCenter.controlIdForKey(key), info = controlProvider.dataFor(id);
         return {
             key,
@@ -304,8 +313,30 @@ GridLayout {
         }
     }
     BarReorderItem {
+        reorderKey: status.groupedMetricKey
+        visible: reorderKey !== ""
+        column: status.columnFor(reorderKey)
+        reorderSurface: status
+        control: StatusTile {
+            id: systemTile
+            readonly property string metricKey: "cpu"
+            readonly property string cpu: status.desktop.cpu === "—" ? "—" : status.desktop.cpu + "%"
+            readonly property string memory: status.desktop.memory === "—" ? "—" : status.desktop.memory + "%"
+            readonly property string disk: status.desktop.disk ? status.desktop.disk.percentage + "%" : "—"
+
+            icon: "monitoring"
+            interactive: true
+            secondaryClick: true
+            tooltipText: Language.tr("Resumen del sistema", "System overview") + "\n"
+                + "CPU " + cpu + " · RAM " + memory + " · " + Language.tr("Disco ", "Disk ") + disk
+            Accessible.name: tooltipText
+            onClicked: status.detailsRequested(false, systemTile)
+            onRightClicked: status.statsMenuRequested(systemTile)
+        }
+    }
+    BarReorderItem {
         reorderKey: "ram"
-        visible: status.showControl("ram")
+        visible: !status.groupedMetricKey && status.showControl("ram")
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
@@ -326,7 +357,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "disk"
-        visible: status.showControl("disk")
+        visible: !status.groupedMetricKey && status.showControl("disk")
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
@@ -346,7 +377,7 @@ GridLayout {
     }
     BarReorderItem {
         reorderKey: "cpu"
-        visible: status.showControl("cpu")
+        visible: !status.groupedMetricKey && status.showControl("cpu")
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)

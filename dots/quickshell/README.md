@@ -730,12 +730,19 @@ preview, teclado, fuentes y límites de indexación.
 
 ### Resumen del sistema e indicadores
 
-CPU, RAM y disco muestran por defecto el nombre sobre el porcentaje, en dos
-líneas dentro de los 20 px de la barra. Un clic derecho en cualquiera permite
-alternar entre **Nombre y porcentaje** y **Anillos e iconos** (la presentación
-anterior). La preferencia se comparte entre monitores y se conserva en
-`state/appearance.json`, junto a las demás preferencias, sin reemplazarlas.
-Los módulos siguen siendo movibles de manera independiente.
+En **Ajustes → Personalización → Barra superior → Indicadores del sistema**,
+elige **Barra compacta** para reunir CPU, RAM y disco en el icono de gráfica.
+También puedes cambiar el estilo con clic derecho sobre el icono o sobre
+cualquiera de los indicadores separados.
+
+Pasa el cursor por la gráfica para ver los porcentajes. Haz clic para abrir el
+**Resumen del sistema** y selecciona CPU, RAM o disco para ver el historial.
+El icono ocupa la posición del primer indicador configurado en cada monitor.
+Al desbloquear la barra para reordenarla, aparecen los tres módulos según sus
+ajustes de visibilidad. Puedes volver a **Nombre y porcentaje** o **Anillos e
+iconos** en cualquier momento. El estilo se conserva en
+`state/appearance.json`. El indicador de presentación aparece al activar ese
+modo. Si lo fijaste manualmente a la barra, también aparece en reposo.
 
 Un clic izquierdo abre **Resumen del sistema**, con las superficies suaves,
 controles de contorno tenue y espaciado del buscador universal. Selecciona CPU, RAM o

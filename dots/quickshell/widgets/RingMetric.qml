@@ -9,7 +9,7 @@ Item {
     property string label: ""
     property string metricKey: "ram"
     property string title: "RAM"
-    readonly property bool compact: AppearanceSettings.systemStatsMode === "compact"
+    readonly property bool compact: AppearanceSettings.systemStatsMode !== "rings"
     property string symbol: "memory"
     property string tooltipText: ""
     property real value: 0

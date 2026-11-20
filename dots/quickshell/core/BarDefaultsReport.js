@@ -56,7 +56,7 @@ function appearance(snapshot) {
         workspaceNameBold: s.workspaceNameBold !== false,
         workspaceNameItalic: s.workspaceNameItalic === true,
         workspaceNameOutline: s.workspaceNameOutline === true,
-        systemStatsMode: s.systemStatsMode === "rings" ? "rings" : "compact",
+        systemStatsMode: ["grouped", "rings"].includes(s.systemStatsMode) ? s.systemStatsMode : "compact",
         updatesCountMode: s.updatesCountMode === "sources" ? "sources" : "total",
         webSearchEngine: typeof s.webSearchEngine === "string" ? s.webSearchEngine : "g"
     };
@@ -65,7 +65,7 @@ function appearance(snapshot) {
 var materials = {standard: ["Estándar", "Standard"], transparent: ["Transparente con blur", "Transparent with blur"], clear: ["Transparente sin blur", "Transparent without blur"]};
 var logoModes = {theme: ["Seguir el tema", "Follow the theme"], original: ["Azul original de Arch", "Original Arch blue"]};
 var nameModes = {neutral: ["Neutro (blanco/negro)", "Neutral (white/black)"], accent: ["Acento del tema", "Theme accent"]};
-var statsModes = {compact: ["Nombre y porcentaje", "Name and percentage"], rings: ["Anillos e iconos", "Rings and icons"]};
+var statsModes = {compact: ["Nombre y porcentaje", "Name and percentage"], rings: ["Anillos e iconos", "Rings and icons"], grouped: ["Barra compacta", "Compact bar"]};
 var updateModes = {total: ["Un solo contador (total)", "One counter (total)"], sources: ["Separar Arch y AUR", "Separate Arch and AUR"]};
 var weekdayStyles = {long: ["Nombre del día completo", "Full weekday name"], short: ["Día abreviado", "Abbreviated weekday"]};
 var dateFormats = {text: ["Día y mes en texto", "Day and month as text"], dmy: ["Día / mes", "Day / month"], mdy: ["Mes / día", "Month / day"]};

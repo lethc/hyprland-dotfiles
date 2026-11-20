@@ -15,7 +15,7 @@ Scope {
     readonly property bool workspaceNameBold: snapshot.workspaceNameBold !== false
     readonly property bool workspaceNameItalic: snapshot.workspaceNameItalic === true
     readonly property bool workspaceNameOutline: snapshot.workspaceNameOutline === true
-    readonly property string systemStatsMode: snapshot.systemStatsMode === "rings" ? "rings" : "compact"
+    readonly property string systemStatsMode: ["grouped", "rings"].includes(snapshot.systemStatsMode) ? snapshot.systemStatsMode : "compact"
     readonly property string updatesCountMode: snapshot.updatesCountMode === "sources" ? "sources" : "total"
     readonly property string webSearchEngine: typeof snapshot.webSearchEngine === "string" ? snapshot.webSearchEngine : "g"
     readonly property var clock: ClockFormat.settings(snapshot)
@@ -78,7 +78,7 @@ Scope {
     }
 
     function setSystemStatsMode(mode) {
-        if (!ready || !["compact", "rings"].includes(mode)) return;
+        if (!ready || !["compact", "rings", "grouped"].includes(mode)) return;
         error = "";
         snapshot = Object.assign({}, snapshot, {version: 1, systemStatsMode: mode});
         storage.setText(JSON.stringify(snapshot, null, 2));
