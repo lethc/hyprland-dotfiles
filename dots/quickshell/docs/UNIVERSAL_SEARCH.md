@@ -85,12 +85,12 @@ pestaña «Traducir» o el prefijo `@tr texto`). Se traduce al dejar de escribir
 - `Ctrl + S` o el botón ⇄ intercambia los idiomas (español→inglés pasa a
   inglés→español) y lleva la traducción al campo de texto para traducirla de
   vuelta. Con «Detectar idioma», el idioma detectado pasa a ser el destino.
+- `Enter` copia la traducción automáticamente y cierra; `Ctrl + C` la copia
+  sin cerrar (si hay texto seleccionado en el campo de búsqueda, copia ese
+  texto, como siempre). El panel confirma «Traducción copiada».
 - Seleccionar una parte de la traducción con el ratón (arrastrando o con
-  doble clic) la copia al soltar el botón. `Ctrl + C` (con el foco en la
-  traducción), `Ctrl + Shift + C` y el botón también copian solo esa parte.
-- `Ctrl + Shift + C` copia la traducción sin cerrar (también `Ctrl + C` si no
-  hay texto seleccionado en el campo) y el panel confirma «Traducción copiada».
-  `Enter` la copia y cierra.
+  doble clic) la copia al soltar el botón; `Ctrl + C` y el botón también
+  copian solo esa parte.
 
 Fuentes, en orden (`scripts/universal_translate.py`): Google (dos puntos de
 acceso públicos), Microsoft Translator (Bing) y DeepL si hay clave, MyMemory,

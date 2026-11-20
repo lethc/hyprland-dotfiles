@@ -182,8 +182,9 @@ PanelWindow {
         else if (translating && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !(event.modifiers & Qt.ShiftModifier)) {
             if (universal.translation?.text) { copy(universal.translation.text); opened=false; }
         }
-        // Ctrl+Shift+C always copies the translation; Ctrl+C does when no text is selected.
-        else if (translating && ctrl && event.key === Qt.Key_C && universal.translation?.text && (event.modifiers & Qt.ShiftModifier || !query.selectedText)) copyTranslation();
+        // Ctrl+C copies the translation (or its selected part) unless text is
+        // selected in the search field, which then copies as usual.
+        else if (translating && ctrl && event.key === Qt.Key_C && universal.translation?.text && !query.selectedText) copyTranslation();
         else if (ctrl && event.key >= Qt.Key_0 && event.key <= Qt.Key_4) setMode(["all","apps","files","actions","clipboard"][event.key-Qt.Key_0]);
         else if (alt && event.key === Qt.Key_P) togglePinnedOnly();
         else if (event.key === Qt.Key_Escape) {
@@ -494,7 +495,7 @@ PanelWindow {
         Text {
             visible:!launcher.deepinCompact
             x:22;y:parent.height-36;width:parent.width-44;height:28
-            text:launcher.universal.error || (launcher.showPath && launcher.matches[launcher.selected]?.path ? launcher.matches[launcher.selected].path : launcher.translating ? Language.tr("Seleccionar copia · ↵ Copiar todo y cerrar · Ctrl+Shift+C: copiar · Ctrl+S: intercambiar · Esc: volver", "Selecting copies · ↵ Copy all and close · Ctrl+Shift+C: copy · Ctrl+S: swap · Esc: back") : launcher.universal.indexing ? Language.tr("Indexando ", "Indexing ")+launcher.universal.indexedCount+Language.tr(" archivos · ya puedes buscar", " files · search is available") : Language.tr("↵ Abrir · ↓ y Espacio: vista previa · Ctrl+R: mostrar · Esc: volver", "↵ Open · ↓ then Space: preview · Ctrl+R: reveal · Esc: back"))
+            text:launcher.universal.error || (launcher.showPath && launcher.matches[launcher.selected]?.path ? launcher.matches[launcher.selected].path : launcher.translating ? Language.tr("↵ Copia la traducción y cierra · Ctrl+C: copiar sin cerrar · Seleccionar copia esa parte · Ctrl+S: intercambiar · Esc: volver", "↵ Copies the translation and closes · Ctrl+C: copy without closing · Selecting copies that part · Ctrl+S: swap · Esc: back") : launcher.universal.indexing ? Language.tr("Indexando ", "Indexing ")+launcher.universal.indexedCount+Language.tr(" archivos · ya puedes buscar", " files · search is available") : Language.tr("↵ Abrir · ↓ y Espacio: vista previa · Ctrl+R: mostrar · Esc: volver", "↵ Open · ↓ then Space: preview · Ctrl+R: reveal · Esc: back"))
             textFormat:Text.PlainText;color:launcher.universal.error ? Theme.accent : Theme.muted;font.family:"Google Sans Flex";font.pixelSize:10;elide:Text.ElideMiddle;verticalAlignment:Text.AlignVCenter
         }
     }

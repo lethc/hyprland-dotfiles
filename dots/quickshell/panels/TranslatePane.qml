@@ -18,7 +18,7 @@ Item {
     signal typed(string text)
     // The selected part of the translation, or all of it.
     readonly property string copyText: resultText.selectedText || (result ? result.text : "")
-    // Briefly confirms a copy (button, Ctrl+Shift+C or Ctrl+C).
+    // Briefly confirms a copy (button, Ctrl+C or a mouse selection).
     property bool copied: false
     property bool copiedPart: false
     function showCopied() {
@@ -72,7 +72,7 @@ Item {
             rightPadding: 0
             onClicked: pane.copyRequested(pane.copyText)
             ToolTip.visible: hovered
-            ToolTip.text: resultText.selectedText ? Language.tr("Copiar la selección (Ctrl+Shift+C)", "Copy the selection (Ctrl+Shift+C)") : Language.tr("Copiar (Ctrl+Shift+C)", "Copy (Ctrl+Shift+C)")
+            ToolTip.text: resultText.selectedText ? Language.tr("Copiar la selección (Ctrl+C)", "Copy the selection (Ctrl+C)") : Language.tr("Copiar (Enter o Ctrl+C)", "Copy (Enter or Ctrl+C)")
         }
         // Not draggable: a draggable Flickable takes mouse drags from the text,
         // so a part of the translation could not be selected. The wheel and
@@ -165,8 +165,8 @@ Item {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             horizontalAlignment: Text.AlignHCenter
-            text: Language.tr("Escribe para traducir\nSelecciona parte de la traducción para copiarla · Ctrl+S intercambia los idiomas",
-                "Type to translate\nSelect part of the translation to copy it · Ctrl+S swaps the languages")
+            text: Language.tr("Escribe para traducir\nEnter copia la traducción automáticamente · Ctrl+C también la copia\nSelecciona una parte para copiar solo esa parte · Ctrl+S intercambia los idiomas",
+                "Type to translate\nEnter copies the translation automatically · Ctrl+C copies it too\nSelect a part to copy just that part · Ctrl+S swaps the languages")
             color: Theme.muted
             font.family: "Google Sans Flex"
             font.pixelSize: 12
