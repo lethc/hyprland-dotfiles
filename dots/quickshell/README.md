@@ -625,9 +625,11 @@ python -m unittest tests.test_ticktick
 /usr/lib/qt6/bin/qmltestrunner -platform offscreen -input tests/qml/tst_task_time.qml
 ```
 
-## Volumen por aplicación
+## Dispositivos de audio y volumen por aplicación
 
-El botón de mezclador situado a la derecha del volumen en Ajustes rápidos despliega u oculta los controles por aplicación. La vista comienza plegada y se vuelve a plegar al cerrar el panel; Escape pliega primero el mezclador. El panel se adapta a la altura disponible y permite desplazarse cuando hay varias aplicaciones.
+Haz clic en el icono de volumen de la barra o abre Ajustes rápidos y pulsa el botón situado a la derecha del volumen. Elige el dispositivo en «Salida de audio» o «Entrada de audio». El selector muestra el dispositivo predeterminado efectivo. Las aplicaciones configuradas para usar un dispositivo concreto pueden conservar su propia selección. «Ajustes avanzados de audio…» abre pavucontrol.
+
+El mezclador también muestra los controles de volumen por aplicación. La vista comienza plegada y se vuelve a plegar al cerrar el panel; Escape pliega primero el mezclador. El panel se adapta a la altura disponible y permite desplazarse cuando hay varias aplicaciones.
 
 `panels/AudioMixer.qml` usa el módulo nativo `Quickshell.Services.Pipewire`: solo enlaza los flujos de reproducción mientras el mezclador está visible. Cada aplicación ocupa una fila, con icono, porcentaje, deslizador de 0–100% y silencio. Las conexiones de una misma aplicación se controlan juntas, incluidas las de reproducción pausada que la aplicación conserva en la sesión. Los flujos desaparecen al cerrarlos y los cambios externos de volumen se reflejan en los controles. El volumen general y los micrófonos conservan sus controles independientes.
 

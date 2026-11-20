@@ -747,6 +747,10 @@ PanelWindow {
                         id: audioMixer
                         width: parent.width
                         active: panel.shown && panel.mixerOpen
+                        onAdvancedRequested: {
+                            panel.shown = false;
+                            panel.run(["pavucontrol"]);
+                        }
                     }
                     ScrollBar.vertical: ScrollBar {
                         policy: ScrollBar.AsNeeded

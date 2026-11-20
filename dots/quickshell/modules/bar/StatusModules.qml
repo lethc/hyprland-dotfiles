@@ -249,7 +249,7 @@ GridLayout {
             volumeControls: true
             tooltipText: "Volumen · " + label + Language.t("% · Clic: ajustes de audio · Clic derecho: silenciar · Rueda: ajustar")
 
-            onClicked: Language.execDetached(["pavucontrol"])
+            onClicked: status.controlRequested("volume", true)
             onRightClicked: status.desktop.audioCommand(["mute", "toggle"])
             onVolumeStep: direction => status.desktop.audioCommand(["change", direction > 0 ? "+5%" : "-5%"])
         }
