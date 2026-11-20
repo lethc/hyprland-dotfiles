@@ -33,6 +33,7 @@ Scope {
     property bool loadFinished: false
     readonly property var notifications: server.trackedNotifications.values.slice().reverse()
     property bool quiet: false
+    readonly property bool silenced: quiet || PresentationMode.active
     property bool ready: false
     property var records: []
     property int serial: 0
@@ -136,8 +137,10 @@ Scope {
     }
 
     Component.onCompleted: historyFile.text()
-    onQuietChanged: if (quiet)
-        notificationSounds.stop()
+    onSilencedChanged: if (silenced) {
+        toastIds = [];
+        notificationSounds.stop();
+    }
 
     NotificationSounds {
         id: notificationSounds
@@ -222,7 +225,7 @@ Scope {
             n.transientChanged.connect(refresh);
             if (n.lastGeneration)
                 return;
-            notificationSounds.play(n, hub.quiet);
+            notificationSounds.play(n, hub.silenced);
             const now = Date.now();
             const persistent = n.expireTimeout === 0 || n.urgency === NotificationUrgency.Critical;
             // Quickshell 0.3.2 exposes the raw D-Bus timeout in milliseconds.
@@ -238,7 +241,7 @@ Scope {
             };
             hub.deadlines = times;
             hub.toastIds = hub.toastIds.filter(id => id !== n.id);
-            if (!hub.quiet)
+            if (!hub.silenced)
                 hub.toastIds = hub.toastIds.concat([n.id]);
             if (server.trackedNotifications.values.length > 100)
                 server.trackedNotifications.values[0].dismiss();

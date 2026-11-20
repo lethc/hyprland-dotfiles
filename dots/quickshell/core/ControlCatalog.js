@@ -6,6 +6,7 @@ function base(english) {
       ["vpn","VPN","VPN","shield","Conectividad","circle"],
       ["theme","Tema","Theme","palette","Pantalla","pill"],
       ["language","Idioma","Language","translate","Sistema","circle"],
+      ["presentation","Modo presentación","Presentation mode","present_to_all","Pantalla","pill"],
       ["notifications","No molestar","Do Not Disturb","notifications","Sistema","circle"],
       ["microphone","Micrófono","Microphone","mic","Audio","circle"],
       ["volume","Volumen","Volume","volume_up","Audio","wide"],

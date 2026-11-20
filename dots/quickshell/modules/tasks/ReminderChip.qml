@@ -12,7 +12,7 @@ Item {
     signal openRequested
 
     readonly property var task: store.reminderTask
-    readonly property bool active: store.reminderVisible && !!task
+    readonly property bool active: store.reminderVisible && !!task && !PresentationMode.active
     readonly property bool started: task ? store.minutesUntil(task) <= 0 : false
     readonly property real fullWidth: tile.implicitWidth
 

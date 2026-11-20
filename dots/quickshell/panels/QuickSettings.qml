@@ -168,6 +168,11 @@ PanelWindow {
             d.subtitle = Language.displayName;
             d.details = true;
             break;
+        case "presentation":
+            d.active = PresentationMode.active;
+            d.subtitle = PresentationMode.description;
+            d.details = true;
+            break;
         case "notifications":
             d.active = hub.quiet;
             d.icon = hub.quiet ? "notifications_off" : "notifications";
@@ -242,7 +247,7 @@ PanelWindow {
             Language.refresh();
         } else if (id === "volume")
             mixerOpen = true;
-        else if (["audio", "player"].includes(ControlCenter.meta(id)?.kind) || ["brightness", "media"].includes(id))
+        else if (["audio", "player"].includes(ControlCenter.meta(id)?.kind) || ["brightness", "media", "presentation"].includes(id))
             detailControl = id;
         else if (id === "bluetooth") {
             shown = false;
@@ -296,6 +301,9 @@ PanelWindow {
             break;
         case "language":
             details("language");
+            break;
+        case "presentation":
+            details(id);
             break;
         case "notifications":
             hub.quiet = !hub.quiet;
@@ -717,12 +725,56 @@ PanelWindow {
                     height: parent.height - y - 16
                     visible: panel.themeOpen
                 }
+                Column {
+                    id: presentationPane
+                    x: 16
+                    y: 48
+                    width: parent.width - 32
+                    visible: panel.detailControl === "presentation"
+                    spacing: 8
+
+                    Text {
+                        width: parent.width
+                        text: Language.tr("Modo presentación", "Presentation mode")
+                        color: Theme.text
+                        font.family: "Google Sans Flex"
+                        font.pixelSize: 14
+                        font.bold: true
+                    }
+                    Text {
+                        width: parent.width
+                        text: PresentationMode.active ? PresentationMode.description : Language.tr(
+                            "Mantiene la pantalla encendida y silencia las notificaciones.",
+                            "Keeps the screen awake and silences notifications.")
+                        wrapMode: Text.WordWrap
+                        color: Theme.muted
+                        font.family: "Google Sans Flex"
+                        font.pixelSize: 12
+                    }
+                    Repeater {
+                        model: [30, 60, 120, 0]
+                        ChoiceChip {
+                            required property int modelData
+                            width: presentationPane.width
+                            text: modelData === 0 ? Language.tr("Hasta desactivar", "Until turned off")
+                                : modelData + " min"
+                            chosen: modelData === 0 && PresentationMode.active && !PresentationMode.timed
+                            onClicked: PresentationMode.start(modelData)
+                        }
+                    }
+                    DesktopButton {
+                        width: parent.width
+                        visible: PresentationMode.active
+                        text: Language.tr("Terminar presentación", "End presentation")
+                        onClicked: PresentationMode.stop()
+                    }
+                }
                 ControlTile {
                     x: 16
                     y: 48
                     width: parent.width - 32
                     height: 244
-                    visible: panel.detailControl.length > 0
+                    visible: panel.detailControl.length > 0 && !presentationPane.visible
                     controlId: panel.detailControl
                     shape: "square"
                     info: panel.dataFor(controlId)

@@ -478,6 +478,7 @@ Scope {
             ControlCenter.editing = page === "controls";
             quickSettings.wifiOpen = page === "wifi";
             quickSettings.mixerOpen = page === "audio";
+            quickSettings.detailControl = page === "presentation" ? "presentation" : "";
             quickSettings.vpnOpen = false;
             quickSettings.themeOpen = page === "theme";
             quickSettings.languageOpen = page === "language";

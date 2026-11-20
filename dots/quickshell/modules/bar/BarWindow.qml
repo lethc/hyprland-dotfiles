@@ -83,6 +83,10 @@ PanelWindow {
             bar.registerControlBar();
         }
     }
+    IdleInhibitor {
+        window: bar
+        enabled: PresentationMode.active
+    }
     WlrLayershell.namespace: "quickshell-bar"
     color: "transparent"
     implicitHeight: Appearance.barHeight

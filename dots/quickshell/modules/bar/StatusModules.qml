@@ -39,7 +39,9 @@ GridLayout {
     // Deepin's arrow folds only the tray icons; every other control stays
     // in the bar. Editing the bar shows the tray so it can be arranged.
     readonly property bool compactDeepin:DesktopStyle.deepin && !deepinExpanded && !BarLayout.unlocked
-    function showControl(id){return ControlCenter.inBar(id,barWindow.screen.name);}
+    function showControl(id) {
+        return (id === "presentation" && PresentationMode.active) || ControlCenter.inBar(id, barWindow.screen.name);
+    }
     readonly property var extraControls: ControlCenter.barIdsFor(barWindow.screen.name).filter(id => !Defaults.status.includes(id))
     readonly property var defaultKeys: {
         const keys = Defaults.right(SystemTray.items.values.map((item, index) => trayKey(item, index)).filter(() => !compactDeepin)).filter(key => key === "ticktick" || key.startsWith("tray:") || status.showControl(key));
@@ -233,6 +235,22 @@ GridLayout {
 
             onClicked: status.sunset.request("toggle")
             onScrolled: direction => status.sunset.request(direction > 0 ? "increase" : "decrease")
+        }
+    }
+    BarReorderItem {
+        reorderKey: "presentation"
+        visible: status.showControl(reorderKey)
+        column: status.columnFor(reorderKey)
+        reorderSurface: status
+        onDropped: (key, positionX) => status.drop(key, positionX)
+        control: StatusTile {
+            icon: "present_to_all"
+            interactive: true
+            emphasized: PresentationMode.active
+            ink: PresentationMode.active ? Theme.accent : Theme.text
+            tooltipText: Language.tr("Modo presentación", "Presentation mode") + " · " + PresentationMode.description
+            Accessible.name: tooltipText
+            onClicked: status.controlRequested("presentation", true)
         }
     }
     BarReorderItem {
