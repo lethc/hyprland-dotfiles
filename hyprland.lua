@@ -87,7 +87,7 @@ hl.config({
 		workspace_swipe_min_speed_to_force = 30,
 		workspace_swipe_create_new = false,
 		workspace_swipe_forever = false,
-		workspace_swipe_invert = false,
+		workspace_swipe_invert = true,
 		workspace_swipe_direction_lock = true,
 	},
 	decoration = {
