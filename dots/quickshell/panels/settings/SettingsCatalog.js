@@ -5,6 +5,7 @@
 var sections = [
     {id: "system", icon: "computer", title: ["Sistema", "System"], pages: [
         {id: "display", icon: "monitor", title: ["Pantalla", "Display"], detail: ["Resolución, frecuencia, escala y luz nocturna", "Resolution, refresh rate, scaling and night light"], words: "monitor resolucion resolution hz refresco escala scale rotacion rotation brillo night sunset"},
+        {id: "profiles", icon: "monitor_weight", title: ["Perfiles de escritorio", "Desktop profiles"], detail: ["Distribución de pantallas y espacios de trabajo", "Display and workspace arrangements"], words: "monitor hdmi pantallas workspaces salida portátil laptop docked perfil profiles"},
         {id: "language", icon: "translate", title: ["Idioma", "Language"], detail: ["Idioma de la interfaz y de la terminal", "Interface and terminal language"], words: "idioma language español english terminal region"},
         {id: "datetime", icon: "schedule", title: ["Fecha y hora", "Date and time"], detail: ["Reloj de la barra y zona horaria", "Bar clock and time zone"], words: "reloj clock fecha date hora time 24 am pm segundos seconds zona timezone"},
         {id: "about", icon: "info", title: ["Acerca de este equipo", "About this computer"], detail: ["Sistema, procesador, memoria y versiones", "System, processor, memory and versions"], words: "about acerca kernel cpu ram memoria version hyprland quickshell"}

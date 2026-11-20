@@ -634,6 +634,22 @@ modo. La inactividad no apaga ni bloquea la pantalla durante la presentación.
 Las alertas se silencian y las notificaciones que admiten historial siguen
 allí. Al terminar se vuelve a respetar tu preferencia de «No molestar».
 
+## Perfiles de escritorio
+
+Abre **Ajustes → Sistema → Perfiles de escritorio**. También puedes llegar
+desde **Pantalla** o con `qs ipc call settings open settings:system/profiles`.
+
+1. Con las pantallas y los espacios de trabajo como los usas habitualmente,
+   introduce un nombre como **Portátil** o **Portátil + HDMI** y pulsa **Guardar**.
+2. Conecta las mismas pantallas activas que guardaste y pulsa **Aplicar** en el
+   perfil correspondiente. Se recuperan las posiciones, resolución, frecuencia,
+   escala y rotación, y se reasignan los espacios de trabajo que sigan abiertos.
+3. Para quitar un perfil guardado, pulsa **Eliminar** y luego **Confirmar**.
+
+Los perfiles se conservan entre sesiones en `state/desktop-profiles.json`. Se
+aplican a la sesión bajo demanda. Si recargas la configuración de Hyprland o
+cambias de pantallas, vuelve a elegir el perfil que quieras usar.
+
 ## Perfiles de energía
 
 Haz clic en el icono de **batería** de la barra y elige **Ahorro**,

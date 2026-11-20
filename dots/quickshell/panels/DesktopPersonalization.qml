@@ -310,6 +310,7 @@ Item {
                 active: !page.searching && page.subpage !== "" && !["bar", "controls"].includes(page.subpage)
                 sourceComponent: ({
                         display: displayPage,
+                        profiles: profilesPage,
                         language: languagePage,
                         datetime: dateTimePage,
                         about: aboutPage,
@@ -328,7 +329,14 @@ Item {
         }
     }
 
-    Component { id: displayPage; DisplayPage { sunset: page.sunset } }
+    Component {
+        id: displayPage
+        DisplayPage {
+            sunset: page.sunset
+            onProfilesRequested: page.open("system/profiles")
+        }
+    }
+    Component { id: profilesPage; DesktopProfilesPage {} }
     Component { id: languagePage; LanguagePage {} }
     Component { id: dateTimePage; DateTimePage {} }
     Component { id: aboutPage; AboutPage {} }

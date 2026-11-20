@@ -10,12 +10,29 @@ import "../../widgets"
 SettingsPage {
     id: page
     property var sunset: null
+    signal profilesRequested
+    readonly property bool canChange: HyprSettings.ready && !HyprSettings.pendingMonitor && !DesktopProfiles.busy
     property string selected: HyprSettings.monitors[0]?.name || ""
     readonly property var monitor: HyprSettings.monitors.find(m => m.name === selected) || null
     readonly property string currentResolution: monitor ? monitor.width + "x" + monitor.height : ""
     readonly property var resolutions: monitor ? [...new Set(monitor.modes.map(m => m.split("@")[0]))] : []
     readonly property var rates: monitor ? monitor.modes.filter(m => m.startsWith(currentResolution + "@")).map(m => m.split("@")[1]) : []
     Component.onCompleted: HyprSettings.refresh()
+
+    Connections {
+        target: DesktopProfiles
+        function onStatusChanged() {
+            if (DesktopProfiles.status === "apply")
+                HyprSettings.refresh();
+        }
+    }
+    SettingsLink {
+        width: parent.width
+        symbol: "monitor_weight"
+        title: Language.tr("Perfiles de escritorio", "Desktop profiles")
+        detail: Language.tr("Guardar y recuperar distribuciones de pantallas", "Save and restore display arrangements")
+        onClicked: page.profilesRequested()
+    }
 
     Flow {
         visible: HyprSettings.monitors.length > 1
@@ -75,7 +92,7 @@ SettingsPage {
             title: Language.tr("Resolución", "Resolution")
             SettingsCombo {
                 objectName: "display-resolution"
-                enabled: HyprSettings.ready && !HyprSettings.pendingMonitor
+                enabled: page.canChange
                 options: page.resolutions.map(r => ({value: r, label: r.replace("x", " × ")}))
                 value: page.currentResolution
                 onPicked: v => {
@@ -88,7 +105,7 @@ SettingsPage {
             title: Language.tr("Frecuencia de actualización", "Refresh rate")
             SettingsCombo {
                 objectName: "display-rate"
-                enabled: HyprSettings.ready && !HyprSettings.pendingMonitor
+                enabled: page.canChange
                 options: page.rates.map(r => ({value: r, label: Number(r).toFixed(2).replace(/\.?0+$/, "") + " Hz"}))
                 value: page.rates.reduce((best, r) => Math.abs(Number(r) - (page.monitor?.refreshRate || 0)) < Math.abs(Number(best) - (page.monitor?.refreshRate || 0)) ? r : best, page.rates[0] || "")
                 onPicked: v => HyprSettings.changeMonitor(page.selected, {mode: page.currentResolution + "@" + v})
@@ -98,7 +115,7 @@ SettingsPage {
             title: Language.tr("Escala", "Scale")
             SettingsCombo {
                 objectName: "display-scale"
-                enabled: HyprSettings.ready && !HyprSettings.pendingMonitor
+                enabled: page.canChange
                 options: [1, 1.25, 1.5, 1.75, 2].map(s => ({value: s, label: Math.round(s * 100) + " %"}))
                 value: page.monitor?.scale
                 onPicked: v => HyprSettings.changeMonitor(page.selected, {scale: v})
@@ -108,7 +125,7 @@ SettingsPage {
             title: Language.tr("Rotación", "Rotation")
             SettingsCombo {
                 objectName: "display-rotation"
-                enabled: HyprSettings.ready && !HyprSettings.pendingMonitor
+                enabled: page.canChange
                 options: [
                     {value: 0, label: Language.tr("Normal", "Standard")},
                     {value: 1, label: "90°"},
