@@ -13,6 +13,8 @@ Scope {
 
     property var schema: ({options: []})
     property var saved: ({version: 1, options: {}, monitors: {}})
+    readonly property bool gestureBusy: gestureWriter.running
+    property var pendingGesture: null
     property var live: ({})
     property var monitors: []
     property bool loaded: false
@@ -75,6 +77,19 @@ Scope {
         live = Object.assign({}, live, {[key]: fallback});
     }
 
+    function setGesture(key, action, fallback) {
+        if (!ready || gestureBusy || !/^[a-z_]+$/.test(key) || !/^[a-z_]+$/.test(action))
+            return;
+        const stored = saved.gestureActions?.[key] ?? fallback;
+        if (stored === action)
+            return;
+        error = "";
+        pendingGesture = {key, action, fallback};
+        gestureWriter.command = ["hyprctl", "eval", 'require("config.gestures").set('
+            + JSON.stringify(key) + ", " + JSON.stringify(action) + ")"];
+        gestureWriter.running = true;
+    }
+
     // Display: apply now, keep only after confirmation.
     function changeMonitor(name, patch) {
         const monitor = monitors.find(m => m.name === name);
@@ -133,6 +148,25 @@ Scope {
     }
 
     Process {
+        id: gestureWriter
+        stdout: StdioCollector { id: gestureReply }
+        onExited: (exitCode, exitStatus) => {
+            const change = hypr.pendingGesture;
+            hypr.pendingGesture = null;
+            if (exitCode !== 0 || exitStatus !== 0 || gestureReply.text.trim() !== "ok") {
+                hypr.error = Language.tr("No se pudo aplicar la acción del gesto.", "Could not apply the gesture action.");
+                return;
+            }
+            const gestureActions = Object.assign({}, hypr.saved.gestureActions);
+            if (change.action === change.fallback)
+                delete gestureActions[change.key];
+            else
+                gestureActions[change.key] = change.action;
+            hypr.write(Object.assign({}, hypr.saved, {gestureActions}));
+        }
+    }
+
+    Process {
         id: reader
         command: ["python3", Quickshell.shellPath("scripts/hypr_settings.py")]
         stdout: StdioCollector {
@@ -178,7 +212,8 @@ Scope {
                 hypr.saved = {
                     version: 1,
                     options: data.options && typeof data.options === "object" ? data.options : {},
-                    monitors: data.monitors && typeof data.monitors === "object" ? data.monitors : {}
+                    monitors: data.monitors && typeof data.monitors === "object" ? data.monitors : {},
+                    gestureActions: data.gestureActions && typeof data.gestureActions === "object" ? data.gestureActions : {}
                 };
                 hypr.stateReady = true;
             } catch (e) {

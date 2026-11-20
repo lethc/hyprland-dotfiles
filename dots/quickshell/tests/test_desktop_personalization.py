@@ -47,7 +47,7 @@ STUBS = {
  property int iconSize:48;property bool magnificationEnabled:false;property real magnification:1;property int recentLimit:5;property string error:""
  function update(p){for(const k in p)this[k]=p[k]}function setPosition(v){position=v}function setAutoHide(v){autoHide=v}function setMagnificationEnabled(v){magnificationEnabled=v}''',
     'HyprSettings': '''property var schema:SCHEMA
- property var saved:({options:{},monitors:{}});property bool ready:true;property bool loaded:true;property string error:""
+ property var saved:({options:{},monitors:{}});property bool ready:true;property bool loaded:true;property bool gestureBusy:false;property string error:""
  property var monitors:[{name:"eDP-1",description:"Panel A",width:1366,height:768,refreshRate:60,x:0,y:0,scale:1,transform:0,modes:["1366x768@60.00","1366x768@40.01","1280x720@60.00"]},
                         {name:"HDMI-A-1",description:"Screen B",width:1920,height:1080,refreshRate:60,x:1366,y:0,scale:1,transform:0,modes:["1920x1080@60.00","1920x1080@100.00"]}]
  property var pendingMonitor:null;property int revertSeconds:0;property var calls:[];property var monitorCalls:[]
@@ -178,7 +178,7 @@ TestCase {
   mouseClick(findChild(page,"desktop-settings-close"));compare(closed.count,1);
  }
  function test_every_page_renders_in_light_dark_and_narrow(){
-  for(const path of ["system/display","system/language","system/datetime","personalization/theme","personalization/colors","personalization/dock","personalization/desktop","windows/effects","windows/layout","devices/keyboard","devices/mouse","search/sources"]){
+  for(const path of ["system/display","system/language","system/datetime","personalization/theme","personalization/colors","personalization/dock","personalization/desktop","windows/effects","windows/layout","devices/keyboard","devices/mouse","devices/gestures","search/sources"]){
    const item=open(path);verify(item,path);verify(item.contentItem.children.length>0,path);
   }
   for(const mode of ["light","dark"]){Theme.mode=mode;waitForPolish(page);verify(grabImage(page).width===940);}

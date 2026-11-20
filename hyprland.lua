@@ -209,7 +209,7 @@ require("config.layer_rule")
 require("config.window_rule")
 -- KEYBINDS
 require("config.keybind")
-require("config.gestures")
+require("config.gestures").setup()
 -- WORKSPACES
 require("config.workspace")
 -- PLUGINS

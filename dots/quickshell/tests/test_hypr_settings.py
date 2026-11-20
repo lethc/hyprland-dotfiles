@@ -34,8 +34,8 @@ class SchemaTests(unittest.TestCase):
                 self.assertIn(option['default'], [c['value'] for c in option['options']])
 
     def test_pages_only_use_schema_keys(self):
-        source = (ROOT / 'panels/DesktopPersonalization.qml').read_text()
-        used = set(re.findall(r'"((?:general|decoration|animations|scrolling|misc|input|cursor)\.[a-z_.]+)"', source))
+        source = (ROOT / 'panels/DesktopPersonalization.qml').read_text() + (ROOT / 'panels/settings/GesturesPage.qml').read_text()
+        used = set(re.findall(r'"((?:general|decoration|animations|scrolling|misc|input|cursor|gestures)\.[a-z_.]+)"', source))
         known = {o['key'] for o in SCHEMA['options']}
         self.assertTrue(used)
         self.assertEqual(used - known, set())

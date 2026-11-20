@@ -11,7 +11,11 @@ omitiendo sus sombras. Los menús compactos usan 12 px y el dock, 24 px.
 
 ## Gestos del trackpad
 
-Los gestos se definen en `config/gestures.lua`.
+En Quickshell, abre **Ajustes → Dispositivos → Gestos del trackpad** para
+invertir la dirección, ajustar la sensibilidad o reasignar una acción.
+Puedes elegir **Desactivado** en cualquier gesto. Los cambios se aplican al
+momento y se guardan para la siguiente sesión. La tabla muestra las acciones
+predeterminadas de `config/gestures.lua`.
 
 | Gesto | Acción |
 | --- | --- |
@@ -25,6 +29,6 @@ Los gestos se definen en `config/gestures.lua`.
 
 El desplazamiento de workspaces sigue los dedos con la animación nativa y
 recorre los espacios existentes del monitor, incluidos los que tienen nombre.
-La distancia es de 300 unidades y el umbral de confirmación del 35 %.
+La distancia predeterminada es de 300 px y el umbral de confirmación del 35 %.
 Los paneles conservan sus animaciones de apertura y cierre; Snap usa su
 transición de geometría y la minimización utiliza la animación del dock.

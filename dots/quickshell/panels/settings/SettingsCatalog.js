@@ -23,7 +23,8 @@ var sections = [
     ]},
     {id: "devices", icon: "keyboard", title: ["Dispositivos", "Devices"], pages: [
         {id: "keyboard", icon: "keyboard", title: ["Teclado", "Keyboard"], detail: ["Distribución y repetición de teclas", "Layout and key repeat"], words: "teclado keyboard distribucion layout repeticion repeat numlock"},
-        {id: "mouse", icon: "mouse", title: ["Ratón y panel táctil", "Mouse and touchpad"], detail: ["Velocidad, desplazamiento y clic", "Speed, scrolling and clicking"], words: "raton mouse touchpad panel tactil velocidad speed scroll desplazamiento natural zurdo left cursor foco"}
+        {id: "mouse", icon: "mouse", title: ["Ratón y panel táctil", "Mouse and touchpad"], detail: ["Velocidad, desplazamiento y clic", "Speed, scrolling and clicking"], words: "raton mouse touchpad panel tactil velocidad speed scroll desplazamiento natural zurdo left cursor foco"},
+        {id: "gestures", icon: "gesture", title: ["Gestos del trackpad", "Trackpad gestures"], detail: ["Dirección, sensibilidad y acciones", "Direction, sensitivity and actions"], words: "gestos gestures trackpad touchpad tres cuatro dedos swipe pellizco pinch invertir workspaces"}
     ]},
     {id: "search", icon: "search", title: ["Buscador", "Search"], pages: [
         {id: "sources", icon: "manage_search", title: ["Buscador universal", "Universal search"], detail: ["Fuentes de resultados y motor web", "Result sources and web engine"], words: "buscador search launcher fuentes sources web google motor engine archivos files apps"}

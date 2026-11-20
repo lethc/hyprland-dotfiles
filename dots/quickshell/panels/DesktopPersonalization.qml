@@ -321,6 +321,7 @@ Item {
                         layout: layoutPage,
                         keyboard: keyboardPage,
                         mouse: mousePage,
+                        gestures: gesturesPage,
                         sources: searchPage
                     })[page.subpage] || null
             }
@@ -335,6 +336,7 @@ Item {
     Component { id: colorsPage; ColorsPage {} }
     Component { id: desktopPage; DesktopPage { desktopFiles: page.desktopFiles } }
     Component { id: dockPage; DockPage {} }
+    Component { id: gesturesPage; GesturesPage {} }
     Component { id: searchPage; SearchPage { universal: page.universal; engines: page.searchEngines } }
     Component {
         id: effectsPage
