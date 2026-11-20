@@ -10,6 +10,7 @@ QuickSettings 1.0 QuickSettings.qml
 WifiPane 1.0 WifiPane.qml
 VpnPane 1.0 VpnPane.qml
 SystemDetailsPopup 1.0 SystemDetailsPopup.qml
+PowerProfilePicker 1.0 PowerProfilePicker.qml
 ThemePopup 1.0 ThemePopup.qml
 TaskMenu 1.0 TaskMenu.qml
 PowerMenu 1.0 PowerMenu.qml

@@ -26,7 +26,7 @@ AnimatedPopup {
     anchor.rect.y: DesktopStyle.popupY(barWindow.height, implicitHeight, 8)
     anchor.window: barWindow
     color: "transparent"
-    implicitHeight: Math.min(battery ? 390 : 640, barWindow.screen.height - 140)
+    implicitHeight: Math.min(battery ? 440 : 640, barWindow.screen.height - 140)
     implicitWidth: Math.min(battery ? 380 : 420, barWindow.screen.width - 24)
     visible: false
     onVisibleChanged: if (visible) refresh()
@@ -153,6 +153,11 @@ AnimatedPopup {
                     text: Language.tr("Detalles", "Details")
                     color: Theme.text
                     font.family: "Google Sans Flex"; font.pixelSize: 13; font.bold: true
+                }
+                Loader {
+                    width: content.width
+                    active: popup.battery
+                    sourceComponent: PowerProfilePicker { observing: popup.visible }
                 }
                 Repeater {
                     model: popup.readings.rows

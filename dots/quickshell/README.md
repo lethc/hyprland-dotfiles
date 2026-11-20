@@ -634,6 +634,17 @@ modo. La inactividad no apaga ni bloquea la pantalla durante la presentación.
 Las alertas se silencian y las notificaciones que admiten historial siguen
 allí. Al terminar se vuelve a respetar tu preferencia de «No molestar».
 
+## Perfiles de energía
+
+Haz clic en el icono de **batería** de la barra y elige **Ahorro**,
+**Equilibrado** o **Rendimiento** en **Perfil de energía**. El panel resalta el
+perfil activo y muestra las opciones que ofrece el equipo, también mientras
+está conectado al cargador.
+
+Quickshell consulta `power-profiles-daemon` por D-Bus. El instalador incluye el
+paquete. En una instalación existente, puedes añadirlo con
+`sudo pacman -S --needed power-profiles-daemon` y volver a abrir el panel.
+
 ## Dispositivos de audio y volumen por aplicación
 
 Haz clic en el icono de volumen de la barra o abre Ajustes rápidos y pulsa el botón situado a la derecha del volumen. Elige el dispositivo en «Salida de audio» o «Entrada de audio». El selector muestra el dispositivo predeterminado efectivo. Las aplicaciones configuradas para usar un dispositivo concreto pueden conservar su propia selección. «Ajustes avanzados de audio…» abre pavucontrol.

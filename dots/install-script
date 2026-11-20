@@ -29,7 +29,7 @@ sudo pacman -S --noconfirm foot foot-terminfo cliphist wl-clip-persist rofi-wayl
 # image formats, shader tools and the GTK 2/3 appmenu exporter build.
 # Hyprland headers + GCC come from hyprland/base-devel in archlinux-installer;
 # the native Snap bridge is compiled against that exact installed SDK.
-sudo pacman -S --needed --noconfirm python-gobject plasma-integration upower \
+sudo pacman -S --needed --noconfirm python-gobject plasma-integration upower power-profiles-daemon \
     wireplumber bluedevil qt6-declarative qt6-shadertools qt6-imageformats \
     meson ninja pkgconf glib2-devel gtk2 gtk3 curl fontconfig pacman-contrib \
     poppler qt6-multimedia
