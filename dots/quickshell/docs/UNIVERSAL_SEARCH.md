@@ -85,6 +85,9 @@ pestaña «Traducir» o el prefijo `@tr texto`). Se traduce al dejar de escribir
 - `Ctrl + S` o el botón ⇄ intercambia los idiomas (español→inglés pasa a
   inglés→español) y lleva la traducción al campo de texto para traducirla de
   vuelta. Con «Detectar idioma», el idioma detectado pasa a ser el destino.
+- Se puede seleccionar una parte de la traducción con el ratón; `Ctrl + C`
+  (con el foco en la traducción), `Ctrl + Shift + C` y el botón copian solo
+  esa parte.
 - `Ctrl + Shift + C` copia la traducción sin cerrar (también `Ctrl + C` si no
   hay texto seleccionado en el campo) y el panel confirma «Traducción copiada».
   `Enter` la copia y cierra.

@@ -151,6 +151,15 @@ TestCase {
   mouseClick(findChild(pane,"translate-copy"));compare(copied.count,1);compare(copied.signalArguments[0][0],"hello");
   pane.showCopied();compare(findChild(pane,"translate-status").text,"✓ Traducción copiada");compare(findChild(pane,"translate-copy").text,"check");
   tryCompare(pane,"copied",false,3000);
+  // Part of the translation can be selected with the mouse.
+  store.translation={text:"hello wonderful world",source:"es",detected:"es",target:"en",provider:"Google",cached:false};
+  const result=findChild(pane,"translate-result");wait(50);
+  mouseDrag(result,2,result.height/2,60,0);
+  verify(result.selectedText.length>0,"selection");verify(result.selectedText.length<21);
+  compare(pane.copyText,result.selectedText);verify(Qt.colorEqual(result.selectionColor,"#36f"));
+  pane.showCopied();compare(findChild(pane,"translate-status").text,"✓ Selección copiada");
+  result.deselect();compare(pane.copyText,"hello wonderful world");
+  const typed=[];pane.typed.connect(t=>typed.push(t));result.forceActiveFocus();keyClick(Qt.Key_A);compare(typed,["a"]);
   store.translation=null;store.translationError="Google: HTTPError";verify(findChild(pane,"translate-status").text.startsWith("No se pudo traducir"));
  }
 }

@@ -12,9 +12,15 @@ Item {
     required property var universal
     property string source: ""
     signal copyRequested(string text)
+    // Typing while the translation has focus goes back to the search field.
+    signal typed(string text)
+    // The selected part of the translation, or all of it.
+    readonly property string copyText: resultText.selectedText || (result ? result.text : "")
     // Briefly confirms a copy (button, Ctrl+Shift+C or Ctrl+C).
     property bool copied: false
+    property bool copiedPart: false
     function showCopied() {
+        copiedPart = !!resultText.selectedText;
         copied = true;
         copiedTimer.restart();
     }
@@ -62,9 +68,9 @@ Item {
             font.pixelSize: 16
             leftPadding: 0
             rightPadding: 0
-            onClicked: pane.copyRequested(pane.result.text)
+            onClicked: pane.copyRequested(pane.copyText)
             ToolTip.visible: hovered
-            ToolTip.text: Language.tr("Copiar (Ctrl+Shift+C)", "Copy (Ctrl+Shift+C)")
+            ToolTip.text: resultText.selectedText ? Language.tr("Copiar la selección (Ctrl+Shift+C)", "Copy the selection (Ctrl+Shift+C)") : Language.tr("Copiar (Ctrl+Shift+C)", "Copy (Ctrl+Shift+C)")
         }
         ScrollView {
             x: 16
@@ -74,7 +80,18 @@ Item {
             clip: true
             contentWidth: availableWidth
             TextEdit {
+                id: resultText
                 objectName: "translate-result"
+                // The default highlight nearly matched the card's blue.
+                selectionColor: Theme.accent
+                selectedTextColor: Theme.onAccent
+                persistentSelection: true
+                Keys.onPressed: event => {
+                    if (event.modifiers & Qt.ControlModifier || !event.text.length || event.key === Qt.Key_Escape)
+                        return;
+                    pane.typed(event.text);
+                    event.accepted = true;
+                }
                 width: parent.width
                 readOnly: true
                 selectByMouse: true
@@ -94,7 +111,7 @@ Item {
             y: parent.height - 26
             width: parent.width - 32
             elide: Text.ElideRight
-            text: pane.copied ? Language.tr("✓ Traducción copiada", "✓ Translation copied")
+            text: pane.copied ? (pane.copiedPart ? Language.tr("✓ Selección copiada", "✓ Selection copied") : Language.tr("✓ Traducción copiada", "✓ Translation copied"))
                 : pane.universal.translationError && !pane.universal.translating
                 ? Language.tr("No se pudo traducir: ninguna fuente respondió. Revisa la conexión e inténtalo de nuevo.", "Could not translate: no service answered. Check the connection and try again.")
                 : pane.universal.translating ? Language.tr("Traduciendo…", "Translating…")

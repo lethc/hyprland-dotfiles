@@ -161,9 +161,10 @@ PanelWindow {
         setMode(mode === "pinned" ? "clipboard" : "pinned", query.text);
     }
     function copy(value) { Language.execDetached(["wl-copy","--",value]); }
+    // Copies the selected part of the translation, or all of it.
     function copyTranslation() {
-        if (!universal.translation?.text) return;
-        copy(universal.translation.text);
+        if (!translatePane.copyText) return;
+        copy(translatePane.copyText);
         translatePane.showCopied();
     }
     // Ctrl+S: es→en becomes en→es and the translation becomes the new text.
@@ -390,6 +391,7 @@ PanelWindow {
                 universal:launcher.universal
                 source:query.text
                 onCopyRequested:launcher.copyTranslation()
+                onTyped:text=>{query.forceActiveFocus();query.insert(query.cursorPosition,text);launcher.edited();}
             }
             ListView {
                 id:results;objectName:"universal-search-results"
