@@ -22,7 +22,8 @@ local apps = "01 Aplicaciones y búsqueda"
 run(apps, super .. " + RETURN", "Abrir terminal", config.terminal)
 run(apps, "CTRL + ALT + T", "Abrir terminal (alternativa)", config.terminal)
 run(apps, "ALT + RETURN", "Abrir terminal flotante", config.terminal .. " --title=Float")
-run(apps, shift .. " + RETURN", "Abrir terminal con gtt", config.terminal .. " --title=Float -e gtt")
+-- Replaces gtt: the search translator falls back to other services instead of stalling.
+run(apps, shift .. " + RETURN", "Abrir el traductor", ipc .. "search open translate")
 run(apps, super .. " + SPACE", "Búsqueda universal", ipc .. "launcher toggle")
 run(apps, super .. " + E", "Abrir explorador de archivos", "dolphin")
 run(apps, shift .. " + E", "Abrir Yazi", config.terminal .. " -e yazi")

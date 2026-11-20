@@ -379,7 +379,7 @@ var english = {
     "Abrir terminal": "Open terminal",
     "Abrir terminal (alternativa)": "Open terminal (alternative)",
     "Abrir terminal flotante": "Open floating terminal",
-    "Abrir terminal con gtt": "Open terminal with gtt",
+    "Abrir el traductor": "Open the translator",
     "Buscar aplicaciones": "Search applications",
     "Abrir explorador de archivos": "Open file manager",
     "Abrir Yazi": "Open Yazi",
