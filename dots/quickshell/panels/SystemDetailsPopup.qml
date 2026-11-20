@@ -4,6 +4,7 @@ import Quickshell.Io
 import QtQuick
 import QtQuick.Controls
 import "../core"
+import "../core/NetworkRate.js" as Rate
 import "../widgets"
 
 AnimatedPopup {
@@ -15,11 +16,23 @@ AnimatedPopup {
     property real positionX: 0
     property var readings: ({subtitle: Language.t("Cargando…"), rows: []})
     readonly property var summaries: [
-        {key: "cpu", label: "CPU", percentage: desktop.cpu === "—" ? -1 : Number(desktop.cpu)},
-        {key: "ram", label: "RAM", percentage: desktop.memory === "—" ? -1 : Number(desktop.memory)},
-        {key: "disk", label: Language.tr("Disco", "Disk"), percentage: desktop.disk?.percentage ?? -1}
+        {key: "cpu", label: "CPU"},
+        {key: "ram", label: "RAM"},
+        {key: "disk", label: Language.tr("Disco", "Disk")},
+        {key: "network-speed", label: Language.tr("Red", "Network")}
     ]
     readonly property var activeMetric: summaries.find(item => item.key === selectedMetric) || summaries[0]
+    readonly property bool networkSelected: selectedMetric === "network-speed"
+    readonly property var downloadHistory: desktop.metricHistory.download || []
+    readonly property var uploadHistory: desktop.metricHistory.upload || []
+
+    function percentage(key: string): real {
+        if (key === "cpu")
+            return desktop.cpu === "—" ? -1 : Number(desktop.cpu);
+        if (key === "ram")
+            return desktop.memory === "—" ? -1 : Number(desktop.memory);
+        return desktop.disk?.percentage ?? -1;
+    }
 
     function refresh() { if (!probe.running) probe.running = true; }
     anchor.rect.x: Math.max(8, Math.min(positionX, barWindow.width - implicitWidth - 8))
@@ -84,6 +97,7 @@ AnimatedPopup {
                 width: scrollArea.width - 8
                 spacing: 14
                 Row {
+                    id: cards
                     width: parent.width; height: visible ? 118 : 0; spacing: 8
                     visible: !popup.battery
                     Repeater {
@@ -91,7 +105,10 @@ AnimatedPopup {
                         Rectangle {
                             id: summary
                             required property var modelData
-                            width: (content.width - 16) / 3; height: 118; radius: 12
+                            readonly property bool network: modelData.key === "network-speed"
+                            width: (cards.width - (popup.summaries.length - 1) * cards.spacing) / popup.summaries.length
+                            height: cards.height
+                            radius: 12
                             color: popup.selectedMetric === modelData.key ? Appearance.selection : summaryMouse.containsMouse ? Appearance.hover : Appearance.control
                             Accessible.role: Accessible.RadioButton
                             Accessible.name: modelData.label
@@ -103,7 +120,28 @@ AnimatedPopup {
                             MetricGauge {
                                 anchors.horizontalCenter: parent.horizontalCenter; y: 12
                                 width: 70; height: 70
-                                percentage: summary.modelData.percentage
+                                visible: !summary.network
+                                percentage: visible ? popup.percentage(summary.modelData.key) : -1
+                            }
+                            Column {
+                                visible: summary.network
+                                anchors.horizontalCenter: parent.horizontalCenter; y: 22
+                                width: parent.width - 12
+                                spacing: 8
+                                Text {
+                                    width: parent.width
+                                    text: "↓ " + Rate.format(popup.desktop.networkTraffic?.download)
+                                    horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                                    color: Theme.accent
+                                    font.family: "Google Sans Flex"; font.pixelSize: 12; font.bold: true
+                                }
+                                Text {
+                                    width: parent.width
+                                    text: "↑ " + Rate.format(popup.desktop.networkTraffic?.upload)
+                                    horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                                    color: Theme.cyan
+                                    font.family: "Google Sans Flex"; font.pixelSize: 12; font.bold: true
+                                }
                             }
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter; y: 92
@@ -126,7 +164,8 @@ AnimatedPopup {
                         width: parent.width
                         Text {
                             width: parent.width - 100
-                            text: popup.activeMetric.label + " · " + (popup.selectedMetric === "disk" ? Language.tr("Espacio ocupado", "Space used") : Language.tr("Historial de uso", "Usage history"))
+                            text: popup.networkSelected ? Language.tr("Tráfico de red", "Network traffic")
+                                : popup.activeMetric.label + " · " + (popup.selectedMetric === "disk" ? Language.tr("Espacio ocupado", "Space used") : Language.tr("Historial de uso", "Usage history"))
                             color: Theme.text
                             font.family: "Google Sans Flex"; font.pixelSize: 12; font.bold: true
                         }
@@ -139,11 +178,38 @@ AnimatedPopup {
                     }
                     UsageChart {
                         width: parent.width; height: 104
-                        samples: popup.desktop.metricHistory[popup.selectedMetric] || []
+                        samples: popup.networkSelected ? popup.downloadHistory : popup.desktop.metricHistory[popup.selectedMetric] || []
+                        secondarySamples: popup.networkSelected ? popup.uploadHistory : []
+                        maximum: popup.networkSelected ? Rate.ceiling(popup.downloadHistory, popup.uploadHistory) : 100
+                        networkUnits: popup.networkSelected
+                    }
+                    Row {
+                        visible: popup.networkSelected
+                        spacing: 14
+                        Text {
+                            text: Language.tr("↓ Descarga", "↓ Download")
+                            color: Theme.accent
+                            font.family: "Google Sans Flex"; font.pixelSize: 11
+                        }
+                        Text {
+                            text: Language.tr("↑ Subida", "↑ Upload")
+                            color: Theme.cyan
+                            font.family: "Google Sans Flex"; font.pixelSize: 11
+                        }
                     }
                     Text {
                         width: parent.width
-                        text: popup.selectedMetric === "disk" ? Language.tr("Capacidad utilizada · no actividad de lectura/escritura", "Used capacity · not read/write activity") : Language.tr("Muestras cada 2 s", "Sampled every 2 s")
+                        text: {
+                            if (popup.selectedMetric === "disk")
+                                return Language.tr("Capacidad utilizada · no actividad de lectura/escritura", "Used capacity · not read/write activity");
+                            const sample = Language.tr("Muestras cada 2 s", "Sampled every 2 s");
+                            if (!popup.networkSelected)
+                                return sample;
+                            const iface = popup.desktop.networkTraffic?.interface;
+                            return iface ? Language.tr("Interfaz ", "Interface ") + iface + " · " + sample
+                                : Language.tr("Sin datos de la interfaz de red", "No network interface data");
+                        }
+                        textFormat: Text.PlainText
                         color: Theme.muted
                         font.family: "Google Sans Flex"; font.pixelSize: 10
                     }

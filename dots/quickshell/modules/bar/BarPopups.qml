@@ -556,6 +556,8 @@ Scope {
                 return;
             }
             const menu = id === "battery" ? batteryPopup : systemPopup;
+            if (id === "network-speed")
+                systemPopup.selectedMetric = id;
             menu.positionX = popups.barWindow.width - menu.implicitWidth - 12;
             menu.visible = true;
         }

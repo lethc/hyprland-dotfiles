@@ -7,6 +7,7 @@ import Quickshell.Services.Mpris
 import QtQuick
 import QtQuick.Controls
 import "../core"
+import "../core/NetworkRate.js" as Rate
 import "../widgets"
 import "../services/AudioMixerLogic.js" as Audio
 import "../services/LauncherGeometry.js" as Geometry
@@ -211,6 +212,9 @@ PanelWindow {
             break;
         case "disk":
             d.subtitle = desktop.disk ? desktop.disk.percentage + "%" : "—";
+            break;
+        case "network-speed":
+            d.subtitle = "↓ " + Rate.format(desktop.networkTraffic?.download) + " · ↑ " + Rate.format(desktop.networkTraffic?.upload);
             break;
         case "system":
             d.subtitle = "RAM " + memory + "% · " + Math.floor((status.uptime || 0) / 3600) + "h";

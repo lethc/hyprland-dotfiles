@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import Quickshell.Services.SystemTray
 import "../../core"
 import "../../core/BarDefaults.js" as Defaults
+import "../../core/NetworkRate.js" as Rate
 import "../../widgets"
 
 GridLayout {
@@ -393,6 +394,54 @@ GridLayout {
             value: status.desktop.cpu === "—" ? 0 : Number(status.desktop.cpu) / 100
             onClicked: status.detailsRequested(false, cpuTile)
             onRightClicked: status.statsMenuRequested(cpuTile)
+        }
+    }
+    BarReorderItem {
+        reorderKey: "network-speed"
+        visible: status.showControl(reorderKey)
+        column: status.columnFor(reorderKey)
+        reorderSurface: status
+        onDropped: (key, positionX) => status.drop(key, positionX)
+        control: StatusTile {
+            id: networkRateTile
+            readonly property string metricKey: "network-speed"
+            readonly property string download: Rate.format(status.desktop.networkTraffic?.download)
+            readonly property string upload: Rate.format(status.desktop.networkTraffic?.upload)
+
+            implicitWidth: Math.ceil(rateWidth.advanceWidth) + 10
+            interactive: true
+            secondaryClick: true
+            tooltipText: Language.tr("Descarga", "Download") + " · " + download + "\n"
+                + Language.tr("Subida", "Upload") + " · " + upload
+            Accessible.name: Language.tr("Velocidad de red", "Network speed") + " · " + tooltipText
+            onClicked: status.detailsRequested(false, networkRateTile)
+            onRightClicked: status.statsMenuRequested(networkRateTile)
+
+            TextMetrics {
+                id: rateWidth
+                font.family: "Google Sans Flex"; font.pixelSize: 9; font.bold: true
+                text: "↓ 1000 Mbps"
+            }
+            Column {
+                anchors.centerIn: parent
+                width: rateWidth.advanceWidth
+                Text {
+                    width: parent.width; height: 10
+                    text: "↓ " + networkRateTile.download
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
+                    color: Theme.text
+                    font: rateWidth.font
+                }
+                Text {
+                    width: parent.width; height: 10
+                    text: "↑ " + networkRateTile.upload
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
+                    color: Theme.muted
+                    font: rateWidth.font
+                }
+            }
         }
     }
     BarReorderItem {

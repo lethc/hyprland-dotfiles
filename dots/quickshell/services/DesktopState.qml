@@ -58,11 +58,14 @@ Scope {
     property string memory: "—"
     property string cpu: "—"
     property var disk: null
+    property var networkTraffic: null
     // Two minutes in memory only, shared by both monitors and all popup opens.
     property var metricHistory: ({
             cpu: [],
             ram: [],
-            disk: []
+            disk: [],
+            download: [],
+            upload: []
         })
     readonly property var player: Mpris.players.values.find(p => p.isPlaying) || Mpris.players.values[0] || null
 
@@ -111,7 +114,7 @@ Scope {
                 volumeStatus.running = true;
         }
     }
-    // One sampler serves every bar: CPU deltas every 2 s, disk every 30 s.
+    // One sampler serves every bar: CPU and network every 2 s, disk every 30 s.
     Process {
         id: systemMetrics
         command: ["python3", "-u", Paths.script("system-metrics.py")]
@@ -122,20 +125,25 @@ Scope {
                     const readings = JSON.parse(data);
                     desktop.cpu = typeof readings.cpu === "number" ? String(readings.cpu) : "—";
                     desktop.disk = readings.disk || null;
+                    desktop.networkTraffic = readings.network || null;
                     desktop.metricHistory = {
                         cpu: History.append(desktop.metricHistory.cpu, readings.cpu),
                         ram: History.append(desktop.metricHistory.ram, desktop.memory === "—" ? null : Number(desktop.memory)),
-                        disk: History.append(desktop.metricHistory.disk, readings.disk?.percentage)
+                        disk: History.append(desktop.metricHistory.disk, readings.disk?.percentage),
+                        download: History.append(desktop.metricHistory.download, readings.network?.download, 60, Infinity),
+                        upload: History.append(desktop.metricHistory.upload, readings.network?.upload, 60, Infinity)
                     };
                 } catch (error) {
                     desktop.cpu = "—";
                     desktop.disk = null;
+                    desktop.networkTraffic = null;
                 }
             }
         }
         onExited: {
             desktop.cpu = "—";
             desktop.disk = null;
+            desktop.networkTraffic = null;
             metricsRestart.restart();
         }
     }

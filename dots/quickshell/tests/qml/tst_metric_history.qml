@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtTest
 import "../../services/MetricHistory.js" as History
+import "../../core/NetworkRate.js" as NetworkRate
 TestCase {
     name: "MetricHistory"
     function test_keeps_last_two_minutes() {
@@ -18,6 +19,14 @@ TestCase {
             compare(samples[1], null);
         }
         compare(History.append([], 0)[0], 0);
+    }
+    function test_network_rate_preserves_bits_and_adapts_graph_scale() {
+        const rates = History.append([null, 50], 3500000, 60, Infinity);
+        compare(rates, [null, 50, 3500000]);
+        compare(NetworkRate.ceiling(rates, [900000]), 5000000);
+        compare(NetworkRate.format(rates[2]), "3.5 Mbps");
+        compare(NetworkRate.format(0), "0 bps");
+        compare(NetworkRate.format(null), "—");
     }
     function test_clamps_and_does_not_mutate_old_snapshot() {
         const original = [12, 20];

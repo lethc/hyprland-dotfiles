@@ -744,6 +744,13 @@ iconos** en cualquier momento. El estilo se conserva en
 `state/appearance.json`. El indicador de presentación aparece al activar ese
 modo. Si lo fijaste manualmente a la barra, también aparece en reposo.
 
+**Velocidad de red** muestra la descarga (↓) y la subida (↑) junto a los
+indicadores, también con Barra compacta. Pulsa el control para abrir **Red**
+en el Resumen del sistema. La gráfica muestra los últimos dos minutos de
+ambas direcciones. El muestreador compartido lee los contadores de la interfaz
+de salida cada dos segundos. Esto mide el tráfico que circula por la interfaz,
+incluido el de la red local, sin iniciar una prueba de velocidad.
+
 Un clic izquierdo abre **Resumen del sistema**, con las superficies suaves,
 controles de contorno tenue y espaciado del buscador universal. Selecciona CPU, RAM o
 disco para ver su indicador circular e historial; los detalles se recorren con

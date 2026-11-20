@@ -18,6 +18,7 @@ function base(english) {
       ["ram","RAM","RAM","memory","Sistema","circle"],
       ["cpu","CPU","CPU","speed","Sistema","circle"],
       ["disk","Disco","Disk","storage","Sistema","circle"],
+      ["network-speed","Velocidad de red","Network speed","swap_vert","Conectividad","pill"],
       ["clock","Fecha y calendario","Date and calendar","calendar_month","Sistema","pill"],
       ["updates","Actualizaciones","Updates","system_update","Sistema","circle"],
       ["lock","Bloquear","Lock","lock","Sesión","circle"],
