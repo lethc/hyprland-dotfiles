@@ -164,7 +164,10 @@ TestCase {
   // Part of the translation can be selected with the mouse.
   store.translation={text:"hello wonderful world",source:"es",detected:"es",target:"en",provider:"Google",cached:false};
   const result=findChild(pane,"translate-result");wait(50);
+  const auto=[];pane.selectionCopyRequested.connect(t=>auto.push(t));
   mouseDrag(result,2,result.height/2,60,0);
+  // Releasing the mouse copies the selection without any key or button.
+  tryVerify(()=>auto.length===1,1000);compare(auto[0],result.selectedText);
   verify(result.selectedText.length>0,"selection");verify(result.selectedText.length<21);
   compare(pane.copyText,result.selectedText);verify(Qt.colorEqual(result.selectionColor,"#36f"));
   pane.showCopied();compare(findChild(pane,"translate-status").text,"✓ Selección copiada");

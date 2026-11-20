@@ -393,6 +393,7 @@ PanelWindow {
                 universal:launcher.universal
                 source:query.text
                 onCopyRequested:launcher.copyTranslation()
+                onSelectionCopyRequested:text=>{launcher.copy(text);translatePane.showCopied();}
                 onTyped:text=>{query.forceActiveFocus();query.insert(query.cursorPosition,text);launcher.edited();}
             }
             ListView {
@@ -493,7 +494,7 @@ PanelWindow {
         Text {
             visible:!launcher.deepinCompact
             x:22;y:parent.height-36;width:parent.width-44;height:28
-            text:launcher.universal.error || (launcher.showPath && launcher.matches[launcher.selected]?.path ? launcher.matches[launcher.selected].path : launcher.translating ? Language.tr("↵ Copiar y cerrar · Ctrl+Shift+C: copiar · Ctrl+S: intercambiar idiomas · Esc: volver", "↵ Copy and close · Ctrl+Shift+C: copy · Ctrl+S: swap languages · Esc: back") : launcher.universal.indexing ? Language.tr("Indexando ", "Indexing ")+launcher.universal.indexedCount+Language.tr(" archivos · ya puedes buscar", " files · search is available") : Language.tr("↵ Abrir · ↓ y Espacio: vista previa · Ctrl+R: mostrar · Esc: volver", "↵ Open · ↓ then Space: preview · Ctrl+R: reveal · Esc: back"))
+            text:launcher.universal.error || (launcher.showPath && launcher.matches[launcher.selected]?.path ? launcher.matches[launcher.selected].path : launcher.translating ? Language.tr("Seleccionar copia · ↵ Copiar todo y cerrar · Ctrl+Shift+C: copiar · Ctrl+S: intercambiar · Esc: volver", "Selecting copies · ↵ Copy all and close · Ctrl+Shift+C: copy · Ctrl+S: swap · Esc: back") : launcher.universal.indexing ? Language.tr("Indexando ", "Indexing ")+launcher.universal.indexedCount+Language.tr(" archivos · ya puedes buscar", " files · search is available") : Language.tr("↵ Abrir · ↓ y Espacio: vista previa · Ctrl+R: mostrar · Esc: volver", "↵ Open · ↓ then Space: preview · Ctrl+R: reveal · Esc: back"))
             textFormat:Text.PlainText;color:launcher.universal.error ? Theme.accent : Theme.muted;font.family:"Google Sans Flex";font.pixelSize:10;elide:Text.ElideMiddle;verticalAlignment:Text.AlignVCenter
         }
     }

@@ -12,6 +12,8 @@ Item {
     required property var universal
     property string source: ""
     signal copyRequested(string text)
+    // A finished mouse selection is copied at once (see autoCopy).
+    signal selectionCopyRequested(string text)
     // Typing while the translation has focus goes back to the search field.
     signal typed(string text)
     // The selected part of the translation, or all of it.
@@ -101,6 +103,19 @@ Item {
                 selectionColor: Theme.accent
                 selectedTextColor: Theme.onAccent
                 persistentSelection: true
+                // Copy what the mouse selected once the button is released
+                // (drag or double-click); nothing is copied mid-drag.
+                PointHandler {
+                    id: selecting
+                    acceptedButtons: Qt.LeftButton
+                    grabPermissions: PointerHandler.ApprovesTakeOverByAnything
+                    onActiveChanged: if (!active) autoCopy.restart()
+                }
+                Timer {
+                    id: autoCopy
+                    interval: 60
+                    onTriggered: if (!selecting.active && resultText.selectedText) pane.selectionCopyRequested(resultText.selectedText)
+                }
                 Keys.onPressed: event => {
                     if (event.modifiers & Qt.ControlModifier || !event.text.length || event.key === Qt.Key_Escape)
                         return;
@@ -150,8 +165,8 @@ Item {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             horizontalAlignment: Text.AlignHCenter
-            text: Language.tr("Escribe para traducir\nCtrl+S intercambia los idiomas · Ctrl+Shift+C copia la traducción · Enter la copia y cierra",
-                "Type to translate\nCtrl+S swaps the languages · Ctrl+Shift+C copies the translation · Enter copies and closes")
+            text: Language.tr("Escribe para traducir\nSelecciona parte de la traducción para copiarla · Ctrl+S intercambia los idiomas",
+                "Type to translate\nSelect part of the translation to copy it · Ctrl+S swaps the languages")
             color: Theme.muted
             font.family: "Google Sans Flex"
             font.pixelSize: 12
