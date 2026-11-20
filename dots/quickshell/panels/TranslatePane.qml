@@ -72,16 +72,31 @@ Item {
             ToolTip.visible: hovered
             ToolTip.text: resultText.selectedText ? Language.tr("Copiar la selección (Ctrl+Shift+C)", "Copy the selection (Ctrl+Shift+C)") : Language.tr("Copiar (Ctrl+Shift+C)", "Copy (Ctrl+Shift+C)")
         }
-        ScrollView {
+        // Not draggable: a draggable Flickable takes mouse drags from the text,
+        // so a part of the translation could not be selected. The wheel and
+        // the scroll bar still scroll long translations.
+        Flickable {
+            id: scroller
             x: 16
             y: 38
             width: parent.width - 32
             height: parent.height - y - 34
             clip: true
-            contentWidth: availableWidth
+            interactive: false
+            contentWidth: width
+            contentHeight: resultText.implicitHeight
+            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+            WheelHandler {
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onWheel: event => {
+                    const max = Math.max(0, scroller.contentHeight - scroller.height);
+                    scroller.contentY = Math.max(0, Math.min(max, scroller.contentY - event.angleDelta.y / 2));
+                }
+            }
             TextEdit {
                 id: resultText
                 objectName: "translate-result"
+                width: scroller.width
                 // The default highlight nearly matched the card's blue.
                 selectionColor: Theme.accent
                 selectedTextColor: Theme.onAccent
@@ -92,7 +107,6 @@ Item {
                     pane.typed(event.text);
                     event.accepted = true;
                 }
-                width: parent.width
                 readOnly: true
                 selectByMouse: true
                 wrapMode: TextEdit.Wrap

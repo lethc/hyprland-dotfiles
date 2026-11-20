@@ -146,7 +146,11 @@ Scope {
                     else if (data.type === "preview" && data.id === store.previewSerial) store.preview = data.preview;
                     else if (data.type === "translation" && data.id === store.translateSerial) {
                         store.translating = false;
-                        store.translation = data.result || null;
+                        const next = data.result || null;
+                        // Keep the same object for an unchanged result, so the shown
+                        // text (and any selection in it) is not reset.
+                        const same = next && store.translation && next.text === store.translation.text && next.target === store.translation.target;
+                        if (!same) store.translation = next;
                         store.translationError = data.error || "";
                     }
                     else if (data.type === "thumb" && data.path) {

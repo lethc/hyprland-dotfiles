@@ -239,7 +239,9 @@ PanelWindow {
         function onFilesChanged() { if (launcher.opened) indexRefresh.restart(); }
         function onIndexedCountChanged() { if (launcher.opened && !launcher.universal.busy) indexRefresh.restart(); }
     }
-    Timer { id:indexRefresh; interval:1200; onTriggered:launcher.refresh() }
+    // File index updates refresh file results; a translation does not depend
+    // on them, and re-translating would reset a selection in the result.
+    Timer { id:indexRefresh; interval:1200; onTriggered:if (!launcher.translating) launcher.refresh() }
     MouseArea { anchors.fill:parent; enabled:launcher.opened; onClicked:launcher.opened=false }
     GlassSurface {
         id:dialog
@@ -398,7 +400,9 @@ PanelWindow {
                 x:0;y:answerCard.height+(answerCard.height ? 8 : 0)
                 width:launcher.previewOpen ? body.width*.50-12 : body.width
                 height:body.height-y;clip:true;spacing:3
-                visible:!launcher.grid && !launcher.preferencesOpen
+                // Hidden while translating: even empty, it sat above the
+                // translation and took the mouse, so text could not be selected.
+                visible:!launcher.grid && !launcher.preferencesOpen && !launcher.translating
                 model:launcher.matches
                 ScrollBar.vertical:ScrollBar {policy:ScrollBar.AsNeeded}
                 delegate:Rectangle {

@@ -97,6 +97,16 @@ class HelperTests(unittest.TestCase):
         with self.assertRaises(tr.TranslationError):
             tr.apertium('hola', 'es', 'ja', {})
 
+    def test_launcher_leaves_the_translation_reachable(self):
+        source = (ROOT / 'panels/AppLauncher.qml').read_text()
+        # The empty results list sat above the translation and took the mouse.
+        results = source[source.index('id:results'):source.index('model:launcher.matches', source.index('id:results'))]
+        self.assertIn('!launcher.translating', results)
+        # Index refreshes must not re-translate (it reset the selection).
+        self.assertIn('onTriggered:if (!launcher.translating) launcher.refresh()', source)
+        pane = (ROOT / 'panels/TranslatePane.qml').read_text()
+        self.assertIn('interactive: false', pane)
+
     def test_qml_language_list_matches_python(self):
         import re
         source = (ROOT / 'services/UniversalSearchState.qml').read_text()
