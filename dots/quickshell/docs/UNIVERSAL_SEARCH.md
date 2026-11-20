@@ -75,6 +75,34 @@ conservan Zen y las sesiones conservan el comando `herdr session attach`.
 El portapapeles reutiliza el historial de Clipse: Enter copia el elemento;
 la acción «Portapapeles completo» abre Clipse si se necesita su interfaz.
 
+## Traductor
+
+`Super + Shift + Enter` abre el buscador en modo **Traducir** (también la
+pestaña «Traducir» o el prefijo `@tr texto`). Se traduce al dejar de escribir.
+
+- Los selectores eligen el idioma de origen (o «Detectar idioma») y el de
+  destino; el par se guarda en `state/search.json`.
+- `Ctrl + S` o el botón ⇄ intercambia los idiomas (español→inglés pasa a
+  inglés→español) y lleva la traducción al campo de texto para traducirla de
+  vuelta. Con «Detectar idioma», el idioma detectado pasa a ser el destino.
+- `Enter` copia la traducción y cierra; `Ctrl + C` solo la copia.
+
+Fuentes, en orden (`scripts/universal_translate.py`): Google (dos puntos de
+acceso públicos), Microsoft Translator (Bing) y DeepL si hay clave, MyMemory,
+Apertium (código abierto; español, inglés, portugués, francés, catalán,
+italiano…) y Lingva. Si una fuente tarda más de 1,2 s, la siguiente empieza en
+paralelo y gana la primera respuesta; una fuente que falla se salta durante
+30 s, y el tiempo crece hasta 10 min si sigue fallando. Ninguna traducción
+espera más de 8 s, y las recientes se guardan en caché. El panel indica qué
+fuente respondió.
+
+Microsoft y DeepL usan sus API oficiales, ambas con plan gratuito. Para
+activarlas, crea `state/translator.json` (no se versiona):
+
+```json
+{"microsoftKey": "…", "microsoftRegion": "westeurope", "deeplKey": "…:fx"}
+```
+
 ## Respuestas rápidas
 
 - Cálculos: `6*(7+8)`, `sqrt(81)`, `2^8`, `20% of 150`.

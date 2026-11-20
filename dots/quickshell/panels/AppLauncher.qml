@@ -42,7 +42,8 @@ PanelWindow {
     property var previewItem: null
     readonly property var modes: SearchLogic.modes(Language.english)
     readonly property var currentMode: modes.find(m => m.id === mode) || modes[0]
-    readonly property bool fileMode: ["files", "places", "wallpaper"].includes(mode) || query.text.startsWith("/") || /(?:ext|type|kind|tag|tipo|etiqueta):/.test(query.text) || query.text.startsWith("#")
+    readonly property bool translating: mode === "translate"
+    readonly property bool fileMode: !translating && (["files", "places", "wallpaper"].includes(mode) || query.text.startsWith("/") || /(?:ext|type|kind|tag|tipo|etiqueta):/.test(query.text) || query.text.startsWith("#"))
     readonly property var defaultEngine: WebSearch.engine(universal.engines, AppearanceSettings.webSearchEngine)
     readonly property var webIntent: WebSearch.intent(universal.engines, AppearanceSettings.webSearchEngine, chosenEngine, query.text)
     readonly property var matches: buildResults()
@@ -56,6 +57,7 @@ PanelWindow {
     function icon(app) { return app.icon?.startsWith("/") ? "file://" + app.icon : resolveIcon(app.icon || app.id); }
     function appResult(app) { return {source: "app", id: app.id, title: app.name, subtitle: app.genericName || app.id, app: app, icon: app.icon}; }
     function buildResults() {
+        if (translating) return [];
         if (choosingDefault) return WebSearch.filter(universal.engines, query.text).map(e => ({source:"engine",id:e.value,title:"["+e.value+"]  "+e.label,subtitle:Language.tr("Usar como buscador predeterminado", "Use as default search engine"),icon:"language",iconFile:e.iconFile,logo:true}));
         if (mode === "web") {
             if (webIntent.kind === "engine" || (!chosenEngine && !query.text)) return WebSearch.filter(universal.engines,query.text).map(e => ({source:"engine",id:e.value,title:"["+e.value+"]  "+e.label,subtitle:Language.tr("Escribe el código y Espacio", "Type the code and Space"),icon:"language",iconFile:e.iconFile,logo:true}));
@@ -85,6 +87,7 @@ PanelWindow {
     }
     function refresh() {
         if (!opened) return;
+        if (translating) { universal.translate(query.text); return; }
         universal.search(mode, kind === "pdf" ? "ext:pdf " + query.text : query.text, scopePath, kind === "pdf" ? "" : kind);
     }
     function setMode(value, text = "") {
@@ -158,12 +161,23 @@ PanelWindow {
         setMode(mode === "pinned" ? "clipboard" : "pinned", query.text);
     }
     function copy(value) { Language.execDetached(["wl-copy","--",value]); }
+    // Ctrl+S: es→en becomes en→es and the translation becomes the new text.
+    function swapLanguages() {
+        const next=universal.swapLanguages();
+        if (next) { query.text=next; query.cursorPosition=next.length; }
+        debounce.restart();query.forceActiveFocus();
+    }
     function key(event) {
         if(deepinCompact && (event.key===Qt.Key_Return || event.key===Qt.Key_Enter)){event.accepted=true;return;}
         const ctrl=!!(event.modifiers & Qt.ControlModifier);
         if (event.key === Qt.Key_Control) { showPath=true; return; }
         const alt=!!(event.modifiers & Qt.AltModifier);
-        if (ctrl && event.key >= Qt.Key_0 && event.key <= Qt.Key_4) setMode(["all","apps","files","actions","clipboard"][event.key-Qt.Key_0]);
+        if (translating && ctrl && event.key === Qt.Key_S) swapLanguages();
+        else if (translating && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !(event.modifiers & Qt.ShiftModifier)) {
+            if (universal.translation?.text) { copy(universal.translation.text); opened=false; }
+        }
+        else if (translating && ctrl && event.key === Qt.Key_C && !query.selectedText && universal.translation?.text) copy(universal.translation.text);
+        else if (ctrl && event.key >= Qt.Key_0 && event.key <= Qt.Key_4) setMode(["all","apps","files","actions","clipboard"][event.key-Qt.Key_0]);
         else if (alt && event.key === Qt.Key_P) togglePinnedOnly();
         else if (event.key === Qt.Key_Escape) {
             if (appMenu.visible) appMenu.visible=false;
@@ -211,7 +225,8 @@ PanelWindow {
             if (token===launcher.universal.serial) launcher.universal.clear();
         }
     }
-    Timer { id:debounce; interval:120; onTriggered:launcher.refresh() }
+    // Translations wait for a pause in typing, to spare the services.
+    Timer { id:debounce; interval:launcher.translating ? 380 : 120; onTriggered:launcher.refresh() }
     Connections {
         target: launcher.universal
         function onFilesChanged() { if (launcher.opened) indexRefresh.restart(); }
@@ -229,7 +244,7 @@ PanelWindow {
         opacity:reveal.progress;scale:.97+.03*reveal.progress
         enabled:launcher.opened
         width:Math.min(launcher.previewOpen ? 1120 : 760,launcher.searchArea.width)
-        height:launcher.deepinCompact?76:LauncherGeometry.height(launcher.previewOpen || launcher.preferencesOpen ? 650 : launcher.grid ? 550 : Math.max(260,205+(launcher.scopePath || launcher.chosenEngine ? 25 : 0)+(launcher.universal.answer ? 108 : 0)+Math.min(launcher.matches.length,7)*61),launcher.searchArea)
+        height:launcher.deepinCompact?76:LauncherGeometry.height(launcher.previewOpen || launcher.preferencesOpen ? 650 : launcher.translating ? 440 : launcher.grid ? 550 : Math.max(260,205+(launcher.scopePath || launcher.chosenEngine ? 25 : 0)+(launcher.universal.answer ? 108 : 0)+Math.min(launcher.matches.length,7)*61),launcher.searchArea)
         Behavior on height { NumberAnimation {duration:120;easing.type:Easing.OutCubic} }
         radius:DesktopStyle.kali ? 6 : DesktopStyle.deepin?12:20
         MouseArea { anchors.fill:parent; onClicked:query.forceActiveFocus() }
@@ -238,7 +253,7 @@ PanelWindow {
             Text { text:launcher.currentMode.icon;color:Theme.accent;font.family:"Material Symbols Rounded";font.pixelSize:28;anchors.verticalCenter:parent.verticalCenter }
             Item {
                 width:dialog.width-200;height:36
-                Text { anchors.verticalCenter:parent.verticalCenter;visible:!query.text;text:launcher.chosenEngine ? WebSearch.engine(launcher.universal.engines,launcher.chosenEngine)?.label || "Web" : launcher.scopePath ? launcher.scopePath.split("/").pop() : launcher.mode === "apps" ? Language.tr("Buscar aplicaciones…", "Search applications…") : Language.tr("Buscar en todas partes…", "Search everywhere…");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:21 }
+                Text { anchors.verticalCenter:parent.verticalCenter;visible:!query.text;text:launcher.chosenEngine ? WebSearch.engine(launcher.universal.engines,launcher.chosenEngine)?.label || "Web" : launcher.scopePath ? launcher.scopePath.split("/").pop() : launcher.mode === "apps" ? Language.tr("Buscar aplicaciones…", "Search applications…") : launcher.translating ? Language.tr("Texto para traducir…", "Text to translate…") : Language.tr("Buscar en todas partes…", "Search everywhere…");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:21 }
                 TextInput {
                     id:query;objectName:"universal-search-query"
                     anchors.fill:parent;color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:21
@@ -296,7 +311,30 @@ PanelWindow {
             }
         }
         Row {
-            x:20;y:117;spacing:8;visible:!launcher.fileMode
+            id:languageRow;objectName:"translate-languages"
+            x:16;y:114;spacing:6;visible:launcher.translating
+            SettingsCombo {
+                objectName:"translate-from";height:28
+                options:launcher.universal.languages
+                value:launcher.universal.translateFrom
+                onPicked:v=>{launcher.universal.setLanguages(v,launcher.universal.translateTo);launcher.refresh();query.forceActiveFocus();}
+            }
+            DesktopButton {
+                objectName:"translate-swap";width:34;height:28;leftPadding:0;rightPadding:0
+                text:"swap_horiz";font.family:"Material Symbols Rounded";font.pixelSize:18
+                onClicked:launcher.swapLanguages()
+                ToolTip.visible:hovered;ToolTip.text:Language.tr("Intercambiar idiomas (Ctrl+S)", "Swap languages (Ctrl+S)")
+            }
+            SettingsCombo {
+                objectName:"translate-to";height:28
+                options:launcher.universal.languages.filter(l=>l.value!=="auto")
+                value:launcher.universal.translateTo
+                onPicked:v=>{launcher.universal.setLanguages(launcher.universal.translateFrom,v);launcher.refresh();query.forceActiveFocus();}
+            }
+            Text {anchors.verticalCenter:parent.verticalCenter;leftPadding:6;text:Language.tr("Ctrl+S intercambia", "Ctrl+S swaps");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11}
+        }
+        Row {
+            x:20;y:117;spacing:8;visible:!launcher.fileMode && !launcher.translating
             Text {text:launcher.mode==="web" ? Language.tr("Predeterminado: ", "Default: ")+(launcher.defaultEngine?.label || "Google") : ["clipboard","pinned"].includes(launcher.mode) ? Language.tr("Ctrl + P · Fijar o quitar · Alt + P · Solo fijados", "Ctrl + P · Pin or unpin · Alt + P · Pinned only") : Language.tr("Ctrl + 1–4 · Cambiar de modo", "Ctrl + 1–4 · Switch modes");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11}
             DesktopButton {visible:launcher.mode==="web";text:Language.tr("Cambiar", "Change");height:23;onClicked:launcher.toggleDefault()}
             DesktopButton {
@@ -338,6 +376,14 @@ PanelWindow {
                     }
                 }
                 DesktopButton {x:parent.width-44;y:10;width:32;text:"⧉";onClicked:launcher.copy(launcher.universal.answer?.copy || "")}
+            }
+            TranslatePane {
+                objectName:"translate-pane"
+                anchors.fill:parent;anchors.bottomMargin:4
+                visible:launcher.translating && !launcher.preferencesOpen
+                universal:launcher.universal
+                source:query.text
+                onCopyRequested:text=>launcher.copy(text)
             }
             ListView {
                 id:results;objectName:"universal-search-results"
@@ -430,12 +476,12 @@ PanelWindow {
                     Text {width:body.width-20;wrapMode:Text.Wrap;text:Language.tr("Raíces, exclusiones y fuentes: config/universal-search.json. Consultas locales privadas; solo las consultas explícitas de clima, divisas y definiciones usan Internet.", "Roots, exclusions and sources: config/universal-search.json. Local queries stay private; only explicit weather, currency and definition queries use the Internet.");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11}
                 }
             }
-            Text {anchors.centerIn:parent;visible:!launcher.matches.length && !launcher.universal.answer && !launcher.preferencesOpen;text:launcher.universal.busy ? Language.tr("Buscando…", "Searching…") : Language.tr("Sin resultados · prueba ext:pdf, #etiqueta o /carpeta", "No results · try ext:pdf, #tag or /folder");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:13}
+            Text {anchors.centerIn:parent;visible:!launcher.translating && !launcher.matches.length && !launcher.universal.answer && !launcher.preferencesOpen;text:launcher.universal.busy ? Language.tr("Buscando…", "Searching…") : Language.tr("Sin resultados · prueba ext:pdf, #etiqueta o /carpeta", "No results · try ext:pdf, #tag or /folder");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:13}
         }
         Text {
             visible:!launcher.deepinCompact
             x:22;y:parent.height-36;width:parent.width-44;height:28
-            text:launcher.universal.error || (launcher.showPath && launcher.matches[launcher.selected]?.path ? launcher.matches[launcher.selected].path : launcher.universal.indexing ? Language.tr("Indexando ", "Indexing ")+launcher.universal.indexedCount+Language.tr(" archivos · ya puedes buscar", " files · search is available") : Language.tr("↵ Abrir · ↓ y Espacio: vista previa · Ctrl+R: mostrar · Esc: volver", "↵ Open · ↓ then Space: preview · Ctrl+R: reveal · Esc: back"))
+            text:launcher.universal.error || (launcher.showPath && launcher.matches[launcher.selected]?.path ? launcher.matches[launcher.selected].path : launcher.translating ? Language.tr("↵ Copiar y cerrar · Ctrl+C: copiar · Ctrl+S: intercambiar idiomas · Esc: volver", "↵ Copy and close · Ctrl+C: copy · Ctrl+S: swap languages · Esc: back") : launcher.universal.indexing ? Language.tr("Indexando ", "Indexing ")+launcher.universal.indexedCount+Language.tr(" archivos · ya puedes buscar", " files · search is available") : Language.tr("↵ Abrir · ↓ y Espacio: vista previa · Ctrl+R: mostrar · Esc: volver", "↵ Open · ↓ then Space: preview · Ctrl+R: reveal · Esc: back"))
             textFormat:Text.PlainText;color:launcher.universal.error ? Theme.accent : Theme.muted;font.family:"Google Sans Flex";font.pixelSize:10;elide:Text.ElideMiddle;verticalAlignment:Text.AlignVCenter
         }
     }

@@ -14,6 +14,7 @@ from universal_answers import Answers
 from universal_preview import preview
 from universal_watch import FileWatcher
 from universal_thumbs import Thumbnails,icon_file,wants_preview
+from universal_translate import LANGUAGES,TranslationError,Translator
 
 DEFAULTS=dict(roots=['~'],exclude=[],wallpaperRoots=['~/Pictures/wallpapers/Wallpapers'],
               bookmarkFiles=['~/Home/Scripts/my_bookmarks','~/.config/bookmenu/bookmarks'],
@@ -25,6 +26,8 @@ class Backend:
         self.sources=Sources(self.config);self.answers=Answers();self.stop=threading.Event()
         self.output_lock=threading.Lock();self.queries=queue.Queue(maxsize=1);self.previews=queue.Queue(maxsize=1);self.online=queue.Queue(maxsize=1);self.thumb_jobs=queue.Queue(maxsize=1)
         self.thumbs=Thumbnails(cache)
+        self.translations=queue.Queue(maxsize=1);self.translate_id=0
+        self.translator=Translator(Path(__file__).resolve().parents[1]/'state/translator.json')
         self.watcher=FileWatcher(self.index,self.changed,self.stop);self.index.watch_directory=self.watcher.add
         self.latest=0;self.preview_id=0;self.index_thread=None;self.last_notify=0
     def emit(self,type,**data):
@@ -76,6 +79,16 @@ class Backend:
             if ready:item.update(ready)
             elif ready is None and wants_preview(item['path']):pending.append(item['path'])
         return pending
+    def translate_loop(self):
+        while not self.stop.is_set():
+            try:r=self.translations.get(timeout=.5)
+            except queue.Empty:continue
+            ident=r['id']
+            try:result=self.translator.translate(str(r.get('text','')),r.get('from','auto'),r.get('to','en'));error=''
+            except TranslationError as caught:result=None;error=str(caught)
+            except Exception as caught:result=None;error=type(caught).__name__
+            # Only the latest request is shown; older ones are dropped.
+            if ident==self.translate_id:self.emit('translation',id=ident,result=result,error=error,cooling=self.translator.status())
     def thumb_loop(self):
         while not self.stop.is_set():
             try:ident,paths=self.thumb_jobs.get(timeout=.5)
@@ -108,8 +121,8 @@ class Backend:
             except Exception as error:result=dict(error=str(error))
             if r['id']==self.preview_id:self.emit('preview',id=r['id'],preview=result)
     def run(self):
-        for target in (self.query_loop,self.preview_loop,self.answer_loop,self.thumb_loop,self.watcher.run):threading.Thread(target=target,daemon=True).start()
-        self.emit('ready');self.status(True);self.reindex()
+        for target in (self.query_loop,self.preview_loop,self.answer_loop,self.thumb_loop,self.translate_loop,self.watcher.run):threading.Thread(target=target,daemon=True).start()
+        self.emit('ready',languages={code:list(names) for code,names in LANGUAGES.items()});self.status(True);self.reindex()
         for line in sys.stdin:
             if len(line)>1_000_000:continue
             try:
@@ -119,6 +132,7 @@ class Backend:
                     if time.time()-self.index.last_scan>60:self.reindex()
                 elif action=='preview':self.preview_id=int(r['id']);self.replace(self.previews,r)
                 elif action=='reindex':self.reindex()
+                elif action=='translate':self.translate_id=int(r['id']);self.replace(self.translations,r)
                 elif action=='activate':
                     try:
                         for key,value in r.get('environment',{}).items():
@@ -127,7 +141,8 @@ class Backend:
                     except Exception as error:self.emit('actionError',error=str(error))
                 elif action=='close':
                     self.latest+=1;self.preview_id+=1
-                    for q in (self.queries,self.previews,self.online,self.thumb_jobs):
+                    self.translate_id+=1
+                    for q in (self.queries,self.previews,self.online,self.thumb_jobs,self.translations):
                         try:q.get_nowait()
                         except queue.Empty:pass
             except (ValueError,KeyError,TypeError):continue

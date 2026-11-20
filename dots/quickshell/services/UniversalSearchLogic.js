@@ -8,6 +8,7 @@ function modes(english) {
         {id: "clipboard", label: english ? "Clipboard" : "Portapapeles", icon: "content_paste", key: "4"},
         {id: "pinned", label: english ? "Pinned" : "Fijados", icon: "keep", key: ""},
         {id: "web", label: "Web", icon: "language", key: ""},
+        {id: "translate", label: english ? "Translate" : "Traducir", icon: "translate", key: ""},
         {id: "herdr", label: "Herdr", icon: "terminal", key: ""},
         {id: "bookmarks", label: english ? "Bookmarks" : "Marcadores", icon: "bookmarks", key: ""},
         {id: "wallpaper", label: english ? "Wallpapers" : "Fondos", icon: "wallpaper", key: ""},
@@ -16,8 +17,8 @@ function modes(english) {
     ];
 }
 function modePrefix(query) {
-    const match = /^@(apps|files|actions|clipboard|pinned|web|herdr|bookmarks|wallpaper|config|places)\s([\s\S]*)$/.exec(query);
-    return match ? {mode: match[1], query: match[2]} : null;
+    const match = /^@(apps|files|actions|clipboard|pinned|web|herdr|bookmarks|wallpaper|config|places|translate|tr)\s([\s\S]*)$/.exec(query);
+    return match ? {mode: match[1] === "tr" ? "translate" : match[1], query: match[2]} : null;
 }
 function category(source, english) {
     const labels = {window: ["Ventanas", "Windows"], app: ["Aplicaciones", "Applications"], file: ["Archivos", "Files"], bookmark: ["Marcadores", "Bookmarks"], config: ["Configuraciones", "Configurations"], herdr: ["Sesiones Herdr", "Herdr sessions"], clipboard: ["Portapapeles", "Clipboard"], action: ["Acciones", "Actions"], menu: ["Menú de la aplicación", "Application menu"], wallpaper: ["Fondos", "Wallpapers"], web: ["Web", "Web"], engine: ["Buscadores", "Search engines"]};

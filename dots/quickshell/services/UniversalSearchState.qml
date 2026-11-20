@@ -18,6 +18,18 @@ Scope {
     property var pending: null
     property string error: ""
     property string pendingOpen: ""
+    // Translator (mode "translate"): the chosen pair, the latest result and the
+    // language names the worker sends on start ({code: [es, en]}).
+    property string translateFrom: "es"
+    property string translateTo: "en"
+    property var translation: null
+    property string translationError: ""
+    property bool translating: false
+    property int translateSerial: 0
+    // Same list as LANGUAGES in scripts/universal_translate.py (a test keeps
+    // them equal); the worker resends it when it starts.
+    property var languageNames: ({"auto": ["Detectar idioma", "Detect language"], "es": ["Español", "Spanish"], "en": ["Inglés", "English"], "pt": ["Portugués", "Portuguese"], "fr": ["Francés", "French"], "de": ["Alemán", "German"], "it": ["Italiano", "Italian"], "ca": ["Catalán", "Catalan"], "nl": ["Neerlandés", "Dutch"], "ru": ["Ruso", "Russian"], "uk": ["Ucraniano", "Ukrainian"], "pl": ["Polaco", "Polish"], "tr": ["Turco", "Turkish"], "ar": ["Árabe", "Arabic"], "hi": ["Hindi", "Hindi"], "ja": ["Japonés", "Japanese"], "ko": ["Coreano", "Korean"], "zh-CN": ["Chino (simplificado)", "Chinese (Simplified)"], "qu": ["Quechua", "Quechua"]})
+    readonly property var languages: Object.keys(languageNames).map(code => ({value: code, label: languageNames[code][Language.english ? 1 : 0]}))
     // Previews that arrive after the results, by path: {thumb} or {text}.
     property var thumbs: ({})
     property bool preferencesReady: false
@@ -51,13 +63,40 @@ Scope {
     function activate(item, verb = "open") { write({action: "activate", item: item, verb: verb, environment: Language.environment}); }
     function reindex() { write({action: "reindex"}); }
     function cancel() {
-        serial++; previewSerial++; pending=null;busy=false;
+        serial++; previewSerial++; translateSerial++; pending=null;busy=false;translating=false;
         write({action: "close"});
     }
-    function clear() { cancel();items=[];answer=null;preview={}; }
+    function clear() { cancel();items=[];answer=null;preview={};translation=null;translationError=""; }
+    function savePreferences() {
+        if (preferencesReady) preferences.setText(JSON.stringify({version: 1, sources: enabledSources, translateFrom: translateFrom, translateTo: translateTo}, null, 2));
+    }
     function toggleSource(source) {
         enabledSources = enabledSources.includes(source) ? enabledSources.filter(s => s !== source) : enabledSources.concat([source]);
-        if (preferencesReady) preferences.setText(JSON.stringify({version: 1, sources: enabledSources}, null, 2));
+        savePreferences();
+    }
+    function translate(text) {
+        translateSerial++;
+        translationError = "";
+        if (!text.trim()) { translation = null; translating = false; return; }
+        translating = true;
+        const request = {action: "translate", id: translateSerial, text: text, from: translateFrom, to: translateTo};
+        if (!worker.running) worker.running = true;
+        if (ready) write(request); else pendingTranslation = request;
+    }
+    property var pendingTranslation: null
+    function setLanguages(from, to) {
+        if (to === "auto" || !from || !to) return;
+        translateFrom = from; translateTo = to;
+        savePreferences();
+    }
+    // Swap the pair; a detected source language becomes the new target.
+    // Returns the text to translate next (the current translation, if any).
+    function swapLanguages() {
+        const detected = translation?.detected && translation.detected !== "auto" ? translation.detected : "";
+        const from = translateFrom === "auto" ? (detected || (translateTo === "es" ? "en" : "es")) : translateFrom;
+        const next = translation?.text || "";
+        setLanguages(translateTo, from);
+        return next;
     }
     FileView {
         id: engineFile
@@ -74,6 +113,8 @@ Scope {
             try {
                 const data = JSON.parse(text());
                 if (Array.isArray(data.sources)) store.enabledSources = data.sources.filter(s => typeof s === "string");
+                if (typeof data.translateFrom === "string") store.translateFrom = data.translateFrom;
+                if (typeof data.translateTo === "string" && data.translateTo !== "auto") store.translateTo = data.translateTo;
                 store.preferencesReady = true;
             } catch (e) { store.error = Language.tr("Preferencias de búsqueda inválidas.", "Invalid search preferences."); }
         }
@@ -90,7 +131,9 @@ Scope {
                     const data = JSON.parse(line);
                     if (data.type === "ready") {
                         store.ready = true;
+                        if (data.languages) store.languageNames = data.languages;
                         if (store.pending) store.write(store.pending);
+                        if (store.pendingTranslation) { store.write(store.pendingTranslation); store.pendingTranslation = null; }
                     } else if (data.type === "index") {
                         store.indexing = data.indexing;
                         store.indexedCount = data.count;
@@ -101,6 +144,11 @@ Scope {
                         if (data.error) store.error = data.error;
                     } else if (data.type === "answer" && data.id === store.serial) store.answer = data.answer;
                     else if (data.type === "preview" && data.id === store.previewSerial) store.preview = data.preview;
+                    else if (data.type === "translation" && data.id === store.translateSerial) {
+                        store.translating = false;
+                        store.translation = data.result || null;
+                        store.translationError = data.error || "";
+                    }
                     else if (data.type === "thumb" && data.path) {
                         const next = Object.keys(store.thumbs).length > 400 ? {} : Object.assign({}, store.thumbs);
                         next[data.path] = {thumb: data.thumb || "", text: data.text || ""};
@@ -127,7 +175,7 @@ Scope {
     IpcHandler {
         target: "search"
         function open(mode: string): void {
-            if (["all", "apps", "files", "actions", "clipboard", "pinned", "bookmarks", "config", "herdr", "wallpaper", "places", "web"].includes(mode)) { store.pendingOpen = mode; store.openRequested(mode); }
+            if (["all", "apps", "files", "actions", "clipboard", "pinned", "bookmarks", "config", "herdr", "wallpaper", "places", "web", "translate"].includes(mode)) { store.pendingOpen = mode; store.openRequested(mode); }
         }
         function status(): string { return JSON.stringify({ready: store.ready, busy: store.busy, indexing: store.indexing, count: store.indexedCount, error: store.error}); }
     }
