@@ -149,6 +149,8 @@ TestCase {
   compare(findChild(pane,"translate-result").text,"hello");
   verify(findChild(pane,"translate-status").text.indexOf("Google · en caché")>0);
   mouseClick(findChild(pane,"translate-copy"));compare(copied.count,1);compare(copied.signalArguments[0][0],"hello");
+  pane.showCopied();compare(findChild(pane,"translate-status").text,"✓ Traducción copiada");compare(findChild(pane,"translate-copy").text,"check");
+  tryCompare(pane,"copied",false,3000);
   store.translation=null;store.translationError="Google: HTTPError";verify(findChild(pane,"translate-status").text.startsWith("No se pudo traducir"));
  }
 }

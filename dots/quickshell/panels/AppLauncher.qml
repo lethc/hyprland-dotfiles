@@ -161,6 +161,11 @@ PanelWindow {
         setMode(mode === "pinned" ? "clipboard" : "pinned", query.text);
     }
     function copy(value) { Language.execDetached(["wl-copy","--",value]); }
+    function copyTranslation() {
+        if (!universal.translation?.text) return;
+        copy(universal.translation.text);
+        translatePane.showCopied();
+    }
     // Ctrl+S: es→en becomes en→es and the translation becomes the new text.
     function swapLanguages() {
         const next=universal.swapLanguages();
@@ -176,7 +181,8 @@ PanelWindow {
         else if (translating && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !(event.modifiers & Qt.ShiftModifier)) {
             if (universal.translation?.text) { copy(universal.translation.text); opened=false; }
         }
-        else if (translating && ctrl && event.key === Qt.Key_C && !query.selectedText && universal.translation?.text) copy(universal.translation.text);
+        // Ctrl+Shift+C always copies the translation; Ctrl+C does when no text is selected.
+        else if (translating && ctrl && event.key === Qt.Key_C && universal.translation?.text && (event.modifiers & Qt.ShiftModifier || !query.selectedText)) copyTranslation();
         else if (ctrl && event.key >= Qt.Key_0 && event.key <= Qt.Key_4) setMode(["all","apps","files","actions","clipboard"][event.key-Qt.Key_0]);
         else if (alt && event.key === Qt.Key_P) togglePinnedOnly();
         else if (event.key === Qt.Key_Escape) {
@@ -378,12 +384,12 @@ PanelWindow {
                 DesktopButton {x:parent.width-44;y:10;width:32;text:"⧉";onClicked:launcher.copy(launcher.universal.answer?.copy || "")}
             }
             TranslatePane {
-                objectName:"translate-pane"
+                id:translatePane;objectName:"translate-pane"
                 anchors.fill:parent;anchors.bottomMargin:4
                 visible:launcher.translating && !launcher.preferencesOpen
                 universal:launcher.universal
                 source:query.text
-                onCopyRequested:text=>launcher.copy(text)
+                onCopyRequested:launcher.copyTranslation()
             }
             ListView {
                 id:results;objectName:"universal-search-results"
@@ -481,7 +487,7 @@ PanelWindow {
         Text {
             visible:!launcher.deepinCompact
             x:22;y:parent.height-36;width:parent.width-44;height:28
-            text:launcher.universal.error || (launcher.showPath && launcher.matches[launcher.selected]?.path ? launcher.matches[launcher.selected].path : launcher.translating ? Language.tr("↵ Copiar y cerrar · Ctrl+C: copiar · Ctrl+S: intercambiar idiomas · Esc: volver", "↵ Copy and close · Ctrl+C: copy · Ctrl+S: swap languages · Esc: back") : launcher.universal.indexing ? Language.tr("Indexando ", "Indexing ")+launcher.universal.indexedCount+Language.tr(" archivos · ya puedes buscar", " files · search is available") : Language.tr("↵ Abrir · ↓ y Espacio: vista previa · Ctrl+R: mostrar · Esc: volver", "↵ Open · ↓ then Space: preview · Ctrl+R: reveal · Esc: back"))
+            text:launcher.universal.error || (launcher.showPath && launcher.matches[launcher.selected]?.path ? launcher.matches[launcher.selected].path : launcher.translating ? Language.tr("↵ Copiar y cerrar · Ctrl+Shift+C: copiar · Ctrl+S: intercambiar idiomas · Esc: volver", "↵ Copy and close · Ctrl+Shift+C: copy · Ctrl+S: swap languages · Esc: back") : launcher.universal.indexing ? Language.tr("Indexando ", "Indexing ")+launcher.universal.indexedCount+Language.tr(" archivos · ya puedes buscar", " files · search is available") : Language.tr("↵ Abrir · ↓ y Espacio: vista previa · Ctrl+R: mostrar · Esc: volver", "↵ Open · ↓ then Space: preview · Ctrl+R: reveal · Esc: back"))
             textFormat:Text.PlainText;color:launcher.universal.error ? Theme.accent : Theme.muted;font.family:"Google Sans Flex";font.pixelSize:10;elide:Text.ElideMiddle;verticalAlignment:Text.AlignVCenter
         }
     }

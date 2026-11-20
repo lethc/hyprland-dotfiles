@@ -12,6 +12,18 @@ Item {
     required property var universal
     property string source: ""
     signal copyRequested(string text)
+    // Briefly confirms a copy (button, Ctrl+Shift+C or Ctrl+C).
+    property bool copied: false
+    function showCopied() {
+        copied = true;
+        copiedTimer.restart();
+    }
+    onResultChanged: copied = false
+    Timer {
+        id: copiedTimer
+        interval: 1600
+        onTriggered: pane.copied = false
+    }
 
     readonly property var result: universal.translation
     function name(code) {
@@ -45,14 +57,14 @@ Item {
             width: 32
             height: 28
             enabled: !!pane.result
-            text: "content_copy"
+            text: pane.copied ? "check" : "content_copy"
             font.family: "Material Symbols Rounded"
             font.pixelSize: 16
             leftPadding: 0
             rightPadding: 0
             onClicked: pane.copyRequested(pane.result.text)
             ToolTip.visible: hovered
-            ToolTip.text: Language.tr("Copiar (Enter)", "Copy (Enter)")
+            ToolTip.text: Language.tr("Copiar (Ctrl+Shift+C)", "Copy (Ctrl+Shift+C)")
         }
         ScrollView {
             x: 16
@@ -82,12 +94,13 @@ Item {
             y: parent.height - 26
             width: parent.width - 32
             elide: Text.ElideRight
-            text: pane.universal.translationError && !pane.universal.translating
+            text: pane.copied ? Language.tr("✓ Traducción copiada", "✓ Translation copied")
+                : pane.universal.translationError && !pane.universal.translating
                 ? Language.tr("No se pudo traducir: ninguna fuente respondió. Revisa la conexión e inténtalo de nuevo.", "Could not translate: no service answered. Check the connection and try again.")
                 : pane.universal.translating ? Language.tr("Traduciendo…", "Translating…")
                 : pane.result ? Language.tr("Fuente: ", "Source: ") + pane.result.provider + (pane.result.cached ? Language.tr(" · en caché", " · cached") : "")
                 : ""
-            color: pane.universal.translationError && !pane.universal.translating ? Theme.red : Theme.muted
+            color: pane.copied ? Theme.accent : pane.universal.translationError && !pane.universal.translating ? Theme.red : Theme.muted
             font.family: "Google Sans Flex"
             font.pixelSize: 10
         }
@@ -106,8 +119,8 @@ Item {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             horizontalAlignment: Text.AlignHCenter
-            text: Language.tr("Escribe para traducir\nCtrl+S intercambia los idiomas · Enter copia la traducción",
-                "Type to translate\nCtrl+S swaps the languages · Enter copies the translation")
+            text: Language.tr("Escribe para traducir\nCtrl+S intercambia los idiomas · Ctrl+Shift+C copia la traducción · Enter la copia y cierra",
+                "Type to translate\nCtrl+S swaps the languages · Ctrl+Shift+C copies the translation · Enter copies and closes")
             color: Theme.muted
             font.family: "Google Sans Flex"
             font.pixelSize: 12
