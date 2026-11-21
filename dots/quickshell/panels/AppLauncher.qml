@@ -310,7 +310,7 @@ PanelWindow {
                 const delta = pixels || (event.angleDelta.x || event.angleDelta.y) / 2;
                 event.accepted = delta !== 0;
                 if (delta)
-                    modeStrip.scrollTo(modeStrip.contentX - delta);
+                    modeStrip.scrollTo(modeStrip.contentX + delta);
             }
         }
         DesktopButton {
