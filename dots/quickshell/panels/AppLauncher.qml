@@ -281,9 +281,11 @@ PanelWindow {
         Flickable {
             id:modeStrip;x:18;y:78;width:parent.width-68;height:34;contentWidth:modeRow.width;clip:true
             flickableDirection:Flickable.HorizontalFlick
-            WheelHandler {
-                target:null
-                onWheel:event=>{modeStrip.contentX=Math.max(0,Math.min(modeStrip.contentWidth-modeStrip.width,modeStrip.contentX-(event.angleDelta.y || event.angleDelta.x)));event.accepted=true;}
+            readonly property real scrollLimit: Math.max(0, contentWidth - width)
+
+            function scrollTo(position: real): void {
+                cancelFlick();
+                contentX = Math.max(0, Math.min(scrollLimit, position));
             }
             Row {
                 id:modeRow;spacing:6
@@ -299,9 +301,21 @@ PanelWindow {
                 }
             }
         }
+        MouseArea {
+            anchors.fill: modeStrip
+            enabled: modeStrip.scrollLimit > 0
+            acceptedButtons: Qt.NoButton
+            onWheel: event => {
+                const pixels = event.pixelDelta.x || event.pixelDelta.y;
+                const delta = pixels || (event.angleDelta.x || event.angleDelta.y) / 2;
+                event.accepted = delta !== 0;
+                if (delta)
+                    modeStrip.scrollTo(modeStrip.contentX - delta);
+            }
+        }
         DesktopButton {
             x:parent.width-44;y:78;width:28;height:28;text:modeStrip.contentX>0 ? "‹" : "›"
-            onClicked:modeStrip.contentX=modeStrip.contentX>0 ? 0 : Math.max(0,modeStrip.contentWidth-modeStrip.width)
+            onClicked: modeStrip.scrollTo(modeStrip.contentX > 0 ? 0 : modeStrip.scrollLimit)
         }
         Flickable {
             x:18;y:118;width:parent.width-36;height:32;contentWidth:filterRow.width;clip:true
