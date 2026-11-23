@@ -173,6 +173,14 @@ function M.monitor(spec, state)
     return merged
 end
 
+-- The layout of workspaces nobody chose one for ("auto" is floating cascade).
+M.LAYOUTS = { auto = true, dwindle = true, scrolling = true, master = true, monocle = true }
+function M.default_layout(state)
+    state = state or M.state()
+    local layout = state and state.workspaceLayout
+    return M.LAYOUTS[layout] and layout or "auto"
+end
+
 local cached_state
 function M.state()
     if cached_state == nil then cached_state = read_json(M.state_path) or false end
@@ -181,6 +189,12 @@ end
 
 function M.apply()
     local options = M.options(read_json(M.schema_path), M.state())
+    -- A native default layout is also Hyprland's layout for those workspaces.
+    local default = M.default_layout()
+    if default ~= "auto" then
+        options.general = options.general or {}
+        options.general.layout = default
+    end
     if next(options) ~= nil then
         local ok, err = pcall(hl.config, options)
         if not ok then print("user_settings: " .. tostring(err)) end

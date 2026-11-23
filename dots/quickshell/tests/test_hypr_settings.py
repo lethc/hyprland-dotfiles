@@ -69,6 +69,13 @@ class LuaReaderTests(unittest.TestCase):
                            't.input.touchpad.tap_to_click, t.decoration.active_opacity, t.evil)')
         self.assertEqual(out.split('\t'), ['1', '4', 'false', 'nil', 'false', '0.8', 'nil'])
 
+    def test_default_workspace_layout(self):
+        out = self.run_lua(json.dumps({'workspaceLayout': 'dwindle'}),
+                           'u.apply()\nprint(u.default_layout(), applied[1].general.layout)')
+        self.assertEqual(out.split('\t'), ['dwindle', 'dwindle'])
+        out = self.run_lua(json.dumps({'workspaceLayout': 'rm -rf'}), 'u.apply()\nprint(u.default_layout(), #applied)')
+        self.assertEqual(out.split('\t'), ['auto', '0'])
+
     def test_missing_or_broken_state_applies_nothing(self):
         self.assertEqual(self.run_lua(None, 'u.apply()\nprint(#applied)'), '0')
         self.assertEqual(self.run_lua('{"options": {', 'u.apply()\nprint(#applied)'), '0')
@@ -100,7 +107,7 @@ class LiveReaderTests(unittest.TestCase):
         self.assertEqual(convert(option['decoration.active_opacity'], {'float': 0.849999}), 0.85)
         self.assertEqual(convert(option['input.accel_profile'], {'str': '[[EMPTY]]'}), 'adaptive')
         self.assertEqual(convert(option['input.follow_mouse'], {'int': 1}), 1)
-        self.assertIsNone(convert(option['general.layout'], {}))
+        self.assertIsNone(convert(option['input.accel_profile'], {}))
 
 
 @unittest.skipUnless(RUNNER.exists(), 'Qt Quick Test unavailable')

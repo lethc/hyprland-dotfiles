@@ -20,7 +20,7 @@ var sections = [
     ]},
     {id: "windows", icon: "select_window", title: ["Ventanas", "Windows"], pages: [
         {id: "effects", icon: "auto_awesome", title: ["Efectos", "Effects"], detail: ["Esquinas, bordes, desenfoque, sombras y animaciones", "Corners, borders, blur, shadows and animations"], words: "esquinas rounding borde border blur desenfoque sombra shadow opacidad opacity animaciones animations dim gaps espacio"},
-        {id: "layout", icon: "view_quilt", title: ["Distribución", "Layout"], detail: ["Mosaico, columnas y ventanas flotantes", "Tiling, columns and floating windows"], words: "layout distribucion dwindle master scrolling columnas snap imantar foco focus"}
+        {id: "layout", icon: "view_quilt", title: ["Distribución", "Layout"], detail: ["Layout por defecto de los workspaces, columnas y ventanas flotantes", "Default workspace layout, columns and floating windows"], words: "layout distribucion dwindle master scrolling monocle flotante cascada predeterminado defecto default workspace columnas snap imantar foco focus"}
     ]},
     {id: "devices", icon: "keyboard", title: ["Dispositivos", "Devices"], pages: [
         {id: "keyboard", icon: "keyboard", title: ["Teclado", "Keyboard"], detail: ["Distribución y repetición de teclas", "Layout and key repeat"], words: "teclado keyboard distribucion layout repeticion repeat numlock"},

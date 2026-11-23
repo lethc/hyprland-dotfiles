@@ -81,8 +81,24 @@ local function apply_native_layout(workspace, target)
 	hl.exec_scheduled_prop_refresh_immediately()
 end
 
+-- Workspaces without an explicit choice use the default from Settings.
+local default_layout = require("config.user_settings").default_layout()
+
 function actions.workspace_layout(workspace)
-    return workspace and layout_modes[workspace.name] or "auto"
+    return workspace and layout_modes[workspace.name] or default_layout
+end
+
+function actions.default_layout()
+    return default_layout
+end
+
+-- Called by Quickshell Settings; also makes a native default Hyprland's layout.
+function actions.set_default_layout(mode)
+    assert(require("config.user_settings").LAYOUTS[mode], "Layout no disponible")
+    default_layout = mode
+    if mode ~= "auto" then
+        hl.config({ general = { layout = mode } })
+    end
 end
 
 local function border_size(window, geometry)

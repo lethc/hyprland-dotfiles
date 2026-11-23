@@ -40,13 +40,6 @@
      "label": ["Animaciones", "Animations"],
      "detail": ["Abrir, cerrar y mover ventanas y espacios", "Opening, closing and moving windows and workspaces"]},
 
-    {"key": "general.layout", "type": "choice", "default": "scrolling",
-     "label": ["Distribución de ventanas", "Window layout"],
-     "options": [
-       {"value": "scrolling", "label": ["Columnas desplazables", "Scrolling columns"]},
-       {"value": "dwindle", "label": ["Mosaico (dwindle)", "Tiling (dwindle)"]},
-       {"value": "master", "label": ["Principal y pila", "Master and stack"]}
-     ]},
     {"key": "scrolling.column_width", "type": "float", "min": 0.3, "max": 1, "step": 0.05, "default": 0.9, "unit": "%",
      "label": ["Ancho de columna nueva", "New column width"]},
     {"key": "general.resize_on_border", "type": "bool", "default": true,

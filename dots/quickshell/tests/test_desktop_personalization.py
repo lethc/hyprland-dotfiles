@@ -58,6 +58,7 @@ STUBS = {
  function set(k,v){saved=Object.assign({},saved,{options:Object.assign({},saved.options,{[k]:v})});calls=calls.concat([[k,v]]);return true}
  function reset(k){const o=Object.assign({},saved.options);delete o[k];saved=Object.assign({},saved,{options:o});calls=calls.concat([[k,"reset"]])}
  function refresh(){}
+ property string defaultLayout:"auto";property bool stateReady:true;function setDefaultLayout(m){defaultLayout=m}
  function changeMonitor(n,p){pendingMonitor={name:n,patch:p};revertSeconds=15;monitorCalls=monitorCalls.concat([[n,p]])}
  function keepMonitor(){pendingMonitor=null} function revertMonitor(){pendingMonitor=null} function resetMonitor(n){}''',
 }
@@ -135,8 +136,8 @@ TestCase {
   const reset=findChild(effects,"hypr-reset-decoration.blur.enabled");verify(reset.visible);mouseClick(reset);
   compare(HyprSettings.calls[1],["decoration.blur.enabled","reset"]);verify(blur.checked);verify(!reset.visible);
   verify(findChild(effects,"hypr-slider-decoration.rounding").visible);verify(!findChild(effects,"hypr-switch-decoration.rounding").visible);
-  const layout=open("windows/layout");const choice=findChild(layout,"hypr-choice-general.layout");verify(choice.visible);
-  choice.picked("dwindle");compare(HyprSettings.value("general.layout"),"dwindle");
+  const layout=open("windows/layout");const choice=findChild(layout,"default-workspace-layout");verify(choice.visible);
+  compare(choice.value,"auto");choice.picked("dwindle");compare(HyprSettings.defaultLayout,"dwindle");
   const mouse=open("devices/mouse");verify(findChild(mouse,"hypr-switch-input.touchpad.tap_to_click").visible);
  }
  function test_display_changes_wait_for_confirmation(){

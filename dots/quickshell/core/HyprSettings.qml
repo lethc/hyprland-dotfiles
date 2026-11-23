@@ -25,6 +25,17 @@ Scope {
     property var pendingMonitor: null
     property int revertSeconds: 0
 
+    // Layout for workspaces without an explicit choice ("auto" = floating
+    // cascade); read by config/window_actions.lua.
+    readonly property var workspaceLayoutIds: ["auto", "dwindle", "scrolling", "master", "monocle"]
+    readonly property string defaultLayout: workspaceLayoutIds.includes(saved.workspaceLayout) ? saved.workspaceLayout : "auto"
+    function setDefaultLayout(mode) {
+        if (!stateReady || !workspaceLayoutIds.includes(mode))
+            return;
+        write(Object.assign({}, saved, {workspaceLayout: mode}));
+        apply("require(\"config.window_actions\").set_default_layout(\"" + mode + "\")");
+    }
+
     function option(key) {
         return Logic.option(schema, key);
     }
@@ -187,9 +198,13 @@ Scope {
         path: Quickshell.shellPath("config/hypr-options.json")
         blockLoading: true
         printErrors: false
+        // Re-read when edited, so a briefly broken file does not stick.
+        watchChanges: true
+        onFileChanged: reload()
         onLoaded: {
             try {
                 hypr.schema = JSON.parse(text());
+                hypr.error = "";
             } catch (e) {
                 hypr.error = Language.tr("Esquema de opciones de Hyprland inválido.", "Invalid Hyprland options schema.");
             }
@@ -213,7 +228,8 @@ Scope {
                     version: 1,
                     options: data.options && typeof data.options === "object" ? data.options : {},
                     monitors: data.monitors && typeof data.monitors === "object" ? data.monitors : {},
-                    gestureActions: data.gestureActions && typeof data.gestureActions === "object" ? data.gestureActions : {}
+                    gestureActions: data.gestureActions && typeof data.gestureActions === "object" ? data.gestureActions : {},
+                    workspaceLayout: typeof data.workspaceLayout === "string" ? data.workspaceLayout : "auto"
                 };
                 hypr.stateReady = true;
             } catch (e) {

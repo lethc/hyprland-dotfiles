@@ -7,6 +7,8 @@ import "../../widgets"
 SettingsPage {
     id: page
     property var groups: []
+    // Optional content shown above the option groups.
+    property Component lead: null
     Text {
         visible: HyprSettings.error !== ""
         width: parent.width
@@ -15,6 +17,11 @@ SettingsPage {
         color: Theme.red
         font.family: "Google Sans Flex"
         font.pixelSize: 11
+    }
+    Loader {
+        active: !!page.lead
+        width: parent.width
+        sourceComponent: page.lead
     }
     Repeater {
         model: page.groups

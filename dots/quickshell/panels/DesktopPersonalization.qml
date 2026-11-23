@@ -362,8 +362,30 @@ Item {
         id: layoutPage
         HyprOptionsPage {
             Component.onCompleted: HyprSettings.refresh()
+            // The default for workspaces nobody chose a layout for; the bar's
+            // layout indicator shows it too.
+            lead: SettingsGroup {
+                title: Language.tr("Workspaces", "Workspaces")
+                SettingsRow {
+                    title: Language.tr("Layout por defecto", "Default layout")
+                    detail: Language.tr("El que usan los workspaces mientras no elijas otro en la barra", "Used by workspaces until you pick another one in the bar")
+                    SettingsCombo {
+                        objectName: "default-workspace-layout"
+                        enabled: HyprSettings.stateReady
+                        options: [
+                            {value: "auto", label: Language.tr("Flotante (cascada)", "Floating (cascade)")},
+                            {value: "dwindle", label: Language.tr("Dwindle · mosaico", "Dwindle · tiling")},
+                            {value: "scrolling", label: Language.tr("Scrolling · columnas", "Scrolling · columns")},
+                            {value: "master", label: Language.tr("Master · principal y pila", "Master · main and stack")},
+                            {value: "monocle", label: Language.tr("Monocle · una ventana", "Monocle · one window")}
+                        ]
+                        value: HyprSettings.defaultLayout
+                        onPicked: v => HyprSettings.setDefaultLayout(v)
+                    }
+                }
+            }
             groups: [
-                {title: Language.tr("Distribución", "Layout"), keys: ["general.layout", "scrolling.column_width"]},
+                {title: Language.tr("Distribución", "Layout"), keys: ["scrolling.column_width"]},
                 {title: Language.tr("Ventanas flotantes", "Floating windows"), keys: ["general.snap.enabled", "general.resize_on_border"]},
                 {title: Language.tr("Foco", "Focus"), keys: ["misc.focus_on_activate", "input.follow_mouse"]}
             ]

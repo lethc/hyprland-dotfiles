@@ -11,7 +11,7 @@ ComboBox {
     property var value
     signal picked(var value)
     // Wide enough for the chosen label, within reason.
-    width: Math.max(140, Math.min(280, label.advanceWidth + 40))
+    width: Math.max(200, Math.min(280, label.advanceWidth + 40))
     height: 30
     model: options
     textRole: "label"
