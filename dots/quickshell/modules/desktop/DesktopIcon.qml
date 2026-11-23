@@ -190,7 +190,9 @@ Item {
         id: label
         visible: !tile.renaming
         x: 4
-        y: art.y + art.height + 6
+        // Room between icon and name, and between lines, as on Deepin's desktop;
+        // two lines still end inside the cell (DesktopLayout: size + 64).
+        y: art.y + art.height + 10
         width: tile.labelWidth
         text: tile.selected ? (tile.item ? tile.item.label : "") : tile.shortLabel
         font.family: tile.fontFamily
@@ -199,7 +201,7 @@ Item {
         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
         maximumLineCount: tile.selected ? 4 : 2
         elide: Text.ElideRight
-        lineHeight: .95
+        lineHeight: 1.15
         color: tile.selected ? Theme.onAccent : tile.ink
         textFormat: Text.PlainText
     }
