@@ -20,7 +20,8 @@ Item {
     readonly property bool hovered: mouse.containsMouse
     readonly property bool framed: !!(item && (item.thumb || item.image))
     readonly property real labelWidth: width - 8
-    readonly property int fontSize: iconSize >= 80 ? 13 : iconSize <= 32 ? 11 : 12
+    // Deepin's names are about 14 px; 13 keeps two lines inside the cell.
+    readonly property int fontSize: iconSize >= 80 ? 14 : iconSize <= 32 ? 12 : 13
     readonly property color ink: inCollection ? Theme.text : "white"
     // Deepin's standard font: more open than the UI font for names on a wallpaper.
     readonly property string fontFamily: "Source Han Sans SC"
@@ -158,11 +159,11 @@ Item {
         radius: 4
         color: Theme.accent
     }
-    // A tight dark halo like Deepin's keeps white names legible on light
-    // wallpapers. Two blurred black copies with a small radius; a sharp
-    // offset copy looked like doubled text, and a wide shadow was too faint.
+    // Deepin's soft drop shadow (measured on a near-white wallpaper: about a
+    // third as dark as the background, mostly below the text). A dense halo
+    // looked like a dirty outline on light wallpapers.
     Repeater {
-        model: !tile.selected && !tile.inCollection && !tile.renaming ? 2 : 0
+        model: !tile.selected && !tile.inCollection && !tile.renaming ? 1 : 0
         Text {
             x: label.x
             y: label.y + 1
@@ -176,12 +177,12 @@ Item {
             lineHeight: label.lineHeight
             textFormat: Text.PlainText
             color: "black"
-            opacity: .9
+            opacity: .55
             layer.enabled: true
             layer.effect: MultiEffect {
                 blurEnabled: true
-                blur: .4
-                blurMax: 3
+                blur: .7
+                blurMax: 4
                 autoPaddingEnabled: true
             }
         }
@@ -201,7 +202,7 @@ Item {
         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
         maximumLineCount: tile.selected ? 4 : 2
         elide: Text.ElideRight
-        lineHeight: 1.15
+        lineHeight: 1.1
         color: tile.selected ? Theme.onAccent : tile.ink
         textFormat: Text.PlainText
     }
