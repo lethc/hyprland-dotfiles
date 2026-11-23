@@ -58,13 +58,19 @@ PanelWindow {
     ]
     function icon(app) { return app.icon?.startsWith("/") ? "file://" + app.icon : resolveIcon(app.icon || app.id); }
     function appResult(app) { return {source: "app", id: app.id, title: app.name, subtitle: app.genericName || app.id, app: app, icon: app.icon}; }
+    // Workspace layouts matching `text` (name, description or "layout").
+    function layoutResults(text) {
+        const current=workspaceLayouts?.mode || "";
+        const words=text.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+        return (workspaceLayouts?.layouts || []).filter(l=>{
+            const haystack=(l.name+" "+l.shortName+" "+l.detail+" layout diseño workspace").toLocaleLowerCase();
+            return words.every(w=>haystack.includes(w));
+        }).map(l=>({source:"layout",id:l.id,title:l.name,
+            subtitle:l.detail+(l.id===current ? Language.tr(" · actual", " · current") : ""),icon:l.id===current ? "check" : l.icon}));
+    }
     function buildResults() {
         if (translating) return [];
-        if (mode === "layout") {
-            const current=workspaceLayouts?.mode || "";
-            return SearchLogic.filter((workspaceLayouts?.layouts || []).map(l=>({source:"layout",id:l.id,title:l.name,
-                subtitle:l.detail+(l.id===current ? Language.tr(" · actual", " · current") : ""),icon:l.id===current ? "check" : l.icon})),query.text);
-        }
+        if (mode === "layout") return layoutResults(query.text);
         if (choosingDefault) return WebSearch.filter(universal.engines, query.text).map(e => ({source:"engine",id:e.value,title:"["+e.value+"]  "+e.label,subtitle:Language.tr("Usar como buscador predeterminado", "Use as default search engine"),icon:"language",iconFile:e.iconFile,logo:true}));
         if (mode === "web") {
             if (webIntent.kind === "engine" || (!chosenEngine && !query.text)) return WebSearch.filter(universal.engines,query.text).map(e => ({source:"engine",id:e.value,title:"["+e.value+"]  "+e.label,subtitle:Language.tr("Escribe el código y Espacio", "Type the code and Space"),icon:"language",iconFile:e.iconFile,logo:true}));
@@ -80,6 +86,9 @@ PanelWindow {
                 .map(w=>({source:"window",id:w.address,title:w.title,subtitle:w.lastIpcObject?.class || "",window:w,icon:"desktop_windows"}));
             items=SearchLogic.filter(windows,query.text).slice(0,5).concat(items);
         }
+        // Typing a layout's name in All offers to switch the workspace to it.
+        if (mode === "all" && query.text.trim() && !fileMode && universal.enabledSources.includes("actions"))
+            items=layoutResults(query.text).concat(items);
         if (mode === "actions" || (mode === "all" && query.text.trim())) {
             const menus=SearchLogic.filter(SearchLogic.flattenMenus(barWindow.globalMenus.items,Language.english,""),query.text);
             if (universal.enabledSources.includes("actions")) items=menus.concat(items);

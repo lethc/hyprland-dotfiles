@@ -79,7 +79,8 @@ la acción «Portapapeles completo» abre Clipse si se necesita su interfaz.
 
 La pestaña **Layout** (o `@layout`) lista los mismos layouts que el menú de la
 barra (Flotante, Dwindle, Scrolling, Master, Monocle), marca el actual y aplica
-el elegido al workspace de ese monitor con Enter o un clic.
+el elegido al workspace de ese monitor con Enter o un clic. En **Todo** basta
+escribir el nombre del layout («dwindle», «master»…) o «layout» para verlos.
 
 ## Traductor
 
