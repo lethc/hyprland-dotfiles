@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Controls
 import "../../core"
 
@@ -155,21 +156,33 @@ Item {
         radius: 4
         color: Theme.accent
     }
-    Text {
-        // Soft legibility shadow on the wallpaper.
-        visible: !tile.selected && !tile.inCollection && !tile.renaming
-        x: label.x + 1
-        y: label.y + 1
-        width: label.width
-        text: label.text
-        font: label.font
-        horizontalAlignment: label.horizontalAlignment
-        wrapMode: label.wrapMode
-        maximumLineCount: label.maximumLineCount
-        elide: label.elide
-        lineHeight: label.lineHeight
-        color: Qt.rgba(0, 0, 0, .62)
-        textFormat: Text.PlainText
+    // A tight dark halo like Deepin's keeps white names legible on light
+    // wallpapers. Two blurred black copies with a small radius; a sharp
+    // offset copy looked like doubled text, and a wide shadow was too faint.
+    Repeater {
+        model: !tile.selected && !tile.inCollection && !tile.renaming ? 2 : 0
+        Text {
+            x: label.x
+            y: label.y + 1
+            width: label.width
+            text: label.text
+            font: label.font
+            horizontalAlignment: label.horizontalAlignment
+            wrapMode: label.wrapMode
+            maximumLineCount: label.maximumLineCount
+            elide: label.elide
+            lineHeight: label.lineHeight
+            textFormat: Text.PlainText
+            color: "black"
+            opacity: .9
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                blurEnabled: true
+                blur: .4
+                blurMax: 3
+                autoPaddingEnabled: true
+            }
+        }
     }
     Text {
         id: label
