@@ -201,7 +201,52 @@ class Translator:
         now = time.monotonic()
         return {ident: max(0, round(retry - now)) for ident, (_, retry) in self.health.items()}
 
-    def translate(self, text, source='auto', target='en'):
+    def translate(self, text, source='auto', target='en', alternate=None):
+        """Translate; a text already in `target` goes the other way.
+
+        With a fixed pair, a translation identical to the text is retried in
+        the opposite direction (Spanish typed into English→Spanish).
+
+        When the detected language equals the target, the text is first tried
+        as `alternate` (Spanish, or English when the target is Spanish): short
+        words are often misdetected ("gato" as English). If that changes the
+        text, it was a misdetection; otherwise the text really is in the
+        target language and is translated into `alternate` instead.
+        """
+        result = self.translate_once(text, source, target)
+        if not result:
+            return result
+        def same(a, b):
+            return re.sub(r'[\W_]+', ' ', a).strip().casefold() == re.sub(r'[\W_]+', ' ', b).strip().casefold()
+        if source != 'auto':
+            # A fixed pair that leaves the text unchanged: it was probably
+            # written in the target language, so try the pair the other way.
+            if not same(result['text'], text) or source == target:
+                return result
+            try:
+                reverse = self.translate_once(text, target, source)
+            except TranslationError:
+                return result
+            if reverse and not same(reverse['text'], text):
+                return dict(reverse, switched='reversed', detected=target)
+            return result
+        if result['detected'] != target:
+            return result
+        alternate = alternate or ('es' if target != 'es' else 'en')
+        if alternate == target or alternate not in LANGUAGES:
+            return result
+        try:
+            retry = self.translate_once(text, alternate, target)
+            if retry and not same(retry['text'], text):
+                return dict(retry, source='auto', detected=alternate, switched='misdetected')
+            reverse = self.translate_once(text, target, alternate)
+            if reverse and not same(reverse['text'], text):
+                return dict(reverse, source='auto', detected=target, switched='reversed')
+        except TranslationError:
+            pass
+        return result
+
+    def translate_once(self, text, source='auto', target='en'):
         text = text.strip()[:MAX_CHARS]
         if not text:
             return None

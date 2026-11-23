@@ -87,6 +87,33 @@ class FallbackTests(unittest.TestCase):
             self.assertEqual(ids[0], 'google')
 
 
+class SameLanguageTests(unittest.TestCase):
+    def make(self, table):
+        def provider(text, source, target, keys):
+            detected = 'en' if source == 'auto' else source
+            return table.get((text, detected, target), text), detected
+        return tr.Translator(None, providers=[('google', 'Google', provider)], hedge=.1, budget=2)
+
+    def test_misdetected_word_is_read_as_the_other_language(self):
+        t = self.make({('gato', 'es', 'en'): 'cat'})
+        result = t.translate('gato', 'auto', 'en')
+        self.assertEqual((result['text'], result['detected'], result['switched']), ('cat', 'es', 'misdetected'))
+
+    def test_text_already_in_the_target_goes_the_other_way(self):
+        t = self.make({('hello', 'en', 'es'): 'hola'})
+        result = t.translate('hello', 'auto', 'en')
+        self.assertEqual((result['text'], result['target'], result['switched']), ('hola', 'es', 'reversed'))
+
+    def test_fixed_pair_reverses_text_already_in_the_target(self):
+        t = self.make({('gato', 'es', 'en'): 'cat'})
+        result = t.translate('gato', 'en', 'es')
+        self.assertEqual((result['text'], result['target'], result['switched']), ('cat', 'en', 'reversed'))
+
+    def test_fixed_pair_with_a_real_translation_is_left_alone(self):
+        t = self.make({('cat', 'en', 'es'): 'gato'})
+        self.assertNotIn('switched', t.translate('cat', 'en', 'es'))
+
+
 class HelperTests(unittest.TestCase):
     def test_guess_language(self):
         self.assertEqual(tr.guess_language('¿Dónde está la estación?'), 'es')

@@ -85,6 +85,11 @@ pestaña «Traducir» o el prefijo `@tr texto`). Se traduce al dejar de escribir
 - `Ctrl + S` o el botón ⇄ intercambia los idiomas (español→inglés pasa a
   inglés→español) y lleva la traducción al campo de texto para traducirla de
   vuelta. Con «Detectar idioma», el idioma detectado pasa a ser el destino.
+- Si el texto ya está en el idioma de destino, se traduce en sentido
+  contrario: «gato» con el par inglés→español da «cat». Con «Detectar idioma»,
+  una palabra mal detectada se prueba primero como español (o inglés si el
+  destino es español): «gato» detectado como inglés da «cat». El panel lo
+  indica («el texto ya estaba en español», «leído como español»).
 - `Enter` copia la traducción automáticamente y cierra; `Ctrl + C` la copia
   sin cerrar (si hay texto seleccionado en el campo de búsqueda, copia ese
   texto, como siempre). El panel confirma «Traducción copiada».

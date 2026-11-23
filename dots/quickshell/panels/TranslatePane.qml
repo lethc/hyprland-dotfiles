@@ -51,7 +51,9 @@ Item {
             y: 12
             width: parent.width - 80
             elide: Text.ElideRight
-            text: pane.result ? pane.name(pane.result.target) + (pane.result.source === "auto" ? Language.tr("  ·  detectado: ", "  ·  detected: ") + pane.name(pane.result.detected) : "")
+            text: pane.result ? pane.name(pane.result.target) + (pane.result.switched === "reversed" ? Language.tr("  ·  el texto ya estaba en ", "  ·  the text was already in ") + pane.name(pane.result.detected).toLowerCase()
+                : pane.result.switched === "misdetected" ? Language.tr("  ·  leído como ", "  ·  read as ") + pane.name(pane.result.detected).toLowerCase()
+                : pane.result.source === "auto" ? Language.tr("  ·  detectado: ", "  ·  detected: ") + pane.name(pane.result.detected) : "")
                 : pane.name(pane.universal.translateTo)
             color: Theme.accent
             font.family: "Google Sans Flex"
