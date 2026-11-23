@@ -95,13 +95,6 @@ Item {
             mipmap: true
         }
         Rectangle {
-            // Selection tint keeps the icon readable.
-            anchors.fill: parent
-            visible: tile.selected
-            radius: 6
-            color: Theme.alpha(Theme.accent, .18)
-        }
-        Rectangle {
             visible: !!(tile.item && !tile.item.writable && !tile.item.broken)
             width: Math.max(13, tile.iconSize * .27)
             height: width
@@ -146,15 +139,17 @@ Item {
         font.pixelSize: tile.fontSize
     }
     // Two lines with the ellipsis in the middle ("Autumn_in…inyu.jpg");
-    // a selected tile shows its complete name.
+    // selected names stay shortened too, as on Deepin.
     readonly property string shortLabel: item ? metrics.elidedText(item.label, Qt.ElideMiddle, labelWidth * 2 - fontSize * 2.6) : ""
 
     Rectangle {
         id: labelBack
         visible: tile.selected && !tile.renaming
+        // As on Deepin: a blue box hugging the (still shortened) name, 5 px
+        // to each side and 1 px above and below; the icon itself is not tinted.
         x: (tile.width - width) / 2
         y: label.y - 1
-        width: Math.min(tile.labelWidth + 4, label.contentWidth + 8)
+        width: Math.min(tile.width - 2, label.contentWidth + 10)
         height: label.contentHeight + 2
         radius: 4
         color: Theme.accent
@@ -195,12 +190,12 @@ Item {
         // two lines still end inside the cell (DesktopLayout: size + 64).
         y: art.y + art.height + 10
         width: tile.labelWidth
-        text: tile.selected ? (tile.item ? tile.item.label : "") : tile.shortLabel
+        text: tile.shortLabel
         font.family: tile.fontFamily
         font.pixelSize: tile.fontSize
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
-        maximumLineCount: tile.selected ? 4 : 2
+        maximumLineCount: 2
         elide: Text.ElideRight
         lineHeight: 1.1
         color: tile.selected ? Theme.onAccent : tile.ink
