@@ -22,6 +22,8 @@ Item {
     readonly property real labelWidth: width - 8
     readonly property int fontSize: iconSize >= 80 ? 13 : iconSize <= 32 ? 11 : 12
     readonly property color ink: inCollection ? Theme.text : "white"
+    // Deepin's standard font: more open than the UI font for names on a wallpaper.
+    readonly property string fontFamily: "Source Han Sans SC"
 
     opacity: dimmed ? .45 : item && item.broken ? .6 : 1
     Accessible.role: Accessible.ListItem
@@ -139,7 +141,7 @@ Item {
 
     FontMetrics {
         id: metrics
-        font.family: "Google Sans Flex"
+        font.family: tile.fontFamily
         font.pixelSize: tile.fontSize
     }
     // Two lines with the ellipsis in the middle ("Autumn_in…inyu.jpg");
@@ -191,7 +193,7 @@ Item {
         y: art.y + art.height + 6
         width: tile.labelWidth
         text: tile.selected ? (tile.item ? tile.item.label : "") : tile.shortLabel
-        font.family: "Google Sans Flex"
+        font.family: tile.fontFamily
         font.pixelSize: tile.fontSize
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
@@ -212,7 +214,7 @@ Item {
         z: 5
         wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
         horizontalAlignment: TextEdit.AlignHCenter
-        font.family: "Google Sans Flex"
+        font.family: tile.fontFamily
         font.pixelSize: tile.fontSize
         color: Theme.text
         selectionColor: Theme.accent

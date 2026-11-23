@@ -65,6 +65,8 @@ sudo pacman -S --needed --noconfirm qt5-translations qt6-translations \
 sudo pacman -S --noconfirm yq atuin
 # required by waybar scripts: zenity, bc
 sudo pacman -S --noconfirm ttf-firacode-nerd ttf-nerd-fonts-symbols ttf-victor-mono-nerd 
+# Source Han Sans SC: the desktop widget's icon names (Deepin's standard font)
+sudo pacman -S --needed --noconfirm adobe-source-han-sans-otc-fonts
 
 # ASK
 git clone https://aur.archlinux.org/yay-bin.git ~/Downloads/Git/yay-bin/
