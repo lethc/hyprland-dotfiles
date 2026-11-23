@@ -75,6 +75,12 @@ conservan Zen y las sesiones conservan el comando `herdr session attach`.
 El portapapeles reutiliza el historial de Clipse: Enter copia el elemento;
 la acción «Portapapeles completo» abre Clipse si se necesita su interfaz.
 
+## Layout del workspace
+
+La pestaña **Layout** (o `@layout`) lista los mismos layouts que el menú de la
+barra (Flotante, Dwindle, Scrolling, Master, Monocle), marca el actual y aplica
+el elegido al workspace de ese monitor con Enter o un clic.
+
 ## Traductor
 
 `Super + Shift + Enter` abre el buscador en modo **Traducir** (también la

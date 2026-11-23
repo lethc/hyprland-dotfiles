@@ -14,6 +14,8 @@ PanelWindow {
     id: launcher
     property bool opened: false
     required property var barWindow
+    // WorkspaceLayoutState of this bar, for the Layout mode.
+    property var workspaceLayouts: null
     required property var dockState
     required property var resolveIcon
     required property var state
@@ -58,6 +60,11 @@ PanelWindow {
     function appResult(app) { return {source: "app", id: app.id, title: app.name, subtitle: app.genericName || app.id, app: app, icon: app.icon}; }
     function buildResults() {
         if (translating) return [];
+        if (mode === "layout") {
+            const current=workspaceLayouts?.mode || "";
+            return SearchLogic.filter((workspaceLayouts?.layouts || []).map(l=>({source:"layout",id:l.id,title:l.name,
+                subtitle:l.detail+(l.id===current ? Language.tr(" · actual", " · current") : ""),icon:l.id===current ? "check" : l.icon})),query.text);
+        }
         if (choosingDefault) return WebSearch.filter(universal.engines, query.text).map(e => ({source:"engine",id:e.value,title:"["+e.value+"]  "+e.label,subtitle:Language.tr("Usar como buscador predeterminado", "Use as default search engine"),icon:"language",iconFile:e.iconFile,logo:true}));
         if (mode === "web") {
             if (webIntent.kind === "engine" || (!chosenEngine && !query.text)) return WebSearch.filter(universal.engines,query.text).map(e => ({source:"engine",id:e.value,title:"["+e.value+"]  "+e.label,subtitle:Language.tr("Escribe el código y Espacio", "Type the code and Space"),icon:"language",iconFile:e.iconFile,logo:true}));
@@ -88,6 +95,7 @@ PanelWindow {
     function refresh() {
         if (!opened) return;
         if (translating) { universal.translate(query.text); return; }
+        if (mode === "layout") { workspaceLayouts?.refresh(); return; }
         universal.search(mode, kind === "pdf" ? "ext:pdf " + query.text : query.text, scopePath, kind === "pdf" ? "" : kind);
     }
     function setMode(value, text = "") {
@@ -146,6 +154,7 @@ PanelWindow {
             opened=false;
         } else if (item.source === "window") { dockState.activate(item.window,null); opened=false; }
         else if (item.source === "menu") { barWindow.globalMenus.request("trigger",item.id); opened=false; }
+        else if (item.source === "layout") { workspaceLayouts?.choose(item.id); opened=false; }
         else { universal.activate(item,verb); opened=false; }
     }
     // Pins live in clipse's own history (shared with clipse-gui). The worker
@@ -263,7 +272,7 @@ PanelWindow {
             Text { text:launcher.currentMode.icon;color:Theme.accent;font.family:"Material Symbols Rounded";font.pixelSize:28;anchors.verticalCenter:parent.verticalCenter }
             Item {
                 width:dialog.width-200;height:36
-                Text { anchors.verticalCenter:parent.verticalCenter;visible:!query.text;text:launcher.chosenEngine ? WebSearch.engine(launcher.universal.engines,launcher.chosenEngine)?.label || "Web" : launcher.scopePath ? launcher.scopePath.split("/").pop() : launcher.mode === "apps" ? Language.tr("Buscar aplicaciones…", "Search applications…") : launcher.translating ? Language.tr("Texto para traducir…", "Text to translate…") : Language.tr("Buscar en todas partes…", "Search everywhere…");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:21 }
+                Text { anchors.verticalCenter:parent.verticalCenter;visible:!query.text;text:launcher.chosenEngine ? WebSearch.engine(launcher.universal.engines,launcher.chosenEngine)?.label || "Web" : launcher.scopePath ? launcher.scopePath.split("/").pop() : launcher.mode === "apps" ? Language.tr("Buscar aplicaciones…", "Search applications…") : launcher.translating ? Language.tr("Texto para traducir…", "Text to translate…") : launcher.mode === "layout" ? Language.tr("Elegir el layout del workspace…", "Choose the workspace layout…") : Language.tr("Buscar en todas partes…", "Search everywhere…");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:21 }
                 TextInput {
                     id:query;objectName:"universal-search-query"
                     anchors.fill:parent;color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:21

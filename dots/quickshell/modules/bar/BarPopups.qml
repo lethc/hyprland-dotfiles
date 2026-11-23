@@ -392,6 +392,7 @@ Scope {
         dockState: popups.dockState
         resolveIcon: popups.desktop.appIcon
         state: popups.launcherState
+        workspaceLayouts: popups.workspaceLayouts
     }
     Connections {
         target: popups.barWindow
