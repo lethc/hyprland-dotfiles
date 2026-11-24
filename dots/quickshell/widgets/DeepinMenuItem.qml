@@ -8,7 +8,7 @@ MenuItem {
     implicitHeight: DesktopStyle.deepin ? 26 : 30
     opacity: enabled ? 1 : .45
     background: Rectangle {
-        radius: DesktopStyle.kali ? 3 : DesktopStyle.deepin ? 5 : 6
+        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 3 : DesktopStyle.deepin ? 5 : 6)
         color: item.highlighted ? Theme.accent : "transparent"
     }
     contentItem: Text {

@@ -84,7 +84,7 @@ AnimatedPopup {
 
                     color: Appearance.menuFill(mouse.containsMouse, mouse.pressed ? Appearance.pressed : mouse.containsMouse ? Appearance.hover : "transparent")
                     height: DesktopStyle.deepin ? 26 : 30
-                    radius: DesktopStyle.deepin ? 5 : 8
+                    radius: DesktopStyle.i3 ? 0 : (DesktopStyle.deepin ? 5 : 8)
                     width: parent.width
 
                     Behavior on color {

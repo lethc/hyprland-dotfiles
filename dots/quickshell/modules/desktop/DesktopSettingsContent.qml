@@ -28,7 +28,7 @@ Item {
 
     component Card: Rectangle {
         width: column.width
-        radius: DesktopStyle.kali ? 4 : 10
+        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 4 : 10)
         color: Appearance.card
         border.width: DesktopStyle.kali ? 1 : 0
         border.color: Appearance.hairline
@@ -231,7 +231,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             width: 16
                             height: 16
-                            radius: DesktopStyle.kali ? 2 : 4
+                            radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 2 : 4)
                             color: box.checked ? Theme.accent : "transparent"
                             border.width: box.checked ? 0 : 1.5
                             border.color: Theme.muted
@@ -343,7 +343,7 @@ Item {
                         height: 26
                         onClicked: page.store.setMonitor(modelData)
                         background: Rectangle {
-                            radius: DesktopStyle.kali ? 4 : 13
+                            radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 4 : 13)
                             color: chip.chosen ? Theme.accent : chip.hovered ? Appearance.hover : Appearance.control
                         }
                         contentItem: Text {

@@ -18,7 +18,7 @@ AnimatedPopup {
     GlassSurface {
         BarReveal { shown: popup.visible }
         anchors.fill: parent
-        radius: DesktopStyle.kali ? 6 : 12
+        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : 12)
         focus: true
         Keys.onEscapePressed: popup.visible = false
         DeepinCalendar {

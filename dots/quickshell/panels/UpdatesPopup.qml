@@ -28,7 +28,7 @@ AnimatedPopup {
         anchors.fill: parent
         color: Appearance.panel
         border.color: Appearance.hairline
-        radius: DesktopStyle.kali ? 6 : 20
+        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : 20)
         focus: true
         Keys.onEscapePressed: popup.visible = false
         Text {
@@ -94,7 +94,7 @@ AnimatedPopup {
                 readonly property bool emptySource: popup.state.countFor(modelData.source) === 0
                 width: packages.width - 6
                 height: header ? (emptySource ? 60 : 34) : 58
-                radius: DesktopStyle.kali ? 4 : 12
+                radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 4 : 12)
                 color: header ? Appearance.selection : Appearance.control
                 required property int index
                 Text {

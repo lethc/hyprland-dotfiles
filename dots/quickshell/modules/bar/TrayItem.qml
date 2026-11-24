@@ -15,7 +15,7 @@ Item {
         anchors.centerIn: parent
         width: DesktopStyle.deepin?tile.width:tile.height
         height: DesktopStyle.deepin?28:tile.height
-        radius: DesktopStyle.deepin?4:height/2
+        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.deepin?4:height/2)
         color: mouse.pressed ? Appearance.pressed : mouse.containsMouse ? Appearance.hover : "transparent"
         Behavior on color {
             ColorAnimation {

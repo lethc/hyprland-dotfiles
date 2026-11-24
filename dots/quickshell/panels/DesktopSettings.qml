@@ -122,7 +122,7 @@ FloatingWindow {
         anchors.fill: parent
         // Hyprland rounds and borders this window with decoration.rounding;
         // any other radius leaves a gap between its border and these corners.
-        radius: settings.cornerRadius
+        radius: DesktopStyle.i3 ? 0 : settings.cornerRadius
         color: Theme.alpha(Theme.background, .97)
         focus: true
         Keys.onEscapePressed: {
@@ -140,7 +140,7 @@ FloatingWindow {
             id: personalization
             anchors.fill: parent
             path: settings.page
-            radius: settings.cornerRadius
+            radius: DesktopStyle.i3 ? 0 : settings.cornerRadius
             // Built only while the page is open; the snapshots stay live.
             barReport: barActive ? BarReport.report({appearance: AppearanceSettings.snapshot, controls: ControlCenter.snapshot, layout: BarLayout.snapshot}, Language.english, settings.searchEngines) : []
             desktopFiles: settings.desktopFiles

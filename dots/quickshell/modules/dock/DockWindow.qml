@@ -381,7 +381,7 @@ PanelWindow {
             }
             height: dock.bodyHeight
             opacity: dock.shown ? 1 : 0
-            radius: DesktopStyle.kali ? 6 : DockConfig.radius
+            radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : DockConfig.radius)
             visible: !dock.fullscreenOnScreen
             width: dock.bodyWidth
             x: dock.bodyX + (!dock.shown && !dock.horizontal ? (DockConfig.position === "left" ? -dock.extent : dock.extent) : 0)

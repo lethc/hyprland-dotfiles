@@ -67,7 +67,7 @@ PopupWindow {
                     readonly property bool selected: menu.state.mode === modelData.id
                     width: content.width
                     height: 46 + (modelData.id === "auto" && menu.floatingOptions ? 34 : 0)
-                    radius: DesktopStyle.deepin ? 5 : 9
+                    radius: DesktopStyle.i3 ? 0 : (DesktopStyle.deepin ? 5 : 9)
                     color: Appearance.menuFill(mouse.containsMouse, mouse.containsMouse ? Appearance.hover : row.selected ? Appearance.selection : "transparent")
                     opacity: menu.state.busy ? 0.55 : 1
                     Accessible.name: modelData.name

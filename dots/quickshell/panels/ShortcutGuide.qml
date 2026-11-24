@@ -72,7 +72,7 @@ PanelWindow {
         anchors.centerIn: parent
         width: Math.min(880, guide.screen.width - 48)
         height: Math.min(730, guide.screen.height - Appearance.barHeight - 140)
-        radius: DesktopStyle.kali ? 6 : 20
+        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : 20)
         Keys.onEscapePressed: guide.visible = false
         MouseArea {
             anchors.fill: parent

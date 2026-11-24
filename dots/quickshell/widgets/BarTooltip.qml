@@ -49,7 +49,7 @@ PopupWindow {
     }
     MenuSurface {
         anchors.fill: parent
-        radius: DesktopStyle.kali ? 4 : DesktopStyle.deepin ? 6 : 12
+        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 4 : DesktopStyle.deepin ? 6 : 12)
         Text {
             id: label
             x: 10

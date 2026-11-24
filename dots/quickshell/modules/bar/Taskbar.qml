@@ -66,7 +66,7 @@ Rectangle {
 
             color: appMouse.pressed ? Appearance.pressed : appMouse.containsMouse ? Appearance.hover : "transparent"
             height: Appearance.barControlHeight
-            radius: DesktopStyle.kali ? 3 : height / 2
+            radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 3 : height / 2)
             width: tasks.itemWidth(modelData)
 
             SurfaceEdge {

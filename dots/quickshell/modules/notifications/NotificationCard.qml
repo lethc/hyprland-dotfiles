@@ -104,7 +104,7 @@ Rectangle {
     border.width: 0
     color: embedded ? "transparent" : Appearance.notification
     implicitHeight: Math.max(40, content.implicitHeight) + 24
-    radius: DesktopStyle.kali ? 6 : DesktopStyle.deepin ? 10 : 18
+    radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : DesktopStyle.deepin ? 10 : 18)
     SurfaceEdge {
         anchors.fill: parent
         radius: card.radius
@@ -161,7 +161,7 @@ Rectangle {
         y: 7
         width: Math.max(18, badge.implicitWidth + 8)
         height: 18
-        radius: DesktopStyle.kali ? 4 : 9
+        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 4 : 9)
         visible: card.groupCount > 1
         color: Theme.surface
         Text {
@@ -206,7 +206,7 @@ Rectangle {
             Rectangle {
                 width: 20
                 height: 20
-                radius: DesktopStyle.kali ? 4 : 7
+                radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 4 : 7)
                 color: dismissMouse.containsMouse ? Appearance.hover : "transparent"
                 Text {
                     anchors.centerIn: parent
@@ -279,7 +279,7 @@ Rectangle {
                     required property var modelData
                     color: actionMouse.containsMouse ? (DesktopStyle.kali ? Theme.accent : Appearance.selection) : Appearance.control
                     height: 24
-                    radius: DesktopStyle.kali ? 4 : 8
+                    radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 4 : 8)
                     border.width: DesktopStyle.kali ? 1 : 0
                     border.color: DesktopStyle.kali ? Theme.border : "transparent"
                     SurfaceEdge {

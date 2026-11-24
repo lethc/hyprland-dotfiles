@@ -56,7 +56,7 @@ Rectangle {
     }
     height: Math.min(implicitHeight, maximumHeight)
     implicitHeight: content.implicitHeight + 16
-    radius: DesktopStyle.kali ? 6 : 12
+    radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : 12)
 
     Flickable {
         id: scroll
@@ -100,7 +100,7 @@ Rectangle {
 
                     color: (mouse.containsMouse || column.selectedId === modelData.id) && modelData.enabled && !modelData.separator ? Theme.accent : "transparent"
                     height: modelData.separator ? 7 : 24
-                    radius: DesktopStyle.kali ? 3 : 6
+                    radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 3 : 6)
                     width: content.width
 
                     Rectangle {

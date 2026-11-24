@@ -65,7 +65,7 @@ Rectangle {
     onEditingChanged: if (editing) { reset(); Qt.callLater(() => titleField.forceActiveFocus()); }
 
     implicitHeight: editing ? editor.implicitHeight + 16 : 46
-    radius: Appearance.controlRadius + 2
+    radius: DesktopStyle.i3 ? 0 : (Appearance.controlRadius + 2)
     color: editing ? Appearance.card : keyboardCurrent || rowMouse.containsMouse ? Appearance.hover : "transparent"
     border.width: keyboardCurrent && !editing ? 1.5 : 0
     border.color: deleteArmed ? Theme.red : Theme.accent

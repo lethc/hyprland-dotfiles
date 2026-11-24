@@ -98,7 +98,7 @@ Item {
             visible: !!(tile.item && !tile.item.writable && !tile.item.broken)
             width: Math.max(13, tile.iconSize * .27)
             height: width
-            radius: width / 2
+            radius: DesktopStyle.i3 ? 0 : (width / 2)
             x: -2
             y: art.height - height + 2
             color: Theme.orange
@@ -116,7 +116,7 @@ Item {
             visible: !!(tile.item && tile.item.link)
             width: Math.max(13, tile.iconSize * .27)
             height: width
-            radius: width / 2
+            radius: DesktopStyle.i3 ? 0 : (width / 2)
             x: art.width - width + 2
             y: art.height - height + 2
             color: tile.item && tile.item.broken ? Theme.red : Theme.blue

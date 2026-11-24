@@ -87,7 +87,7 @@ Item {
             y: -content.implicitHeight + 12
             width: parent.width - 24
             height: content.implicitHeight
-            radius: DesktopStyle.kali ? 6 : DesktopStyle.deepin ? 10 : 18
+            radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : DesktopStyle.deepin ? 10 : 18)
             color: Appearance.notification
             opacity: .70
             SurfaceEdge {
@@ -101,7 +101,7 @@ Item {
             y: -content.implicitHeight + 6
             width: parent.width - 12
             height: content.implicitHeight
-            radius: DesktopStyle.kali ? 6 : DesktopStyle.deepin ? 10 : 18
+            radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : DesktopStyle.deepin ? 10 : 18)
             color: Appearance.notification
             opacity: .85
             SurfaceEdge {
@@ -115,7 +115,7 @@ Item {
         id: front
         width: parent.width
         height: content.implicitHeight
-        radius: DesktopStyle.kali ? 6 : DesktopStyle.deepin ? 10 : 18
+        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : DesktopStyle.deepin ? 10 : 18)
         color: Appearance.notification
         SurfaceEdge {
             anchors.fill: parent
@@ -153,7 +153,7 @@ Item {
             width: parent.width
             height: visible ? (groupCard.expanded ? 30 : 22) : 0
             visible: groupCard.multiple
-            radius: DesktopStyle.kali ? 6 : 12
+            radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : 12)
             color: groupCard.expanded ? Appearance.panel : "transparent"
             SurfaceEdge {
                 anchors.fill: parent
@@ -204,7 +204,7 @@ Item {
                 y: 1
                 width: 20
                 height: 20
-                radius: DesktopStyle.kali ? 4 : 9
+                radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 4 : 9)
                 color: clearMouse.pressed ? Appearance.pressed : clearMouse.containsMouse ? Appearance.hover : "transparent"
                 Text {
                     anchors.centerIn: parent

@@ -58,7 +58,7 @@ AnimatedPopup {
         Keys.onEscapePressed: center.visible = false
         width: parent.width
         height: center.headerHeight
-        radius: DesktopStyle.kali ? 6 : 18
+        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : 18)
         border.width: 0
 
         Text {
@@ -172,7 +172,7 @@ AnimatedPopup {
         y: center.headerHeight + center.sectionGap
         width: parent.width
         height: Math.min(80, notificationList.height)
-        radius: DesktopStyle.kali ? 6 : 16
+        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : 16)
         border.width: 0
         visible: center.hub.history.length === 0
         Text {

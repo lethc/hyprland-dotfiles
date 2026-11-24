@@ -27,7 +27,7 @@ Item {
         anchors.fill: parent
         color: hover.pressed ? Appearance.pressed : hover.containsMouse ? Appearance.hover : "transparent"
         // Same shape as BarTile, so every bar button highlights alike.
-        radius: DesktopStyle.kali ? 3 : DesktopStyle.deepin ? 4 : height / 2
+        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 3 : DesktopStyle.deepin ? 4 : height / 2)
 
         SurfaceEdge {
             anchors.fill: parent

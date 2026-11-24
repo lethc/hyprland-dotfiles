@@ -50,7 +50,7 @@ PanelWindow {
         height: Math.min(520, launcher.height - launcher.barWindow.height - 32)
         x: Math.max(16, (launcher.width - width) / 2)
         y: launcher.height - launcher.barWindow.height - height - 10
-        radius: DesktopStyle.kali ? 6 : 12
+        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : 12)
         focus: true
         MouseArea {
             anchors.fill: parent

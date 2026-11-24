@@ -26,7 +26,7 @@ FloatingWindow {
     GlassSurface {
         id: surface
         anchors.fill: parent
-        radius: DesktopStyle.kali ? 6 : DesktopStyle.deepin ? 12 : 16
+        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : DesktopStyle.deepin ? 12 : 16)
         color: Theme.alpha(Theme.background, .97)
         focus: true
         Keys.onEscapePressed: dialog.visible = false

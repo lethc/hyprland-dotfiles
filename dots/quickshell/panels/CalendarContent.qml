@@ -55,7 +55,7 @@ Item {
     }
     GlassSurface {
         anchors.fill: parent
-        radius: DesktopStyle.kali ? 6 : 20
+        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : 20)
         border.width: 0
         focus: true
         Keys.onEscapePressed: cal.closeRequested()
@@ -166,7 +166,7 @@ Item {
                                 required property int index
                                 width: (cal.contentWidth - 12) / 2
                                 height: miniMonth.height + 46
-                                radius: DesktopStyle.kali ? 4 : 12
+                                radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 4 : 12)
                                 color: Appearance.control
                                 Label {
                                     x: 10; y: 10
@@ -217,7 +217,7 @@ Item {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     color: cal.same(weekDay.date, cal.selected) ? (DesktopStyle.kali ? Theme.accent : Appearance.selection) : weekHover.containsMouse ? Appearance.hover : Appearance.control
                                     height: 34
-                                    radius: DesktopStyle.kali ? 4 : 11
+                                    radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 4 : 11)
                                     width: 34
                                     y: 25
 
@@ -341,7 +341,7 @@ Item {
                         anchors.centerIn: parent
                         color: day.selected ? (DesktopStyle.kali ? Theme.accent : Appearance.selection) : hover.containsMouse ? Appearance.hover : "transparent"
                         height: width
-                        radius: DesktopStyle.kali ? 3 : grid.compact ? 5 : 10
+                        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 3 : grid.compact ? 5 : 10)
                         width: grid.compact ? 18 : cal.compact ? 25 : 32
 
                         Label {

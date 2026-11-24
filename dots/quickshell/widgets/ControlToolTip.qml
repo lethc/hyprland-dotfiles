@@ -25,7 +25,7 @@ ToolTip {
         wrapMode: Text.Wrap
     }
     background: MenuSurface {
-        radius: DesktopStyle.kali ? 4 : DesktopStyle.deepin ? 6 : 12
+        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 4 : DesktopStyle.deepin ? 6 : 12)
         legacyColor: Theme.alpha(Theme.background, 1)
         legacyEdgeStrength: .8
     }

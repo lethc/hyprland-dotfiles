@@ -12,7 +12,7 @@ Button {
     padding: 0
     Accessible.name: hint
     background: Rectangle {
-        radius: DesktopStyle.kali ? Appearance.controlRadius : Math.min(width, height) / 2
+        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? Appearance.controlRadius : Math.min(width, height) / 2)
         border.width: DesktopStyle.kali ? 1 : 0
         border.color: handle.activeFocus ? Theme.accent : Theme.border
         color: Theme.alpha(handle.down ? Theme.surface : Theme.surfaceAlt, 1)

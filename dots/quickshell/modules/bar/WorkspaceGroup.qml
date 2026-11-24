@@ -72,7 +72,7 @@ Scope {
             anchors.verticalCenter: parent.verticalCenter
             color: "transparent"
             height: Appearance.barControlHeight
-            radius: height / 2
+            radius: DesktopStyle.i3 ? 0 : (height / 2)
             width: workspaceDots.implicitWidth + 12
 
             Row {
@@ -121,7 +121,7 @@ Scope {
                             anchors.centerIn: parent
                             color: workspaceButton.selected ? Theme.text : Theme.alpha(Theme.text, workspaceButton.hovered ? 0.8 : 0.45)
                             height: workspaceButton.selected ? 6 : 4
-                            radius: height / 2
+                            radius: DesktopStyle.i3 ? 0 : (height / 2)
                             width: workspaceButton.selected ? 24 : 4
 
                             // Selection is status feedback, so paint it on the

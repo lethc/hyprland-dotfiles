@@ -56,7 +56,7 @@ Item {
             objectName: "control-material"
             anchors.fill: parent
             property real roundness: tile.shape === "square" ? 0 : 1
-            radius: DesktopStyle.kali ? 4 : Math.min(width, height) / 2 * roundness + Math.min(20, Math.min(width, height) / 2) * (1 - roundness)
+            radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 4 : Math.min(width, height) / 2 * roundness + Math.min(20, Math.min(width, height) / 2) * (1 - roundness))
             Behavior on roundness {
                 enabled: tile.animateGeometry
                 NumberAnimation {
@@ -409,7 +409,7 @@ Item {
         Rectangle {
             objectName: "control-resize-material"
             anchors.fill: parent
-            radius: width / 2
+            radius: DesktopStyle.i3 ? 0 : (width / 2)
             color: Theme.alpha(resizer.pressed ? Theme.surface : Theme.surfaceAlt, 1)
             SurfaceEdge {
                 anchors.fill: parent

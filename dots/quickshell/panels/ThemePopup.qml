@@ -20,7 +20,7 @@ AnimatedPopup {
         anchors.fill: parent
         border.color: Appearance.hairline
         color: Appearance.panel
-        radius: DesktopStyle.kali ? 6 : 20
+        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : 20)
         ThemeContent {
             id: content
             anchors.fill: parent

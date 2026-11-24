@@ -407,7 +407,7 @@ PanelWindow {
                         Rectangle {
                             anchors.fill: parent
                             anchors.margins: -4
-                            radius: Appearance.controlRadius + 4
+                            radius: DesktopStyle.i3 ? 0 : (Appearance.controlRadius + 4)
                             color: "transparent"
                             border.width: 2
                             border.color: Theme.text

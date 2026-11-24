@@ -35,7 +35,7 @@ Rectangle {
     color: interactive && mouse.pressed ? Appearance.pressed : interactive && mouse.containsMouse ? hoverFill : fill
     implicitHeight: Appearance.barControlHeight
     implicitWidth: label.length === 0 ? implicitHeight : caption.implicitWidth + padding * 2
-    radius: DesktopStyle.kali ? 3 : DesktopStyle.deepin?4:height/2
+    radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 3 : DesktopStyle.deepin?4:height/2)
 
     Behavior on color {
         ColorAnimation {

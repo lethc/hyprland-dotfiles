@@ -103,7 +103,7 @@ Item {
         signal clicked()
         width: parent ? parent.width : 0
         height: modelData.separator ? 9 : view.rowHeight
-        radius: DesktopStyle.kali ? 3 : 4
+        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 3 : 4)
         color: modelData.separator ? "transparent" : highlighted || open ? Appearance.menuFill(true, Theme.accent) : "transparent"
         readonly property bool active: (highlighted || open) && !modelData.separator
         readonly property color ink: modelData.enabled === false ? Theme.muted

@@ -58,7 +58,7 @@ AnimatedPopup {
         BarReveal { shown: popup.visible }
         anchors.fill: parent
         border.width: 0
-        radius: DesktopStyle.kali ? 6 : 20
+        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : 20)
         focus: true
         Keys.onEscapePressed: popup.visible = false
         Text {

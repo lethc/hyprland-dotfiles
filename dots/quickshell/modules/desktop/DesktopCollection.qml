@@ -30,7 +30,7 @@ Rectangle {
     onEntriesChanged: Layout.syncNames(names, entries.map(entry => entry.name))
     Component.onCompleted: Layout.syncNames(names, entries.map(entry => entry.name))
 
-    radius: DesktopStyle.kali ? 6 : 12
+    radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : 12)
     color: Theme.alpha(Theme.background, Appearance.light ? .46 : .40)
     border.width: dropTarget ? 1 : 0
     border.color: Theme.accent

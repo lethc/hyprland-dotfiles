@@ -41,7 +41,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: DesktopStyle.kali ? 4 : 12
+        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 4 : 12)
         color: Appearance.selection
         visible: pane.source.trim() !== ""
 

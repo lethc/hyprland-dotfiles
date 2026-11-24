@@ -53,7 +53,7 @@ Item {
         anchors.centerIn: picture
         width: Math.min(28, parent.height * .45)
         height: width
-        radius: width / 2
+        radius: DesktopStyle.i3 ? 0 : (width / 2)
         color: Qt.rgba(0, 0, 0, .55)
         Text {
             anchors.centerIn: parent
