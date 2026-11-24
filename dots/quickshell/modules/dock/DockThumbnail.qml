@@ -19,7 +19,7 @@ Item {
         anchors.verticalCenterOffset: -2
         width: Math.max(1, Math.min(Math.max(1, thumbnail.width - 2), Math.max(1, thumbnail.height - 8) * thumbnail.aspect))
         height: width / thumbnail.aspect
-        radius: 3
+        radius: DesktopStyle.i3 ? 0 : 3
         color: Theme.surfaceAlt
         clip: true
         ScreencopyView {
@@ -40,7 +40,7 @@ Item {
         }
         SurfaceEdge {
             anchors.fill: parent
-            radius: 3
+            radius: DesktopStyle.i3 ? 0 : 3
             strength: .8
         }
     }

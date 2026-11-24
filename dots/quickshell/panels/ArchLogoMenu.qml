@@ -35,7 +35,7 @@ AnimatedPopup {
 
             Text {
                 color: Theme.muted
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 11
                 height: 24
                 leftPadding: 8
@@ -62,7 +62,7 @@ AnimatedPopup {
 
                     color: mouse.containsMouse ? Theme.accent : "transparent"
                     height: 24
-                    radius: 4
+                    radius: DesktopStyle.i3 ? 0 : 4
                     width: content.width
 
                     Text {
@@ -77,7 +77,7 @@ AnimatedPopup {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         color: Appearance.menuInk(mouse.containsMouse, mouse.containsMouse ? Theme.onAccent : Theme.text)
-                        font.family: "Google Sans Flex"
+                        font.family: Appearance.uiFont
                         font.pixelSize: 12
                         text: row.modelData.label
                         x: 28
@@ -107,7 +107,7 @@ AnimatedPopup {
             }
             Text {
                 color: Theme.red
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 11
                 leftPadding: 6
                 text: AppearanceSettings.error

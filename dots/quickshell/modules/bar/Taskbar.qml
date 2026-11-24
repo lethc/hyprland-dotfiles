@@ -27,7 +27,7 @@ Rectangle {
 
     FontMetrics {
         id: nameMetrics
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 12
         font.bold: true
     }
@@ -85,7 +85,7 @@ Rectangle {
                 anchors.leftMargin: 10
                 anchors.rightMargin: 10
                 color: app.modelData.activated ? Theme.text : Theme.alpha(Theme.text, 0.78)
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 12
                 font.bold: app.modelData.activated
                 text: app.name

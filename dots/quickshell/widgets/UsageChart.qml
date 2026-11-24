@@ -19,7 +19,7 @@ Item {
             text: chart.networkUnits ? Rate.format(modelData * chart.maximum) : modelData * 100 + "%"
             x: 0; y: (1 - modelData) * (chart.height - 14)
             color: Theme.muted
-            font.family: "Google Sans Flex"; font.pixelSize: 9
+            font.family: Appearance.uiFont; font.pixelSize: 9
         }
     }
     Canvas {

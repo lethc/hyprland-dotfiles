@@ -23,14 +23,14 @@ Item {
         border.width: 1
         color: "transparent"
         height: 10
-        radius: 2
+        radius: DesktopStyle.i3 ? 0 : 2
         width: 20
         y: 1
 
         Rectangle {
             color: battery.ink
             height: 6
-            radius: 1
+            radius: DesktopStyle.i3 ? 0 : 1
             visible: battery.known
             width: battery.charging ? 16 : Math.max(battery.level > 0 ? 1 : 0, 16 * battery.level)
             x: 2
@@ -41,7 +41,7 @@ Item {
         color: battery.ink
         height: 4
         opacity: 0.65
-        radius: 1
+        radius: DesktopStyle.i3 ? 0 : 1
         width: 2
         x: 21
         y: 4
@@ -86,7 +86,7 @@ Item {
         anchors.centerIn: parent
         anchors.horizontalCenterOffset: -1.5
         color: battery.ink
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.bold: true
         font.pixelSize: 8
         text: battery.known ? "!" : "–"

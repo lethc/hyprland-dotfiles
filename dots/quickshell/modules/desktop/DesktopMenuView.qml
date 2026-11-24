@@ -124,7 +124,7 @@ Item {
             width: parent.width - x - shortcut.width - 14
             text: row.modelData.text || ""
             elide: Text.ElideRight
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 12
             color: row.ink
             textFormat: Text.PlainText
@@ -137,7 +137,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: row.modelData.children && row.modelData.children.length ? (view.growLeft ? "‹" : "›")
                 : row.modelData.checked ? "check" : row.modelData.shortcut || ""
-            font.family: row.modelData.checked && !row.modelData.children ? "Material Symbols Rounded" : "Google Sans Flex"
+            font.family: row.modelData.checked && !row.modelData.children ? "Material Symbols Rounded" : Appearance.uiFont
             font.pixelSize: row.modelData.children ? 16 : row.modelData.checked ? 15 : 11
             color: row.active ? row.ink : row.modelData.checked ? Theme.accent : Theme.muted
         }

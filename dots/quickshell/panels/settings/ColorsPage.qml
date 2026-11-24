@@ -42,7 +42,7 @@ SettingsPage {
         wrapMode: Text.WordWrap
         text: Theme.lockedNote
         color: Theme.accent
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 12
     }
     PaletteGrid {
@@ -95,7 +95,7 @@ SettingsPage {
         wrapMode: Text.WordWrap
         text: Theme.error
         color: Theme.red
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 11
     }
 }

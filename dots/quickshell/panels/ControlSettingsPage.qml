@@ -134,7 +134,7 @@ Item {
         y: 20
         text: Language.tr("Controles y monitores", "Controls and monitors")
         color: Theme.text
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 17
         font.bold: true
     }
@@ -185,7 +185,7 @@ Item {
                     readonly property var destination: page.drag ? page.target(page.drag.x, page.drag.y) : null
                     width: displays.width
                     height: 122
-                    radius: 10
+                    radius: DesktopStyle.i3 ? 0 : 10
                     color: Appearance.card
                     border.width: 1
                     border.color: page.selectedOutput === modelData.name ? Theme.accent : Appearance.hairline
@@ -196,7 +196,7 @@ Item {
                         text: card.modelData.name + " · " + (card.modelData.width || "") + " × " + (card.modelData.height || "")
                         elide: Text.ElideRight
                         color: Theme.text
-                        font.family: "Google Sans Flex"
+                        font.family: Appearance.uiFont
                         font.pixelSize: 12
                     }
                     DesktopButton {
@@ -233,7 +233,7 @@ Item {
                         width: parent.width - 24
                         text: page.selectedOutput === card.modelData.name ? Language.tr("Monitor seleccionado", "Selected monitor") : Language.tr("Haz clic para seleccionar", "Click to select")
                         color: Theme.muted
-                        font.family: "Google Sans Flex"
+                        font.family: Appearance.uiFont
                         font.pixelSize: 10
                     }
                 }
@@ -275,7 +275,7 @@ Item {
         y: (page.drag?.y || 0) + 12
         width: Math.min(220, label.implicitWidth + 24)
         height: 34
-        radius: 8
+        radius: DesktopStyle.i3 ? 0 : 8
         color: Theme.accent
         Text {
             id: label
@@ -284,7 +284,7 @@ Item {
             elide: Text.ElideRight
             text: page.drag?.name || ControlCenter.meta(page.drag?.id || "")?.name || ""
             color: Theme.onAccent
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 12
         }
     }

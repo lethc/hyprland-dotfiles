@@ -34,7 +34,7 @@ AnimatedPopup {
         Text {
             x: 20; y: 20
             text: Language.t("Actualizaciones de Arch Linux")
-            font.family: "Google Sans Flex"; font.pixelSize: 18; font.bold: true
+            font.family: Appearance.uiFont; font.pixelSize: 18; font.bold: true
             color: Theme.text
         }
         ChoiceChip {
@@ -73,7 +73,7 @@ AnimatedPopup {
             visible: !!text
             textFormat: Text.PlainText
             color: popup.state.error ? Theme.red : Theme.muted
-            font.family: "Google Sans Flex"; font.pixelSize: 12
+            font.family: Appearance.uiFont; font.pixelSize: 12
             wrapMode: Text.Wrap; maximumLineCount: 4; elide: Text.ElideRight
         }
         ListView {
@@ -84,7 +84,7 @@ AnimatedPopup {
             model: popup.packageRows
             ScrollBar.vertical: ScrollBar {
                 width: 4; policy: ScrollBar.AsNeeded
-                contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Theme.muted; opacity: parent.active ? .45 : 0 }
+                contentItem: Rectangle { implicitWidth: 4; radius: DesktopStyle.i3 ? 0 : 2; color: Theme.muted; opacity: parent.active ? .45 : 0 }
                 background: Item {}
             }
             delegate: Rectangle {
@@ -101,14 +101,14 @@ AnimatedPopup {
                     x: 9; y: row.header ? 9 : 7; width: parent.width - 75
                     text: row.header ? popup.state.sourceTitle(row.modelData.source) : row.modelData.name
                     textFormat: Text.PlainText
-                    font.family: "Google Sans Flex"; font.pixelSize: 13; font.bold: true
+                    font.family: Appearance.uiFont; font.pixelSize: 13; font.bold: true
                     color: Theme.text; elide: Text.ElideRight
                 }
                 Text {
                     anchors.right: parent.right; anchors.rightMargin: 9; y: 8
                     text: row.header ? popup.state.countLabel(row.modelData.source)
                         : row.modelData.source === "aur" ? (popup.state.snapshot.aurHelper || "yay") : "pacman"
-                    font.family: "Google Sans Flex"; font.pixelSize: row.header ? 13 : 10
+                    font.family: Appearance.uiFont; font.pixelSize: row.header ? 13 : 10
                     font.bold: row.header; color: row.header ? Theme.text : Theme.muted
                 }
                 Text {
@@ -117,7 +117,7 @@ AnimatedPopup {
                     text: row.header ? popup.state.sourceEmptyText(row.modelData.source)
                         : row.modelData.oldVersion + " → " + row.modelData.newVersion
                     textFormat: Text.PlainText
-                    font.family: "Google Sans Flex"; font.pixelSize: 11
+                    font.family: Appearance.uiFont; font.pixelSize: 11
                     color: Theme.muted; elide: Text.ElideMiddle
                 }
             }
@@ -127,7 +127,7 @@ AnimatedPopup {
             width: parent.width - 40
             text: popup.state.snapshot.checkedAt ? Language.t("Última consulta") + ": "
                 + Qt.formatDateTime(new Date(popup.state.snapshot.checkedAt * 1000), "dd/MM HH:mm") : ""
-            font.family: "Google Sans Flex"; font.pixelSize: 11; color: Theme.muted
+            font.family: Appearance.uiFont; font.pixelSize: 11; color: Theme.muted
         }
         ChoiceChip {
             x: 20; anchors.bottom: parent.bottom; anchors.bottomMargin: 16

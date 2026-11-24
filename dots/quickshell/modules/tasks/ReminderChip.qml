@@ -49,7 +49,7 @@ Item {
     // Keep long titles short in the bar; the tooltip has the full text.
     TextMetrics {
         id: elided
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 12
         elide: Text.ElideRight
         elideWidth: 220

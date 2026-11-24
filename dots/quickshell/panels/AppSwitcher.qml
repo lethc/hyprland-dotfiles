@@ -83,7 +83,7 @@ PanelWindow {
         opacity: DesktopStyle.i3 ? 0 : 1
         width: Math.min(root.screen.width-48, Math.max(350, Math.min(root.apps.length,10)*88+40))
         height: 174 + (root.windowIndex >= 0 ? windowList.height+12 : 0)
-        radius:24
+        radius:DesktopStyle.i3 ? 0 : 24
         focus:true
         Keys.onPressed: event => {
             if (event.key === Qt.Key_Escape) root.visible=false;
@@ -112,15 +112,15 @@ PanelWindow {
                 id: tile
                 required property var modelData
                 required property int index
-                width:88; height:88; radius:16
+                width:88; height:88; radius:DesktopStyle.i3 ? 0 : 16
                 color:root.selected===index ? Theme.alpha(Theme.accent,.24) : "transparent"
                 border.width:root.selected===index ? 1 : 0
                 border.color:Theme.alpha(Theme.accent,.5)
                 AppIcon { anchors.centerIn:parent; anchors.verticalCenterOffset:root.windowsOnly ? -8 : 0
                     width:root.windowsOnly ? 52 : 62; height:width; iconSource:root.resolveIcon(tile.modelData.icon) }
                 Text { x:4;y:66;width:80;height:18;visible:root.windowsOnly;text:tile.modelData.name
-                    color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:10;elide:Text.ElideRight;horizontalAlignment:Text.AlignHCenter }
-                Rectangle { x:65;y:65;width:16;height:16;radius:8;color:Theme.surface;visible:tile.modelData.windows.every(w=>w.minimized)
+                    color:Theme.text;font.family:Appearance.uiFont;font.pixelSize:10;elide:Text.ElideRight;horizontalAlignment:Text.AlignHCenter }
+                Rectangle { x:65;y:65;width:16;height:16;radius:DesktopStyle.i3 ? 0 : 8;color:Theme.surface;visible:tile.modelData.windows.every(w=>w.minimized)
                     Text { anchors.centerIn:parent;text:"−";color:Theme.muted;font.pixelSize:14 }
                 }
                 MouseArea { anchors.fill:parent; onClicked:{root.selected=tile.index;root.finish(true);} }
@@ -128,12 +128,12 @@ PanelWindow {
         }
         Text {
             x:16;y:112;width:parent.width-32;height:24;horizontalAlignment:Text.AlignHCenter
-            text:root.chosen?.name || "";color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:16;font.bold:true;elide:Text.ElideRight
+            text:root.chosen?.name || "";color:Theme.text;font.family:Appearance.uiFont;font.pixelSize:16;font.bold:true;elide:Text.ElideRight
         }
         Text {
             x:12;y:143;width:parent.width-24;horizontalAlignment:Text.AlignHCenter
             text:root.restoreRequested ? "Restaurar al soltar Alt" : (root.windowsOnly ? "j/k: ventanas de esta app · Super: restaurar · Esc: cancelar" : "Super: restaurar · j/k o ↑/↓: ventanas · Esc: cancelar")
-            color:root.restoreRequested ? Theme.accent : Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11
+            color:root.restoreRequested ? Theme.accent : Theme.muted;font.family:Appearance.uiFont;font.pixelSize:11
         }
         ListView {
             id: windowList
@@ -146,8 +146,8 @@ PanelWindow {
             delegate: Rectangle {
                     required property var modelData
                     required property int index
-                    width:windowList.width;height:28;radius:6;color:index===root.windowIndex ? Theme.alpha(Theme.accent,.24) : "transparent"
-                    Text { anchors.fill:parent;anchors.margins:5;text:(parent.modelData.minimized ? "−  " : "")+parent.modelData.title;color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:12;elide:Text.ElideRight }
+                    width:windowList.width;height:28;radius:DesktopStyle.i3 ? 0 : 6;color:index===root.windowIndex ? Theme.alpha(Theme.accent,.24) : "transparent"
+                    Text { anchors.fill:parent;anchors.margins:5;text:(parent.modelData.minimized ? "−  " : "")+parent.modelData.title;color:Theme.text;font.family:Appearance.uiFont;font.pixelSize:12;elide:Text.ElideRight }
                     MouseArea { anchors.fill:parent;onClicked:{root.windowIndex=parent.index;root.finish(true);} }
             }
         }

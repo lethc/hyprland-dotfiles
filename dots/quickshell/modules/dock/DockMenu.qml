@@ -138,7 +138,7 @@ PopupWindow {
         Text {
             color: Theme.muted
             elide: Text.ElideRight
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 12
             text: menu.entry?.name || "Dock"
             textFormat: Text.PlainText
@@ -161,7 +161,7 @@ PopupWindow {
 
                 color: Appearance.menuFill(mouse.containsMouse, mouse.containsMouse ? Appearance.hover : "transparent")
                 height: 24
-                radius: 4
+                radius: DesktopStyle.i3 ? 0 : 4
                 width: ListView.view.width
 
                 Text {
@@ -176,7 +176,7 @@ PopupWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     color: Appearance.menuInk(mouse.containsMouse, row.modelData.destructive ? Theme.red : Theme.text)
                     elide: Text.ElideRight
-                    font.family: "Google Sans Flex"
+                    font.family: Appearance.uiFont
                     font.pixelSize: 12
                     text: row.modelData.name
                     textFormat: Text.PlainText
@@ -204,7 +204,7 @@ PopupWindow {
             anchors.right: parent.right
             color: Theme.red
             elide: Text.ElideRight
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 11
             maximumLineCount: 2
             text: menu.state.error || DockConfig.error

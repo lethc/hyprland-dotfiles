@@ -18,11 +18,11 @@ ComboBox {
     valueRole: "value"
     currentIndex: options.findIndex(option => option.value === picker.value)
     displayText: currentIndex >= 0 ? options[currentIndex].label : String(value ?? "")
-    font.family: "Google Sans Flex"
+    font.family: Appearance.uiFont
     font.pixelSize: 12
     onActivated: index => picker.picked(picker.options[index].value)
     background: Rectangle {
-        radius: 8
+        radius: DesktopStyle.i3 ? 0 : 8
         color: picker.down ? Appearance.pressed : picker.hovered ? Appearance.hover : "transparent"
         border.width: picker.visualFocus ? 1 : 0
         border.color: Theme.accent
@@ -73,12 +73,12 @@ ComboBox {
                 text: option.modelData.label
                 elide: Text.ElideRight
                 color: option.highlighted ? Appearance.menuAccentInk : Theme.text
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 12
             }
         }
         background: Rectangle {
-            radius: 6
+            radius: DesktopStyle.i3 ? 0 : 6
             color: option.highlighted ? Theme.accent : "transparent"
         }
     }
@@ -96,7 +96,7 @@ ComboBox {
             ScrollIndicator.vertical: ScrollIndicator {}
         }
         background: Rectangle {
-            radius: 10
+            radius: DesktopStyle.i3 ? 0 : 10
             color: Theme.surface
             border.width: 1
             border.color: Appearance.hairline

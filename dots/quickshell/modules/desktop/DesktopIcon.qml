@@ -34,7 +34,7 @@ Item {
         // Only a folder under a drag is highlighted; hovering draws nothing.
         anchors.fill: parent
         anchors.margins: 3
-        radius: 8
+        radius: DesktopStyle.i3 ? 0 : 8
         visible: tile.dropTarget
         color: Theme.alpha(Theme.accent, .35)
         border.width: 1
@@ -69,7 +69,7 @@ Item {
             width: picture.paintedWidth + 4
             height: picture.paintedHeight + 4
             color: "transparent"
-            radius: 2
+            radius: DesktopStyle.i3 ? 0 : 2
             border.width: 2
             border.color: Qt.rgba(1, 1, 1, .92)
             z: -1
@@ -77,7 +77,7 @@ Item {
                 anchors.fill: parent
                 anchors.margins: -1
                 z: -1
-                radius: 3
+                radius: DesktopStyle.i3 ? 0 : 3
                 color: "transparent"
                 border.width: 1
                 border.color: Qt.rgba(0, 0, 0, .22)
@@ -151,7 +151,7 @@ Item {
         y: label.y - 1
         width: Math.min(tile.width - 2, label.contentWidth + 10)
         height: label.contentHeight + 2
-        radius: 4
+        radius: DesktopStyle.i3 ? 0 : 4
         color: Theme.accent
     }
     // Deepin's soft drop shadow (measured on a near-white wallpaper: about a
@@ -219,7 +219,7 @@ Item {
         selectedTextColor: Theme.onAccent
         padding: 3
         background: Rectangle {
-            radius: 4
+            radius: DesktopStyle.i3 ? 0 : 4
             color: Theme.background
             border.width: 1
             border.color: Theme.accent

@@ -54,7 +54,7 @@ SettingsPage {
         visible: !!HyprSettings.pendingMonitor
         width: parent.width
         height: 58
-        radius: 10
+        radius: DesktopStyle.i3 ? 0 : 10
         color: Theme.alpha(Theme.accent, .16)
         Text {
             x: 16
@@ -63,7 +63,7 @@ SettingsPage {
             wrapMode: Text.WordWrap
             text: Language.tr("¿Mantener esta configuración? Se revertirá en ", "Keep these display settings? Reverting in ") + HyprSettings.revertSeconds + " s"
             color: Theme.text
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 12
         }
         DesktopButton {

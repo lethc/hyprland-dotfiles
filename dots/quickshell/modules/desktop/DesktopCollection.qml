@@ -67,7 +67,7 @@ Rectangle {
         verticalAlignment: Text.AlignVCenter
         text: collection.title
         elide: Text.ElideRight
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 13
         font.bold: true
         color: Theme.text
@@ -83,7 +83,7 @@ Rectangle {
         Accessible.name: Language.tr("Opciones de la colección", "Collection options")
         onClicked: collection.controller.collectionMenu(collection, more)
         background: Rectangle {
-            radius: 12
+            radius: DesktopStyle.i3 ? 0 : 12
             color: more.down ? Appearance.pressed : more.hovered ? Appearance.hover : "transparent"
             border.width: 1
             border.color: Theme.alpha(Theme.text, .45)

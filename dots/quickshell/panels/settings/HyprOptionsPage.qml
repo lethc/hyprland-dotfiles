@@ -15,7 +15,7 @@ SettingsPage {
         wrapMode: Text.WordWrap
         text: HyprSettings.error
         color: Theme.red
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 11
     }
     Loader {
@@ -44,7 +44,7 @@ SettingsPage {
         wrapMode: Text.WordWrap
         text: Language.tr("Los cambios se aplican al momento y se conservan al reiniciar Hyprland.", "Changes apply at once and are kept when Hyprland restarts.")
         color: Theme.muted
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 11
     }
 }

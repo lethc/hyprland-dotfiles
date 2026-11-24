@@ -30,7 +30,7 @@ AbstractButton {
         Rectangle {
             id: preview
             width: parent.width; height: width * .57
-            radius: 12
+            radius: DesktopStyle.i3 ? 0 : 12
             clip: true
             gradient: Gradient {
                 GradientStop {position:0;color:Theme.alpha(card.previewColor("blue"),.72)}
@@ -46,20 +46,20 @@ AbstractButton {
                 width: preview.width*.48; height: preview.height*.55
                 radius: card.kaliStyle ? 3 : card.deepinStyle ? 7 : card.bottomStyle ? 3 : 7
                 color: card.previewColor("surface")
-                Rectangle {visible:card.deepinStyle;x:0;y:0;width:parent.width*.22;height:parent.height;color:Theme.alpha(card.previewColor("accent"),.14);radius:6}
-                Rectangle {x:8;y:8;width:parent.width*.32;height:4;radius:2;color:card.previewColor("accent")}
-                Rectangle {x:8;y:20;width:parent.width-16;height:parent.height-28;radius:3;color:Theme.alpha(card.previewColor("text"),.06)}
+                Rectangle {visible:card.deepinStyle;x:0;y:0;width:parent.width*.22;height:parent.height;color:Theme.alpha(card.previewColor("accent"),.14);radius:DesktopStyle.i3 ? 0 : 6}
+                Rectangle {x:8;y:8;width:parent.width*.32;height:4;radius:DesktopStyle.i3 ? 0 : 2;color:card.previewColor("accent")}
+                Rectangle {x:8;y:20;width:parent.width-16;height:parent.height-28;radius:DesktopStyle.i3 ? 0 : 3;color:Theme.alpha(card.previewColor("text"),.06)}
             }
             Rectangle {
                 x: preview.width*.44; y: preview.height*.32
                 width: preview.width*.39; height: preview.height*.48
                 radius: card.kaliStyle ? 3 : card.deepinStyle ? 7 : card.bottomStyle ? 3 : 7
                 color: card.previewColor("surfaceAlt")
-                Rectangle {x:8;y:8;width:parent.width*.34;height:4;radius:2;color:card.previewColor("accent")}
+                Rectangle {x:8;y:8;width:parent.width*.34;height:4;radius:DesktopStyle.i3 ? 0 : 2;color:card.previewColor("accent")}
                 Column {
                     id: previewLines
                     x:8;y:22;width:parent.width-16;spacing:5
-                    Repeater {model:3;Rectangle {required property int index;width:(previewLines?.width || 0)*(index===2?.6:1);height:3;radius:1;color:Theme.alpha(card.previewColor("text"),.20)}}
+                    Repeater {model:3;Rectangle {required property int index;width:(previewLines?.width || 0)*(index===2?.6:1);height:3;radius:DesktopStyle.i3 ? 0 : 1;color:Theme.alpha(card.previewColor("text"),.20)}}
                 }
             }
             Rectangle {
@@ -74,17 +74,17 @@ AbstractButton {
                 Row {
                     anchors {right:parent.right;rightMargin:6;verticalCenter:parent.verticalCenter}
                     spacing:3
-                    Repeater {model:3;Rectangle {width:5;height:3;radius:1;color:card.previewColor("muted")}}
+                    Repeater {model:3;Rectangle {width:5;height:3;radius:DesktopStyle.i3 ? 0 : 1;color:card.previewColor("muted")}}
                 }
             }
             Rectangle {
                 visible: !card.bottomStyle
-                width: parent.width*.56;height:20;radius:7
+                width: parent.width*.56;height:20;radius:DesktopStyle.i3 ? 0 : 7
                 anchors {horizontalCenter:parent.horizontalCenter;bottom:parent.bottom;bottomMargin:5}
                 color: Theme.alpha(card.previewColor("background"),.80)
                 Row {
                     anchors.centerIn:parent;spacing:5
-                    Repeater {model:5;Rectangle {required property int index;width:12;height:12;radius:4;color:index%2?card.previewColor("accent"):card.previewColor("blue")}}
+                    Repeater {model:5;Rectangle {required property int index;width:12;height:12;radius:DesktopStyle.i3 ? 0 : 4;color:index%2?card.previewColor("accent"):card.previewColor("blue")}}
                 }
             }
         }
@@ -93,7 +93,7 @@ AbstractButton {
             visible: card.i3Style
             width: preview.width; height: preview.height
             clip: true
-            Rectangle {width:parent.width;height:parent.height;radius:12;color:"#1c1c1c"}
+            Rectangle {width:parent.width;height:parent.height;radius:DesktopStyle.i3 ? 0 : 12;color:"#1c1c1c"}
             Row {
                 y: 0; width: parent.width; height: 12
                 Rectangle {width:parent.width/2;height:12;color:"#285577";border.color:"#4c7899";border.width:1
@@ -116,14 +116,14 @@ AbstractButton {
             }
         }
         Rectangle {
-            width:preview.width;height:preview.height;radius:12
+            width:preview.width;height:preview.height;radius:DesktopStyle.i3 ? 0 : 12
             color:"transparent"
             border.width:card.selected || card.activeFocus ? 2 : 1
             border.color:card.selected || card.activeFocus ? Theme.accent : Theme.alpha(Theme.text,card.hovered?.35:.14)
         }
         Rectangle {
             visible:card.selected
-            width:24;height:24;radius:12
+            width:24;height:24;radius:DesktopStyle.i3 ? 0 : 12
             x:preview.width-width-8;y:preview.height-height-8
             color:Theme.accent
             Text {anchors.centerIn:parent;text:"✓";color:Appearance.menuAccentInk;font.pixelSize:14;font.bold:true}
@@ -131,12 +131,12 @@ AbstractButton {
         Text {
             y:preview.height+9;width:parent.width
             text:card.title;elide:Text.ElideRight
-            color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:13;font.bold:card.selected
+            color:Theme.text;font.family:Appearance.uiFont;font.pixelSize:13;font.bold:card.selected
         }
         Text {
             y:preview.height+29;width:parent.width
             text:card.subtitle;elide:Text.ElideRight
-            color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11
+            color:Theme.muted;font.family:Appearance.uiFont;font.pixelSize:11
         }
     }
 }

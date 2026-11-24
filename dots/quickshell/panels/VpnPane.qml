@@ -134,7 +134,7 @@ Item {
                 contentItem: Rectangle {
                     color: scroll.pressed ? Theme.muted : Appearance.hairline
                     implicitWidth: 6
-                    radius: 3
+                    radius: DesktopStyle.i3 ? 0 : 3
                 }
             }
             delegate: Rectangle {
@@ -146,7 +146,7 @@ Item {
                 border.color: "transparent"
                 color: pane.vpn.selected === index ? Appearance.selection : "transparent"
                 height: 42
-                radius: 5
+                radius: DesktopStyle.i3 ? 0 : 5
                 width: list.width - 10
 
                 Column {
@@ -310,7 +310,7 @@ Item {
     }
     component Caption: Text {
         color: Theme.text
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 12
         textFormat: Text.PlainText
     }
@@ -325,7 +325,7 @@ Item {
         background: Rectangle {
             border.color: field.activeFocus ? Theme.accent : Appearance.hairline
             color: Appearance.control
-            radius: 5
+            radius: DesktopStyle.i3 ? 0 : 5
         }
     }
 }

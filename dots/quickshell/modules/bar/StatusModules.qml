@@ -419,7 +419,7 @@ GridLayout {
 
             TextMetrics {
                 id: rateWidth
-                font.family: "Google Sans Flex"; font.pixelSize: 9; font.bold: true
+                font.family: Appearance.uiFont; font.pixelSize: 9; font.bold: true
                 text: "↓ 1000 Mbps"
             }
             Column {

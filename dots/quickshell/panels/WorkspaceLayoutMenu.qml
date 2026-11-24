@@ -55,7 +55,7 @@ PopupWindow {
                 leftPadding: 8
                 text: Language.t("Layout del workspace")
                 color: Theme.muted
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 11
                 verticalAlignment: Text.AlignVCenter
             }
@@ -89,14 +89,14 @@ PopupWindow {
                         Text {
                             text: row.modelData.name
                             color: Appearance.menuInk(mouse.containsMouse, Theme.text)
-                            font.family: "Google Sans Flex"
+                            font.family: Appearance.uiFont
                             font.pixelSize: 12
                             font.bold: row.selected
                         }
                         Text {
                             text: row.modelData.detail
                             color: Appearance.menuInk(mouse.containsMouse, Theme.muted)
-                            font.family: "Google Sans Flex"
+                            font.family: Appearance.uiFont
                             font.pixelSize: 10
                         }
                     }
@@ -134,7 +134,7 @@ PopupWindow {
                 visible: text.length > 0
                 text: menu.state.error
                 color: Theme.red
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 11
                 wrapMode: Text.Wrap
             }

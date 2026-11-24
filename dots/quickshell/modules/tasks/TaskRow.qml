@@ -90,7 +90,7 @@ Rectangle {
             id: check
             Layout.preferredWidth: 18
             Layout.preferredHeight: 18
-            radius: 5
+            radius: DesktopStyle.i3 ? 0 : 5
             color: checkMouse.containsMouse ? Theme.alpha(row.priorityColor, .25) : "transparent"
             border.width: 1.5
             border.color: row.task.priority ? row.priorityColor : Theme.muted
@@ -119,7 +119,7 @@ Rectangle {
                 text: row.task.title
                 color: Theme.text
                 elide: Text.ElideRight
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 13
                 font.weight: Font.Medium
             }
@@ -129,7 +129,7 @@ Rectangle {
                 visible: text.length > 0
                 color: Theme.muted
                 elide: Text.ElideRight
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 11
             }
         }
@@ -144,14 +144,14 @@ Rectangle {
             visible: row.deleteArmed
             text: Language.tr("Supr otra vez para borrar", "Del again to delete")
             color: Theme.red
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 11
         }
         Text {
             visible: !row.deleteArmed
             text: row.schedule
             color: row.task.overdue ? Theme.red : Theme.muted
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 12
             font.features: ({"tnum": 1})
         }
@@ -234,7 +234,7 @@ Rectangle {
                         : Language.tr("Sin recordatorio", "No reminder")
                     elide: Text.ElideRight
                     color: Theme.text
-                    font.family: "Google Sans Flex"
+                    font.family: Appearance.uiFont
                     font.pixelSize: 12
                 }
                 Text {
@@ -272,7 +272,7 @@ Rectangle {
                 contentItem: Text {
                     text: row.armedDelete ? Language.tr("Confirmar borrado", "Confirm delete") : Language.tr("Borrar", "Delete")
                     color: Theme.red
-                    font.family: "Google Sans Flex"
+                    font.family: Appearance.uiFont
                     font.pixelSize: 12
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter

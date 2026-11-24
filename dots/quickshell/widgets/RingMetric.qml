@@ -86,7 +86,7 @@ Item {
         Text {
             anchors.verticalCenter: parent.verticalCenter
             color: Theme.text
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 12
             text: metric.label
         }
@@ -100,7 +100,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             text: metric.title
             color: Theme.muted
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 8
             font.bold: true
         }
@@ -109,7 +109,7 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             text: metric.label
             color: Theme.text
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 11
             font.bold: true
         }

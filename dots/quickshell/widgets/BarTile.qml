@@ -75,7 +75,7 @@ Rectangle {
         Text {
             anchors.verticalCenter: caption.verticalCenter
             color: tile.interactive && mouse.containsMouse ? tile.hoverInk : tile.ink
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: tile.textSize
             font.weight: Font.Medium
             horizontalAlignment: Text.AlignHCenter

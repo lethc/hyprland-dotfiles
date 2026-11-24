@@ -56,7 +56,7 @@ AnimatedPopup {
                             width: parent.width; height: 26; leftPadding: 8
                             text: section.modelData.title
                             color: Theme.muted; verticalAlignment: Text.AlignVCenter
-                            font.family: "Google Sans Flex"; font.pixelSize: 11
+                            font.family: Appearance.uiFont; font.pixelSize: 11
                         }
                         Repeater {
                             model: section.modelData.options
@@ -66,7 +66,7 @@ AnimatedPopup {
                                 objectName: "clock-option-" + modelData.key + (modelData.value === undefined ? "" : "-" + modelData.value)
                                 readonly property var current: AppearanceSettings.clock[modelData.key]
                                 readonly property bool chosen: modelData.value === undefined ? !!current : current === modelData.value
-                                width: section.width; height: 26; radius: 5
+                                width: section.width; height: 26; radius: DesktopStyle.i3 ? 0 : 5
                                 color: Appearance.menuFill(mouse.containsMouse || activeFocus, mouse.containsMouse || activeFocus ? Appearance.hover : "transparent")
                                 enabled: AppearanceSettings.ready
                                     && (!(modelData.key === "clockShowYear") || AppearanceSettings.clock.clockShowDate)
@@ -92,7 +92,7 @@ AnimatedPopup {
                                 Text {
                                     x:30; anchors.verticalCenter:parent.verticalCenter
                                     text:option.modelData.label
-                                    color:Appearance.menuInk(mouse.containsMouse || option.activeFocus, Theme.text); font.family:"Google Sans Flex"; font.pixelSize:12
+                                    color:Appearance.menuInk(mouse.containsMouse || option.activeFocus, Theme.text); font.family:Appearance.uiFont; font.pixelSize:12
                                 }
                                 MouseArea {
                                     id: mouse
@@ -106,7 +106,7 @@ AnimatedPopup {
                 Text {
                     width: parent.width; visible: !!AppearanceSettings.error
                     text: Language.t(AppearanceSettings.error); color: Theme.red; wrapMode: Text.Wrap
-                    font.family:"Google Sans Flex"; font.pixelSize:11
+                    font.family:Appearance.uiFont; font.pixelSize:11
                 }
             }
         }

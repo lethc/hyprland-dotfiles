@@ -82,7 +82,7 @@ PanelWindow {
             y: 18
             text: Language.t("Atajos de Hyprland")
             color: Theme.text
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 20
         }
         ChoiceChip {
@@ -98,7 +98,7 @@ PanelWindow {
             y: 48
             text: probe.running ? Language.t("Leyendo configuración activa…") : guide.total + Language.t(" atajos · Super es la tecla Windows · Esc para cerrar")
             color: Theme.muted
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 12
         }
         Rectangle {
@@ -107,7 +107,7 @@ PanelWindow {
             y: 76
             width: parent.width - 44
             height: 34
-            radius: 12
+            radius: DesktopStyle.i3 ? 0 : 12
             color: Appearance.control
             border.width: 0
             border.color: search.activeFocus ? Theme.accent : Appearance.hairline
@@ -117,7 +117,7 @@ PanelWindow {
                 text: Language.t("Buscar acción, combinación o categoría…")
                 color: Theme.muted
                 visible: !search.text.length
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 13
             }
             TextInput {
@@ -125,7 +125,7 @@ PanelWindow {
                 anchors.fill: parent
                 anchors.margins: 9
                 color: Theme.text
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 13
                 clip: true
                 selectByMouse: true
@@ -162,7 +162,7 @@ PanelWindow {
                         Text {
                             text: Language.t(section.modelData.category)
                             color: Theme.muted
-                            font.family: "Google Sans Flex"
+                            font.family: Appearance.uiFont
                             font.pixelSize: 13
                             font.bold: true
                             height: 28
@@ -176,7 +176,7 @@ PanelWindow {
                                 required property int index
                                 width: section.width
                                 height: Math.max(32, action.implicitHeight + 12, shortcut.implicitHeight + 12)
-                                radius: 4
+                                radius: DesktopStyle.i3 ? 0 : 4
                                 color: index % 2 === 0 ? Appearance.hover : "transparent"
                                 Text {
                                     id: action
@@ -185,7 +185,7 @@ PanelWindow {
                                     width: parent.width * 0.57 - 20
                                     text: Language.shortcut(row.modelData.action)
                                     color: Theme.text
-                                    font.family: "Google Sans Flex"
+                                    font.family: Appearance.uiFont
                                     font.pixelSize: 12
                                     wrapMode: Text.Wrap
                                     textFormat: Text.PlainText
@@ -197,7 +197,7 @@ PanelWindow {
                                     width: parent.width - x - 10
                                     text: Language.shortcut(row.modelData.shortcut)
                                     color: Theme.text
-                                    font.family: "Google Sans Flex"
+                                    font.family: Appearance.uiFont
                                     font.pixelSize: 12
                                     horizontalAlignment: Text.AlignRight
                                     wrapMode: Text.Wrap
@@ -212,7 +212,7 @@ PanelWindow {
                     visible: !!guide.error || (!probe.running && guide.sections.length === 0)
                     text: guide.error || Language.t("No hay atajos que coincidan con la búsqueda.")
                     color: guide.error ? Theme.red : Theme.muted
-                    font.family: "Google Sans Flex"
+                    font.family: Appearance.uiFont
                     font.pixelSize: 13
                     wrapMode: Text.Wrap
                 }

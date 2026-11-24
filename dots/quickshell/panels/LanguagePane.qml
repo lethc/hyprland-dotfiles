@@ -20,7 +20,7 @@ Flickable {
         Text {
             text: Language.tr("Idioma de la interfaz", "Interface language")
             color: Theme.text
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 16
             font.bold: true
             anchors.verticalCenter: parent.verticalCenter
@@ -35,15 +35,15 @@ Flickable {
             readonly property bool selected: Language.code === modelData.code
             width: pane.width
             height: 66
-            radius: 10
+            radius: DesktopStyle.i3 ? 0 : 10
             color: selected ? Appearance.selection : mouse.containsMouse ? Appearance.hover : Appearance.control
             opacity: Language.busy ? 0.6 : 1
             Column {
                 x: 12
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 5
-                Text { text: option.modelData.name; color: Theme.text; font.family: "Google Sans Flex"; font.pixelSize: 13; font.bold: true }
-                Text { text: option.modelData.detail; color: Theme.muted; font.family: "Google Sans Flex"; font.pixelSize: 11 }
+                Text { text: option.modelData.name; color: Theme.text; font.family: Appearance.uiFont; font.pixelSize: 13; font.bold: true }
+                Text { text: option.modelData.detail; color: Theme.muted; font.family: Appearance.uiFont; font.pixelSize: 11 }
             }
             Text {
                 anchors.right: parent.right
@@ -67,7 +67,7 @@ Flickable {
     Rectangle {
         width: pane.width
         height: Math.max(88, terminalText.implicitHeight + 24)
-        radius: 10
+        radius: DesktopStyle.i3 ? 0 : 10
         color: Appearance.control
         Column {
             id: terminalText
@@ -79,7 +79,7 @@ Flickable {
                 text: Language.tr("Traducir la terminal", "Translate terminal messages")
                 wrapMode: Text.Wrap
                 color: Theme.text
-                font.family: "Google Sans Flex"; font.pixelSize: 13; font.bold: true
+                font.family: Appearance.uiFont; font.pixelSize: 13; font.bold: true
             }
             Text {
                 width: parent.width
@@ -88,7 +88,7 @@ Flickable {
                     : Language.tr("Mensajes originales, normalmente en inglés", "Original messages, usually in English")
                 wrapMode: Text.Wrap
                 color: Theme.muted
-                font.family: "Google Sans Flex"; font.pixelSize: 11
+                font.family: Appearance.uiFont; font.pixelSize: 11
             }
         }
         DesktopSwitch {
@@ -109,7 +109,7 @@ Flickable {
             "New terminals respect this option. In Zsh, it also applies to the next commands. Applications launched from them inherit their language.")
         wrapMode: Text.Wrap
         color: Theme.muted
-        font.family: "Google Sans Flex"; font.pixelSize: 11
+        font.family: Appearance.uiFont; font.pixelSize: 11
     }
     Text {
         text: Language.busy ? Language.tr("Aplicando idioma…", "Applying language…") : Language.tr(
@@ -118,7 +118,7 @@ Flickable {
         color: Theme.muted
         width: parent.width
         wrapMode: Text.Wrap
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 12
     }
     Text {
@@ -127,7 +127,7 @@ Flickable {
         color: Theme.muted
         width: parent.width
         wrapMode: Text.Wrap
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 11
     }
     Text {
@@ -136,7 +136,7 @@ Flickable {
         color: Theme.red
         width: parent.width
         wrapMode: Text.Wrap
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 11
     }
     Text {
@@ -146,7 +146,7 @@ Flickable {
         color: Theme.yellow
         width: parent.width
         wrapMode: Text.Wrap
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 11
     }
     Text {
@@ -155,7 +155,7 @@ Flickable {
         color: Theme.yellow
         width: parent.width
         wrapMode: Text.Wrap
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 11
     }
     }

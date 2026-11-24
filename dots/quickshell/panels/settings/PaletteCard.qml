@@ -36,7 +36,7 @@ AbstractButton {
         Rectangle {
             width: card.width
             height: 92
-            radius: 10
+            radius: DesktopStyle.i3 ? 0 : 10
             color: card.c("background", "#222")
             border.width: card.selected ? 2 : card.visualFocus || card.hovered ? 1 : 0
             border.color: card.selected ? Theme.accent : Appearance.hairline
@@ -46,18 +46,18 @@ AbstractButton {
                 y: 12
                 width: parent.width * .62
                 height: 46
-                radius: 6
+                radius: DesktopStyle.i3 ? 0 : 6
                 color: card.c("surface", "#333")
-                Rectangle { x: 8; y: 8; width: 26; height: 4; radius: 2; color: card.c("accent", "#48f") }
-                Rectangle { x: 8; y: 18; width: parent.width - 16; height: 3; radius: 1.5; color: Qt.alpha(card.c("text", "#fff"), .5) }
-                Rectangle { x: 8; y: 25; width: parent.width * .6; height: 3; radius: 1.5; color: Qt.alpha(card.c("text", "#fff"), .3) }
+                Rectangle { x: 8; y: 8; width: 26; height: 4; radius: DesktopStyle.i3 ? 0 : 2; color: card.c("accent", "#48f") }
+                Rectangle { x: 8; y: 18; width: parent.width - 16; height: 3; radius: DesktopStyle.i3 ? 0 : 1.5; color: Qt.alpha(card.c("text", "#fff"), .5) }
+                Rectangle { x: 8; y: 25; width: parent.width * .6; height: 3; radius: DesktopStyle.i3 ? 0 : 1.5; color: Qt.alpha(card.c("text", "#fff"), .3) }
             }
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: parent.height - 24
                 width: swatches.width + 12
                 height: 16
-                radius: 6
+                radius: DesktopStyle.i3 ? 0 : 6
                 color: card.c("surfaceAlt", "#2a2a2a")
                 Row {
                     id: swatches
@@ -69,7 +69,7 @@ AbstractButton {
                             required property string modelData
                             width: 9
                             height: 9
-                            radius: 3
+                            radius: DesktopStyle.i3 ? 0 : 3
                             color: card.c(modelData, "#888")
                         }
                     }
@@ -82,7 +82,7 @@ AbstractButton {
                 anchors.margins: 6
                 width: 20
                 height: 20
-                radius: 10
+                radius: DesktopStyle.i3 ? 0 : 10
                 color: Theme.accent
                 Text {
                     anchors.centerIn: parent
@@ -99,7 +99,7 @@ AbstractButton {
             elide: Text.ElideRight
             text: card.profile.name || card.profile.id
             color: card.selected ? Theme.accent : Theme.text
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 12
         }
     }

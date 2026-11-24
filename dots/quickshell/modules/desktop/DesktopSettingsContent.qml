@@ -34,7 +34,7 @@ Item {
         border.color: Appearance.hairline
     }
     component Label: Text {
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 13
         color: Theme.text
         elide: Text.ElideRight
@@ -75,7 +75,7 @@ Item {
         width: parent.width
         horizontalAlignment: Text.AlignHCenter
         text: Language.tr("Ajustes del escritorio", "Desktop settings")
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 14
         font.bold: true
         color: Theme.text
@@ -90,7 +90,7 @@ Item {
         Accessible.name: Language.tr("Cerrar", "Close")
         onClicked: page.closeRequested()
         background: Rectangle {
-            radius: 14
+            radius: DesktopStyle.i3 ? 0 : 14
             color: close.down ? Appearance.pressed : close.hovered ? Appearance.hover : "transparent"
         }
         contentItem: Text {
@@ -153,13 +153,13 @@ Item {
                     Rectangle {
                         width: parent.width
                         height: 4
-                        radius: 2
+                        radius: DesktopStyle.i3 ? 0 : 2
                         color: Appearance.pressed
                     }
                     Rectangle {
                         width: size.visualPosition * parent.width
                         height: 4
-                        radius: 2
+                        radius: DesktopStyle.i3 ? 0 : 2
                         color: Theme.accent
                     }
                     Repeater {
@@ -179,7 +179,7 @@ Item {
                     y: size.topPadding + size.availableHeight / 2 - height / 2
                     width: 18
                     height: 18
-                    radius: 9
+                    radius: DesktopStyle.i3 ? 0 : 9
                     color: Theme.accent
                     border.width: 2
                     border.color: Qt.lighter(Theme.mode === "light" ? Theme.background : Theme.text, 1.08)
@@ -250,7 +250,7 @@ Item {
                             verticalAlignment: Text.AlignVCenter
                             text: box.text
                             elide: Text.ElideRight
-                            font.family: "Google Sans Flex"
+                            font.family: Appearance.uiFont
                             font.pixelSize: 13
                             color: Theme.text
                         }
@@ -302,7 +302,7 @@ Item {
                         required property string modelData
                         width: Math.max(26, key.implicitWidth + 14)
                         height: 22
-                        radius: 5
+                        radius: DesktopStyle.i3 ? 0 : 5
                         color: Theme.mode === "light" ? "white" : Appearance.control
                         border.width: 1
                         border.color: Appearance.hairline
@@ -310,7 +310,7 @@ Item {
                             id: key
                             anchors.centerIn: parent
                             text: parent.modelData
-                            font.family: "Google Sans Flex"
+                            font.family: Appearance.uiFont
                             font.pixelSize: 12
                             color: Theme.text
                         }
@@ -351,7 +351,7 @@ Item {
                             text: chip.modelData
                             horizontalAlignment: Text.AlignHCenter
                             verticalAlignment: Text.AlignVCenter
-                            font.family: "Google Sans Flex"
+                            font.family: Appearance.uiFont
                             font.pixelSize: 12
                             color: chip.chosen ? Theme.onAccent : Theme.text
                         }
@@ -365,7 +365,7 @@ Item {
             width: parent.width
             wrapMode: Text.Wrap
             text: page.store.error
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 11
             color: Theme.red
         }

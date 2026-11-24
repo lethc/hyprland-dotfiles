@@ -48,7 +48,7 @@ Item {
             y: single.height + 4
             width: Math.min(parent.width, name.implicitWidth + 10)
             height: name.implicitHeight + 2
-            radius: 4
+            radius: DesktopStyle.i3 ? 0 : 4
             color: Theme.accent
             Text {
                 id: name
@@ -56,7 +56,7 @@ Item {
                 width: Math.min(implicitWidth, ghost.width - 10)
                 text: ghost.count ? ghost.items[0].label : ""
                 elide: Text.ElideMiddle
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 12
                 color: Theme.onAccent
                 textFormat: Text.PlainText
@@ -80,7 +80,7 @@ Item {
             x: 14
             y: 14
             rotation: depth === 0 ? 0 : depth === 1 ? -10 : 9
-            radius: 7
+            radius: DesktopStyle.i3 ? 0 : 7
             antialiasing: true
             // Pictures get a white frame; icons (folders…) fill the card.
             color: thumb ? Qt.rgba(1, 1, 1, .95) : "transparent"
@@ -130,7 +130,7 @@ Item {
         y: 14 + ghost.cardHeight - height / 2 - 2
         width: Math.max(22, counter.implicitWidth + 12)
         height: 22
-        radius: 11
+        radius: DesktopStyle.i3 ? 0 : 11
         color: Theme.red
         border.width: 2
         border.color: Qt.rgba(1, 1, 1, .95)
@@ -138,7 +138,7 @@ Item {
             id: counter
             anchors.centerIn: parent
             text: ghost.count
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 12
             font.bold: true
             color: "white"

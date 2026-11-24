@@ -21,7 +21,7 @@ Row {
         horizontalAlignment: Text.AlignRight
         text: control.text
         color: Theme.muted
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 12
     }
     Slider {
@@ -53,7 +53,7 @@ Row {
             height: 4
             Rectangle {
                 anchors.fill: parent
-                radius: 2
+                radius: DesktopStyle.i3 ? 0 : 2
                 color: Appearance.control
                 border.width: 1
                 border.color: Appearance.hairline
@@ -61,7 +61,7 @@ Row {
             Rectangle {
                 width: slider.visualPosition * parent.width
                 height: parent.height
-                radius: 2
+                radius: DesktopStyle.i3 ? 0 : 2
                 color: Theme.accent
             }
         }
@@ -70,7 +70,7 @@ Row {
             y: slider.topPadding + slider.availableHeight / 2 - height / 2
             width: 16
             height: 16
-            radius: 8
+            radius: DesktopStyle.i3 ? 0 : 8
             color: Theme.accent
             border.width: slider.visualFocus ? 2 : 0
             border.color: Theme.text

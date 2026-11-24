@@ -20,7 +20,7 @@ Flickable {
         contentItem: Rectangle {
             color: Appearance.divider
             implicitWidth: 4
-            radius: 2
+            radius: DesktopStyle.i3 ? 0 : 2
         }
     }
 
@@ -33,7 +33,7 @@ Flickable {
         Text {
             color: Theme.text
             elide: Text.ElideRight
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 14
             font.weight: Font.DemiBold
             text: Language.t("Tema · ") + Language.t(Theme.displayName)
@@ -42,7 +42,7 @@ Flickable {
         Text {
             visible: Theme.paletteLocked
             color: Theme.accent
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 12
             text: Theme.lockedNote
             width: parent.width
@@ -69,7 +69,7 @@ Flickable {
         }
         Text {
             color: Theme.muted
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 11
             text: Language.t("Nombre: aplicar ahora · Casilla: usar en el horario.")
             width: parent.width
@@ -83,7 +83,7 @@ Flickable {
         Rectangle {
             color: autoMouse.containsMouse ? Appearance.hover : Appearance.control
             height: 28
-            radius: 5
+            radius: DesktopStyle.i3 ? 0 : 5
             width: content.width
             enabled: !Theme.paletteLocked
             opacity: enabled ? 1 : .4
@@ -101,7 +101,7 @@ Flickable {
                 }
                 Text {
                     color: Theme.text
-                    font.family: "Google Sans Flex"
+                    font.family: Appearance.uiFont
                     font.pixelSize: 12
                     text: Language.t("Horario automático")
                 }
@@ -129,7 +129,7 @@ Flickable {
         }
         Text {
             color: Theme.muted
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 11
             text: Theme.busy ? Language.t("Guardando cambios…") : Theme.automatic ? Language.t("El horario usa los temas marcados de día y de noche.") : Language.t("Los temas marcados se usarán al activar el horario automático.")
             width: parent.width
@@ -137,7 +137,7 @@ Flickable {
         }
         Text {
             color: Theme.red
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 12
             text: Theme.error
             visible: text.length > 0
@@ -173,7 +173,7 @@ Flickable {
                 Text {
                     color: Theme.text
                     font.bold: true
-                    font.family: "Google Sans Flex"
+                    font.family: Appearance.uiFont
                     font.pixelSize: 12
                     text: section.title
                 }
@@ -182,14 +182,14 @@ Flickable {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 color: Theme.muted
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 10
                 text: Language.t("Predeterminado")
             }
         }
         Text {
             color: Theme.muted
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 11
             text: section.mode === "light" ? Language.t("Día · ") + Theme.dayStart + "–" + Theme.nightStart : Language.t("Noche · ") + Theme.nightStart + "–" + Theme.dayStart
             width: parent.width
@@ -207,7 +207,7 @@ Flickable {
                 color: selected ? Appearance.selection : mouse.containsMouse ? Appearance.hover : "transparent"
                 height: 28
                 opacity: Theme.busy ? 0.6 : 1
-                radius: 5
+                radius: DesktopStyle.i3 ? 0 : 5
                 width: section.width
 
                 Row {
@@ -226,7 +226,7 @@ Flickable {
                     Text {
                         color: Theme.text
                         elide: Text.ElideRight
-                        font.family: "Google Sans Flex"
+                        font.family: Appearance.uiFont
                         font.pixelSize: 12
                         text: Language.t(option.modelData.name)
                         width: parent.width - 27
@@ -264,7 +264,7 @@ Flickable {
                         border.width: 1
                         color: defaultChoice.checked ? Theme.accent : "transparent"
                         height: 14
-                        radius: 4
+                        radius: DesktopStyle.i3 ? 0 : 4
                         width: 14
                         x: 12
                         y: (defaultChoice.height - height) / 2
@@ -296,11 +296,11 @@ Flickable {
                         background: Rectangle {
                             border.color: Appearance.hairline
                             color: Appearance.panel
-                            radius: 7
+                            radius: DesktopStyle.i3 ? 0 : 7
                         }
                         contentItem: Text {
                             color: Theme.text
-                            font.family: "Google Sans Flex"
+                            font.family: Appearance.uiFont
                             font.pixelSize: 12
                             text: choiceTip.text
                         }
@@ -310,7 +310,7 @@ Flickable {
         }
         Text {
             color: Theme.muted
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 12
             text: Language.t("No hay temas en este grupo.")
             visible: section.profiles.length === 0

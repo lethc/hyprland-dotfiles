@@ -36,7 +36,7 @@ AnimatedPopup {
                 verticalAlignment: Text.AlignVCenter
                 text: DesktopStyle.bottom ? Language.tr("Barra inferior", "Taskbar") : Language.t(BarLayout.unlocked ? "Barra superior · edición" : "Barra superior · bloqueada")
                 color: Theme.muted
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 11
             }
             Repeater {
@@ -63,7 +63,7 @@ AnimatedPopup {
                     required property var modelData
                     width: content.width
                     height: 26
-                    radius: 4
+                    radius: DesktopStyle.i3 ? 0 : 4
                     color: Appearance.menuFill(mouse.containsMouse, mouse.containsMouse ? Appearance.hover : "transparent")
                     opacity: BarLayout.ready ? 1 : 0.5
                     Text {
@@ -79,7 +79,7 @@ AnimatedPopup {
                         anchors.verticalCenter: parent.verticalCenter
                         text: row.modelData.name
                         color: Appearance.menuInk(mouse.containsMouse, Theme.text)
-                        font.family: "Google Sans Flex"
+                        font.family: Appearance.uiFont
                         font.pixelSize: 12
                     }
                     MouseArea {
@@ -120,7 +120,7 @@ AnimatedPopup {
                 verticalAlignment: Text.AlignVCenter
                 text: Language.tr("Apariencia de la barra", "Bar appearance")
                 color: Theme.muted
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 11
             }
             Repeater {
@@ -145,7 +145,7 @@ AnimatedPopup {
                     objectName: "bar-material-" + modelData.mode
                     width: content.width
                     height: 28
-                    radius: 6
+                    radius: DesktopStyle.i3 ? 0 : 6
                     color: Appearance.menuFill(materialMouse.containsMouse || activeFocus, materialMouse.containsMouse || activeFocus ? Appearance.hover : "transparent")
                     enabled: AppearanceSettings.ready
                     opacity: enabled ? 1 : .5
@@ -170,7 +170,7 @@ AnimatedPopup {
                         anchors.verticalCenter: parent.verticalCenter
                         text: materialRow.modelData.label
                         color: Appearance.menuInk(materialMouse.containsMouse || materialRow.activeFocus, Theme.text)
-                        font.family: "Google Sans Flex"
+                        font.family: Appearance.uiFont
                         font.pixelSize: 12
                     }
                     MouseArea {
@@ -195,7 +195,7 @@ AnimatedPopup {
                 visible: !!AppearanceSettings.error
                 text: Language.t(AppearanceSettings.error)
                 color: Theme.red
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 11
                 wrapMode: Text.Wrap
             }
@@ -205,7 +205,7 @@ AnimatedPopup {
                 visible: !!BarLayout.error
                 text: BarLayout.error
                 color: Theme.red
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 11
                 wrapMode: Text.Wrap
             }

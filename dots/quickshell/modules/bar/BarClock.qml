@@ -24,7 +24,7 @@ BarTile {
         id:uosClock;visible:DesktopStyle.deepin;anchors.centerIn:parent;spacing:0
         Repeater {
             model:ClockFormat.deepinLines(clock.date,Language.locale,AppearanceSettings.snapshot)
-            Text{required property string modelData;required property int index;text:modelData;color:index===0?Theme.text:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:index===0?12:9}
+            Text{required property string modelData;required property int index;text:modelData;color:index===0?Theme.text:Theme.muted;font.family:Appearance.uiFont;font.pixelSize:index===0?12:9}
         }
     }
     outline: "transparent"

@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
+import "../core"
 
 // Page whole groups instead of slowly scrolling individual wheel pixels.
 Item {
@@ -75,7 +76,7 @@ Item {
                     anchors.centerIn: parent
                     width: 5
                     height: 5
-                    radius: 2.5
+                    radius: DesktopStyle.i3 ? 0 : 2.5
                     color: strip.indicatorColor
                     opacity: pages.currentIndex === parent.index ? 0.9 : 0.3
                 }

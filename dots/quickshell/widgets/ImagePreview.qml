@@ -102,7 +102,7 @@ Item {
             width: 42; height: 26
             text: Math.round(viewer.zoom * 100) + "%"
             horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-            color: Theme.muted; font.family: "Google Sans Flex"; font.pixelSize: 11
+            color: Theme.muted; font.family: Appearance.uiFont; font.pixelSize: 11
         }
         DesktopButton {
             objectName: "image-zoom-in"

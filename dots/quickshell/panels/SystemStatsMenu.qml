@@ -28,7 +28,7 @@ AnimatedPopup {
                 text: Language.tr("Indicadores del sistema", "System indicators")
                 color: Theme.muted
                 width: parent.width; height: 24; leftPadding: 8
-                font.family: "Google Sans Flex"; font.pixelSize: 11
+                font.family: Appearance.uiFont; font.pixelSize: 11
                 verticalAlignment: Text.AlignVCenter
             }
             Repeater {
@@ -39,7 +39,7 @@ AnimatedPopup {
                     id: row
                     required property var modelData
                     readonly property bool selected: AppearanceSettings.systemStatsMode === modelData.mode
-                    width: content.width; height: 26; radius: 4
+                    width: content.width; height: 26; radius: DesktopStyle.i3 ? 0 : 4
                     color: Appearance.menuFill(mouse.containsMouse || activeFocus, mouse.containsMouse || activeFocus ? Appearance.hover : "transparent")
                     enabled: AppearanceSettings.ready
                     opacity: enabled ? 1 : 0.5
@@ -60,7 +60,7 @@ AnimatedPopup {
                         x: 28; anchors.verticalCenter: parent.verticalCenter
                         text: row.modelData.label
                         color: Appearance.menuInk(mouse.containsMouse || row.activeFocus, Theme.text)
-                        font.family: "Google Sans Flex"; font.pixelSize: 12
+                        font.family: Appearance.uiFont; font.pixelSize: 12
                     }
                     MouseArea {
                         id: mouse
@@ -82,7 +82,7 @@ AnimatedPopup {
                 text: Language.t(AppearanceSettings.error)
                 wrapMode: Text.Wrap
                 color: Theme.red
-                font.family: "Google Sans Flex"; font.pixelSize: 11
+                font.family: Appearance.uiFont; font.pixelSize: 11
             }
         }
     }

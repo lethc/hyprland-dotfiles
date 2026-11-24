@@ -40,7 +40,7 @@ PanelWindow {
         width: Math.max(1, panel.lastPreview?.width || panel.area.width)
         height: Math.max(1, panel.lastPreview?.height || panel.area.height)
         scale: panel.preview ? 1 : 0.96
-        radius: 10
+        radius: DesktopStyle.i3 ? 0 : 10
         color: Theme.alpha(Theme.accent, 0.17)
         border.width: 2
         border.color: Theme.alpha(Theme.accent, 0.85)
@@ -70,7 +70,7 @@ PanelWindow {
             elide: Text.ElideRight
             text: Language.tr("Suelta arriba para usar Completa · O elige una zona", "Release at the top to fill the screen · Or choose a zone")
             color: Theme.text
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 12
         }
         Row {
@@ -90,7 +90,7 @@ PanelWindow {
                         height: 58
                         color: Appearance.control
                         border.color: Appearance.hairline
-                        radius: 6
+                        radius: DesktopStyle.i3 ? 0 : 6
                         Repeater {
                             model: layout.modelData.zones
                             Rectangle {
@@ -102,7 +102,7 @@ PanelWindow {
                                 y: 4 + box.y
                                 width: box.width
                                 height: box.height
-                                radius: 3
+                                radius: DesktopStyle.i3 ? 0 : 3
                                 color: chosen ? Theme.accent : Theme.alpha(Theme.text, 0.17)
                                 border.width: 1
                                 border.color: chosen ? Theme.accent : Theme.alpha(Theme.text, 0.25)
@@ -115,7 +115,7 @@ PanelWindow {
                         text: layout.modelData.name
                         color: Theme.muted
                         horizontalAlignment: Text.AlignHCenter
-                        font.family: "Google Sans Flex"
+                        font.family: Appearance.uiFont
                         font.pixelSize: 10
                         elide: Text.ElideRight
                     }

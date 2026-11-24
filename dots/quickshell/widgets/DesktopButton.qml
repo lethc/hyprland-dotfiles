@@ -9,7 +9,7 @@ Button {
     property bool primary: false
 
     bottomPadding: 3
-    font.family: "Google Sans Flex"
+    font.family: Appearance.uiFont
     font.pixelSize: 12
     implicitHeight: 24
     implicitWidth: Math.max(24, label.implicitWidth + leftPadding + rightPadding)

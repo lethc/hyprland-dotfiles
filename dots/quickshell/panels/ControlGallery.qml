@@ -33,7 +33,7 @@ GlassSurface {
             width: parent.width - 28
             text: Language.tr("Galería de controles", "Control gallery")
             color: Theme.text
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 18
             font.bold: true
         }
@@ -53,10 +53,10 @@ GlassSurface {
         placeholderText: Language.tr("Buscar controles…", "Search controls…")
         color: Theme.text
         placeholderTextColor: Theme.muted
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 13
         background: Rectangle {
-            radius: 12
+            radius: DesktopStyle.i3 ? 0 : 12
             color: Appearance.control
         }
         onTextChanged: gallery.query = text
@@ -130,7 +130,7 @@ GlassSurface {
                 textFormat: Text.PlainText
                 horizontalAlignment: Text.AlignHCenter
                 color: Theme.text
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 11
             }
             Text {
@@ -143,7 +143,7 @@ GlassSurface {
                 text: gallery.outputName ? (ControlCenter.inBar(choice.modelData.id,gallery.outputName) ? Language.tr("En esta barra", "On this bar") : Language.tr("Añadir a ", "Add to ")+gallery.outputName) : ControlCenter.location(choice.modelData.id) === "gallery" ? Language.tr("Disponible", "Available") : ControlCenter.location(choice.modelData.id) === "both" ? Language.tr("Panel y barra", "Panel and bar") : ControlCenter.inBar(choice.modelData.id) ? Language.tr("En la barra", "In menu bar") : Language.tr("En el panel", "In panel")
                 horizontalAlignment: Text.AlignHCenter
                 color: Theme.muted
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 10
             }
         }
@@ -156,7 +156,7 @@ GlassSurface {
         text: ControlCenter.error || gallery.hint || (gallery.barOnly ? Language.tr("Arrastra un control a la barra superior.", "Drag a control to the menu bar.") : Language.tr("Arrastra un control al panel o a la barra superior.", "Drag a control to the panel or menu bar."))
         wrapMode: Text.Wrap
         color: ControlCenter.error ? Theme.red : Theme.muted
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 11
     }
     ChoiceChip {

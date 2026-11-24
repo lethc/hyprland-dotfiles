@@ -56,7 +56,7 @@ Item {
                 : pane.result.source === "auto" ? Language.tr("  ·  detectado: ", "  ·  detected: ") + pane.name(pane.result.detected) : "")
                 : pane.name(pane.universal.translateTo)
             color: Theme.accent
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 11
             font.bold: true
         }
@@ -131,7 +131,7 @@ Item {
                 text: pane.result ? pane.result.text : ""
                 opacity: pane.universal.translating ? .55 : 1
                 color: Theme.text
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: pane.result && pane.result.text.length > 220 ? 15 : 20
                 Behavior on opacity { NumberAnimation { duration: 120 } }
             }
@@ -149,7 +149,7 @@ Item {
                 : pane.result ? Language.tr("Fuente: ", "Source: ") + pane.result.provider + (pane.result.cached ? Language.tr(" · en caché", " · cached") : "")
                 : ""
             color: pane.copied ? Theme.accent : pane.universal.translationError && !pane.universal.translating ? Theme.red : Theme.muted
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 10
         }
     }
@@ -170,7 +170,7 @@ Item {
             text: Language.tr("Escribe para traducir\nEnter copia la traducción automáticamente · Ctrl+C también la copia\nSelecciona una parte para copiar solo esa parte · Ctrl+S intercambia los idiomas",
                 "Type to translate\nEnter copies the translation automatically · Ctrl+C copies it too\nSelect a part to copy just that part · Ctrl+S swaps the languages")
             color: Theme.muted
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 12
         }
     }

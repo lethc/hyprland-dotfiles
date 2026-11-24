@@ -56,7 +56,7 @@ PopupWindow {
             y: 6
             width: tooltip.implicitWidth - 20
             color: Theme.text
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 12
             text: tooltip.text
             textFormat: Text.PlainText

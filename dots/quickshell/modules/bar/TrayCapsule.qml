@@ -13,7 +13,7 @@ Rectangle {
 
     color: "transparent"
     height: Appearance.barControlHeight
-    radius: 4
+    radius: DesktopStyle.i3 ? 0 : 4
     visible: trayRow.width > 0
     width: trayRow.width + 8
 

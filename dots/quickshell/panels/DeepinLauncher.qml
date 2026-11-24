@@ -136,7 +136,7 @@ PanelWindow {
                 required property int index
                 width: applications.width
                 height: 38
-                radius: 6
+                radius: DesktopStyle.i3 ? 0 : 6
                 color: row.index === launcher.selected ? Appearance.hover : "transparent"
                 Image {
                     x: 7
@@ -156,7 +156,7 @@ PanelWindow {
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
                     color: Theme.text
-                    font.family: "Google Sans Flex"
+                    font.family: Appearance.uiFont
                     font.pixelSize: 12
                 }
                 MouseArea {
@@ -172,7 +172,7 @@ PanelWindow {
             y: 16
             text: search.text ? Language.tr("Resultados", "Results") : Language.tr("Más utilizadas", "Frequently used")
             color: Theme.text
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 14
             font.bold: true
         }
@@ -191,7 +191,7 @@ PanelWindow {
                 required property var modelData
                 width: favourites.cellWidth - 4
                 height: 84
-                radius: 8
+                radius: DesktopStyle.i3 ? 0 : 8
                 color: pointer.containsMouse ? Appearance.hover : "transparent"
                 Image {
                     width: 34
@@ -214,7 +214,7 @@ PanelWindow {
                     elide: Text.ElideRight
                     horizontalAlignment: Text.AlignHCenter
                     color: Theme.text
-                    font.family: "Google Sans Flex"
+                    font.family: Appearance.uiFont
                     font.pixelSize: 10
                 }
                 MouseArea {
@@ -261,11 +261,11 @@ PanelWindow {
             placeholderText: Language.tr("Buscar aplicaciones…", "Search applications…")
             color: Theme.text
             placeholderTextColor: Theme.muted
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 13
             selectByMouse: true
             background: Rectangle {
-                radius: 6
+                radius: DesktopStyle.i3 ? 0 : 6
                 color: Appearance.control
             }
             onTextChanged: launcher.selected = 0

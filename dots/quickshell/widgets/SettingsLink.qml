@@ -17,7 +17,7 @@ AbstractButton {
     Accessible.name: title
     Keys.onReturnPressed: clicked()
     background: Rectangle {
-        radius: 10
+        radius: DesktopStyle.i3 ? 0 : 10
         color: link.down ? Appearance.pressed : link.hovered ? Appearance.hover : Theme.alpha(Theme.surface, Appearance.light ? .9 : .7)
         border.width: link.visualFocus ? 1 : 0
         border.color: Theme.accent
@@ -41,7 +41,7 @@ AbstractButton {
                 text: link.title
                 elide: Text.ElideRight
                 color: Theme.text
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 13
             }
             Text {
@@ -50,7 +50,7 @@ AbstractButton {
                 text: link.detail
                 elide: Text.ElideRight
                 color: Theme.muted
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 11
             }
         }
@@ -61,7 +61,7 @@ AbstractButton {
             anchors.verticalCenter: parent.verticalCenter
             text: link.value
             color: Theme.muted
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 12
         }
         Text {

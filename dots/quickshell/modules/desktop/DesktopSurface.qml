@@ -528,7 +528,7 @@ FocusScope {
         color: Theme.alpha(Theme.accent, .18)
         border.width: 1
         border.color: Theme.alpha(Theme.accent, .85)
-        radius: 2
+        radius: DesktopStyle.i3 ? 0 : 2
     }
 
     DesktopDragGhost {

@@ -49,7 +49,7 @@ Column {
                 y: 5
                 text: deviceRow.title
                 color: Theme.text
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 12
                 font.bold: true
             }
@@ -89,7 +89,7 @@ Column {
     onAppGroupsChanged: Logic.reconcile(apps, appGroups)
     Text {
         text: Language.t("Volumen por aplicación")
-        font.family: "Google Sans Flex"; font.pixelSize: 12; font.bold: true
+        font.family: Appearance.uiFont; font.pixelSize: 12; font.bold: true
         color: Theme.text
         topPadding: 6
     }
@@ -99,7 +99,7 @@ Column {
         text: !Pipewire.ready || (mixer.active && mixer.streams.some(node => !node?.ready))
             ? Language.t("Conectando al audio…") : Language.t("No hay aplicaciones con audio en esta sesión")
         color: Theme.muted; wrapMode: Text.Wrap
-        font.family: "Google Sans Flex"; font.pixelSize: 12
+        font.family: Appearance.uiFont; font.pixelSize: 12
         bottomPadding: 8
     }
     Repeater {

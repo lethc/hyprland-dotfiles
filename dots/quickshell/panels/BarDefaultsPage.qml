@@ -25,7 +25,7 @@ Item {
         objectName: "bar-defaults-summary"
         width: parent.width
         height: 66
-        radius: 12
+        radius: DesktopStyle.i3 ? 0 : 12
         color: Theme.alpha(Theme.surface, Appearance.light ? .85 : .70)
         Text {
             x: 16
@@ -48,7 +48,7 @@ Item {
                     : page.changedCount === 1 ? Language.tr("1 opción distinta de la predeterminada", "1 option differs from the default")
                     : Language.tr(page.changedCount + " opciones distintas de las predeterminadas", page.changedCount + " options differ from the defaults")
                 color: Theme.text
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 13
             }
             Text {
@@ -56,7 +56,7 @@ Item {
                 elide: Text.ElideRight
                 text: Language.tr("Valores de una instalación nueva", "Values of a fresh installation")
                 color: Theme.muted
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 11
             }
         }
@@ -66,7 +66,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: Language.tr("Solo cambios", "Changes only")
             color: Theme.muted
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 11
         }
         DesktopSwitch {
@@ -104,7 +104,7 @@ Item {
                     objectName: "bar-defaults-group-" + modelData.id
                     width: parent.width
                     height: rows.implicitHeight + 24
-                    radius: 12
+                    radius: DesktopStyle.i3 ? 0 : 12
                     color: Theme.alpha(Theme.surface, Appearance.light ? .85 : .70)
 
                     Column {
@@ -121,7 +121,7 @@ Item {
                                 elide: Text.ElideRight
                                 text: card.modelData.title
                                 color: Theme.text
-                                font.family: "Google Sans Flex"
+                                font.family: Appearance.uiFont
                                 font.pixelSize: 13
                                 font.bold: true
                             }
@@ -130,7 +130,7 @@ Item {
                                 y: 2
                                 text: Language.tr("Predeterminado", "Default")
                                 color: Theme.muted
-                                font.family: "Google Sans Flex"
+                                font.family: Appearance.uiFont
                                 font.pixelSize: 10
                                 font.capitalization: Font.AllUppercase
                             }
@@ -159,7 +159,7 @@ Item {
                                     elide: Text.ElideRight
                                     text: line.modelData.label
                                     color: Theme.text
-                                    font.family: "Google Sans Flex"
+                                    font.family: Appearance.uiFont
                                     font.pixelSize: 12
                                 }
                                 Text {
@@ -169,7 +169,7 @@ Item {
                                     elide: Text.ElideRight
                                     text: line.modelData.defaultValue
                                     color: Theme.muted
-                                    font.family: "Google Sans Flex"
+                                    font.family: Appearance.uiFont
                                     font.pixelSize: 12
                                     Accessible.name: Language.tr("Predeterminado: ", "Default: ") + line.modelData.defaultValue
                                 }
@@ -180,7 +180,7 @@ Item {
                                     y: 31
                                     width: Math.min(parent.width * .30 + 6, current.implicitWidth + 12)
                                     height: 20
-                                    radius: 6
+                                    radius: DesktopStyle.i3 ? 0 : 6
                                     color: Theme.alpha(Theme.accent, .16)
                                     Text {
                                         id: current
@@ -190,7 +190,7 @@ Item {
                                         elide: Text.ElideRight
                                         text: Language.tr("Ahora: ", "Now: ") + line.modelData.currentValue
                                         color: Theme.accent
-                                        font.family: "Google Sans Flex"
+                                        font.family: Appearance.uiFont
                                         font.pixelSize: 11
                                         font.bold: true
                                     }
@@ -211,12 +211,12 @@ Item {
                                         textRole: "label"
                                         valueRole: "value"
                                         currentIndex: visible ? line.edit.options.findIndex(option => option.value === line.edit.value) : -1
-                                        font.family: "Google Sans Flex"
+                                        font.family: Appearance.uiFont
                                         font.pixelSize: 12
                                         onActivated: index => page.editRequested(line.edit, line.edit.options[index].value)
                                         Accessible.name: line.modelData.label
                                         background: Rectangle {
-                                            radius: 8
+                                            radius: DesktopStyle.i3 ? 0 : 8
                                             color: picker.down ? Appearance.pressed : picker.hovered ? Appearance.hover : Appearance.control
                                             border.width: picker.visualFocus ? 1 : 0
                                             border.color: Theme.accent
@@ -250,12 +250,12 @@ Item {
                                                 elide: Text.ElideRight
                                                 verticalAlignment: Text.AlignVCenter
                                                 color: option.modelData.value === line.edit?.value ? Theme.accent : Theme.text
-                                                font.family: "Google Sans Flex"
+                                                font.family: Appearance.uiFont
                                                 font.pixelSize: 12
                                                 font.bold: option.modelData.value === line.edit?.value
                                             }
                                             background: Rectangle {
-                                                radius: 6
+                                                radius: DesktopStyle.i3 ? 0 : 6
                                                 color: option.highlighted ? Appearance.hover : "transparent"
                                             }
                                         }
@@ -272,7 +272,7 @@ Item {
                                                 ScrollIndicator.vertical: ScrollIndicator {}
                                             }
                                             background: Rectangle {
-                                                radius: 10
+                                                radius: DesktopStyle.i3 ? 0 : 10
                                                 color: Theme.surface
                                                 border.width: 1
                                                 border.color: Appearance.hairline

@@ -91,7 +91,7 @@ PanelWindow {
             text: menu.payload.prompt
             textFormat: Text.PlainText
             elide: Text.ElideRight
-            font.family: "Google Sans Flex"; font.pixelSize: 12; color: Theme.muted
+            font.family: Appearance.uiFont; font.pixelSize: 12; color: Theme.muted
         }
         Text {
             x: 18; y: 40
@@ -102,7 +102,7 @@ PanelWindow {
             id: search
             x: 50; y: 39; width: parent.width - 68; height: 28
             color: Theme.text
-            font.family: "Google Sans Flex"; font.pixelSize: 16
+            font.family: Appearance.uiFont; font.pixelSize: 16
             clip: true; selectByMouse: true
             verticalAlignment: TextInput.AlignVCenter
             Keys.priority: Keys.BeforeItem
@@ -119,7 +119,7 @@ PanelWindow {
             x: 50; y: 44
             text: Language.tr("Escribe aquí…", "Type here…")
             visible: !search.text
-            font.family: "Google Sans Flex"; font.pixelSize: 16; color: Theme.muted
+            font.family: Appearance.uiFont; font.pixelSize: 16; color: Theme.muted
         }
         Rectangle { x: 16; y: 77; width: parent.width - 32; height: 1; color: Appearance.divider }
         ListView {
@@ -134,7 +134,7 @@ PanelWindow {
                 id: row
                 required property int index
                 required property var modelData
-                width: results.width; height: 44; radius: 7
+                width: results.width; height: 44; radius: DesktopStyle.i3 ? 0 : 7
                 color: mouse.containsMouse || menu.selected === index ? Appearance.selection : "transparent"
                 Image {
                     id: preview
@@ -150,7 +150,7 @@ PanelWindow {
                     width: parent.width - x - 12
                     text: row.modelData.label; textFormat: Text.PlainText
                     elide: Text.ElideMiddle
-                    font.family: "Google Sans Flex"; font.pixelSize: 13; color: Theme.text
+                    font.family: Appearance.uiFont; font.pixelSize: 13; color: Theme.text
                 }
                 MouseArea {
                     id: mouse
@@ -164,12 +164,12 @@ PanelWindow {
             x: 24; y: 98; width: parent.width - 48
             visible: !menu.inputMode && !menu.matches.length
             text: Language.tr("No hay coincidencias", "No matches")
-            font.family: "Google Sans Flex"; font.pixelSize: 13; color: Theme.muted
+            font.family: Appearance.uiFont; font.pixelSize: 13; color: Theme.muted
         }
         Text {
             x: 18; anchors.bottom: parent.bottom; anchors.bottomMargin: 12
             text: Language.tr("Enter: elegir · ↑ ↓: recorrer · Esc: cancelar", "Enter: select · ↑ ↓: navigate · Esc: cancel")
-            font.family: "Google Sans Flex"; font.pixelSize: 11; color: Theme.muted
+            font.family: Appearance.uiFont; font.pixelSize: 11; color: Theme.muted
         }
     }
 }

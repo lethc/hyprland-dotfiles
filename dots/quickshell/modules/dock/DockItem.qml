@@ -45,7 +45,7 @@ Item {
         border.color: Theme.alpha(Theme.accent, 0.5)
         border.width: drop.containsDrag ? 1 : 0
         color: drop.containsDrag ? Appearance.selection : "transparent"
-        radius: 12
+        radius: DesktopStyle.i3 ? 0 : 12
     }
     Item {
         id: visual
@@ -99,14 +99,14 @@ Item {
             anchors.right: parent.right
             color: Theme.accent
             height: 18
-            radius: 7
+            radius: DesktopStyle.i3 ? 0 : 7
             visible: tile.entry.kind === "more"
             width: 22
 
             Text {
                 anchors.centerIn: parent
                 color: Theme.onAccent
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 11
                 text: String(tile.entry.count || "")
             }
@@ -115,7 +115,7 @@ Item {
     Rectangle {
         color: tile.entry.active ? Theme.accent : Theme.text
         height: 4
-        radius: 2
+        radius: DesktopStyle.i3 ? 0 : 2
         visible: !!tile.entry.running && tile.entry.kind !== "minimized"
         width: tile.entry.active ? 12 : 4
         x: tile.dockWindow.horizontal ? (tile.width - width) / 2 : DockConfig.position === "left" ? 4 : tile.width - width - 4

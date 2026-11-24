@@ -24,7 +24,7 @@ SettingsPage {
     Rectangle {
         width: parent.width
         height: 120
-        radius: 10
+        radius: DesktopStyle.i3 ? 0 : 10
         color: Theme.alpha(Theme.surface, Appearance.light ? .9 : .7)
         ArchLogo {
             id: logo
@@ -40,14 +40,14 @@ SettingsPage {
             Text {
                 text: page.info.os || "Linux"
                 color: Theme.text
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 22
                 font.bold: true
             }
             Text {
                 text: "Hyprland " + (page.info.hyprland || "") + " · Quickshell " + ((page.info.quickshell || "").replace(/^Quickshell\s*/, "").split(" ")[0])
                 color: Theme.muted
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 12
             }
         }
@@ -76,7 +76,7 @@ SettingsPage {
                     elide: Text.ElideRight
                     text: fact.modelData[1] || "—"
                     color: Theme.muted
-                    font.family: "Google Sans Flex"
+                    font.family: Appearance.uiFont
                     font.pixelSize: 12
                 }
             }

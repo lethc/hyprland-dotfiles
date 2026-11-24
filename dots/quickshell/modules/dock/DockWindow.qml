@@ -481,7 +481,7 @@ PanelWindow {
                 strength: .8
             }
             height: 29
-            radius: 9
+            radius: DesktopStyle.i3 ? 0 : 9
             visible: dock.shown && !!dock.tooltipText && !dock.menuOpen && !dock.dragging
             width: Math.min(320, tooltip.implicitWidth + 22)
             x: dock.horizontal ? Math.max(6, Math.min(dock.tooltipPoint.x - width / 2, dock.width - width - 6)) : DockConfig.position === "left" ? dock.bodyX + dock.bodyWidth + 8 : dock.bodyX - width - 8
@@ -493,7 +493,7 @@ PanelWindow {
                 anchors.centerIn: parent
                 color: Theme.text
                 elide: Text.ElideRight
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 12
                 text: dock.tooltipText
                 textFormat: Text.PlainText

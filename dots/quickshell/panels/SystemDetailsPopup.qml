@@ -65,7 +65,7 @@ AnimatedPopup {
             x: 20; y: 19; width: parent.width - 78
             text: popup.battery ? Language.t("Batería") : Language.t("Resumen del sistema")
             color: Theme.text
-            font.family: "Google Sans Flex"; font.pixelSize: 18; font.bold: true
+            font.family: Appearance.uiFont; font.pixelSize: 18; font.bold: true
             elide: Text.ElideRight
         }
         ChoiceChip {
@@ -76,7 +76,7 @@ AnimatedPopup {
             x: 20; y: 50; width: parent.width - 40; height: 32
             text: Language.systemText(popup.readings.subtitle)
             color: Theme.muted
-            font.family: "Google Sans Flex"; font.pixelSize: 11
+            font.family: Appearance.uiFont; font.pixelSize: 11
             textFormat: Text.PlainText
             wrapMode: Text.Wrap; elide: Text.ElideRight; maximumLineCount: 2
         }
@@ -89,7 +89,7 @@ AnimatedPopup {
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ScrollBar {
                 width: 4; policy: ScrollBar.AsNeeded
-                contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Theme.muted; opacity: parent.active ? .45 : 0 }
+                contentItem: Rectangle { implicitWidth: 4; radius: DesktopStyle.i3 ? 0 : 2; color: Theme.muted; opacity: parent.active ? .45 : 0 }
                 background: Item {}
             }
             Column {
@@ -108,7 +108,7 @@ AnimatedPopup {
                             readonly property bool network: modelData.key === "network-speed"
                             width: (cards.width - (popup.summaries.length - 1) * cards.spacing) / popup.summaries.length
                             height: cards.height
-                            radius: 12
+                            radius: DesktopStyle.i3 ? 0 : 12
                             color: popup.selectedMetric === modelData.key ? Appearance.selection : summaryMouse.containsMouse ? Appearance.hover : Appearance.control
                             Accessible.role: Accessible.RadioButton
                             Accessible.name: modelData.label
@@ -133,21 +133,21 @@ AnimatedPopup {
                                     text: "↓ " + Rate.format(popup.desktop.networkTraffic?.download)
                                     horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                                     color: Theme.accent
-                                    font.family: "Google Sans Flex"; font.pixelSize: 12; font.bold: true
+                                    font.family: Appearance.uiFont; font.pixelSize: 12; font.bold: true
                                 }
                                 Text {
                                     width: parent.width
                                     text: "↑ " + Rate.format(popup.desktop.networkTraffic?.upload)
                                     horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                                     color: Theme.cyan
-                                    font.family: "Google Sans Flex"; font.pixelSize: 12; font.bold: true
+                                    font.family: Appearance.uiFont; font.pixelSize: 12; font.bold: true
                                 }
                             }
                             Text {
                                 anchors.horizontalCenter: parent.horizontalCenter; y: 92
                                 text: summary.modelData.label
                                 color: Theme.text
-                                font.family: "Google Sans Flex"; font.pixelSize: 12; font.bold: true
+                                font.family: Appearance.uiFont; font.pixelSize: 12; font.bold: true
                             }
                             MouseArea {
                                 id: summaryMouse
@@ -167,13 +167,13 @@ AnimatedPopup {
                             text: popup.networkSelected ? Language.tr("Tráfico de red", "Network traffic")
                                 : popup.activeMetric.label + " · " + (popup.selectedMetric === "disk" ? Language.tr("Espacio ocupado", "Space used") : Language.tr("Historial de uso", "Usage history"))
                             color: Theme.text
-                            font.family: "Google Sans Flex"; font.pixelSize: 12; font.bold: true
+                            font.family: Appearance.uiFont; font.pixelSize: 12; font.bold: true
                         }
                         Text {
                             width: 100; horizontalAlignment: Text.AlignRight
                             text: Language.tr("Últimos 2 min", "Last 2 min")
                             color: Theme.muted
-                            font.family: "Google Sans Flex"; font.pixelSize: 10
+                            font.family: Appearance.uiFont; font.pixelSize: 10
                         }
                     }
                     UsageChart {
@@ -189,12 +189,12 @@ AnimatedPopup {
                         Text {
                             text: Language.tr("↓ Descarga", "↓ Download")
                             color: Theme.accent
-                            font.family: "Google Sans Flex"; font.pixelSize: 11
+                            font.family: Appearance.uiFont; font.pixelSize: 11
                         }
                         Text {
                             text: Language.tr("↑ Subida", "↑ Upload")
                             color: Theme.cyan
-                            font.family: "Google Sans Flex"; font.pixelSize: 11
+                            font.family: Appearance.uiFont; font.pixelSize: 11
                         }
                     }
                     Text {
@@ -211,14 +211,14 @@ AnimatedPopup {
                         }
                         textFormat: Text.PlainText
                         color: Theme.muted
-                        font.family: "Google Sans Flex"; font.pixelSize: 10
+                        font.family: Appearance.uiFont; font.pixelSize: 10
                     }
                 }
                 Text {
                     visible: !popup.battery
                     text: Language.tr("Detalles", "Details")
                     color: Theme.text
-                    font.family: "Google Sans Flex"; font.pixelSize: 13; font.bold: true
+                    font.family: Appearance.uiFont; font.pixelSize: 13; font.bold: true
                 }
                 Loader {
                     width: content.width
@@ -232,7 +232,7 @@ AnimatedPopup {
                         required property var modelData
                         width: content.width
                         height: detailColumn.implicitHeight + 20
-                        radius: 10
+                        radius: DesktopStyle.i3 ? 0 : 10
                         color: Appearance.control
                         Column {
                             id: detailColumn
@@ -240,22 +240,22 @@ AnimatedPopup {
                             Text {
                                 text: Language.systemText(detail.modelData.label)
                                 color: Theme.muted
-                                font.family: "Google Sans Flex"; font.pixelSize: 11
+                                font.family: Appearance.uiFont; font.pixelSize: 11
                             }
                             Text {
                                 width: parent.width
                                 text: Language.systemText(detail.modelData.value)
                                 textFormat: Text.PlainText; wrapMode: Text.Wrap
                                 color: Theme.text
-                                font.family: "Google Sans Flex"; font.pixelSize: 13
+                                font.family: Appearance.uiFont; font.pixelSize: 13
                             }
                             Rectangle {
-                                width: parent.width; height: visible ? 3 : 0; radius: 2
+                                width: parent.width; height: visible ? 3 : 0; radius: DesktopStyle.i3 ? 0 : 2
                                 visible: detail.modelData.progress >= 0
                                 color: Appearance.hover
                                 Rectangle {
                                     width: parent.width * Math.max(0, Math.min(1, detail.modelData.progress))
-                                    height: 3; radius: 2; color: Theme.accent
+                                    height: 3; radius: DesktopStyle.i3 ? 0 : 2; color: Theme.accent
                                     Behavior on width { NumberAnimation { duration: 180 } }
                                 }
                             }

@@ -31,7 +31,7 @@ Item {
             text: row.title
             elide: Text.ElideRight
             color: Theme.text
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 13
         }
         Text {
@@ -42,7 +42,7 @@ Item {
             maximumLineCount: 2
             elide: Text.ElideRight
             color: Theme.muted
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 11
         }
     }

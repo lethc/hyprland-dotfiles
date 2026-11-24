@@ -52,7 +52,7 @@ ListView {
             visible: DesktopStyle.deepin && (entry.modelData.window || tasks.state.windowsFor(entry.modelData.id).length > 0)
             width: 12
             height: 2
-            radius: 1
+            radius: DesktopStyle.i3 ? 0 : 1
             color: Theme.text
             anchors {
                 bottom: parent.bottom

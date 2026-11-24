@@ -18,7 +18,7 @@ Rectangle {
     readonly property bool muted: Logic.allMuted(nodes)
     implicitHeight: 65
     height: 65
-    radius: 12
+    radius: DesktopStyle.i3 ? 0 : 12
     color: Appearance.control
     AppIcon {
         x: 9
@@ -42,7 +42,7 @@ Rectangle {
         ToolTip.text: row.caption
         ToolTip.delay: 600
         color: Theme.text
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 12
     }
     Text {
@@ -50,7 +50,7 @@ Rectangle {
         anchors.rightMargin: 6
         y: 11
         text: Math.round(appVolume.pressed ? appVolume.value : row.percentage) + "%"
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 11
         color: row.muted ? Theme.muted : Theme.text
     }
@@ -113,11 +113,11 @@ Rectangle {
             y: (appVolume.height - height) / 2
             width: appVolume.availableWidth
             height: 5
-            radius: 3
+            radius: DesktopStyle.i3 ? 0 : 3
             color: Appearance.divider
             Rectangle {
                 height: parent.height
-                radius: 3
+                radius: DesktopStyle.i3 ? 0 : 3
                 width: appVolume.visualPosition * parent.width
                 color: row.muted ? Theme.muted : Theme.accent
             }
@@ -127,7 +127,7 @@ Rectangle {
             y: (appVolume.height - height) / 2
             width: 14
             height: 14
-            radius: 7
+            radius: DesktopStyle.i3 ? 0 : 7
             color: Theme.mode === "light" ? Theme.background : Theme.text
             border.color: appVolume.activeFocus ? Theme.accent : Appearance.hairline
             border.width: 1

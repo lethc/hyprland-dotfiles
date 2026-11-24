@@ -31,7 +31,7 @@ AnimatedPopup {
                 width: parent.width; height: 26; leftPadding: 8
                 text: Language.t("Contador de actualizaciones")
                 color: Theme.muted
-                font.family: "Google Sans Flex"; font.pixelSize: 11
+                font.family: Appearance.uiFont; font.pixelSize: 11
                 verticalAlignment: Text.AlignVCenter
             }
             Repeater {
@@ -41,7 +41,7 @@ AnimatedPopup {
                     id: row
                     required property var modelData
                     readonly property bool selected: AppearanceSettings.updatesCountMode === modelData.mode
-                    width: content.width; height: 30; radius: 4
+                    width: content.width; height: 30; radius: DesktopStyle.i3 ? 0 : 4
                     color: Appearance.menuFill(mouse.containsMouse || activeFocus, mouse.containsMouse ? Appearance.hover : "transparent")
                     enabled: AppearanceSettings.ready
                     opacity: enabled ? 1 : 0.5
@@ -63,7 +63,7 @@ AnimatedPopup {
                         x: 28; anchors.verticalCenter: parent.verticalCenter
                         text: row.modelData.label
                         color: Appearance.menuInk(mouse.containsMouse || row.activeFocus, Theme.text)
-                        font.family: "Google Sans Flex"; font.pixelSize: 12
+                        font.family: Appearance.uiFont; font.pixelSize: 12
                     }
                     MouseArea {
                         id: mouse
@@ -102,7 +102,7 @@ AnimatedPopup {
                 visible: text.length > 0
                 text: Language.t(AppearanceSettings.error)
                 color: Theme.red
-                font.family: "Google Sans Flex"; font.pixelSize: 11
+                font.family: Appearance.uiFont; font.pixelSize: 11
                 wrapMode: Text.Wrap
             }
         }

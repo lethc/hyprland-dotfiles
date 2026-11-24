@@ -19,7 +19,7 @@ Item {
     property var universal: null
     property var searchEngines: []
     // The window's corner radius; the sidebar rounds the same way.
-    property real radius: 16
+    property real radius: DesktopStyle.i3 ? 0 : 16
     readonly property string section: path.split("/")[0]
     readonly property string subpage: path.split("/")[1] || ""
     readonly property var sectionInfo: Catalog.section(section)
@@ -75,7 +75,7 @@ Item {
             onPressed: page.moveRequested()
         }
         Text { x: 22; y: 24; text: "settings"; font.family: "Material Symbols Rounded"; font.pixelSize: 30; color: Theme.text }
-        Text { x: 62; y: 30; text: Language.tr("Ajustes", "Settings"); font.family: "Google Sans Flex"; font.pixelSize: 17; font.bold: true; color: Theme.text }
+        Text { x: 62; y: 30; text: Language.tr("Ajustes", "Settings"); font.family: Appearance.uiFont; font.pixelSize: 17; font.bold: true; color: Theme.text }
         TextField {
             id: search
             objectName: "personalization-search"
@@ -86,7 +86,7 @@ Item {
             placeholderText: Language.tr("Buscar", "Search")
             color: Theme.text
             placeholderTextColor: Theme.muted
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 12
             leftPadding: 32
             rightPadding: 12
@@ -96,7 +96,7 @@ Item {
             }
             Keys.onReturnPressed: if (page.results.length) page.open(page.results[0].path)
             background: Rectangle {
-                radius: 8
+                radius: DesktopStyle.i3 ? 0 : 8
                 color: Theme.alpha(Theme.background, .65)
                 border.width: search.activeFocus ? 1 : 0
                 border.color: Theme.accent
@@ -120,10 +120,10 @@ Item {
                     Accessible.name: page.tr(modelData.title)
                     hoverEnabled: true
                     onClicked: page.open(modelData.id)
-                    background: Rectangle { radius: 9; color: nav.active ? Theme.accent : nav.hovered ? Appearance.hover : "transparent" }
+                    background: Rectangle { radius: DesktopStyle.i3 ? 0 : 9; color: nav.active ? Theme.accent : nav.hovered ? Appearance.hover : "transparent" }
                     contentItem: Item {
                         Text { x: 10; anchors.verticalCenter: parent.verticalCenter; text: nav.modelData.icon; color: nav.active ? Appearance.menuAccentInk : Theme.muted; font.family: "Material Symbols Rounded"; font.pixelSize: 21 }
-                        Text { x: 40; width: parent.width - 44; anchors.verticalCenter: parent.verticalCenter; text: page.tr(nav.modelData.title); elide: Text.ElideRight; color: nav.active ? Appearance.menuAccentInk : Theme.text; font.family: "Google Sans Flex"; font.pixelSize: 13 }
+                        Text { x: 40; width: parent.width - 44; anchors.verticalCenter: parent.verticalCenter; text: page.tr(nav.modelData.title); elide: Text.ElideRight; color: nav.active ? Appearance.menuAccentInk : Theme.text; font.family: Appearance.uiFont; font.pixelSize: 13 }
                     }
                 }
             }
@@ -183,7 +183,7 @@ Item {
                     text: page.searching ? Language.tr("Resultados de búsqueda", "Search results") : page.tr(page.sectionInfo.title)
                     color: sectionCrumb.link ? (sectionCrumb.hovered ? Theme.text : Theme.muted) : Theme.accent
                     verticalAlignment: Text.AlignVCenter
-                    font.family: "Google Sans Flex"
+                    font.family: Appearance.uiFont
                     font.pixelSize: 16
                 }
                 background: Item {}
@@ -193,7 +193,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "/"
                 color: Theme.muted
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 16
             }
             Text {
@@ -202,7 +202,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: page.pageInfo ? page.tr(page.pageInfo.title) : ""
                 color: Theme.accent
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 16
             }
         }
@@ -265,7 +265,7 @@ Item {
                     visible: page.results.length === 0
                     text: Language.tr("Sin coincidencias", "No matches")
                     color: Theme.muted
-                    font.family: "Google Sans Flex"
+                    font.family: Appearance.uiFont
                     font.pixelSize: 12
                 }
             }

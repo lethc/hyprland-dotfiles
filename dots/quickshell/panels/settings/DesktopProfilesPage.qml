@@ -77,10 +77,10 @@ SettingsPage {
                 Accessible.name: placeholderText
                 color: Theme.text
                 placeholderTextColor: Theme.muted
-                font.family: "Google Sans Flex"; font.pixelSize: 13
+                font.family: Appearance.uiFont; font.pixelSize: 13
                 selectByMouse: true
                 background: Rectangle {
-                    radius: 8
+                    radius: DesktopStyle.i3 ? 0 : 8
                     color: Appearance.control
                     border.color: profileName.activeFocus ? Theme.accent : Appearance.divider
                 }
@@ -139,7 +139,7 @@ SettingsPage {
         visible: DesktopProfiles.entries.length === 0 && !DesktopProfiles.busy && !DesktopProfiles.error
         text: Language.tr("Todavía no hay perfiles guardados.", "No saved profiles yet.")
         color: Theme.muted
-        font.family: "Google Sans Flex"; font.pixelSize: 12
+        font.family: Appearance.uiFont; font.pixelSize: 12
     }
 
     Text {
@@ -153,6 +153,6 @@ SettingsPage {
             : ""
         wrapMode: Text.WordWrap
         color: DesktopProfiles.error ? Theme.red : Theme.muted
-        font.family: "Google Sans Flex"; font.pixelSize: 12
+        font.family: Appearance.uiFont; font.pixelSize: 12
     }
 }

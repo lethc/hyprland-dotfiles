@@ -95,7 +95,7 @@ GlassSurface {
             : web.searchIntent.kind === "engine" ? Language.tr("Buscador: ", "Search engine: ") + (web.activeEngine?.label || "")
             : Language.tr("Buscar en la web", "Search the web")
         textFormat: Text.PlainText; elide: Text.ElideRight
-        font.family: "Google Sans Flex"; font.pixelSize: 12; color: Theme.muted
+        font.family: Appearance.uiFont; font.pixelSize: 12; color: Theme.muted
     }
     StatusTile {
         id: defaultButton
@@ -124,7 +124,7 @@ GlassSurface {
         objectName: "web-search-query"
         x: 50; y: 48; width: parent.width - 68; height: 30
         color: Theme.text
-        font.family: "Google Sans Flex"; font.pixelSize: 16
+        font.family: Appearance.uiFont; font.pixelSize: 16
         clip: true; selectByMouse: true
         verticalAlignment: TextInput.AlignVCenter
         onTextEdited: web.consumeKeyword()
@@ -145,19 +145,19 @@ GlassSurface {
         text: web.choosingDefault ? Language.tr("Filtrar buscadores…", "Filter search engines…")
             : web.chosenEngine ? Language.tr("Escribe una consulta…", "Type a query…")
             : Language.tr("Escribe una consulta o elige un buscador…", "Type a query or choose a search engine…")
-        font.family: "Google Sans Flex"; font.pixelSize: 14; color: Theme.muted
+        font.family: Appearance.uiFont; font.pixelSize: 14; color: Theme.muted
     }
     Rectangle { x: 16; y: 90; width: parent.width - 32; height: 1; color: Appearance.divider }
     Rectangle {
         id: searchAction
-        x: 12; y: 100; width: parent.width - 24; height: 44; radius: 7
+        x: 12; y: 100; width: parent.width - 24; height: 44; radius: DesktopStyle.i3 ? 0 : 7
         visible: web.canSearch
         color: actionMouse.containsMouse ? Appearance.hover : Appearance.selection
         Text {
             x: 12; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 24
             text: Language.tr("Buscar con ", "Search with ") + (web.activeEngine?.label || "") + ": " + web.searchIntent.query
             textFormat: Text.PlainText; elide: Text.ElideRight
-            font.family: "Google Sans Flex"; font.pixelSize: 13; color: Theme.text
+            font.family: Appearance.uiFont; font.pixelSize: 13; color: Theme.text
         }
         MouseArea {
             id: actionMouse
@@ -177,7 +177,7 @@ GlassSurface {
             id: row
             required property int index
             required property var modelData
-            width: results.width; height: 44; radius: 7
+            width: results.width; height: 44; radius: DesktopStyle.i3 ? 0 : 7
             color: rowMouse.containsMouse || web.selected === index ? Appearance.selection : "transparent"
             Accessible.role: Accessible.Button
             Accessible.name: row.modelData.value + " · " + row.modelData.label
@@ -189,13 +189,13 @@ GlassSurface {
             Text {
                 x: 40; anchors.verticalCenter: parent.verticalCenter; width: 56
                 text: "[" + row.modelData.value + "]"
-                font.family: "Google Sans Flex"; font.pixelSize: 12; font.bold: true
+                font.family: Appearance.uiFont; font.pixelSize: 12; font.bold: true
                 color: Theme.accent
             }
             Text {
                 x: 100; anchors.verticalCenter: parent.verticalCenter; width: parent.width - 136
                 text: row.modelData.label; textFormat: Text.PlainText
-                font.family: "Google Sans Flex"; font.pixelSize: 13; color: Theme.text
+                font.family: Appearance.uiFont; font.pixelSize: 13; color: Theme.text
             }
             Text {
                 anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter
@@ -212,19 +212,19 @@ GlassSurface {
     Text {
         x: 24; y: 106; visible: web.choosingDefault && !web.matches.length
         text: Language.tr("No hay buscadores con ese nombre", "No search engines with that name")
-        font.family: "Google Sans Flex"; font.pixelSize: 12; color: Theme.muted
+        font.family: Appearance.uiFont; font.pixelSize: 12; color: Theme.muted
     }
     Text {
         x: 18; anchors.bottom: parent.bottom; anchors.bottomMargin: 30
         visible: !!AppearanceSettings.error
         text: Language.t(AppearanceSettings.error)
-        color: Theme.red; font.family: "Google Sans Flex"; font.pixelSize: 11
+        color: Theme.red; font.family: Appearance.uiFont; font.pixelSize: 11
     }
     Text {
         x: 18; anchors.bottom: parent.bottom; anchors.bottomMargin: 12
         text: web.choosingDefault ? Language.tr("Elige el buscador que se usará por defecto", "Choose the default search engine")
             : web.chosenEngine ? Language.tr("Enter: buscar · Esc: cancelar", "Enter: search · Esc: cancel")
             : Language.tr("Código + espacio: elegir motor · Enter: continuar · Esc: cancelar", "Code + space: choose engine · Enter: continue · Esc: cancel")
-        font.family: "Google Sans Flex"; font.pixelSize: 11; color: Theme.muted
+        font.family: Appearance.uiFont; font.pixelSize: 11; color: Theme.muted
     }
 }

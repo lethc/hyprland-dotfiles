@@ -42,7 +42,7 @@ Rectangle {
     signal dragEnd(var item, real x, real y)
     signal dragCancel
     color: Theme.alpha(Theme.blue, .12)
-    radius: 6
+    radius: DesktopStyle.i3 ? 0 : 6
     function itemWidth(entry) {
         return entry.label ? Math.max(22, Math.min(66, entry.label.length * 5 + 10)) : 22;
     }
@@ -84,7 +84,7 @@ Rectangle {
         y: 22
         width: parent.width * .25
         height: 28
-        radius: 4
+        radius: DesktopStyle.i3 ? 0 : 4
         color: Theme.alpha(Theme.surface, .6)
     }
     Rectangle {
@@ -93,7 +93,7 @@ Rectangle {
         height: 32
         y: DesktopStyle.bottom ? parent.height - height : 0
         color: Appearance.bar
-        radius: 4
+        radius: DesktopStyle.i3 ? 0 : 4
         clip: true
         MouseArea {
             id: backgroundMouse
@@ -141,7 +141,7 @@ Rectangle {
             objectName: modelData.key.startsWith("left:") ? "monitor-left-" + preview.output + "-" + modelData.key : "monitor-control-" + preview.output + "-" + (modelData.id || modelData.key)
             width: preview.itemWidth(modelData)
             height: 26
-            radius: 5
+            radius: DesktopStyle.i3 ? 0 : 5
             color: mouse.containsMouse ? Appearance.hover : "transparent"
             border.width: BarLayout.unlocked ? 1 : 0
             border.color: Theme.alpha(Theme.accent, .35)
@@ -152,7 +152,7 @@ Rectangle {
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
                 text: entry.modelData.label || (entry.modelData.iconSource ? "" : entry.modelData.icon || "widgets")
-                font.family: entry.modelData.label ? "Google Sans Flex" : "Material Symbols Rounded"
+                font.family: entry.modelData.label ? Appearance.uiFont : "Material Symbols Rounded"
                 font.pixelSize: entry.modelData.label ? 11 : 16
                 color: Theme.text
             }
@@ -229,11 +229,11 @@ Rectangle {
             contentItem: Text {
                 text: parent.text
                 color: Appearance.menuInk(parent.highlighted, Theme.text)
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 12
             }
             background: Rectangle {
-                radius: 6
+                radius: DesktopStyle.i3 ? 0 : 6
                 color: Appearance.menuFill(parent.highlighted, parent.highlighted ? Appearance.hover : "transparent")
             }
         }
@@ -250,11 +250,11 @@ Rectangle {
             contentItem: Text {
                 text: parent.text
                 color: Appearance.menuInk(parent.highlighted, Theme.text)
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 12
             }
             background: Rectangle {
-                radius: 6
+                radius: DesktopStyle.i3 ? 0 : 6
                 color: Appearance.menuFill(parent.highlighted, parent.highlighted ? Appearance.hover : "transparent")
             }
         }

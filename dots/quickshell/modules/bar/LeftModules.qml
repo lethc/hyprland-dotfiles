@@ -124,7 +124,7 @@ GridLayout {
         control: Text {
             text: "|"
             color: Theme.muted
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 12
             height: Appearance.barControlHeight
             verticalAlignment: Text.AlignVCenter

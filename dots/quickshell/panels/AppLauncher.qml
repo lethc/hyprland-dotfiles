@@ -33,7 +33,7 @@ PanelWindow {
     // i3 style: dmenu's colours, square corners and a monospace font.
     readonly property bool i3: DesktopStyle.i3
     readonly property var i3Menu: DesktopStyle.i3Colors.menu
-    readonly property string uiFont: i3 ? DesktopStyle.monoFont : "Google Sans Flex"
+    readonly property string uiFont: i3 ? DesktopStyle.monoFont : Appearance.uiFont
     readonly property color ink: i3 ? i3Menu.text : Theme.text
     readonly property color inkMuted: i3 ? i3Menu.muted : Theme.muted
     readonly property color inkAccent: i3 ? i3Menu.selectedText : Theme.accent

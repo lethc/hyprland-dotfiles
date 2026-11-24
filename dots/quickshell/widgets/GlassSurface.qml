@@ -7,7 +7,7 @@ import "../core"
 Rectangle {
     id: surface
     property bool embedded:false
-    property real edgeStrength: DesktopStyle.kali ? .4 : 1
+    property real edgeStrength: DesktopStyle.i3 ? 0 : DesktopStyle.kali ? .4 : 1
     color: embedded?"transparent":Appearance.panel
     radius: Appearance.panelRadius
     gradient: !embedded && DesktopStyle.deepin ? uosGradient : null
@@ -22,8 +22,9 @@ Rectangle {
             color: Appearance.deepinBottom
         }
     }
-    border.width: 0
-    border.color: Appearance.hairline
+    // i3: a flat panel with the focused-window border instead of a glass rim.
+    border.width: DesktopStyle.i3 && !embedded ? 1 : 0
+    border.color: DesktopStyle.i3 ? Theme.colors.activeBorder : Appearance.hairline
     SurfaceEdge {
         visible:!surface.embedded
         anchors.fill: parent

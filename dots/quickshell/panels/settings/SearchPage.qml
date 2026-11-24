@@ -57,7 +57,7 @@ SettingsPage {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "PEN"
                 color: Theme.muted
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 12
             }
         }

@@ -47,7 +47,7 @@ MenuSurface {
         Text {
             color: Theme.muted
             elide: Text.ElideRight
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 12
             height: 24
             leftPadding: 8
@@ -83,7 +83,7 @@ MenuSurface {
 
                 color: mouse.containsMouse && usable ? Theme.accent : "transparent"
                 height: 24
-                radius: 6
+                radius: DesktopStyle.i3 ? 0 : 6
                 width: content.width
 
                 Row {
@@ -99,7 +99,7 @@ MenuSurface {
                     }
                     Text {
                         color: Appearance.menuInk(mouse.containsMouse && option.usable, !option.usable ? Theme.muted : mouse.containsMouse ? Theme.onAccent : Theme.text)
-                        font.family: "Google Sans Flex"
+                        font.family: Appearance.uiFont
                         font.pixelSize: 12
                         text: option.modelData.label
                     }

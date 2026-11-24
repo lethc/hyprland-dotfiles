@@ -18,7 +18,7 @@ Item {
         y: 30
         text: calendar.selected.getDate()
         color: Theme.text
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 78
         font.weight: Font.Light
     }
@@ -27,7 +27,7 @@ Item {
         y: 94
         text: "/ " + calendar.selected.toLocaleDateString(Language.locale, "MMM")
         color: Theme.text
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 18
     }
     Text {
@@ -35,7 +35,7 @@ Item {
         y: 170
         text: calendar.selected.toLocaleDateString(Language.locale, "dddd\ndd/MM/yyyy")
         color: Theme.text
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 14
         lineHeight: 1.4
     }
@@ -59,7 +59,7 @@ Item {
             width: parent.width - 70
             text: calendar.month.toLocaleDateString(Language.locale, "MMMM yyyy")
             color: Theme.text
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 13
             horizontalAlignment: Text.AlignHCenter
         }
@@ -97,7 +97,7 @@ Item {
                     text: Language.locale.dayName(index + 1, Locale.ShortFormat).slice(0, 2)
                     horizontalAlignment: Text.AlignHCenter
                     color: Theme.muted
-                    font.family: "Google Sans Flex"
+                    font.family: Appearance.uiFont
                     font.pixelSize: 11
                 }
             }
@@ -111,13 +111,13 @@ Item {
                     readonly property bool chosen: date.toDateString() === calendar.selected.toDateString()
                     width: gridArea.width / 7
                     height: 29
-                    radius: 6
+                    radius: DesktopStyle.i3 ? 0 : 6
                     color: chosen ? Theme.accent : mouse.containsMouse ? Appearance.hover : "transparent"
                     Text {
                         anchors.centerIn: parent
                         text: day.date.getDate()
                         color: day.chosen ? Theme.onAccent : day.current ? Theme.text : Theme.alpha(Theme.text, .38)
-                        font.family: "Google Sans Flex"
+                        font.family: Appearance.uiFont
                         font.pixelSize: 12
                     }
                     MouseArea {

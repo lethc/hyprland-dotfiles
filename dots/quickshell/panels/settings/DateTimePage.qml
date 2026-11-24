@@ -34,13 +34,13 @@ SettingsPage {
         Text {
             text: page.now.toLocaleTimeString(Language.locale, page.clock.clock24Hour ? "HH:mm:ss" : "h:mm:ss AP")
             color: Theme.text
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 44
         }
         Text {
             text: page.now.toLocaleDateString(Language.locale, "dddd, d MMMM yyyy")
             color: Theme.muted
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 14
         }
     }
@@ -53,7 +53,7 @@ SettingsPage {
                 anchors.verticalCenter: parent.verticalCenter
                 text: ClockFormat.format(page.now, Language.locale, AppearanceSettings.snapshot)
                 color: Theme.accent
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 13
                 font.bold: true
             }
@@ -125,7 +125,7 @@ SettingsPage {
                 anchors.verticalCenter: parent.verticalCenter
                 text: page.timezone.replace(/_/g, " ") || "—"
                 color: Theme.muted
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 12
             }
         }

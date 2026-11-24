@@ -22,7 +22,7 @@ Rectangle {
     signal revealRequested()
     signal closeRequested()
     color: Appearance.card
-    radius: 12
+    radius: DesktopStyle.i3 ? 0 : 12
     clip: true
     MediaPlayer {
         id: player
@@ -38,7 +38,7 @@ Rectangle {
             id: titleLabel
             width: Math.min(implicitWidth, parent.width - (dateLabel.visible ? dateLabel.implicitWidth + parent.spacing : 0))
             text: pane.previewData.title || Language.tr("Vista previa", "Quick Look")
-            color: Theme.text; font.family: "Google Sans Flex"; font.pixelSize: 15; font.bold: true
+            color: Theme.text; font.family: Appearance.uiFont; font.pixelSize: 15; font.bold: true
             elide: Text.ElideMiddle; textFormat: Text.PlainText
         }
         Text {
@@ -46,7 +46,7 @@ Rectangle {
             anchors.baseline: titleLabel.baseline
             visible: pane.clipboard && text.length > 0
             text: pane.clipboardDate
-            color: Theme.muted; font.family: "Google Sans Flex"; font.pixelSize: 12
+            color: Theme.muted; font.family: Appearance.uiFont; font.pixelSize: 12
         }
     }
     DesktopButton {
@@ -78,7 +78,7 @@ Rectangle {
                 wrapMode: TextEdit.Wrap
                 textFormat: TextEdit.PlainText
                 color: Theme.text
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 12
                 background: null
             }
@@ -89,7 +89,7 @@ Rectangle {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             color: Theme.muted
-            font.family: "Google Sans Flex"; font.pixelSize: 13
+            font.family: Appearance.uiFont; font.pixelSize: 13
             text: pane.previewData.loading ? Language.tr("Preparando vista previa…", "Preparing preview…") : pane.previewData.error || Language.tr("Sin vista previa para este formato.", "No preview for this format.")
             visible: !pane.previewData.image && !pane.previewData.text && !pane.previewData.media
         }
@@ -104,14 +104,14 @@ Rectangle {
         visible: !pane.clipboard
         x: 16; y: parent.height - 90; width: parent.width - 32
         text: [pane.previewData.mime, SearchLogic.size(pane.previewData.size), pane.previewData.mtime ? Qt.formatDateTime(new Date(pane.previewData.mtime*1000), "dd/MM/yyyy HH:mm") : ""].filter(Boolean).join(" · ")
-        color: Theme.muted; font.family: "Google Sans Flex"; font.pixelSize: 11
+        color: Theme.muted; font.family: Appearance.uiFont; font.pixelSize: 11
         elide: Text.ElideRight
     }
     Text {
         visible: !pane.clipboard
         x: 16; y: parent.height - 70; width: parent.width - 32
         text: pane.previewData.path || ""; textFormat: Text.PlainText
-        color: Theme.muted; font.family: "Google Sans Flex"; font.pixelSize: 10
+        color: Theme.muted; font.family: Appearance.uiFont; font.pixelSize: 10
         elide: Text.ElideMiddle
     }
     Row {

@@ -6,7 +6,7 @@ import "../core"
 // the centre and the compositor's existing blur remain untouched.
 Canvas {
     id: edge
-    property real radius: 20
+    property real radius: DesktopStyle.i3 ? 0 : 20
     property real strength: 1
     readonly property color ink: Theme.text
     readonly property bool light: Theme.mode === "light"

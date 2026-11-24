@@ -171,7 +171,7 @@ Item {
                 contentItem: Rectangle {
                     color: scroll.pressed ? Theme.muted : Appearance.hairline
                     implicitWidth: 6
-                    radius: 3
+                    radius: DesktopStyle.i3 ? 0 : 3
                 }
             }
             delegate: Rectangle {
@@ -182,7 +182,7 @@ Item {
                 border.width: 0
                 color: wifi.selected?.key === modelData.key ? Appearance.selection : hover.hovered ? Appearance.hover : "transparent"
                 height: 44
-                radius: 5
+                radius: DesktopStyle.i3 ? 0 : 5
                 width: networks.width - 10
 
                 Behavior on color {
@@ -283,7 +283,7 @@ Item {
                 background: Rectangle {
                     border.color: password.activeFocus ? Theme.accent : Appearance.hairline
                     color: Appearance.control
-                    radius: 5
+                    radius: DesktopStyle.i3 ? 0 : 5
                 }
 
                 onAccepted: if (connect.enabled)
@@ -329,7 +329,7 @@ Item {
     }
     component Caption: Text {
         color: Theme.text
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 12
         textFormat: Text.PlainText
     }

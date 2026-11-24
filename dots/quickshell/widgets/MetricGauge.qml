@@ -33,7 +33,7 @@ Item {
         anchors.centerIn: parent
         text: gauge.available ? Math.round(gauge.percentage) + "%" : "—"
         color: Theme.text
-        font.family: "Google Sans Flex"; font.pixelSize: 17; font.bold: true
+        font.family: Appearance.uiFont; font.pixelSize: 17; font.bold: true
     }
     Connections { target: Theme; function onColorsChanged() { ring.requestPaint(); } }
 }

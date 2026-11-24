@@ -66,7 +66,7 @@ Item {
     FontMetrics {
         id: metrics
 
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 12
     }
     Row {

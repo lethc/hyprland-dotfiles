@@ -44,7 +44,7 @@ Item {
         width: picture.paintedWidth
         height: picture.paintedHeight
         color: "transparent"
-        radius: 3
+        radius: DesktopStyle.i3 ? 0 : 3
         border.width: 1
         border.color: Appearance.hairline
     }
@@ -70,7 +70,7 @@ Item {
         anchors.centerIn: parent
         height: parent.height
         width: Math.min(parent.width, height * .78)
-        radius: 3
+        radius: DesktopStyle.i3 ? 0 : 3
         color: Appearance.light ? "white" : Qt.rgba(1, 1, 1, .92)
         border.width: 1
         border.color: Appearance.hairline
@@ -85,7 +85,7 @@ Item {
             wrapMode: Text.WrapAnywhere
             elide: Text.ElideRight
             color: "#30343b"
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: Math.max(4, Math.round(visual.height / 14))
             lineHeight: .95
         }

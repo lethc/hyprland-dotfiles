@@ -67,7 +67,7 @@ AnimatedPopup {
             width: parent.width - 68
             text: Language.t("Notificaciones · ") + center.hub.history.length
             color: Theme.text
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 17
             font.weight: Font.DemiBold
             elide: Text.ElideRight
@@ -126,7 +126,7 @@ AnimatedPopup {
             background: Item {}
             contentItem: Rectangle {
                 implicitWidth: 4
-                radius: 2
+                radius: DesktopStyle.i3 ? 0 : 2
                 color: notificationScroll.pressed || notificationScroll.hovered ? Theme.muted : Appearance.hairline
                 opacity: notificationScroll.active || notificationScroll.hovered ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 120 } }
@@ -179,7 +179,7 @@ AnimatedPopup {
             anchors.centerIn: parent
             text: Language.t("No hay notificaciones")
             color: Theme.muted
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 14
         }
     }

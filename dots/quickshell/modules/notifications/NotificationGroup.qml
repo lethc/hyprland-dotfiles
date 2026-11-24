@@ -187,7 +187,7 @@ Item {
                 text: groupCard.expanded ? groupCard.group.name + " · " + groupCard.group.items.length + " · " + Language.t("Contraer grupo") : Language.t("Mostrar ") + (groupCard.group.items.length - 1) + " " + (groupCard.group.items.length === 2 ? Language.t("notificación más") : Language.t("notificaciones más"))
                 textFormat: Text.PlainText
                 color: Theme.muted
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 10
                 elide: Text.ElideRight
             }

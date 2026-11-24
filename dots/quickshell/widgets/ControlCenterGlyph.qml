@@ -21,14 +21,14 @@ Item {
             border.width: 1
             color: "transparent"
             height: 5
-            radius: 2.5
+            radius: DesktopStyle.i3 ? 0 : 2.5
             width: 16
             y: index === 0 ? 2 : 9
 
             Rectangle {
                 color: controls.ink
                 height: 3
-                radius: 1.5
+                radius: DesktopStyle.i3 ? 0 : 1.5
                 width: 3
                 x: parent.index === 0 ? 3 : 10
                 y: 1

@@ -169,7 +169,7 @@ Rectangle {
             anchors.centerIn: parent
             text: card.groupCount
             color: Theme.text
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 10
             font.bold: true
         }
@@ -191,7 +191,7 @@ Rectangle {
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 color: Theme.text
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 12
                 font.bold: true
             }
@@ -200,7 +200,7 @@ Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 text: RelativeTime.label(card.receivedAt, card.now, Language.english)
                 color: Theme.muted
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 10
             }
             Rectangle {
@@ -239,7 +239,7 @@ Rectangle {
                     elide: Text.ElideRight
                     maximumLineCount: card.expanded ? 3 : 1
                     color: Theme.text
-                    font.family: "Google Sans Flex"
+                    font.family: Appearance.uiFont
                     font.pixelSize: 13
                     font.bold: true
                 }
@@ -252,7 +252,7 @@ Rectangle {
                     elide: Text.ElideRight
                     maximumLineCount: card.expanded ? 8 : 2
                     color: Theme.text
-                    font.family: "Google Sans Flex"
+                    font.family: Appearance.uiFont
                     font.pixelSize: 12
                 }
             }
@@ -297,7 +297,7 @@ Rectangle {
                         textFormat: Text.PlainText
                         elide: Text.ElideRight
                         color: actionMouse.containsMouse ? (DesktopStyle.kali ? Appearance.menuAccentInk : Theme.accent) : Theme.text
-                        font.family: "Google Sans Flex"
+                        font.family: Appearance.uiFont
                         font.pixelSize: 11
                     }
                     MouseArea {

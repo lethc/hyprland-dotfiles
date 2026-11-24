@@ -14,7 +14,7 @@ MenuItem {
     contentItem: Text {
         text: item.text
         color: Appearance.menuInk(item.highlighted, item.highlighted ? Theme.onAccent : Theme.text)
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 12
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight

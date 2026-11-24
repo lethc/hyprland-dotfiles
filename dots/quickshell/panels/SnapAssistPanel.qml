@@ -102,7 +102,7 @@ PanelWindow {
                             y: box.y
                             width: box.width
                             height: box.height
-                            radius: 8
+                            radius: DesktopStyle.i3 ? 0 : 8
                             color: tile.selected ? Appearance.selection : Appearance.control
                             border.width: 0
                             border.color: tile.selected ? Theme.accent : Appearance.hairline
@@ -125,7 +125,7 @@ PanelWindow {
                                 text: tile.modelData.title || panel.state.appName(tile.modelData)
                                 textFormat: Text.PlainText
                                 color: Theme.text
-                                font.family: "Google Sans Flex"
+                                font.family: Appearance.uiFont
                                 font.pixelSize: 11
                                 verticalAlignment: Text.AlignVCenter
                                 elide: Text.ElideRight
@@ -187,7 +187,7 @@ PanelWindow {
         text: panel.state.error
         textFormat: Text.PlainText
         color: Theme.red
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 12
         wrapMode: Text.Wrap
     }

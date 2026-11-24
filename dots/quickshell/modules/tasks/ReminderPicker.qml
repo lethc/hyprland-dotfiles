@@ -85,7 +85,7 @@ ColumnLayout {
                     text: Reminders.describe(option.modelData, picker.allDay, Language.english)
                     color: Theme.text
                     elide: Text.ElideRight
-                    font.family: "Google Sans Flex"
+                    font.family: Appearance.uiFont
                     font.pixelSize: 12
                 }
             }
@@ -141,7 +141,7 @@ ColumnLayout {
             Text {
                 text: Language.tr("Recordatorio constante", "Constant reminder")
                 color: Theme.text
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 12
             }
             Text {
@@ -149,7 +149,7 @@ ColumnLayout {
                 text: Language.tr("La notificación queda en pantalla hasta que la atiendas", "The notification stays until you act on it")
                 color: Theme.muted
                 wrapMode: Text.Wrap
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 10
             }
         }

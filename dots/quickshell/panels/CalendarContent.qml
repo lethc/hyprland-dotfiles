@@ -147,7 +147,7 @@ Item {
                     ScrollBar.vertical: ScrollBar {
                         width: 4
                         policy: ScrollBar.AsNeeded
-                        contentItem: Rectangle { implicitWidth: 4; radius: 2; color: Theme.muted; opacity: parent.active ? 0.45 : 0 }
+                        contentItem: Rectangle { implicitWidth: 4; radius: DesktopStyle.i3 ? 0 : 2; color: Theme.muted; opacity: parent.active ? 0.45 : 0 }
                         background: Item {}
                     }
 
@@ -291,7 +291,7 @@ Item {
 
     component Label: Text {
         color: Theme.text
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 12
     }
     component MonthGrid: Column {

@@ -17,7 +17,7 @@ Column {
         text: group.title
         elide: Text.ElideRight
         color: Theme.text
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 14
         font.bold: true
     }
@@ -29,14 +29,14 @@ Column {
         text: group.detail
         wrapMode: Text.WordWrap
         color: Theme.muted
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 11
     }
     Rectangle {
         width: parent.width
         height: list.implicitHeight
         visible: list.implicitHeight > 0
-        radius: 10
+        radius: DesktopStyle.i3 ? 0 : 10
         color: Theme.alpha(Theme.surface, Appearance.light ? .9 : .7)
         Column {
             id: list

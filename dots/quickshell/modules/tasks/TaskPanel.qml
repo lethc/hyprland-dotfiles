@@ -264,7 +264,7 @@ PanelWindow {
                         Text {
                             text: Language.tr("Hoy", "Today")
                             color: Theme.text
-                            font.family: "Google Sans Flex"
+                            font.family: Appearance.uiFont
                             font.pixelSize: 17
                             font.weight: Font.DemiBold
                         }
@@ -272,7 +272,7 @@ PanelWindow {
                             text: panel.store.now.toLocaleDateString(Language.locale, Language.tr("dddd, d 'de' MMMM", "dddd, d MMMM"))
                                 + (panel.store.tasks.length ? " · " + panel.store.tasks.length + " " + Language.tr(panel.store.tasks.length === 1 ? "tarea" : "tareas", panel.store.tasks.length === 1 ? "task" : "tasks") : "")
                             color: Theme.muted
-                            font.family: "Google Sans Flex"
+                            font.family: Appearance.uiFont
                             font.pixelSize: 11
                         }
                     }
@@ -317,7 +317,7 @@ PanelWindow {
                         text: panel.store.needsToken ? Language.tr("Conecta tu cuenta de TickTick", "Connect your TickTick account")
                             : Language.tr("Cambiar el token de TickTick", "Change the TickTick token")
                         color: Theme.text
-                        font.family: "Google Sans Flex"
+                        font.family: Appearance.uiFont
                         font.pixelSize: 14
                         font.weight: Font.DemiBold
                     }
@@ -327,7 +327,7 @@ PanelWindow {
                         text: Language.tr("En TickTick web abre Ajustes → Cuenta → API Token, crea un token con lectura y escritura y pégalo aquí. Se guarda en el llavero del sistema y Tintero usará el mismo.",
                             "In TickTick web open Settings → Account → API Token, create a read/write token and paste it here. It is kept in the system keyring and Tintero shares it.")
                         color: Theme.muted
-                        font.family: "Google Sans Flex"
+                        font.family: Appearance.uiFont
                         font.pixelSize: 12
                     }
                     RowLayout {
@@ -357,7 +357,7 @@ PanelWindow {
                         wrapMode: Text.Wrap
                         text: panel.store.connectError
                         color: Theme.red
-                        font.family: "Google Sans Flex"
+                        font.family: Appearance.uiFont
                         font.pixelSize: 12
                     }
                 }
@@ -424,7 +424,7 @@ PanelWindow {
                         + Language.tr("Hora opcional: 8:00 AM para la mañana, 8:00 PM para la noche (o 20:00). Sin hora, la tarea es para todo el día.",
                             "Optional time: 8:00 AM for the morning, 8:00 PM for the evening (or 20:00). Without a time the task lasts all day.")
                     color: timeField.invalid ? Theme.red : Theme.muted
-                    font.family: "Google Sans Flex"
+                    font.family: Appearance.uiFont
                     font.pixelSize: 11
                 }
                 RowLayout {
@@ -435,7 +435,7 @@ PanelWindow {
                     id: projectChip
                     Layout.preferredHeight: 22
                     Layout.preferredWidth: chipRow.implicitWidth + 16
-                    radius: 11
+                    radius: DesktopStyle.i3 ? 0 : 11
                     color: chipMouse.containsMouse || panel.projectsOpen ? Appearance.hover : Appearance.control
                     visible: !panel.showToken
                     // Keyboard: Up/Down pick the list, Enter/Space show or hide it.
@@ -465,7 +465,7 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             text: panel.projectName
                             color: Theme.text
-                            font.family: "Google Sans Flex"
+                            font.family: Appearance.uiFont
                             font.pixelSize: 11
                         }
                         Text {
@@ -492,7 +492,7 @@ PanelWindow {
                     Layout.preferredHeight: 22
                     Layout.maximumWidth: 200
                     Layout.preferredWidth: reminderRow.implicitWidth + 16
-                    radius: 11
+                    radius: DesktopStyle.i3 ? 0 : 11
                     clip: true
                     color: reminderMouse.containsMouse || panel.remindersOpen ? Appearance.hover : Appearance.control
                     // Keyboard: focusing it opens the picker; Up/Down move,
@@ -535,7 +535,7 @@ PanelWindow {
                             text: panel.remindersTouched ? reminderPicker.summary
                                 : panel.quickAllDay ? Language.tr("Sin recordatorio", "No reminder") : Language.tr("A tiempo", "On time")
                             color: Theme.text
-                            font.family: "Google Sans Flex"
+                            font.family: Appearance.uiFont
                             font.pixelSize: 11
                         }
                     }
@@ -575,7 +575,7 @@ PanelWindow {
                         text: panel.store.error || panel.store.partialError
                         color: Theme.text
                         wrapMode: Text.Wrap
-                        font.family: "Google Sans Flex"
+                        font.family: Appearance.uiFont
                         font.pixelSize: 12
                     }
                 }
@@ -631,7 +631,7 @@ PanelWindow {
                                 : !panel.store.connected ? Language.tr("Conecta TickTick en Tintero para ver tus tareas", "Connect TickTick in Tintero to see your tasks")
                                 : Language.tr("Nada pendiente para hoy", "Nothing due today")
                             color: Theme.muted
-                            font.family: "Google Sans Flex"
+                            font.family: Appearance.uiFont
                             font.pixelSize: 13
                         }
                     }
@@ -642,7 +642,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                     color: Theme.muted
-                    font.family: "Google Sans Flex"
+                    font.family: Appearance.uiFont
                     font.pixelSize: 11
                     text: panel.listFocused ? Language.tr("↑↓ moverse · Enter editar · Espacio completar · Supr borrar", "↑↓ move · Enter edit · Space complete · Del delete")
                         : reminderChip.activeFocus ? Language.tr("↑↓ elegir · Espacio marcar · Tab seguir", "↑↓ choose · Space toggle · Tab next")
@@ -677,7 +677,7 @@ PanelWindow {
                 z: 10
                 width: 240
                 height: Math.min(projectList.contentHeight + 12, 260)
-                radius: 12
+                radius: DesktopStyle.i3 ? 0 : 12
                 ShaderEffectSource {
                     id: underMenu
                     anchors.fill: parent
@@ -720,7 +720,7 @@ PanelWindow {
                         required property var modelData
                         width: ListView.view.width
                         height: 28
-                        radius: 8
+                        radius: DesktopStyle.i3 ? 0 : 8
                         color: optionMouse.containsMouse ? Appearance.hover : panel.projectId === modelData.id ? Appearance.selection : "transparent"
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -731,7 +731,7 @@ PanelWindow {
                             text: option.modelData.name
                             elide: Text.ElideRight
                             color: Theme.text
-                            font.family: "Google Sans Flex"
+                            font.family: Appearance.uiFont
                             font.pixelSize: 12
                         }
                         MouseArea {
@@ -780,7 +780,7 @@ PanelWindow {
         Layout.leftMargin: 8
         text: label.toUpperCase()
         color: ink
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 10
         font.weight: Font.DemiBold
         font.letterSpacing: 0.8

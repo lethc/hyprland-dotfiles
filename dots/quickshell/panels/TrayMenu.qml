@@ -101,7 +101,7 @@ AnimatedPopup {
                     visible: !DesktopStyle.deepin || popup.stack.length > 1
                     color: Appearance.menuFill(popup.stack.length > 1 && backMouse.containsMouse, popup.stack.length > 1 && backMouse.containsMouse ? Appearance.hover : "transparent")
                     height: visible ? 24 : 0
-                    radius: 4
+                    radius: DesktopStyle.i3 ? 0 : 4
                     width: content.width
 
                     Row {
@@ -119,7 +119,7 @@ AnimatedPopup {
                         Text {
                             color: Appearance.menuInk(popup.stack.length > 1 && backMouse.containsMouse, popup.stack.length > 1 && backMouse.containsMouse ? Theme.text : Theme.muted)
                             elide: Text.ElideRight
-                            font.family: "Google Sans Flex"
+                            font.family: Appearance.uiFont
                             font.pixelSize: 12
                             text: popup.current?.title || Language.t("Aplicación")
                             width: content.width - 48
@@ -146,7 +146,7 @@ AnimatedPopup {
 
                         color: !modelData.isSeparator && modelData.enabled && mouse.containsMouse ? Theme.accent : "transparent"
                         height: modelData.isSeparator ? 7 : 24
-                        radius: 4
+                        radius: DesktopStyle.i3 ? 0 : 4
                         width: content.width
 
                         Rectangle {
@@ -184,7 +184,7 @@ AnimatedPopup {
                             Text {
                                 color: Appearance.menuInk(entry.modelData.enabled && mouse.containsMouse, !entry.modelData.enabled ? Theme.muted : mouse.containsMouse ? Theme.onAccent : Theme.text)
                                 elide: Text.ElideRight
-                                font.family: "Google Sans Flex"
+                                font.family: Appearance.uiFont
                                 font.pixelSize: 12
                                 text: entry.modelData.text.replace(/&&/g, "\u0000").replace(/&/g, "").replace(/\u0000/g, "&")
                                 width: content.width - 64
@@ -218,7 +218,7 @@ AnimatedPopup {
                 }
                 Text {
                     color: Theme.muted
-                    font.family: "Google Sans Flex"
+                    font.family: Appearance.uiFont
                     font.pixelSize: 12
                     padding: 10
                     text: Language.t("Cargando menú…")

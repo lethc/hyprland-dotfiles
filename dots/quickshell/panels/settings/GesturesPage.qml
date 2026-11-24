@@ -38,7 +38,7 @@ SettingsPage {
         text: HyprSettings.error
         color: Theme.red
         wrapMode: Text.WordWrap
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 12
     }
     SettingsGroup {

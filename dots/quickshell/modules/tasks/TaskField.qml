@@ -34,7 +34,7 @@ Rectangle {
         color: Theme.text
         selectionColor: Appearance.selection
         selectedTextColor: Theme.text
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: field.pixelSize
         clip: true
         selectByMouse: true

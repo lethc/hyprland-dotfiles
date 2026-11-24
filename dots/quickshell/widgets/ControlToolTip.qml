@@ -19,7 +19,7 @@ ToolTip {
         id: label
         text: tip.text
         textFormat: Text.PlainText
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 12
         color: Theme.text
         wrapMode: Text.Wrap

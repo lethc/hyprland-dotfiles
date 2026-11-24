@@ -546,7 +546,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     text: Language.t("Ajustes rápidos")
                     color: Theme.text
-                    font.family: "Google Sans Flex"
+                    font.family: Appearance.uiFont
                     font.pixelSize: 16
                     font.bold: true
                 }
@@ -741,7 +741,7 @@ PanelWindow {
                         width: parent.width
                         text: Language.tr("Modo presentación", "Presentation mode")
                         color: Theme.text
-                        font.family: "Google Sans Flex"
+                        font.family: Appearance.uiFont
                         font.pixelSize: 14
                         font.bold: true
                     }
@@ -752,7 +752,7 @@ PanelWindow {
                             "Keeps the screen awake and silences notifications.")
                         wrapMode: Text.WordWrap
                         color: Theme.muted
-                        font.family: "Google Sans Flex"
+                        font.family: Appearance.uiFont
                         font.pixelSize: 12
                     }
                     Repeater {
@@ -860,7 +860,7 @@ PanelWindow {
                     text: ControlCenter.meta(panel.selectedControl)?.name || ""
                     elide: Text.ElideRight
                     color: Theme.text
-                    font.family: "Google Sans Flex"
+                    font.family: Appearance.uiFont
                     font.pixelSize: 13
                     font.bold: true
                 }

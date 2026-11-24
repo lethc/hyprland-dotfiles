@@ -184,7 +184,7 @@ Item {
             elide: Text.ElideRight
             horizontalAlignment: tile.appSquare ? Text.AlignHCenter : Text.AlignLeft
             color: Theme.text
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 12
             font.bold: true
         }
@@ -222,7 +222,7 @@ Item {
             wrapMode: tile.shape === "square" ? Text.Wrap : Text.NoWrap
             maximumLineCount: 2
             color: Theme.muted
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 11
         }
         Image {
@@ -241,7 +241,7 @@ Item {
             visible: !tile.previewOnly && tile.shape === "square" && !!tile.info.slider
             text: Math.round(level.pressed ? level.value : tile.info.value || 0) + "%"
             color: Theme.text
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 26
             font.bold: true
         }
@@ -272,12 +272,12 @@ Item {
                 y: (level.height - height) / 2
                 width: level.availableWidth
                 height: 6
-                radius: 3
+                radius: DesktopStyle.i3 ? 0 : 3
                 color: Appearance.hover
                 Rectangle {
                     width: parent.width * level.visualPosition
                     height: parent.height
-                    radius: 3
+                    radius: DesktopStyle.i3 ? 0 : 3
                     color: Theme.accent
                 }
             }
@@ -286,7 +286,7 @@ Item {
                 y: (level.height - height) / 2
                 width: 14
                 height: 14
-                radius: 7
+                radius: DesktopStyle.i3 ? 0 : 7
                 color: Theme.text
             }
         }

@@ -81,7 +81,7 @@ PanelWindow {
                 Text {
                     text: Language.tr("Sesión y energía", "Session and power")
                     color: Theme.text
-                    font.family: "Google Sans Flex"
+                    font.family: Appearance.uiFont
                     font.pixelSize: 22
                     font.bold: true
                 }
@@ -89,7 +89,7 @@ PanelWindow {
                     width: parent.width
                     text: menu.armed ? Language.tr("Pulsa de nuevo para confirmar la acción.", "Click again to confirm the action.") : Language.tr("¿Qué quieres hacer?", "What would you like to do?")
                     color: Theme.muted
-                    font.family: "Google Sans Flex"
+                    font.family: Appearance.uiFont
                     font.pixelSize: 12
                     wrapMode: Text.Wrap
                 }
@@ -126,7 +126,7 @@ PanelWindow {
                             readonly property bool armed: menu.armed === modelData.option
                             width: (content.width - 16) / 3
                             height: 124
-                            radius: 16
+                            radius: DesktopStyle.i3 ? 0 : 16
                             border.width: activeFocus ? 2 : 0
                             border.color: Theme.accent
                             color: armed ? Appearance.selection : mouse.pressed ? Appearance.pressed : mouse.containsMouse ? Appearance.hover : Appearance.control
@@ -144,7 +144,7 @@ PanelWindow {
                                 width: parent.width - 16
                                 text: action.modelData.text
                                 color: Theme.text
-                                font.family: "Google Sans Flex"
+                                font.family: Appearance.uiFont
                                 font.pixelSize: 13
                                 font.bold: action.armed
                                 horizontalAlignment: Text.AlignHCenter

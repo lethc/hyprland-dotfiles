@@ -68,7 +68,7 @@ Column {
     Text {
         text: Language.tr("Perfil de energía", "Power profile")
         color: Theme.text
-        font.family: "Google Sans Flex"; font.pixelSize: 13; font.bold: true
+        font.family: Appearance.uiFont; font.pixelSize: 13; font.bold: true
     }
 
     Row {
@@ -97,7 +97,7 @@ Column {
         visible: text.length > 0
         text: picker.statusMessage
         color: Theme.muted
-        font.family: "Google Sans Flex"; font.pixelSize: 11
+        font.family: Appearance.uiFont; font.pixelSize: 11
         wrapMode: Text.Wrap
     }
 }

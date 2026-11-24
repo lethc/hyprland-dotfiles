@@ -56,7 +56,7 @@ PopupWindow {
 
             Text {
                 color: Theme.muted
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 11
                 height: 24
                 leftPadding: 8
@@ -90,7 +90,7 @@ PopupWindow {
 
                     color: mouse.containsMouse || modelData.id === "position" && menu.positionOpen ? Theme.accent : "transparent"
                     height: 24
-                    radius: 4
+                    radius: DesktopStyle.i3 ? 0 : 4
                     width: parent.width
 
                     Text {
@@ -105,7 +105,7 @@ PopupWindow {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         color: Appearance.menuInk(mouse.containsMouse || row.modelData.id === "position" && menu.positionOpen, mouse.containsMouse || row.modelData.id === "position" && menu.positionOpen ? Theme.onAccent : Theme.text)
-                        font.family: "Google Sans Flex"
+                        font.family: Appearance.uiFont
                         font.pixelSize: 12
                         text: row.modelData.title
                         x: 27
@@ -115,7 +115,7 @@ PopupWindow {
                         anchors.rightMargin: 7
                         anchors.verticalCenter: parent.verticalCenter
                         color: Appearance.menuInk(mouse.containsMouse || menu.positionOpen, mouse.containsMouse || menu.positionOpen ? Theme.onAccent : Theme.muted)
-                        font.family: "Google Sans Flex"
+                        font.family: Appearance.uiFont
                         font.pixelSize: 16
                         text: menu.growLeft ? "‹" : "›"
                         visible: row.modelData.id === "position"
@@ -156,7 +156,7 @@ PopupWindow {
             }
             Text {
                 color: Theme.red
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 11
                 leftPadding: 6
                 text: DockConfig.error
@@ -202,7 +202,7 @@ PopupWindow {
 
                     color: hover.containsMouse ? Theme.accent : "transparent"
                     height: 24
-                    radius: 4
+                    radius: DesktopStyle.i3 ? 0 : 4
                     width: parent.width
 
                     Text {
@@ -217,7 +217,7 @@ PopupWindow {
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
                         color: Appearance.menuInk(hover.containsMouse, hover.containsMouse ? Theme.onAccent : Theme.text)
-                        font.family: "Google Sans Flex"
+                        font.family: Appearance.uiFont
                         font.pixelSize: 12
                         text: placement.modelData.title
                         x: 26

@@ -32,7 +32,7 @@ AnimatedPopup {
                 leftPadding: 8
                 text: Language.t("Color del nombre del workspace")
                 color: Theme.muted
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 11
                 verticalAlignment: Text.AlignVCenter
             }
@@ -44,7 +44,7 @@ AnimatedPopup {
                     readonly property bool selected: AppearanceSettings.workspaceNameMode === modelData.mode
                     width: content.width
                     height: 26
-                    radius: 4
+                    radius: DesktopStyle.i3 ? 0 : 4
                     color: Appearance.menuFill(mouse.containsMouse, mouse.containsMouse ? Appearance.hover : "transparent")
                     opacity: AppearanceSettings.ready ? 1 : 0.5
                     Accessible.role: Accessible.RadioButton
@@ -65,7 +65,7 @@ AnimatedPopup {
                         anchors.verticalCenter: parent.verticalCenter
                         text: row.modelData.label
                         color: Appearance.menuInk(mouse.containsMouse, Theme.text)
-                        font.family: "Google Sans Flex"
+                        font.family: Appearance.uiFont
                         font.pixelSize: 12
                     }
                     MouseArea {
@@ -97,7 +97,7 @@ AnimatedPopup {
                 leftPadding: 8
                 text: Language.t("Estilo del texto")
                 color: Theme.muted
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 11
                 verticalAlignment: Text.AlignVCenter
             }
@@ -109,7 +109,7 @@ AnimatedPopup {
                     readonly property bool selected: AppearanceSettings[modelData.key]
                     width: content.width
                     height: 26
-                    radius: 4
+                    radius: DesktopStyle.i3 ? 0 : 4
                     color: Appearance.menuFill(styleMouse.containsMouse, styleMouse.containsMouse ? Appearance.hover : "transparent")
                     opacity: AppearanceSettings.ready ? 1 : 0.5
                     Accessible.role: Accessible.CheckBox
@@ -130,7 +130,7 @@ AnimatedPopup {
                         anchors.verticalCenter: parent.verticalCenter
                         text: styleRow.modelData.label
                         color: Appearance.menuInk(styleMouse.containsMouse, Theme.text)
-                        font.family: "Google Sans Flex"
+                        font.family: Appearance.uiFont
                         font.pixelSize: 12
                     }
                     MouseArea {
@@ -152,7 +152,7 @@ AnimatedPopup {
                 visible: text.length > 0
                 text: AppearanceSettings.error
                 color: Theme.red
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 11
                 wrapMode: Text.Wrap
             }

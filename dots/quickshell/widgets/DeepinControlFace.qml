@@ -14,7 +14,7 @@ Rectangle {
     signal detailsRequested
     signal valueCommitted(real value)
     signal mediaCommand(string command)
-    radius: 8
+    radius: DesktopStyle.i3 ? 0 : 8
     clip: true
     color: Appearance.control
     border.width: 1
@@ -57,7 +57,7 @@ Rectangle {
         text: face.info.name || ""
         textFormat: Text.PlainText
         color: Theme.text
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: face.small ? 9 : 12
         font.bold: !face.small
         horizontalAlignment: face.small ? Text.AlignHCenter : Text.AlignLeft
@@ -72,7 +72,7 @@ Rectangle {
         visible: !face.small && !face.info.slider
         text: face.info.subtitle || ""
         color: Theme.muted
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 10
         elide: Text.ElideRight
         textFormat: Text.PlainText
@@ -102,12 +102,12 @@ Rectangle {
             y: level.topPadding + level.availableHeight / 2 - 2
             width: level.availableWidth
             height: 4
-            radius: 2
+            radius: DesktopStyle.i3 ? 0 : 2
             color: Theme.alpha(Theme.text, .18)
             Rectangle {
                 width: parent.width * level.visualPosition
                 height: 4
-                radius: 2
+                radius: DesktopStyle.i3 ? 0 : 2
                 color: Theme.text
             }
         }
@@ -116,7 +116,7 @@ Rectangle {
             y: level.topPadding + level.availableHeight / 2 - height / 2
             width: 18
             height: 18
-            radius: 9
+            radius: DesktopStyle.i3 ? 0 : 9
             color: Theme.text
         }
     }

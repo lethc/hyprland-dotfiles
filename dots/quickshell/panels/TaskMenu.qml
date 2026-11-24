@@ -106,7 +106,7 @@ AnimatedPopup {
                         }
                         Text {
                             color: Appearance.menuInk(mouse.containsMouse, Theme.text)
-                            font.family: "Google Sans Flex"
+                            font.family: Appearance.uiFont
                             font.pixelSize: 12
                             text: parent.parent.modelData.text
                         }

@@ -79,7 +79,7 @@ Rectangle {
             Text {
                 color: Theme.muted
                 elide: Text.ElideRight
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 12
                 height: 24
                 leftPadding: 10
@@ -136,7 +136,7 @@ Rectangle {
                             anchors.verticalCenter: parent.verticalCenter
                             color: !row.modelData.enabled ? Theme.muted : (mouse.containsMouse || column.selectedId === row.modelData.id) ? (DesktopStyle.kali ? Appearance.menuAccentInk : Theme.onAccent) : Theme.text
                             elide: Text.ElideRight
-                            font.family: "Google Sans Flex"
+                            font.family: Appearance.uiFont
                             font.pixelSize: 12
                             text: row.modelData.label
                             textFormat: Text.PlainText
@@ -150,7 +150,7 @@ Rectangle {
                             anchors.rightMargin: 12
                             anchors.verticalCenter: parent.verticalCenter
                             color: (mouse.containsMouse || column.selectedId === row.modelData.id) ? (DesktopStyle.kali ? Appearance.menuAccentInk : Theme.onAccent) : Theme.muted
-                            font.family: "Google Sans Flex"
+                            font.family: Appearance.uiFont
                             font.pixelSize: 12
                             text: row.modelData.submenu ? "›" : (row.modelData.shortcut || "")
                             textFormat: Text.PlainText
@@ -184,7 +184,7 @@ Rectangle {
             }
             Text {
                 color: Theme.muted
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 12
                 padding: 10
                 text: Language.t("Sin opciones disponibles")

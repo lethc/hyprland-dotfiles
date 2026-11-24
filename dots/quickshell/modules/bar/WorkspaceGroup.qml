@@ -111,7 +111,7 @@ Scope {
                         label: ""
                         outline: "transparent"
                         padding: 0
-                        radius: 12
+                        radius: DesktopStyle.i3 ? 0 : 12
                         scrollable: true
 
                         onClicked: group.activateWorkspace(modelData.name)
@@ -139,7 +139,7 @@ Scope {
             height: Appearance.barControlHeight
             verticalAlignment: Text.AlignVCenter
             color: AppearanceSettings.workspaceNameMode === "accent" ? Theme.accent : Theme.text
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 12
             font.bold: AppearanceSettings.workspaceNameBold
             font.italic: AppearanceSettings.workspaceNameItalic
