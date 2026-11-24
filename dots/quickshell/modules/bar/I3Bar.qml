@@ -105,6 +105,11 @@ Rectangle {
                     readonly property var speed: modelData.speed ?? {}
                     readonly property string downText: (speed.down ?? "↓ %down").replace(/%down/g, Rate.format(root.desktop?.networkTraffic?.download))
                     readonly property string upText: (speed.up ?? "↑ %up").replace(/%up/g, Rate.format(root.desktop?.networkTraffic?.upload))
+                    // The arrows in i3's blue, the value in the status line colour.
+                    function styled(text) {
+                        const safe = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+                        return safe.replace(/([↓↑])/g, '<font color="' + root.colors.arrow + '">$1</font>');
+                    }
                     // Two lines when they fit in the bar's height, else side by side.
                     readonly property bool stacked: speed.layout === "stacked" || (speed.layout !== "inline" && root.height >= 2 * speedMetrics.height + 2)
                     height: parent.height
@@ -149,19 +154,21 @@ Rectangle {
                             Text {
                                 width: parent.width
                                 height: speedMetrics.height
-                                text: block.downText
+                                text: block.styled(block.downText)
+                                textFormat: Text.StyledText
                                 elide: Text.ElideRight
                                 verticalAlignment: Text.AlignVCenter
-                                color: root.colors.download
+                                color: root.colors.statusline
                                 font: speedMetrics.font
                             }
                             Text {
                                 width: parent.width
                                 height: speedMetrics.height
-                                text: block.upText
+                                text: block.styled(block.upText)
+                                textFormat: Text.StyledText
                                 elide: Text.ElideRight
                                 verticalAlignment: Text.AlignVCenter
-                                color: root.colors.upload
+                                color: root.colors.statusline
                                 font: speedMetrics.font
                             }
                         }
@@ -170,14 +177,16 @@ Rectangle {
                             visible: !block.stacked
                             spacing: 8
                             Text {
-                                text: block.downText
-                                color: root.colors.download
+                                text: block.styled(block.downText)
+                                textFormat: Text.StyledText
+                                color: root.colors.statusline
                                 font.family: DesktopStyle.monoFont
                                 font.pixelSize: 11
                             }
                             Text {
-                                text: block.upText
-                                color: root.colors.upload
+                                text: block.styled(block.upText)
+                                textFormat: Text.StyledText
+                                color: root.colors.statusline
                                 font.family: DesktopStyle.monoFont
                                 font.pixelSize: 11
                             }

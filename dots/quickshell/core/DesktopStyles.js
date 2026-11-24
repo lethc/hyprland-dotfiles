@@ -7,8 +7,8 @@ var i3Colors = {
     active:{border:'#333333',background:'#5f676a',text:'#ffffff'},
     inactive:{border:'#333333',background:'#222222',text:'#888888'},
     urgent:{border:'#2f343a',background:'#900000',text:'#ffffff'},
-    // Network speed arrows and values, stacked or inline.
-    download:'#6cb6e6', upload:'#8ee6a0',
+    // Network speed arrows use i3's focus blue; the values use the status line colour.
+    arrow:'#4c7899',
     good:'#00ff00', degraded:'#ffff00', bad:'#ff0000',
     // dmenu's stock look, used by the launcher.
     menu:{background:'#222222', text:'#bbbbbb', muted:'#888888', hover:'#333333', selectedBackground:'#285577', selectedText:'#eeeeee'}
