@@ -39,10 +39,21 @@ Flickable {
             text: Language.t("Tema · ") + Language.t(Theme.displayName)
             width: parent.width
         }
+        Text {
+            visible: Theme.paletteLocked
+            color: Theme.accent
+            font.family: "Google Sans Flex"
+            font.pixelSize: 12
+            text: Theme.lockedNote
+            width: parent.width
+            wrapMode: Text.Wrap
+        }
         ThemeSection {
             mode: "light"
             title: Language.t("Claros")
             width: parent.width
+            enabled: !Theme.paletteLocked
+            opacity: enabled ? 1 : .4
         }
         Rectangle {
             color: Appearance.divider
@@ -53,6 +64,8 @@ Flickable {
             mode: "dark"
             title: Language.t("Oscuros")
             width: parent.width
+            enabled: !Theme.paletteLocked
+            opacity: enabled ? 1 : .4
         }
         Text {
             color: Theme.muted
@@ -72,6 +85,8 @@ Flickable {
             height: 28
             radius: 5
             width: content.width
+            enabled: !Theme.paletteLocked
+            opacity: enabled ? 1 : .4
 
             Row {
                 anchors.verticalCenter: parent.verticalCenter

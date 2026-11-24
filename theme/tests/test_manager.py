@@ -67,6 +67,28 @@ class ThemeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.manager.desktop_style('untrusted')
 
+    def test_i3_forces_dark_locks_choices_and_restores_on_exit(self):
+        path = self.manager.config.parent / 'dots/quickshell/state/appearance.json'
+        module.json_write(path, {'desktopStyle': 'deepin'})
+        self.manager.change('set', 'rose-dawn')
+        self.manager.change('auto', 'on')
+        settings = self.manager.settings()
+        result = self.manager.desktop_style('i3')
+        self.assertEqual(self.manager.profiles[result['id']]['mode'], 'dark')
+        self.assertEqual(result['id'], settings['nightTheme'])
+        self.assertFalse(result['automatic'])
+        for command, value in [('set', 'rose-dawn'), ('cycle', None), ('auto', 'on')]:
+            with self.assertRaises(ValueError):
+                self.manager.change(command, value)
+        # A dark palette chosen before i3 is kept as is.
+        self.manager.desktop_style('deepin')
+        self.assertEqual(self.manager.settings(), settings)
+        self.manager.change('set', 'ocean')
+        self.assertEqual(self.manager.desktop_style('i3')['id'], 'ocean')
+        # i3 → Kali → current returns to the palette from before i3.
+        self.assertEqual(self.manager.desktop_style('kali')['id'], 'kali-dark')
+        self.assertEqual(self.manager.desktop_style('current')['id'], 'ocean')
+
     def test_main_desktop_icon_theme_tracks_palette_and_style(self):
         self.assertEqual(self.manager.change('set', 'ocean')['iconTheme'], 'Nirvana-Dark')
         self.assertEqual(self.manager.change('set', 'rose-dawn')['iconTheme'], 'Nirvana-Light')
