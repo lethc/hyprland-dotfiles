@@ -14,7 +14,14 @@ PanelWindow {
 
     required property var barWindow
     readonly property var colors: DesktopStyle.i3Colors
-    readonly property var tabs: I3.tabs(Hyprland.workspaces.values, screen?.name ?? "")
+    // Rebuilt on Hyprland events, not as a binding: reading each workspace's
+    // toplevel model while evaluating a binding re-triggered it (binding loop).
+    property var tabs: []
+    function update() {
+        tabs = I3.tabs(Hyprland.workspaces.values, screen?.name ?? "");
+    }
+    Component.onCompleted: update()
+    onScreenChanged: Qt.callLater(update)
 
     signal workspaceRequested(string name)
 
@@ -37,12 +44,24 @@ PanelWindow {
         onTriggered: {
             Hyprland.refreshWorkspaces();
             Hyprland.refreshToplevels();
+            strip.update();
+            settle.restart();
         }
+    }
+    // Hyprland answers the refresh asynchronously; read the result once more.
+    Timer {
+        id: settle
+        interval: 150
+        onTriggered: strip.update()
+    }
+    Connections {
+        target: Hyprland.workspaces
+        function onValuesChanged() { Qt.callLater(strip.update); }
     }
     Connections {
         target: Hyprland
         function onRawEvent(event) {
-            if (["activewindowv2", "windowtitlev2", "openwindow", "closewindow", "movewindowv2", "workspacev2"].includes(event.name))
+            if (["activewindowv2", "windowtitlev2", "openwindow", "closewindow", "movewindowv2", "workspacev2", "focusedmonv2", "createworkspacev2", "destroyworkspacev2"].includes(event.name))
                 refresh.restart();
         }
     }
