@@ -4,6 +4,7 @@ import Quickshell.Hyprland
 import QtQuick
 import "../../core"
 import "../../services"
+import "../../core/NetworkRate.js" as Rate
 import "I3Logic.js" as I3
 
 // i3bar look: workspace buttons on the left, an i3status line and the tray
@@ -92,15 +93,22 @@ Rectangle {
                     required property var modelData
                     required property int index
                     // Which system-details page a click opens.
-                    readonly property string metricKey: ({memory: "ram", disk: "disk"})[modelData.name] || "cpu"
+                    readonly property string metricKey: ({memory: "ram", disk: "disk", network_speed: "network-speed"})[modelData.name] || "cpu"
                     // Volume is filled from the live audio state, not the script.
                     readonly property bool isVolume: modelData.name === "volume"
                     readonly property var audio: root.desktop?.audioStatus ?? null
                     readonly property bool muted: isVolume && audio?.alt === "mute"
                     readonly property string shownText: !isVolume ? modelData.text
                         : (muted ? modelData.muted || modelData.text : modelData.text).replace(/%volume/g, audio ? audio.percentage + "%" : "—")
+                    // Network speed: the bar fills in the shared readings.
+                    readonly property bool isSpeed: modelData.name === "network_speed"
+                    readonly property var speed: modelData.speed ?? {}
+                    readonly property string downText: (speed.down ?? "↓ %down").replace(/%down/g, Rate.format(root.desktop?.networkTraffic?.download))
+                    readonly property string upText: (speed.up ?? "↑ %up").replace(/%up/g, Rate.format(root.desktop?.networkTraffic?.upload))
+                    // Two lines when they fit in the bar's height, else side by side.
+                    readonly property bool stacked: speed.layout === "stacked" || (speed.layout !== "inline" && root.height >= 2 * speedMetrics.height + 2)
                     height: parent.height
-                    width: text.implicitWidth + (index > 0 ? 13 : 4)
+                    width: (isSpeed ? speedBox.width : text.implicitWidth) + (index > 0 ? 13 : 4)
 
                     // i3bar draws a thin separator between status blocks.
                     Rectangle {
@@ -115,10 +123,65 @@ Rectangle {
                         id: text
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
+                        visible: !block.isSpeed
                         text: block.shownText
                         color: root.blockColor(block.muted ? "degraded" : block.modelData.color)
                         font.family: DesktopStyle.monoFont
                         font.pixelSize: 11
+                    }
+                    TextMetrics {
+                        id: speedMetrics
+                        font.family: DesktopStyle.monoFont
+                        font.pixelSize: 9
+                        font.bold: true
+                        text: "↓ 1000 Mbps"
+                    }
+                    Item {
+                        id: speedBox
+                        visible: block.isSpeed
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: block.stacked ? Math.ceil(speedMetrics.advanceWidth) : inlineRow.width
+                        height: block.stacked ? 2 * speedMetrics.height : speedMetrics.height
+                        Column {
+                            visible: block.stacked
+                            anchors.fill: parent
+                            Text {
+                                width: parent.width
+                                height: speedMetrics.height
+                                text: block.downText
+                                elide: Text.ElideRight
+                                verticalAlignment: Text.AlignVCenter
+                                color: root.colors.download
+                                font: speedMetrics.font
+                            }
+                            Text {
+                                width: parent.width
+                                height: speedMetrics.height
+                                text: block.upText
+                                elide: Text.ElideRight
+                                verticalAlignment: Text.AlignVCenter
+                                color: root.colors.upload
+                                font: speedMetrics.font
+                            }
+                        }
+                        Row {
+                            id: inlineRow
+                            visible: !block.stacked
+                            spacing: 8
+                            Text {
+                                text: block.downText
+                                color: root.colors.download
+                                font.family: DesktopStyle.monoFont
+                                font.pixelSize: 11
+                            }
+                            Text {
+                                text: block.upText
+                                color: root.colors.upload
+                                font.family: DesktopStyle.monoFont
+                                font.pixelSize: 11
+                            }
+                        }
                     }
                     MouseArea {
                         anchors.fill: parent

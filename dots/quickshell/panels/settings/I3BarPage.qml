@@ -17,6 +17,7 @@ SettingsPage {
             wireless: [Language.tr("Wi‑Fi", "Wi‑Fi"), "%quality %essid %ip"],
             ethernet: [Language.tr("Ethernet", "Ethernet"), "%ip %speed"],
             internet: [Language.tr("Conexión a internet", "Internet connection"), "%latency"],
+            network_speed: [Language.tr("Velocidad de red", "Network speed"), "%down %up"],
             battery: [Language.tr("Batería", "Battery"), "%status %percentage %remaining"],
             load: [Language.tr("Carga del sistema", "System load"), "%1min %5min %15min"],
             memory: [Language.tr("Memoria", "Memory"), "%used %avail %total %percentage_used"],

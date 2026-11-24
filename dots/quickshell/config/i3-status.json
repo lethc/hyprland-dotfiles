@@ -40,6 +40,12 @@
       "slow_threshold": 250
     },
     {
+      "type": "network_speed",
+      "format_download": "↓ %down",
+      "format_upload": "↑ %up",
+      "layout": "auto"
+    },
+    {
       "type": "battery",
       "format": "%status %percentage %remaining",
       "low_threshold": 10

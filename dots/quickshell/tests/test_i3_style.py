@@ -58,6 +58,11 @@ class I3StatusTests(unittest.TestCase):
         finally:
             status.internet_thread.clear()
 
+    def test_network_speed_block_carries_formats_and_layout(self):
+        module = {'format_download': 'D %down', 'format_upload': 'U %up', 'layout': 'inline'}
+        self.assertEqual(status.network_speed(module), ('D %down', ''))
+        self.assertIn('network_speed', [m['type'] for m in status.DEFAULT['modules']])
+
     def test_load_threshold_marks_bad(self):
         text, colour = status.load({'format': 'L %1min', 'max_threshold': -1})
         self.assertTrue(text.startswith('L '))

@@ -36,6 +36,9 @@ DEFAULT = {
         {'type': 'ethernet', 'format_up': 'E: %ip (%speed)', 'format_down': 'E: down'},
         {'type': 'internet', 'format_up': 'Net: %latency ms', 'format_down': 'Net: offline',
          'slow_threshold': 250},
+        # Filled in by the bar from the shared traffic readings: ↓ over ↑ when
+        # the bar is tall enough, side by side otherwise ("layout": auto|stacked|inline).
+        {'type': 'network_speed', 'format_download': '↓ %down', 'format_upload': '↑ %up', 'layout': 'auto'},
         {'type': 'battery', 'format': '%status %percentage %remaining', 'low_threshold': 10},
         {'type': 'load', 'format': '%1min', 'max_threshold': 5},
         {'type': 'memory', 'format': '%used | %avail', 'threshold_degraded': '10%'},
@@ -278,11 +281,17 @@ def volume(module):
     return module.get('format', '♪: %volume'), ''
 
 
+def network_speed(module):
+    # The bar owns the readings (one shared poller for every bar); the block
+    # only carries the formats and the layout.
+    return module.get('format_download', '↓ %down'), ''
+
+
 def tztime(module):
     return time.strftime(module.get('format', '%Y-%m-%d %H:%M:%S')), ''
 
 
-PROBES = {f.__name__: f for f in (ipv6, cpu_temperature, disk, wireless, ethernet, internet, battery, load, memory, volume, tztime)}
+PROBES = {f.__name__: f for f in (ipv6, cpu_temperature, disk, wireless, ethernet, internet, network_speed, battery, load, memory, volume, tztime)}
 FAST = {'tztime'}  # Refreshed every second; the rest every `interval` seconds.
 
 
@@ -348,6 +357,10 @@ def main():
             if cache[index]:
                 text, color = cache[index]
                 block = {'name': kind, 'text': text, 'color': color}
+                if kind == 'network_speed':
+                    block['speed'] = {'down': module.get('format_download', '↓ %down'),
+                                      'up': module.get('format_upload', '↑ %up'),
+                                      'layout': module.get('layout', 'auto')}
                 if kind == 'volume':
                     block['muted'] = module.get('format_muted', '♪: muted (%volume)')
                 blocks.append(block)
