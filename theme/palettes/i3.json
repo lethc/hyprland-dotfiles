@@ -1,0 +1,26 @@
+{
+  "id": "i3",
+  "name": "i3 · original",
+  "mode": "dark",
+  "colors": {
+    "background": "#000000",
+    "surface": "#222222",
+    "surfaceAlt": "#5f676a",
+    "selection": "#285577",
+    "border": "#333333",
+    "activeBorder": "#4c7899",
+    "inactiveBorder": "#333333",
+    "text": "#ffffff",
+    "muted": "#888888",
+    "accent": "#4c7899",
+    "accentHover": "#5d8bb0",
+    "onAccent": "#ffffff",
+    "red": "#ff0000",
+    "orange": "#ff8700",
+    "yellow": "#ffff00",
+    "green": "#00ff00",
+    "cyan": "#5fafd7",
+    "blue": "#4c7899",
+    "purple": "#a37acc"
+  }
+}

@@ -5,7 +5,8 @@
 function i3Palette(theme) {
     return {
         background:theme.background, statusline:theme.text, separator:theme.muted,
-        focused:{border:theme.accentHover, background:theme.accent, text:theme.onAccent},
+        // A selected row's colours: the i3 palette gives i3's #285577 on #4c7899.
+        focused:{border:theme.accent, background:theme.selection, text:theme.text},
         active:{border:theme.border, background:theme.surfaceAlt, text:theme.text},
         inactive:{border:theme.border, background:theme.surface, text:theme.muted},
         urgent:{border:theme.red, background:theme.red, text:theme.onAccent},
@@ -14,7 +15,7 @@ function i3Palette(theme) {
         good:theme.green, degraded:theme.yellow, bad:theme.red,
         // The launcher and other menus, in dmenu's layout.
         menu:{background:theme.background, text:theme.text, muted:theme.muted, hover:theme.surfaceAlt,
-              selectedBackground:theme.accent, selectedText:theme.onAccent}
+              selectedBackground:theme.selection, selectedText:theme.text}
     };
 }
 
