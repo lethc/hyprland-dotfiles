@@ -126,6 +126,12 @@ TestCase {
   AppearanceSettings.ready=false;mouseClick(findChild(themePage,"desktop-style-current"));compare(AppearanceSettings.desktopStyle,"kali");
  }
  function test_i3_bar_page_edits_privacy_and_modules(){
+  // Opened from the floating button on the i3 card, not from the section list.
+  page.path="personalization";settle();verify(!findChild(page,"settings-link-i3bar"));
+  const themePage=open("personalization/theme");const options=findChild(themePage,"i3-options");verify(options.visible);
+  mouseClick(options);compare(page.path,"personalization/i3bar");settle();
+  verify(findChild(page,"settings-page-loader").item);
+  page.back();compare(page.path,"personalization/theme");
   const bar=open("personalization/i3bar");verify(bar);
   const privacy=findChild(bar,"i3-privacy");verify(privacy.checked);
   mouseClick(privacy);verify(!I3StatusState.settings.privacy.enabled);mouseClick(privacy);verify(I3StatusState.settings.privacy.enabled);

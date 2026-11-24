@@ -46,6 +46,8 @@ Item {
     function back() {
         if (searching)
             search.clear();
+        else if (pageInfo?.parent)
+            navigateRequested(section + "/" + pageInfo.parent);
         else if (subpage && sectionInfo.pages.length > 1)
             navigateRequested(section);
         else
@@ -277,7 +279,7 @@ Item {
                     width: parent.width
                     spacing: 8
                     Repeater {
-                        model: page.sectionInfo.pages
+                        model: page.sectionInfo.pages.filter(p => !p.parent)
                         SettingsLink {
                             required property var modelData
                             objectName: "settings-link-" + modelData.id
@@ -286,7 +288,7 @@ Item {
                             detail: page.tr(modelData.detail)
                             value: modelData.id === "colors" ? Theme.displayName
                                 : modelData.id === "language" ? Language.displayName
-                                : modelData.id === "theme" ? ({current: Language.tr("Actual", "Current"), bottom: Language.tr("Inferior", "Bottom"), deepin: "Deepin", kali: "Kali"})[AppearanceSettings.desktopStyle] || ""
+                                : modelData.id === "theme" ? ({current: Language.tr("Actual", "Current"), bottom: Language.tr("Inferior", "Bottom"), deepin: "Deepin", kali: "Kali", i3: "i3"})[AppearanceSettings.desktopStyle] || ""
                                 : ""
                             onClicked: page.open(page.section + "/" + modelData.id)
                         }
@@ -341,7 +343,7 @@ Item {
     Component { id: languagePage; LanguagePage {} }
     Component { id: dateTimePage; DateTimePage {} }
     Component { id: aboutPage; AboutPage {} }
-    Component { id: themePage; ThemePage {} }
+    Component { id: themePage; ThemePage { onI3OptionsRequested: page.open("personalization/i3bar") } }
     Component { id: colorsPage; ColorsPage {} }
     Component { id: desktopPage; DesktopPage { desktopFiles: page.desktopFiles } }
     Component { id: dockPage; DockPage {} }
