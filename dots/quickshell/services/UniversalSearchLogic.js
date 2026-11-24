@@ -22,6 +22,11 @@ function modePrefix(query) {
     const match = /^@(apps|files|actions|clipboard|pinned|web|herdr|bookmarks|wallpaper|config|places|translate|tr|layout|style)\s([\s\S]*)$/.exec(query);
     return match ? {mode: match[1] === "tr" ? "translate" : match[1], query: match[2]} : null;
 }
+// Words that open a mode from All when followed by a space ("tema " → Desktop styles).
+function keywordMode(query) {
+    const match = /^(tema|temas|theme|themes)\s([\s\S]*)$/i.exec(query);
+    return match ? {mode: "style", query: match[2]} : null;
+}
 function category(source, english) {
     const labels = {window: ["Ventanas", "Windows"], app: ["Aplicaciones", "Applications"], file: ["Archivos", "Files"], bookmark: ["Marcadores", "Bookmarks"], config: ["Configuraciones", "Configurations"], herdr: ["Sesiones Herdr", "Herdr sessions"], clipboard: ["Portapapeles", "Clipboard"], action: ["Acciones", "Actions"], menu: ["Menú de la aplicación", "Application menu"], wallpaper: ["Fondos", "Wallpapers"], web: ["Web", "Web"], engine: ["Buscadores", "Search engines"], layout: ["Layout del workspace", "Workspace layout"], style: ["Estilo del escritorio", "Desktop style"]};
     return (labels[source] || [source, source])[english ? 1 : 0];

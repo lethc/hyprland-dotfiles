@@ -135,6 +135,12 @@ PanelWindow {
         mode=value; kind=""; scopePath=""; chosenEngine=""; choosingDefault=false;
         previewOpen=false; preferencesOpen=false; query.text=text; selected=0; navigationActive=false;
         query.forceActiveFocus(); debounce.restart();
+        Qt.callLater(showModeChip);
+    }
+    // Scrolls the mode strip so the chip of the current mode is visible.
+    function showModeChip() {
+        const chip=modeRow.children[modes.findIndex(m=>m.id===mode)];
+        if (chip) modeStrip.scrollTo(Math.min(chip.x, Math.max(modeStrip.contentX, chip.x+chip.width-modeStrip.width)));
     }
     function toggleDefault() {
         if (choosingDefault) { choosingDefault=false;query.text=savedWebQuery; }
@@ -146,6 +152,8 @@ PanelWindow {
         if (!choosingDefault) {
             const prefix=SearchLogic.modePrefix(query.text);
             if (prefix) { setMode(prefix.mode,prefix.query); return; }
+            const keyword=mode === "all" ? SearchLogic.keywordMode(query.text) : null;
+            if (keyword) { setMode(keyword.mode,keyword.query); return; }
             if (["all","web"].includes(mode) && !chosenEngine) {
                 const engine=WebSearch.keywordPrefix(universal.engines,query.text);
                 if (engine) { mode="web"; chosenEngine=engine.engine; query.text=engine.query; query.cursorPosition=query.text.length; }
