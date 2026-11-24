@@ -15,23 +15,28 @@ end
 local function run(category, keys, description, command, options)
 	bind(category, keys, description, hl.dsp.exec_cmd(command), options)
 end
+-- Apps: in the i3 style they open in the next free workspace.
+local launch_workspace = require("config.launch_workspace")
+local function app(category, keys, description, command)
+	bind(category, keys, description, function() launch_workspace.exec(command) end)
+end
 local super, shift, ctrl = config.main_mod, config.main_shift_mod, config.main_ctrl_mod
 local ipc = "quickshell ipc -p ~/.config/quickshell call "
 
 local apps = "01 Aplicaciones y búsqueda"
-run(apps, super .. " + RETURN", "Abrir terminal", config.terminal)
-run(apps, "CTRL + ALT + T", "Abrir terminal (alternativa)", config.terminal)
+app(apps, super .. " + RETURN", "Abrir terminal", config.terminal)
+app(apps, "CTRL + ALT + T", "Abrir terminal (alternativa)", config.terminal)
 run(apps, "ALT + RETURN", "Abrir terminal flotante", config.terminal .. " --title=Float")
 -- Replaces gtt: the search translator falls back to other services instead of stalling.
 run(apps, shift .. " + RETURN", "Abrir el traductor", ipc .. "search open translate")
 run(apps, super .. " + SPACE", "Búsqueda universal", ipc .. "launcher toggle")
-run(apps, super .. " + E", "Abrir explorador de archivos", "dolphin")
-run(apps, shift .. " + E", "Abrir Yazi", config.terminal .. " -e yazi")
+app(apps, super .. " + E", "Abrir explorador de archivos", "dolphin")
+app(apps, shift .. " + E", "Abrir Yazi", config.terminal .. " -e yazi")
 -- run(apps, super .. " + B", "Abrir navegador", config.browser)
 run(apps, super .. " + V", "Buscar en el portapapeles", ipc .. "search open clipboard")
 run(apps, shift .. " + V", "Portapapeles: solo fijados", ipc .. "search open pinned")
 run(apps, super .. " + period", "Elegir emoji", config.emoji_picker)
-run(apps, "XF86Calculator", "Abrir calculadora", "qalculate-gtk")
+app(apps, "XF86Calculator", "Abrir calculadora", "qalculate-gtk")
 run(apps, shift .. " + I", "Abrir monitor del sistema", config.terminal .. " --title=Float -e btop")
 run(apps, super .. " + I", "Abrir sesiones", ipc .. "search open herdr")
 run(apps, super .. " + S", "Buscar en la web", ipc .. "search open web")

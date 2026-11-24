@@ -436,6 +436,11 @@ function geometry.on_open(window)
     if not live(window) then return end
     local auxiliary, parent = geometry.auxiliary(window)
     remember_opening_role(window,auxiliary)
+    -- i3 style: a launched app takes the next free workspace (see launch_workspace).
+    if not window.pinned and require("config.launch_workspace").claim(window, auxiliary) then
+        window = hl.get_window("address:"..window.address) or window
+        if not live(window) then return end
+    end
     if geometry.has_explicit_placement(window) then return end
     if geometry.is_fullscreen(window) then return end
     if geometry.is_telegram_media(window) then

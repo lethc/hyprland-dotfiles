@@ -28,6 +28,9 @@ Scope {
         counts[app.id] = (Number(counts[app.id]) || 0) + 1;
         usage = counts;
         save();
+        // i3 style: the app's first window takes the next free workspace.
+        if (DesktopStyle.i3 && app.command?.length)
+            Quickshell.execDetached(["hyprctl", "eval", 'require("config.launch_workspace").expect()']);
         Language.launch(app);
         if (app.command?.length) applicationLaunched(app.id);
     }
