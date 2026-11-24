@@ -78,6 +78,9 @@ PanelWindow {
     GlassSurface {
         id: dialog
         anchors.centerIn:parent
+        // i3 has no switcher popup: Alt+Tab still cycles, but unseen. Opacity
+        // (not visible) keeps the keyboard focus that ends the session.
+        opacity: DesktopStyle.i3 ? 0 : 1
         width: Math.min(root.screen.width-48, Math.max(350, Math.min(root.apps.length,10)*88+40))
         height: 174 + (root.windowIndex >= 0 ? windowList.height+12 : 0)
         radius:24
