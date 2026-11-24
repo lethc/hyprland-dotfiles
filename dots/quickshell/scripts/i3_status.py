@@ -3,8 +3,12 @@
 
 Prints one JSON array per second: [{"name", "text", "color"}], where color is
 "good", "degraded", "bad" or "" (normal). Modules and their formats come from
-config/i3-status.json, re-read when the file changes, so labels can be renamed
-without restarting anything. Everything is read from /proc, /sys and sockets.
+state/i3-status.json (edited in Settings) or else config/i3-status.json, re-read
+when the file changes, so labels can be renamed without restarting anything.
+Everything is read from /proc, /sys and sockets.
+
+With "privacy" enabled, addresses and the Wi-Fi name are replaced by generic
+values before they reach the bar, so the real ones never appear on screen.
 """
 import array
 import fcntl
@@ -16,9 +20,13 @@ import sys
 import time
 from pathlib import Path
 
-CONFIG = Path(__file__).resolve().parent.parent / 'config' / 'i3-status.json'
+ROOT = Path(__file__).resolve().parent.parent
+CONFIG = ROOT / 'config' / 'i3-status.json'
+STATE = ROOT / 'state' / 'i3-status.json'
 DEFAULT = {
     'interval': 5,
+    # Generic stand-ins, unrelated to this machine or network.
+    'privacy': {'enabled': True, 'ipv6': 'fe80::1', 'ip': '192.168.0.2', 'essid': 'Wi-Fi'},
     'modules': [
         {'type': 'ipv6', 'format_up': '%ip', 'format_down': 'no IPv6'},
         {'type': 'cpu_temperature', 'format': '%degrees °C', 'max_threshold': 75},
@@ -86,11 +94,21 @@ def interfaces(wireless):
     return found
 
 
+PRIVACY = {}
+
+
+def private(key, value):
+    """The generic stand-in for `value` while privacy is on."""
+    if PRIVACY.get('enabled') and value:
+        return str(PRIVACY.get(key) or DEFAULT['privacy'][key])
+    return value
+
+
 def ipv6(module):
     try:
         with socket.socket(socket.AF_INET6, socket.SOCK_DGRAM) as s:
             s.connect(('2001:4860:4860::8888', 53))
-            return fill(module.get('format_up', '%ip'), {'ip': s.getsockname()[0]}), 'good'
+            return fill(module.get('format_up', '%ip'), {'ip': private('ipv6', s.getsockname()[0])}), 'good'
     except OSError:
         return module.get('format_down', 'no IPv6'), 'bad'
 
@@ -138,8 +156,8 @@ def wireless(module):
         if line.strip().startswith(name + ':'):
             link = float(line.split()[2].rstrip('.'))
             quality = f'{min(100, round(link * 100 / 70)):03d}%'
-    values = {'ip': interface_ip(name) or 'no IP', 'quality': quality or '?', 'essid': essid(name) or '?',
-              'interface': name}
+    values = {'ip': private('ip', interface_ip(name)) or 'no IP', 'quality': quality or '?',
+              'essid': private('essid', essid(name)) or '?', 'interface': name}
     return fill(module.get('format_up', 'W: (%quality at %essid) %ip'), values), 'good'
 
 
@@ -151,7 +169,7 @@ def ethernet(module):
     if read(f'/sys/class/net/{name}/operstate') != 'up':
         return module.get('format_down', 'E: down'), 'bad'
     speed = read(f'/sys/class/net/{name}/speed')
-    values = {'ip': interface_ip(name) or 'no IP', 'interface': name,
+    values = {'ip': private('ip', interface_ip(name)) or 'no IP', 'interface': name,
               'speed': f'{speed} Mbit/s' if speed.lstrip('-').isdigit() and int(speed) > 0 else '?'}
     return fill(module.get('format_up', 'E: %ip (%speed)'), values), 'good'
 
@@ -215,24 +233,36 @@ FAST = {'tztime'}  # Refreshed every second; the rest every `interval` seconds.
 
 
 def load_config(previous):
-    try:
-        data = json.loads(CONFIG.read_text())
-        if isinstance(data, dict) and isinstance(data.get('modules'), list):
-            return data
-    except (OSError, ValueError):
-        pass
+    for path in (STATE, CONFIG):
+        try:
+            data = json.loads(path.read_text())
+            if isinstance(data, dict) and isinstance(data.get('modules'), list):
+                return data
+        except (OSError, ValueError):
+            continue
     return previous or DEFAULT
 
 
-def main():
-    config, stamp, cache, last_slow = None, None, {}, 0
-    while True:
+def stamp():
+    """Changes whenever either file is created, edited or removed."""
+    result = []
+    for path in (STATE, CONFIG):
         try:
-            current = CONFIG.stat().st_mtime
+            result.append(path.stat().st_mtime)
         except OSError:
-            current = None
-        if config is None or current != stamp:
-            config, stamp, last_slow = load_config(config), current, 0
+            result.append(None)
+    return tuple(result)
+
+
+def main():
+    config, seen, cache, last_slow = None, None, {}, 0
+    while True:
+        current = stamp()
+        if config is None or current != seen:
+            config, seen, last_slow = load_config(config), current, 0
+            privacy = config.get('privacy')
+            PRIVACY.clear()
+            PRIVACY.update(privacy if isinstance(privacy, dict) else DEFAULT['privacy'])
         interval = max(1, int(config.get('interval', 5)))
         now = time.monotonic()
         slow = now - last_slow >= interval
@@ -241,6 +271,8 @@ def main():
         blocks = []
         for index, module in enumerate(config['modules']):
             kind = module.get('type') if isinstance(module, dict) else None
+            if isinstance(module, dict) and module.get('enabled') is False:
+                continue
             probe = PROBES.get(kind)
             if not probe:
                 continue

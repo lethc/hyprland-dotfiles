@@ -1,5 +1,11 @@
 {
   "interval": 5,
+  "privacy": {
+    "enabled": true,
+    "ipv6": "fe80::1",
+    "ip": "192.168.0.2",
+    "essid": "Wi-Fi"
+  },
   "modules": [
     {
       "type": "ipv6",

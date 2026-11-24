@@ -323,7 +323,8 @@ Item {
                         keyboard: keyboardPage,
                         mouse: mousePage,
                         gestures: gesturesPage,
-                        sources: searchPage
+                        sources: searchPage,
+                        i3bar: i3BarPage
                     })[page.subpage] || null
             }
         }
@@ -345,6 +346,7 @@ Item {
     Component { id: desktopPage; DesktopPage { desktopFiles: page.desktopFiles } }
     Component { id: dockPage; DockPage {} }
     Component { id: gesturesPage; GesturesPage {} }
+    Component { id: i3BarPage; I3BarPage {} }
     Component { id: searchPage; SearchPage { universal: page.universal; engines: page.searchEngines } }
     Component {
         id: effectsPage

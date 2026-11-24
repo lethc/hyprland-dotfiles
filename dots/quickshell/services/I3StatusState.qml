@@ -6,11 +6,65 @@ import QtQuick
 import "../core"
 
 // One shared i3status-style poller for every i3 bar. It only runs while the
-// i3 desktop style is active; modules and labels live in config/i3-status.json.
+// i3 desktop style is active. Defaults live in config/i3-status.json; changes
+// made in Settings are saved to state/i3-status.json, which the poller prefers.
 Singleton {
     id: state
 
     property var blocks: []
+    // The settings in use: the saved copy, else the shipped defaults.
+    readonly property var settings: saved ?? defaults
+    readonly property bool customized: saved !== null
+    property var saved: null
+    property var defaults: ({modules: []})
+
+    function parse(text) {
+        try {
+            const data = JSON.parse(text);
+            return data && Array.isArray(data.modules) ? data : null;
+        } catch (e) {
+            return null;
+        }
+    }
+    function save(next) {
+        saved = next;
+        stateFile.setText(JSON.stringify(next, null, 2) + "\n");
+    }
+    function copy() {
+        return JSON.parse(JSON.stringify(settings));
+    }
+    function setPrivacy(key, value) {
+        const next = copy();
+        next.privacy = Object.assign({}, defaults.privacy, next.privacy, {[key]: value});
+        save(next);
+    }
+    function setModule(index, key, value) {
+        const next = copy();
+        if (!next.modules[index])
+            return;
+        next.modules[index][key] = value;
+        save(next);
+    }
+    // Back to config/i3-status.json.
+    function reset() {
+        saved = null;
+        Quickshell.execDetached(["rm", "-f", "--", Quickshell.shellPath("state/i3-status.json")]);
+    }
+
+    FileView {
+        path: Quickshell.shellPath("config/i3-status.json")
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: state.defaults = state.parse(text()) ?? state.defaults
+    }
+    FileView {
+        id: stateFile
+        path: Quickshell.shellPath("state/i3-status.json")
+        atomicWrites: true
+        printErrors: false
+        onLoaded: state.saved = state.parse(text())
+        onLoadFailed: state.saved = null
+    }
 
     Process {
         id: poller

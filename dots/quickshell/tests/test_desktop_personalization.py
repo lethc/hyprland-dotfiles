@@ -69,6 +69,7 @@ import QtTest
 import "core"
 import "panels"
 import "widgets"
+import "services"
 TestCase {
  id:test;name:"Settings";when:windowShown;visible:true;width:940;height:680
  Rectangle{anchors.fill:parent;color:Theme.background}
@@ -123,6 +124,16 @@ TestCase {
   AppearanceSettings.setDesktopStyle("kali");wait(20);waitForPolish(page);
   const palette=findChild(themePage,"desktop-palette-mode");verify(palette.visible);palette.picked("shared");compare(AppearanceSettings.desktopPaletteMode,"shared");
   AppearanceSettings.ready=false;mouseClick(findChild(themePage,"desktop-style-current"));compare(AppearanceSettings.desktopStyle,"kali");
+ }
+ function test_i3_bar_page_edits_privacy_and_modules(){
+  const bar=open("personalization/i3bar");verify(bar);
+  const privacy=findChild(bar,"i3-privacy");verify(privacy.checked);
+  mouseClick(privacy);verify(!I3StatusState.settings.privacy.enabled);mouseClick(privacy);verify(I3StatusState.settings.privacy.enabled);
+  const essid=findChild(bar,"i3-privacy-essid");compare(essid.text,"Wi-Fi");
+  essid.text="Red";essid.editingFinished();compare(I3StatusState.settings.privacy.essid,"Red");
+  const wifi=findChild(bar,"i3-module-wireless");mouseClick(wifi);compare(I3StatusState.settings.modules[1].enabled,false);
+  const time=findChild(bar,"i3-format-tztime");time.text="%H:%M:%S";time.editingFinished();compare(I3StatusState.settings.modules[2].format,"%H:%M:%S");
+  const reset=findChild(bar,"i3-reset");verify(reset.enabled);mouseClick(reset);verify(!I3StatusState.customized);
  }
  function test_desktop_page_toggles_the_desktop(){
   const desktop=open("personalization/desktop");const toggle=findChild(desktop,"desktop-enabled-switch");
@@ -190,6 +201,21 @@ TestCase {
 '''
 
 
+I3_STUB = '''pragma Singleton
+import QtQuick
+QtObject {
+ property var defaults: ({privacy:{enabled:true,ipv6:"fe80::1",ip:"192.168.0.2",essid:"Wi-Fi"},modules:[{type:"ipv6",format_up:"%ip"},{type:"wireless",format_up:"W: %essid"},{type:"tztime",format:"%H:%M"}]})
+ property var saved: null
+ readonly property var settings: saved ?? defaults
+ readonly property bool customized: saved !== null
+ function copy(){return JSON.parse(JSON.stringify(settings))}
+ function setPrivacy(k,v){const n=copy();n.privacy=Object.assign({},n.privacy,{[k]:v});saved=n}
+ function setModule(i,k,v){const n=copy();n.modules[i][k]=v;saved=n}
+ function reset(){saved=null}
+}
+'''
+
+
 class SettingsWindowTests(unittest.TestCase):
     @unittest.skipUnless(RUNNER.exists(), 'Qt Quick Test unavailable')
     def test_settings_window(self):
@@ -229,6 +255,9 @@ class SettingsWindowTests(unittest.TestCase):
                         (target / f'{name}.qml').write_text('import QtQuick\nQtObject{default property list<QtObject> data;' + body + '}')
                         lines.append(f'{name} 1.0 {name}.qml')
                 (target / 'qmldir').write_text('\n'.join(lines) + '\n')
+            (root / 'services').mkdir()
+            (root / 'services/I3StatusState.qml').write_text(I3_STUB)
+            (root / 'services/qmldir').write_text('singleton I3StatusState 1.0 I3StatusState.qml\n')
             (root / 'tst_settings.qml').write_text(TEST)
             result = subprocess.run([str(RUNNER), '-import', str(root / 'imports'), '-input', str(root / 'tst_settings.qml')],
                                     env={**os.environ, 'QT_QPA_PLATFORM': 'offscreen'},

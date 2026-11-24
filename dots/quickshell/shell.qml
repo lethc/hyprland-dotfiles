@@ -176,7 +176,7 @@ ShellRoot {
 
         function open(page: string): void {
             // "settings:<section/page>" opens any page of the Settings window.
-            if (["overview", "theme", "language", "controls", "desktop", "desktop-controls", "desktop-widget", "desktop-bar","wifi","audio","presentation"].includes(page) || /^settings(:[a-z]+(\/[a-z]+)?)?$/.test(page))
+            if (["overview", "theme", "language", "controls", "desktop", "desktop-controls", "desktop-widget", "desktop-bar","wifi","audio","presentation"].includes(page) || /^settings(:[a-z0-9]+(\/[a-z0-9]+)?)?$/.test(page))
                 shell.openSettings(page);
         }
         function close(): void { shell.closeSettings(); }
