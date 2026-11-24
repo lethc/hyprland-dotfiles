@@ -96,9 +96,15 @@ PanelWindow {
             const kind=c.mode==="light" ? "claro light" : "oscuro dark";
             const haystack=(c.id+" "+c.name+" "+kind+" color colour colores tema theme paleta palette").toLocaleLowerCase();
             return words.every(w=>haystack.includes(w));
-        }).map(c=>({source:"palette",id:c.id,title:Language.t(c.name),
-            subtitle:(c.mode==="light" ? Language.tr("Claro", "Light") : Language.tr("Oscuro", "Dark"))+(c.id===Theme.themeId ? Language.tr(" · actual", " · current") : ""),
-            icon:c.id===Theme.themeId ? "check" : "palette"}));
+        }).map(c=>{
+            // The palette the automatic light/dark switch uses for this mode.
+            const scheduled=c.id===(c.mode==="light" ? Theme.dayTheme : Theme.nightTheme);
+            return {source:"palette",id:c.id,title:Language.t(c.name),scheduled:scheduled,
+                subtitle:(c.mode==="light" ? Language.tr("Claro", "Light") : Language.tr("Oscuro", "Dark"))
+                    +(scheduled ? (c.mode==="light" ? Language.tr(" · predeterminado de día", " · day default") : Language.tr(" · predeterminado de noche", " · night default")) : "")
+                    +(c.id===Theme.themeId ? Language.tr(" · actual", " · current") : ""),
+                icon:"palette"};
+        });
     }
     function buildResults() {
         if (translating) return [];
@@ -493,7 +499,15 @@ PanelWindow {
                     width:results.width;height:58;radius:launcher.i3?0:DesktopStyle.kali?4:10
                     color:launcher.selected===index ? launcher.selFill : rowMouse.containsMouse ? launcher.hoverFill : "transparent"
                     AppIcon {x:12;y:12;width:34;height:34;visible:row.modelData.source==="app";iconSource:row.modelData.app ? launcher.icon(row.modelData.app) : ""}
-                    SearchFileIcon {x:8;y:5;width:48;height:48;visible:row.modelData.source!=="app";item:row.modelData;thumbs:launcher.universal.thumbs;glyphSize:27}
+                    SearchFileIcon {x:8;y:5;width:48;height:48;visible:!["app","palette"].includes(row.modelData.source);item:row.modelData;thumbs:launcher.universal.thumbs;glyphSize:27}
+                    // Colours: a preview of the palette, and a check when it is the
+                    // automatic light/dark default.
+                    PaletteSwatch {x:6;y:15;visible:row.modelData.source==="palette";paletteId:visible ? row.modelData.id : ""}
+                    Text {
+                        x:44;y:19;visible:row.modelData.source==="palette" && !!row.modelData.scheduled
+                        text:"check";font.family:"Material Symbols Rounded";font.pixelSize:17;font.bold:true
+                        color:launcher.selected===row.index ? launcher.ink : Theme.accent
+                    }
                     Text {x:64;y:9;width:parent.width-(row.modelData.source==="clipboard" ? 116 : 80);text:row.modelData.title;textFormat:Text.PlainText;color:launcher.i3 && launcher.selected===row.index ? launcher.i3Menu.selectedText : launcher.ink;font.family:launcher.uiFont;font.pixelSize:13;font.bold:launcher.selected===row.index;elide:Text.ElideRight}
                     Text {x:64;y:32;width:parent.width-(row.modelData.source==="clipboard" ? 116 : 80);text:SearchLogic.category(row.modelData.source,Language.english)+" · "+(row.modelData.tags ? "#"+row.modelData.tags+" · " : "")+(row.modelData.source==="file" ? SearchLogic.size(row.modelData.size)+" · "+Qt.formatDateTime(new Date(row.modelData.mtime*1000),"dd/MM/yyyy")+" · " : "")+(row.modelData.subtitle || "");textFormat:Text.PlainText;color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:10;elide:Text.ElideMiddle}
                     MouseArea {
