@@ -28,22 +28,12 @@ SettingsPage {
                         profile: modelData
                         width: Math.max(130, (flow.width - 16 * 3) / 4)
                         selected: Theme.themeId === modelData.id
-                        enabled: !Theme.busy && !Theme.paletteLocked
-                        opacity: enabled || selected ? 1 : .4
+                        enabled: !Theme.busy
                         onClicked: Theme.setTheme(modelData.id)
                     }
                 }
             }
         }
-    }
-    Text {
-        visible: Theme.paletteLocked
-        width: parent.width
-        wrapMode: Text.WordWrap
-        text: Theme.lockedNote
-        color: Theme.accent
-        font.family: Appearance.uiFont
-        font.pixelSize: 12
     }
     PaletteGrid {
         title: Language.tr("Claros", "Light")
@@ -55,8 +45,6 @@ SettingsPage {
     }
     SettingsGroup {
         title: Language.tr("Cambio automático", "Automatic switching")
-        enabled: !Theme.paletteLocked
-        opacity: enabled ? 1 : .4
         SettingsRow {
             title: Language.tr("Cambiar entre día y noche", "Switch between day and night")
             detail: Language.tr("Día desde las ", "Day from ") + Theme.dayStart + Language.tr(" · noche desde las ", " · night from ") + (Theme.nightStart || "19:00")

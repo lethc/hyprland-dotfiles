@@ -1,18 +1,22 @@
 .pragma library
 // Presentation profiles share services and controls; Kali also offers its own palette.
-// i3 keeps i3wm's stock colours for its bar and window tabs.
-var i3Colors = {
-    background:'#000000', statusline:'#ffffff', separator:'#666666',
-    focused:{border:'#4c7899',background:'#285577',text:'#ffffff'},
-    active:{border:'#333333',background:'#5f676a',text:'#ffffff'},
-    inactive:{border:'#333333',background:'#222222',text:'#888888'},
-    urgent:{border:'#2f343a',background:'#900000',text:'#ffffff'},
-    // Network speed arrows use i3's focus blue; the values use the status line colour.
-    arrow:'#4c7899',
-    good:'#00ff00', degraded:'#ffff00', bad:'#ff0000',
-    // dmenu's stock look, used by the launcher.
-    menu:{background:'#222222', text:'#bbbbbb', muted:'#888888', hover:'#333333', selectedBackground:'#285577', selectedText:'#eeeeee'}
-};
+// i3 draws its bar, tabs and menus with i3wm's colour roles, filled from the
+// selected palette (`theme` is the Theme singleton), so it follows Colours.
+function i3Palette(theme) {
+    return {
+        background:theme.background, statusline:theme.text, separator:theme.muted,
+        focused:{border:theme.accentHover, background:theme.accent, text:theme.onAccent},
+        active:{border:theme.border, background:theme.surfaceAlt, text:theme.text},
+        inactive:{border:theme.border, background:theme.surface, text:theme.muted},
+        urgent:{border:theme.red, background:theme.red, text:theme.onAccent},
+        // Network speed arrows; the values use the status line colour.
+        arrow:theme.accent,
+        good:theme.green, degraded:theme.yellow, bad:theme.red,
+        // The launcher and other menus, in dmenu's layout.
+        menu:{background:theme.background, text:theme.text, muted:theme.muted, hover:theme.surfaceAlt,
+              selectedBackground:theme.accent, selectedText:theme.onAccent}
+    };
+}
 
 // Names shown in Settings and in the launcher's Desktop mode.
 function catalog(english) {

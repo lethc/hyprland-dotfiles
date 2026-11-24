@@ -252,14 +252,7 @@ class Manager:
         run(['qdbus6', 'org.kde.KWin', '/KWin', 'reconfigure'])
         return warnings, qt_scheme, gtk_theme
 
-    def palette_locked(self):
-        """The i3 desktop style keeps a fixed dark palette until it is left."""
-        prefs = read_json(self.config.parent / 'dots/quickshell/state/appearance.json', {})
-        return isinstance(prefs, dict) and prefs.get('desktopStyle') == 'i3'
-
     def change(self, command, value=None, force=False):
-        if command in ('set', 'cycle', 'auto') and self.palette_locked():
-            raise ValueError('The i3 desktop style always uses a dark palette')
         with self.lock():
             # Discover edits and new presets without restarting the scheduler.
             self.reload_profiles()
@@ -311,29 +304,15 @@ class Manager:
             current = self.status()
             was_original = (prefs.get('desktopStyle') == 'kali'
                             and prefs.get('desktopPaletteMode', 'original') == 'original')
-            # Kali's own palette and i3's forced dark palette both replace the
-            # shared palette/schedule, which is remembered once and restored.
-            was_locked = was_original or prefs.get('desktopStyle') == 'i3'
             mode = palette or ('shared' if prefs.get('desktopPaletteMode') == 'shared' else 'original')
             use_original = style == 'kali' and mode == 'original'
             desired = current['id']
-            if (use_original or style == 'i3') and not was_locked:
-                prefs['desktopSharedPalette'] = {'id': current['id'], 'settings': dict(settings)}
             if use_original:
+                if not was_original:
+                    prefs['desktopSharedPalette'] = {'id': current['id'], 'settings': dict(settings)}
                 desired = 'kali-' + current['mode']
                 settings.update(automatic=False, dayTheme='kali-light', nightTheme='kali-dark')
-            elif style == 'i3':
-                # Keep the user's palette when it is dark; otherwise use their
-                # night theme, so i3 is always dark and automatic mode is off.
-                shared = prefs.get('desktopSharedPalette', {})
-                if isinstance(shared, dict) and shared.get('id') in self.profiles:
-                    settings.update(shared.get('settings', {}))
-                    desired = shared['id']
-                if self.profiles[desired]['mode'] != 'dark':
-                    night = settings.get('nightTheme')
-                    desired = night if self.profiles.get(night, {}).get('mode') == 'dark' else self.resolve('dark')
-                settings.update(automatic=False)
-            elif was_locked:
+            elif was_original:
                 shared = prefs.get('desktopSharedPalette', {})
                 if isinstance(shared, dict) and shared.get('id') in self.profiles:
                     settings.update(shared.get('settings', {}))
@@ -344,8 +323,7 @@ class Manager:
                 # Other presentations do not need an application/compositor reload.
                 # Kali and i3 change Hyprland itself (rounding, workspace animation).
                 compositor = ('kali', 'i3')
-                if (desired == current['id'] and style not in compositor
-                        and previous.get('desktopStyle') not in compositor
+                if (style not in compositor and previous.get('desktopStyle') not in compositor
                         and (style == 'current') == (previous.get('desktopStyle', 'current') == 'current')):
                     return current
                 # Force geometry refresh even if the palette itself is unchanged.
@@ -426,8 +404,6 @@ def main():
         elif args.command == 'desktop-style':
             result = manager.desktop_style(args.style, args.palette)
         elif args.command == 'schedule':
-            if manager.palette_locked():
-                raise ValueError('The i3 desktop style always uses a dark palette')
             with manager.lock():
                 settings = manager.settings()
                 for arg, key in [('day_theme', 'dayTheme'), ('night_theme', 'nightTheme'),

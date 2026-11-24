@@ -12,7 +12,8 @@ Scope {
     readonly property bool deepin: styleName === "deepin"
     readonly property bool kali: styleName === "kali"
     readonly property bool i3: styleName === "i3"
-    readonly property var i3Colors: Styles.i3Colors
+    // i3's colour roles, filled from the selected palette.
+    readonly property var i3Colors: Styles.i3Palette(Theme)
     readonly property string monoFont: "DejaVu Sans Mono"
     function barY(height, barHeight) {return Styles.barY(height,barHeight,bottom);}
     function popupY(barHeight, popupHeight, gap=6) {return Styles.popupY(barHeight,popupHeight,bottom,gap);}

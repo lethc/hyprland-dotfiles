@@ -17,17 +17,7 @@ Scope {
     readonly property color blue: colors.blue
     readonly property color border: colors.border
     readonly property bool busy: commandProcess.running
-    // The i3 desktop style keeps a fixed dark palette (see theme-manager.py).
-    readonly property bool paletteLocked: AppearanceSettings.desktopStyle === "i3"
-    readonly property string lockedNote: Language.tr("El estilo i3 usa siempre un tema oscuro. Cambia de estilo para elegir otros colores.", "The i3 style always uses a dark theme. Switch styles to choose other colours.")
-    readonly property var colors: Object.assign({}, defaults, snapshot.colors || {}, paletteLocked ? i3Colors : {})
-    // i3wm's stock greys and blues for Quickshell's own panels and menus; the
-    // palette's red/green/... stay, so warnings keep their meaning.
-    readonly property var i3Colors: ({
-            background: "#222222", surface: "#2b2b2b", surfaceAlt: "#333333", selection: "#285577",
-            border: "#3a3a3a", activeBorder: "#4c7899", inactiveBorder: "#333333",
-            text: "#dddddd", muted: "#888888", accent: "#4c7899", accentHover: "#5d8bb0", onAccent: "#ffffff"
-        })
+    readonly property var colors: Object.assign({}, defaults, snapshot.colors || {})
     // Card previews read the same palette data as the manager, independently
     // of the currently active colours.
     property var kaliPreview: ({})
@@ -137,10 +127,6 @@ Scope {
     function run(args) {
         if (busy)
             return;
-        if (paletteLocked && ["set", "cycle", "auto", "schedule"].includes(args[0])) {
-            error = lockedNote;
-            return;
-        }
         error = "";
         commandError = "";
         commandProcess.command = ["python3", managerPath].concat(args);
