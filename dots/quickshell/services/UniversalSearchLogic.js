@@ -11,6 +11,7 @@ function modes(english) {
         {id: "translate", label: english ? "Translate" : "Traducir", icon: "translate", key: ""},
         {id: "layout", label: "Layout", icon: "dashboard", key: ""},
         {id: "style", label: english ? "Desktop" : "Escritorio", icon: "desktop_windows", key: ""},
+        {id: "colors", label: english ? "Colours" : "Colores", icon: "palette", key: ""},
         {id: "herdr", label: "Herdr", icon: "terminal", key: ""},
         {id: "bookmarks", label: english ? "Bookmarks" : "Marcadores", icon: "bookmarks", key: ""},
         {id: "wallpaper", label: english ? "Wallpapers" : "Fondos", icon: "wallpaper", key: ""},
@@ -19,16 +20,16 @@ function modes(english) {
     ];
 }
 function modePrefix(query) {
-    const match = /^@(apps|files|actions|clipboard|pinned|web|herdr|bookmarks|wallpaper|config|places|translate|tr|layout|style)\s([\s\S]*)$/.exec(query);
+    const match = /^@(apps|files|actions|clipboard|pinned|web|herdr|bookmarks|wallpaper|config|places|translate|tr|layout|style|colors)\s([\s\S]*)$/.exec(query);
     return match ? {mode: match[1] === "tr" ? "translate" : match[1], query: match[2]} : null;
 }
 // Words that open a mode from All when followed by a space ("tema " → Desktop styles).
 function keywordMode(query) {
-    const match = /^(tema|temas|theme|themes)\s([\s\S]*)$/i.exec(query);
-    return match ? {mode: "style", query: match[2]} : null;
+    const match = /^(?:(tema|temas|theme|themes)|(colou?rs?|colores))\s([\s\S]*)$/i.exec(query);
+    return match ? {mode: match[1] ? "style" : "colors", query: match[3]} : null;
 }
 function category(source, english) {
-    const labels = {window: ["Ventanas", "Windows"], app: ["Aplicaciones", "Applications"], file: ["Archivos", "Files"], bookmark: ["Marcadores", "Bookmarks"], config: ["Configuraciones", "Configurations"], herdr: ["Sesiones Herdr", "Herdr sessions"], clipboard: ["Portapapeles", "Clipboard"], action: ["Acciones", "Actions"], menu: ["Menú de la aplicación", "Application menu"], wallpaper: ["Fondos", "Wallpapers"], web: ["Web", "Web"], engine: ["Buscadores", "Search engines"], layout: ["Layout del workspace", "Workspace layout"], style: ["Estilo del escritorio", "Desktop style"]};
+    const labels = {window: ["Ventanas", "Windows"], app: ["Aplicaciones", "Applications"], file: ["Archivos", "Files"], bookmark: ["Marcadores", "Bookmarks"], config: ["Configuraciones", "Configurations"], herdr: ["Sesiones Herdr", "Herdr sessions"], clipboard: ["Portapapeles", "Clipboard"], action: ["Acciones", "Actions"], menu: ["Menú de la aplicación", "Application menu"], wallpaper: ["Fondos", "Wallpapers"], web: ["Web", "Web"], engine: ["Buscadores", "Search engines"], layout: ["Layout del workspace", "Workspace layout"], style: ["Estilo del escritorio", "Desktop style"], palette: ["Colores", "Colours"]};
     return (labels[source] || [source, source])[english ? 1 : 0];
 }
 function flattenMenus(items, english, prefix) {

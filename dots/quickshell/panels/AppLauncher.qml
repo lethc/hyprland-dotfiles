@@ -89,8 +89,20 @@ PanelWindow {
             subtitle:s.subtitle+(s.id===AppearanceSettings.desktopStyle ? Language.tr(" · actual", " · current") : ""),
             icon:s.id===AppearanceSettings.desktopStyle ? "check" : "desktop_windows"}));
     }
+    // Colour palettes (Theme profiles) matching `text`; light or dark included.
+    function colorResults(text) {
+        const words=text.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+        return Theme.available.filter(c=>{
+            const kind=c.mode==="light" ? "claro light" : "oscuro dark";
+            const haystack=(c.id+" "+c.name+" "+kind+" color colour colores tema theme paleta palette").toLocaleLowerCase();
+            return words.every(w=>haystack.includes(w));
+        }).map(c=>({source:"palette",id:c.id,title:Language.t(c.name),
+            subtitle:(c.mode==="light" ? Language.tr("Claro", "Light") : Language.tr("Oscuro", "Dark"))+(c.id===Theme.themeId ? Language.tr(" · actual", " · current") : ""),
+            icon:c.id===Theme.themeId ? "check" : "palette"}));
+    }
     function buildResults() {
         if (translating) return [];
+        if (mode === "colors") return colorResults(query.text);
         if (mode === "layout") return layoutResults(query.text);
         if (mode === "style") return styleResults(query.text);
         if (choosingDefault) return WebSearch.filter(universal.engines, query.text).map(e => ({source:"engine",id:e.value,title:"["+e.value+"]  "+e.label,subtitle:Language.tr("Usar como buscador predeterminado", "Use as default search engine"),icon:"language",iconFile:e.iconFile,logo:true}));
@@ -127,7 +139,7 @@ PanelWindow {
         if (!opened) return;
         if (translating) { universal.translate(query.text); return; }
         if (mode === "layout") { workspaceLayouts?.refresh(); return; }
-        if (mode === "style") return;
+        if (mode === "style" || mode === "colors") return;
         universal.search(mode, kind === "pdf" ? "ext:pdf " + query.text : query.text, scopePath, kind === "pdf" ? "" : kind);
     }
     function setMode(value, text = "") {
@@ -196,6 +208,7 @@ PanelWindow {
         else if (item.source === "menu") { barWindow.globalMenus.request("trigger",item.id); opened=false; }
         else if (item.source === "layout") { workspaceLayouts?.choose(item.id); opened=false; }
         else if (item.source === "style") { AppearanceSettings.setDesktopStyle(item.id); opened=false; }
+        else if (item.source === "palette") { Theme.setTheme(item.id); opened=false; }
         else { universal.activate(item,verb); opened=false; }
     }
     // Pins live in clipse's own history (shared with clipse-gui). The worker
@@ -317,7 +330,7 @@ PanelWindow {
             Text { text:launcher.currentMode.icon;color:launcher.inkAccent;font.family:"Material Symbols Rounded";font.pixelSize:28;anchors.verticalCenter:parent.verticalCenter }
             Item {
                 width:dialog.width-200;height:36
-                Text { anchors.verticalCenter:parent.verticalCenter;visible:!query.text;text:launcher.chosenEngine ? WebSearch.engine(launcher.universal.engines,launcher.chosenEngine)?.label || "Web" : launcher.scopePath ? launcher.scopePath.split("/").pop() : launcher.mode === "apps" ? Language.tr("Buscar aplicaciones…", "Search applications…") : launcher.translating ? Language.tr("Texto para traducir…", "Text to translate…") : launcher.mode === "layout" ? Language.tr("Elegir el layout del workspace…", "Choose the workspace layout…") : launcher.mode === "style" ? Language.tr("Elegir el estilo del escritorio…", "Choose the desktop style…") : Language.tr("Buscar en todas partes…", "Search everywhere…");color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:21 }
+                Text { anchors.verticalCenter:parent.verticalCenter;visible:!query.text;text:launcher.chosenEngine ? WebSearch.engine(launcher.universal.engines,launcher.chosenEngine)?.label || "Web" : launcher.scopePath ? launcher.scopePath.split("/").pop() : launcher.mode === "apps" ? Language.tr("Buscar aplicaciones…", "Search applications…") : launcher.translating ? Language.tr("Texto para traducir…", "Text to translate…") : launcher.mode === "layout" ? Language.tr("Elegir el layout del workspace…", "Choose the workspace layout…") : launcher.mode === "style" ? Language.tr("Elegir el estilo del escritorio…", "Choose the desktop style…") : launcher.mode === "colors" ? Language.tr("Elegir los colores…", "Choose the colours…") : Language.tr("Buscar en todas partes…", "Search everywhere…");color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:21 }
                 TextInput {
                     id:query;objectName:"universal-search-query"
                     anchors.fill:parent;color:launcher.ink;font.family:launcher.uiFont;font.pixelSize:21
