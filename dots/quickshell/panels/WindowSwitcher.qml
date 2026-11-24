@@ -238,7 +238,11 @@ PanelWindow {
         anchors.centerIn: parent
         width: Math.min(switcher.showingOverview ? 1320 : 1040, switcher.screen.width - 40)
         height: Math.min(switcher.screen.height - 64, switcher.contentTop + switcher.footerSpace + (switcher.showingOverview ? Math.max(226, workspaceGroups.implicitHeight) : Math.max(1, Math.min(switcher.matches.length, 7)) * 61))
-        radius: DesktopStyle.kali ? 6 : 20
+        radius: DesktopStyle.i3 ? 0 : DesktopStyle.kali ? 6 : 20
+        color: DesktopStyle.i3 ? Appearance.i3Menu.background : Appearance.panel
+        border.width: DesktopStyle.i3 ? 1 : 0
+        border.color: DesktopStyle.i3Colors.focused.border
+        edgeStrength: DesktopStyle.i3 ? 0 : DesktopStyle.kali ? .4 : 1
         Keys.onEscapePressed: switcher.visible = false
         MouseArea {
             anchors.fill: parent
@@ -281,7 +285,7 @@ PanelWindow {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "search"
-                color: Theme.accent
+                color: Appearance.uiAccent
                 font.family: "Material Symbols Rounded"
                 font.pixelSize: 27
             }
@@ -291,8 +295,8 @@ PanelWindow {
                 width: parent.width - 40
                 elide: Text.ElideRight
                 text: Language.t("Buscar aplicaciones, ventanas o espacios…")
-                color: Theme.muted
-                font.family: "Google Sans Flex"
+                color: Appearance.uiMuted
+                font.family: Appearance.uiFont
                 font.pixelSize: 20
                 visible: !search.text.length
             }
@@ -302,8 +306,8 @@ PanelWindow {
                 y: 0
                 width: parent.width - 40
                 height: parent.height
-                color: Theme.text
-                font.family: "Google Sans Flex"
+                color: Appearance.uiText
+                font.family: Appearance.uiFont
                 font.pixelSize: 20
                 verticalAlignment: TextInput.AlignVCenter
                 selectByMouse: true
@@ -332,15 +336,15 @@ PanelWindow {
             y: 68
             width: parent.width - 48
             height: 1
-            color: Appearance.divider
+            color: Appearance.uiDivider
         }
         Text {
             x: 24
             y: 82
             width: parent.width - 180
             text: switcher.workspaceFilter ? switcher.workspaceLabel(switcher.workspaceFilter) : switcher.query ? Language.t("Resultados en todos los espacios") : Language.t("Ventanas y espacios")
-            color: Theme.muted
-            font.family: "Google Sans Flex"
+            color: Appearance.uiMuted
+            font.family: Appearance.uiFont
             font.pixelSize: 11
             elide: Text.ElideRight
         }
@@ -349,8 +353,8 @@ PanelWindow {
             anchors.rightMargin: 24
             y: 82
             text: switcher.matches.length + Language.t(" ventanas")
-            color: Theme.muted
-            font.family: "Google Sans Flex"
+            color: Appearance.uiMuted
+            font.family: Appearance.uiFont
             font.pixelSize: 11
         }
         Flickable {
@@ -385,8 +389,8 @@ PanelWindow {
                             height: 18
                             text: section.modelData.label
                             textFormat: Text.PlainText
-                            color: Theme.muted
-                            font.family: "Google Sans Flex"
+                            color: Appearance.uiMuted
+                            font.family: Appearance.uiFont
                             font.pixelSize: 12
                             font.weight: Font.Medium
                             elide: Text.ElideRight
@@ -442,8 +446,8 @@ PanelWindow {
             horizontalAlignment: Text.AlignHCenter
             visible: switcher.showingOverview ? switcher.visibleWorkspaces.length === 0 : switcher.matches.length === 0
             text: switcher.query ? Language.t("No se encontraron ventanas o espacios") : Language.t("No hay ventanas abiertas")
-            color: Theme.muted
-            font.family: "Google Sans Flex"
+            color: Appearance.uiMuted
+            font.family: Appearance.uiFont
             font.pixelSize: 13
         }
         Text {
@@ -453,8 +457,8 @@ PanelWindow {
             text: switcher.selectedWindow ? switcher.appName(switcher.selectedWindow) + " · " + switcher.workspaceLabel(switcher.workspaceName(switcher.selectedWindow)) : Language.t("Selecciona una ventana")
             textFormat: Text.PlainText
             elide: Text.ElideRight
-            color: Theme.text
-            font.family: "Google Sans Flex"
+            color: Appearance.uiText
+            font.family: Appearance.uiFont
             font.pixelSize: 12
         }
         ComboBox {
@@ -470,25 +474,25 @@ PanelWindow {
             Accessible.name: Language.t("Espacio de destino")
             onActivated: index => switcher.destinationName = switcher.workspaceList[index].name
             background: Rectangle {
-                color: Appearance.control
+                color: Appearance.uiControl
                 border.width: 0
-                radius: 9
+                radius: DesktopStyle.i3 ? 0 : 9
             }
             contentItem: Text {
                 text: destination.displayText
                 leftPadding: 9
                 rightPadding: 20
                 verticalAlignment: Text.AlignVCenter
-                color: Theme.text
+                color: Appearance.uiText
                 elide: Text.ElideRight
-                font.family: "Google Sans Flex"
+                font.family: Appearance.uiFont
                 font.pixelSize: 12
             }
             indicator: Text {
                 x: destination.width - 18
                 anchors.verticalCenter: parent.verticalCenter
                 text: "⌄"
-                color: Theme.muted
+                color: Appearance.uiMuted
                 font.pixelSize: 14
             }
             popup: Popup {
@@ -497,7 +501,7 @@ PanelWindow {
                 implicitHeight: Math.min(300, destinationList.contentHeight + 12)
                 padding: 6
                 background: GlassSurface {
-                    radius: DesktopStyle.kali ? 6 : 12
+                    radius: DesktopStyle.i3 ? 0 : DesktopStyle.kali ? 6 : 12
                 }
                 contentItem: ListView {
                     id: destinationList
@@ -518,15 +522,15 @@ PanelWindow {
                 height: 32
                 highlighted: destination.highlightedIndex === index
                 background: Rectangle {
-                    color: option.highlighted ? Appearance.selection : "transparent"
-                    radius: 8
+                    color: option.highlighted ? Appearance.uiSelection : "transparent"
+                    radius: DesktopStyle.i3 ? 0 : 8
                 }
                 contentItem: Text {
                     text: option.modelData
-                    color: Theme.text
+                    color: Appearance.uiText
                     elide: Text.ElideRight
                     verticalAlignment: Text.AlignVCenter
-                    font.family: "Google Sans Flex"
+                    font.family: Appearance.uiFont
                     font.pixelSize: 12
                 }
             }
@@ -549,9 +553,9 @@ PanelWindow {
             width: parent.width - 48
             text: switcher.error || switcher.message || (switcher.showingOverview ? Language.t("Arrastra a otro espacio · Clic para seleccionar · Doble clic / Enter para activar · Esc para cerrar") : Language.t("Clic para activar · Clic derecho para seleccionar y mover · ↑ ↓ para recorrer · Esc para cerrar"))
             textFormat: Text.PlainText
-            color: switcher.error ? Theme.red : Theme.muted
+            color: switcher.error ? Theme.red : Appearance.uiMuted
             elide: Text.ElideRight
-            font.family: "Google Sans Flex"
+            font.family: Appearance.uiFont
             font.pixelSize: 10
         }
     }
@@ -560,7 +564,7 @@ PanelWindow {
         property var payload: switcher.dragPayload
         width: 62
         height: 54
-        radius: 8
+        radius: DesktopStyle.i3 ? 0 : 8
         color: Appearance.panel
         border.width: 0
         SurfaceEdge {

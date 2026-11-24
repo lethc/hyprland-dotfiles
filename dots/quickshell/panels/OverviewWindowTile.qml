@@ -14,9 +14,9 @@ Rectangle {
     readonly property bool showWindowTitle: windowTitle.length > 0 && windowTitle !== applicationName
     readonly property bool chosen: controller.selectedWindow === windowData
     readonly property bool beingDragged: controller.dragActive && controller.dragPayload?.address === controller.windowAddress(windowData)
-    color: chosen ? Appearance.selection : mouse.containsMouse ? Appearance.hover : "transparent"
+    color: chosen ? Appearance.uiSelection : mouse.containsMouse ? Appearance.uiHover : "transparent"
     border.width: 0
-    radius: listMode ? 12 : 10
+    radius: DesktopStyle.i3 ? 0 : listMode ? 12 : 10
     SurfaceEdge {
         anchors.fill: parent
         radius: tile.radius
@@ -44,10 +44,10 @@ Rectangle {
         width: tile.listMode ? Math.max(1, parent.width - 240) : parent.width - 8
         text: tile.listMode ? tile.windowTitle || tile.applicationName : tile.applicationName
         textFormat: Text.PlainText
-        color: Theme.text
+        color: Appearance.uiText
         elide: Text.ElideRight
         horizontalAlignment: tile.listMode ? Text.AlignLeft : Text.AlignHCenter
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: tile.listMode ? 13 : 11
         font.bold: tile.chosen
     }
@@ -58,10 +58,10 @@ Rectangle {
         visible: tile.listMode
         text: tile.applicationName
         textFormat: Text.PlainText
-        color: Theme.muted
+        color: Appearance.uiMuted
         elide: Text.ElideRight
         horizontalAlignment: tile.listMode ? Text.AlignLeft : Text.AlignHCenter
-        font.family: "Google Sans Flex"
+        font.family: Appearance.uiFont
         font.pixelSize: 11
     }
     Text {
@@ -74,8 +74,8 @@ Rectangle {
         textFormat: Text.PlainText
         horizontalAlignment: Text.AlignRight
         elide: Text.ElideRight
-        color: Theme.muted
-        font.family: "Google Sans Flex"
+        color: Appearance.uiMuted
+        font.family: Appearance.uiFont
         font.pixelSize: 11
     }
     ToolTip {
@@ -94,13 +94,13 @@ Rectangle {
             }
             border.color: Appearance.hairline
             border.width: 0
-            radius: 9
+            radius: DesktopStyle.i3 ? 0 : 9
         }
         contentItem: Text {
             text: titleTip.text
             textFormat: Text.PlainText
-            color: Theme.text
-            font.family: "Google Sans Flex"
+            color: Appearance.uiText
+            font.family: Appearance.uiFont
             font.pixelSize: 12
             wrapMode: Text.Wrap
         }

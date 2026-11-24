@@ -10,6 +10,16 @@ QtObject {
     readonly property int panelRadius: DesktopStyle.profile.panelRadius
     readonly property int controlRadius: DesktopStyle.profile.controlRadius
     readonly property bool light: Theme.mode === "light"
+    // Overlay content tokens; the i3 style swaps in dmenu's stock look.
+    readonly property var i3Menu: DesktopStyle.i3Colors.menu
+    readonly property string uiFont: DesktopStyle.i3 ? DesktopStyle.monoFont : "Google Sans Flex"
+    readonly property color uiText: DesktopStyle.i3 ? i3Menu.text : Theme.text
+    readonly property color uiMuted: DesktopStyle.i3 ? i3Menu.muted : Theme.muted
+    readonly property color uiAccent: DesktopStyle.i3 ? i3Menu.selectedText : Theme.accent
+    readonly property color uiSelection: DesktopStyle.i3 ? i3Menu.selectedBackground : selection
+    readonly property color uiHover: DesktopStyle.i3 ? i3Menu.hover : hover
+    readonly property color uiControl: DesktopStyle.i3 ? i3Menu.background : control
+    readonly property color uiDivider: DesktopStyle.i3 ? i3Menu.hover : divider
     readonly property color deepinGlass: Qt.tint(Theme.background, Theme.alpha(Theme.accent, light ? .14 : .08))
     readonly property color deepinTop: Theme.alpha(deepinGlass, DesktopStyle.profile.panelOpacity)
     readonly property color deepinBottom: Theme.alpha(Qt.tint(Theme.background, Theme.alpha(Theme.accent, light ? .22 : .12)), DesktopStyle.profile.panelOpacity)

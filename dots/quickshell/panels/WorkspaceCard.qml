@@ -10,9 +10,9 @@ Rectangle {
     readonly property var windows: controller.matches.filter(window => controller.workspaceName(window) === record.name)
     readonly property bool current: record.name === controller.barWindow.taskWorkspaceName
     readonly property int shown: Math.min(windows.length, 6)
-    color: drop.containsDrag ? Appearance.selection : current || hover.hovered ? Appearance.hover : Appearance.control
+    color: drop.containsDrag ? Appearance.uiSelection : current || hover.hovered ? Appearance.uiHover : Appearance.uiControl
     border.width: 0
-    radius: 14
+    radius: DesktopStyle.i3 ? 0 : 14
     SurfaceEdge {
         anchors.fill: parent
         radius: card.radius
@@ -38,8 +38,8 @@ Rectangle {
         width: parent.width - 72
         text: card.record.label
         textFormat: Text.PlainText
-        color: card.current ? Theme.text : Theme.muted
-        font.family: "Google Sans Flex"
+        color: card.current ? Appearance.uiText : Appearance.uiMuted
+        font.family: Appearance.uiFont
         font.pixelSize: 12
         font.bold: card.current
         elide: Text.ElideRight
@@ -66,17 +66,17 @@ Rectangle {
     Rectangle {
         width: 5
         height: 5
-        radius: 3
+        radius: DesktopStyle.i3 ? 0 : 3
         x: parent.width - 23
         y: 17
-        color: Theme.accent
+        color: Appearance.uiAccent
         visible: card.current && !hover.hovered
     }
     Text {
         anchors.centerIn: tiles
         text: "add"
         visible: card.shown === 0 && !hover.hovered && !card.controller.dragActive
-        color: Theme.alpha(Theme.muted, 0.28)
+        color: Theme.alpha(Appearance.uiMuted, 0.28)
         font.family: "Material Symbols Rounded"
         font.pixelSize: 22
     }
@@ -87,8 +87,8 @@ Rectangle {
         wrapMode: Text.Wrap
         text: card.record.count && card.controller.query.length ? Language.t("Sin coincidencias") : Language.t("Arrastra una ventana aquí")
         visible: card.shown === 0 && (hover.hovered || card.controller.dragActive)
-        color: Theme.muted
-        font.family: "Google Sans Flex"
+        color: Appearance.uiMuted
+        font.family: Appearance.uiFont
         font.pixelSize: 11
     }
     Rectangle {
@@ -99,13 +99,13 @@ Rectangle {
         y: 5
         width: 30
         height: 28
-        radius: 8
-        color: listMouse.containsMouse ? Appearance.hover : "transparent"
+        radius: DesktopStyle.i3 ? 0 : 8
+        color: listMouse.containsMouse ? Appearance.uiHover : "transparent"
         visible: hover.hovered
         Text {
             anchors.centerIn: parent
             text: "format_list_bulleted"
-            color: Theme.muted
+            color: Appearance.uiMuted
             font.family: "Material Symbols Rounded"
             font.pixelSize: 18
         }
