@@ -43,7 +43,7 @@
       "type": "network_speed",
       "format_download": "↓ %down",
       "format_upload": "↑ %up",
-      "layout": "auto"
+      "layout": "inline"
     },
     {
       "type": "battery",

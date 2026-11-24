@@ -36,9 +36,9 @@ DEFAULT = {
         {'type': 'ethernet', 'format_up': 'E: %ip (%speed)', 'format_down': 'E: down'},
         {'type': 'internet', 'format_up': 'Net: %latency ms', 'format_down': 'Net: offline',
          'slow_threshold': 250},
-        # Filled in by the bar from the shared traffic readings: ↓ over ↑ when
-        # the bar is tall enough, side by side otherwise ("layout": auto|stacked|inline).
-        {'type': 'network_speed', 'format_download': '↓ %down', 'format_upload': '↑ %up', 'layout': 'auto'},
+        # Filled in by the bar from the shared traffic readings. One row like the
+        # rest of the line; "layout": "stacked" puts ↓ over ↑, "auto" stacks when it fits.
+        {'type': 'network_speed', 'format_download': '↓ %down', 'format_upload': '↑ %up', 'layout': 'inline'},
         {'type': 'battery', 'format': '%status %percentage %remaining', 'low_threshold': 10},
         {'type': 'load', 'format': '%1min', 'max_threshold': 5},
         {'type': 'memory', 'format': '%used | %avail', 'threshold_degraded': '10%'},
@@ -360,7 +360,7 @@ def main():
                 if kind == 'network_speed':
                     block['speed'] = {'down': module.get('format_download', '↓ %down'),
                                       'up': module.get('format_upload', '↑ %up'),
-                                      'layout': module.get('layout', 'auto')}
+                                      'layout': module.get('layout', 'inline')}
                 if kind == 'volume':
                     block['muted'] = module.get('format_muted', '♪: muted (%volume)')
                 blocks.append(block)
