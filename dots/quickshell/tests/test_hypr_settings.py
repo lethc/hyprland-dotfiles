@@ -75,6 +75,12 @@ class LuaReaderTests(unittest.TestCase):
         self.assertEqual(out.split('\t'), ['dwindle', 'dwindle'])
         out = self.run_lua(json.dumps({'workspaceLayout': 'rm -rf'}), 'u.apply()\nprint(u.default_layout(), #applied)')
         self.assertEqual(out.split('\t'), ['auto', '0'])
+        # The i3 desktop style tiles where others float.
+        i3 = 'package.loaded["config.desktop_style"] = {i3 = true}\n'
+        out = self.run_lua(json.dumps({'workspaceLayout': 'auto'}), i3 + 'u.apply()\nprint(u.default_layout(), applied[1].general.layout)')
+        self.assertEqual(out.split('\t'), ['dwindle', 'dwindle'])
+        out = self.run_lua(json.dumps({'workspaceLayout': 'master'}), i3 + 'print(u.default_layout())')
+        self.assertEqual(out, 'master')
 
     def test_missing_or_broken_state_applies_nothing(self):
         self.assertEqual(self.run_lua(None, 'u.apply()\nprint(#applied)'), '0')

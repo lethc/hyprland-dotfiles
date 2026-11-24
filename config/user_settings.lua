@@ -175,10 +175,17 @@ end
 
 -- The layout of workspaces nobody chose one for ("auto" is floating cascade).
 M.LAYOUTS = { auto = true, dwindle = true, scrolling = true, master = true, monocle = true }
+-- The i3 desktop style tiles: there "auto" means dwindle, so the first
+-- window of an empty workspace fills the screen as in i3.
+function M.effective_layout(layout)
+    local ok, style = pcall(require, "config.desktop_style")
+    if layout == "auto" and ok and style.i3 then return "dwindle" end
+    return layout
+end
 function M.default_layout(state)
     state = state or M.state()
     local layout = state and state.workspaceLayout
-    return M.LAYOUTS[layout] and layout or "auto"
+    return M.effective_layout(M.LAYOUTS[layout] and layout or "auto")
 end
 
 local cached_state

@@ -27,7 +27,7 @@ Scope {
     }) ?? false
     readonly property string nativeMode: workspace?.lastIpcObject?.tiledLayout || "dwindle"
     // Without tiled windows or a choice, the workspace uses the default from Settings.
-    readonly property string mode: hasTiled ? nativeMode : choices[contextKey] || HyprSettings.defaultLayout
+    readonly property string mode: hasTiled ? nativeMode : choices[contextKey] || HyprSettings.effectiveLayout
     readonly property var layouts: [
         {id: "auto", name: Language.tr("Flotante (cascada)", "Floating (cascade)"), shortName: Language.tr("Libre", "Free"), icon: "filter_none", detail: Language.tr("Ventanas escalonadas y Snap manual", "Cascaded windows and manual Snap")},
         {id: "dwindle", name: "Dwindle", shortName: "Dwindle", icon: "view_quilt", detail: "Mosaico con divisiones sucesivas"},

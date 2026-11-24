@@ -29,6 +29,9 @@ Scope {
     // cascade); read by config/window_actions.lua.
     readonly property var workspaceLayoutIds: ["auto", "dwindle", "scrolling", "master", "monocle"]
     readonly property string defaultLayout: workspaceLayoutIds.includes(saved.workspaceLayout) ? saved.workspaceLayout : "auto"
+    // What workspaces really use: the i3 style tiles instead of floating
+    // (see effective_layout in config/user_settings.lua).
+    readonly property string effectiveLayout: defaultLayout === "auto" && AppearanceSettings.desktopStyle === "i3" ? "dwindle" : defaultLayout
     function setDefaultLayout(mode) {
         if (!stateReady || !workspaceLayoutIds.includes(mode))
             return;

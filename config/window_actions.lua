@@ -95,6 +95,7 @@ end
 -- Called by Quickshell Settings; also makes a native default Hyprland's layout.
 function actions.set_default_layout(mode)
     assert(require("config.user_settings").LAYOUTS[mode], "Layout no disponible")
+    mode = require("config.user_settings").effective_layout(mode)
     default_layout = mode
     if mode ~= "auto" then
         hl.config({ general = { layout = mode } })
