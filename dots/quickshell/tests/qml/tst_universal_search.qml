@@ -4,7 +4,9 @@ import "../../services/UniversalSearchLogic.js" as Logic
 TestCase {
     name:"UniversalSearch"
     function test_modes_and_prefixes() {
-        compare(Logic.modes(false).length,11);
+        compare(Logic.modes(false).length,15);
+        compare(Logic.modePrefix("@style i3").mode,"style");
+        compare(Logic.category("style",false),"Estilo del escritorio");
         compare(Logic.modePrefix("@files ext:pdf hola").mode,"files");
         compare(Logic.modePrefix("@files ext:pdf hola").query,"ext:pdf hola");
         compare(Logic.modePrefix("@herdr ").query,"");

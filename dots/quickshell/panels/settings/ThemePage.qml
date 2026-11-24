@@ -2,16 +2,11 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "../../core"
 import "../../widgets"
+import "../../core/DesktopStyles.js" as Styles
 
 SettingsPage {
     id: page
-    readonly property var styles: [
-        {id: "current", title: Language.tr("Escritorio actual", "Current desktop"), subtitle: Language.tr("Barra superior y dock", "Top bar and dock")},
-        {id: "bottom", title: Language.tr("Escritorio inferior", "Bottom desktop"), subtitle: Language.tr("Barra de tareas inferior", "Bottom taskbar")},
-        {id: "deepin", title: "Deepin / UOS", subtitle: Language.tr("Aplicaciones centradas y paneles Deepin", "Centred applications and Deepin panels")},
-        {id: "kali", title: "Kali Linux", subtitle: Language.tr("Barra compacta y colores originales de Kali", "Compact panel and original Kali colours")},
-        {id: "i3", title: "i3", subtitle: Language.tr("Pestañas de workspaces y barra i3bar", "Workspace tabs and an i3bar")}
-    ]
+    readonly property var styles: Styles.catalog(Language.english)
     SettingsGroup {
         title: Language.tr("Tema del escritorio", "Desktop theme")
         detail: Language.tr("Cambia la barra, el dock, los menús y los paneles a la vez", "Changes the bar, dock, menus and panels together")

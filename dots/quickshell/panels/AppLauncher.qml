@@ -9,6 +9,7 @@ import "../widgets"
 import "../services/WebSearchLogic.js" as WebSearch
 import "../services/UniversalSearchLogic.js" as SearchLogic
 import "../services/LauncherGeometry.js" as LauncherGeometry
+import "../core/DesktopStyles.js" as DesktopStyles
 
 PanelWindow {
     id: launcher
@@ -29,6 +30,16 @@ PanelWindow {
         margin: DockConfig.margin
     }, DesktopStyle.bottom)
     property string requestedMode: "all"
+    // i3 style: dmenu's colours, square corners and a monospace font.
+    readonly property bool i3: DesktopStyle.i3
+    readonly property var i3Menu: DesktopStyle.i3Colors.menu
+    readonly property string uiFont: i3 ? DesktopStyle.monoFont : "Google Sans Flex"
+    readonly property color ink: i3 ? i3Menu.text : Theme.text
+    readonly property color inkMuted: i3 ? i3Menu.muted : Theme.muted
+    readonly property color inkAccent: i3 ? i3Menu.selectedText : Theme.accent
+    readonly property color selFill: i3 ? i3Menu.selectedBackground : Appearance.selection
+    readonly property color hoverFill: i3 ? i3Menu.hover : Appearance.hover
+    readonly property color controlFill: i3 ? i3Menu.background : Appearance.control
     readonly property bool deepinCompact:DesktopStyle.deepin && mode==="all" && !query.text && !preferencesOpen && !previewOpen && !navigationActive
     property string mode: "all"
     property string scopePath: ""
@@ -68,9 +79,20 @@ PanelWindow {
         }).map(l=>({source:"layout",id:l.id,title:l.name,
             subtitle:l.detail+(l.id===current ? Language.tr(" · actual", " · current") : ""),icon:l.id===current ? "check" : l.icon}));
     }
+    // Desktop styles (i3, Deepin, Kali…) matching `text`.
+    function styleResults(text) {
+        const words=text.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+        return DesktopStyles.catalog(Language.english).filter(s=>{
+            const haystack=(s.id+" "+s.title+" "+s.subtitle+" estilo tema escritorio desktop style theme").toLocaleLowerCase();
+            return words.every(w=>haystack.includes(w));
+        }).map(s=>({source:"style",id:s.id,title:s.title,
+            subtitle:s.subtitle+(s.id===AppearanceSettings.desktopStyle ? Language.tr(" · actual", " · current") : ""),
+            icon:s.id===AppearanceSettings.desktopStyle ? "check" : "desktop_windows"}));
+    }
     function buildResults() {
         if (translating) return [];
         if (mode === "layout") return layoutResults(query.text);
+        if (mode === "style") return styleResults(query.text);
         if (choosingDefault) return WebSearch.filter(universal.engines, query.text).map(e => ({source:"engine",id:e.value,title:"["+e.value+"]  "+e.label,subtitle:Language.tr("Usar como buscador predeterminado", "Use as default search engine"),icon:"language",iconFile:e.iconFile,logo:true}));
         if (mode === "web") {
             if (webIntent.kind === "engine" || (!chosenEngine && !query.text)) return WebSearch.filter(universal.engines,query.text).map(e => ({source:"engine",id:e.value,title:"["+e.value+"]  "+e.label,subtitle:Language.tr("Escribe el código y Espacio", "Type the code and Space"),icon:"language",iconFile:e.iconFile,logo:true}));
@@ -88,7 +110,7 @@ PanelWindow {
         }
         // Typing a layout's name in All offers to switch the workspace to it.
         if (mode === "all" && query.text.trim() && !fileMode && universal.enabledSources.includes("actions"))
-            items=layoutResults(query.text).concat(items);
+            items=layoutResults(query.text).concat(styleResults(query.text),items);
         if (mode === "actions" || (mode === "all" && query.text.trim())) {
             const menus=SearchLogic.filter(SearchLogic.flattenMenus(barWindow.globalMenus.items,Language.english,""),query.text);
             if (universal.enabledSources.includes("actions")) items=menus.concat(items);
@@ -105,6 +127,7 @@ PanelWindow {
         if (!opened) return;
         if (translating) { universal.translate(query.text); return; }
         if (mode === "layout") { workspaceLayouts?.refresh(); return; }
+        if (mode === "style") return;
         universal.search(mode, kind === "pdf" ? "ext:pdf " + query.text : query.text, scopePath, kind === "pdf" ? "" : kind);
     }
     function setMode(value, text = "") {
@@ -164,6 +187,7 @@ PanelWindow {
         } else if (item.source === "window") { dockState.activate(item.window,null); opened=false; }
         else if (item.source === "menu") { barWindow.globalMenus.request("trigger",item.id); opened=false; }
         else if (item.source === "layout") { workspaceLayouts?.choose(item.id); opened=false; }
+        else if (item.source === "style") { AppearanceSettings.setDesktopStyle(item.id); opened=false; }
         else { universal.activate(item,verb); opened=false; }
     }
     // Pins live in clipse's own history (shared with clipse-gui). The worker
@@ -274,17 +298,21 @@ PanelWindow {
         width:Math.min(launcher.previewOpen ? 1120 : 760,launcher.searchArea.width)
         height:launcher.deepinCompact?76:LauncherGeometry.height(launcher.previewOpen || launcher.preferencesOpen ? 650 : launcher.translating ? 440 : launcher.grid ? 550 : Math.max(260,205+(launcher.scopePath || launcher.chosenEngine ? 25 : 0)+(launcher.universal.answer ? 108 : 0)+Math.min(launcher.matches.length,7)*61),launcher.searchArea)
         Behavior on height { NumberAnimation {duration:120;easing.type:Easing.OutCubic} }
-        radius:DesktopStyle.kali ? 6 : DesktopStyle.deepin?12:20
+        radius:launcher.i3 ? 0 : DesktopStyle.kali ? 6 : DesktopStyle.deepin?12:20
+        color:launcher.i3 ? launcher.i3Menu.background : Appearance.panel
+        border.width:launcher.i3 ? 1 : 0
+        border.color:DesktopStyle.i3Colors.focused.border
+        edgeStrength:launcher.i3 ? 0 : DesktopStyle.kali ? .4 : 1
         MouseArea { anchors.fill:parent; onClicked:query.forceActiveFocus() }
         Row {
             x:20;y:18;spacing:12
-            Text { text:launcher.currentMode.icon;color:Theme.accent;font.family:"Material Symbols Rounded";font.pixelSize:28;anchors.verticalCenter:parent.verticalCenter }
+            Text { text:launcher.currentMode.icon;color:launcher.inkAccent;font.family:"Material Symbols Rounded";font.pixelSize:28;anchors.verticalCenter:parent.verticalCenter }
             Item {
                 width:dialog.width-200;height:36
-                Text { anchors.verticalCenter:parent.verticalCenter;visible:!query.text;text:launcher.chosenEngine ? WebSearch.engine(launcher.universal.engines,launcher.chosenEngine)?.label || "Web" : launcher.scopePath ? launcher.scopePath.split("/").pop() : launcher.mode === "apps" ? Language.tr("Buscar aplicaciones…", "Search applications…") : launcher.translating ? Language.tr("Texto para traducir…", "Text to translate…") : launcher.mode === "layout" ? Language.tr("Elegir el layout del workspace…", "Choose the workspace layout…") : Language.tr("Buscar en todas partes…", "Search everywhere…");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:21 }
+                Text { anchors.verticalCenter:parent.verticalCenter;visible:!query.text;text:launcher.chosenEngine ? WebSearch.engine(launcher.universal.engines,launcher.chosenEngine)?.label || "Web" : launcher.scopePath ? launcher.scopePath.split("/").pop() : launcher.mode === "apps" ? Language.tr("Buscar aplicaciones…", "Search applications…") : launcher.translating ? Language.tr("Texto para traducir…", "Text to translate…") : launcher.mode === "layout" ? Language.tr("Elegir el layout del workspace…", "Choose the workspace layout…") : launcher.mode === "style" ? Language.tr("Elegir el estilo del escritorio…", "Choose the desktop style…") : Language.tr("Buscar en todas partes…", "Search everywhere…");color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:21 }
                 TextInput {
                     id:query;objectName:"universal-search-query"
-                    anchors.fill:parent;color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:21
+                    anchors.fill:parent;color:launcher.ink;font.family:launcher.uiFont;font.pixelSize:21
                     verticalAlignment:TextInput.AlignVCenter;clip:true;selectByMouse:true
                     Keys.priority:Keys.BeforeItem
                     Keys.onPressed:event=>launcher.key(event)
@@ -295,7 +323,7 @@ PanelWindow {
             DesktopButton { text:launcher.preferencesOpen ? "×" : "☷";width:32;onClicked:launcher.preferencesOpen=!launcher.preferencesOpen }
             DesktopButton { text:"×";width:32;onClicked:launcher.opened=false }
         }
-        Rectangle {x:18;y:68;width:parent.width-36;height:1;color:Appearance.divider}
+        Rectangle {x:18;y:68;width:parent.width-36;height:1;color:launcher.i3 ? launcher.i3Menu.hover : Appearance.divider}
         Flickable {
             id:modeStrip;x:18;y:78;width:parent.width-68;height:34;contentWidth:modeRow.width;clip:true
             flickableDirection:Flickable.HorizontalFlick
@@ -311,9 +339,9 @@ PanelWindow {
                     model:launcher.modes
                     Rectangle {
                         id:modeChip;required property var modelData
-                        width:modeLabel.implicitWidth+22;height:28;radius:DesktopStyle.kali?4:9
-                        color:launcher.mode===modelData.id ? Appearance.selection : modeMouse.containsMouse ? Appearance.hover : Appearance.control
-                        Text {id:modeLabel;anchors.centerIn:parent;text:modeChip.modelData.label;color:launcher.mode===modeChip.modelData.id ? Theme.accent : Theme.text;font.family:"Google Sans Flex";font.pixelSize:12;font.bold:launcher.mode===modeChip.modelData.id}
+                        width:modeLabel.implicitWidth+22;height:28;radius:launcher.i3?0:DesktopStyle.kali?4:9
+                        color:launcher.mode===modelData.id ? launcher.selFill : modeMouse.containsMouse ? launcher.hoverFill : launcher.controlFill
+                        Text {id:modeLabel;anchors.centerIn:parent;text:modeChip.modelData.label;color:launcher.mode===modeChip.modelData.id ? launcher.inkAccent : launcher.ink;font.family:launcher.uiFont;font.pixelSize:12;font.bold:launcher.mode===modeChip.modelData.id}
                         MouseArea {id:modeMouse;anchors.fill:parent;hoverEnabled:true;cursorShape:Qt.PointingHandCursor;onClicked:launcher.setMode(modeChip.modelData.id)}
                     }
                 }
@@ -344,9 +372,9 @@ PanelWindow {
                     model:launcher.filters
                     Rectangle {
                         id:filterChip;required property var modelData
-                        width:filterLabel.implicitWidth+20;height:26;radius:DesktopStyle.kali?4:8
-                        color:launcher.kind===modelData.id ? Appearance.selection : Appearance.control
-                        Text {id:filterLabel;anchors.centerIn:parent;text:filterChip.modelData.label;color:launcher.kind===filterChip.modelData.id ? Theme.accent : Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11}
+                        width:filterLabel.implicitWidth+20;height:26;radius:launcher.i3?0:DesktopStyle.kali?4:8
+                        color:launcher.kind===modelData.id ? launcher.selFill : launcher.controlFill
+                        Text {id:filterLabel;anchors.centerIn:parent;text:filterChip.modelData.label;color:launcher.kind===filterChip.modelData.id ? launcher.inkAccent : launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:11}
                         MouseArea {anchors.fill:parent;onClicked:{launcher.kind=filterChip.modelData.id;launcher.refresh();query.forceActiveFocus();}}
                     }
                 }
@@ -373,11 +401,11 @@ PanelWindow {
                 value:launcher.universal.translateTo
                 onPicked:v=>{launcher.universal.setLanguages(launcher.universal.translateFrom,v);launcher.refresh();query.forceActiveFocus();}
             }
-            Text {anchors.verticalCenter:parent.verticalCenter;leftPadding:6;text:Language.tr("Ctrl+S intercambia", "Ctrl+S swaps");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11}
+            Text {anchors.verticalCenter:parent.verticalCenter;leftPadding:6;text:Language.tr("Ctrl+S intercambia", "Ctrl+S swaps");color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:11}
         }
         Row {
             x:20;y:117;spacing:8;visible:!launcher.fileMode && !launcher.translating
-            Text {text:launcher.mode==="web" ? Language.tr("Predeterminado: ", "Default: ")+(launcher.defaultEngine?.label || "Google") : ["clipboard","pinned"].includes(launcher.mode) ? Language.tr("Ctrl + P · Fijar o quitar · Alt + P · Solo fijados", "Ctrl + P · Pin or unpin · Alt + P · Pinned only") : Language.tr("Ctrl + 1–4 · Cambiar de modo", "Ctrl + 1–4 · Switch modes");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11}
+            Text {text:launcher.mode==="web" ? Language.tr("Predeterminado: ", "Default: ")+(launcher.defaultEngine?.label || "Google") : ["clipboard","pinned"].includes(launcher.mode) ? Language.tr("Ctrl + P · Fijar o quitar · Alt + P · Solo fijados", "Ctrl + P · Pin or unpin · Alt + P · Pinned only") : Language.tr("Ctrl + 1–4 · Cambiar de modo", "Ctrl + 1–4 · Switch modes");color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:11}
             DesktopButton {visible:launcher.mode==="web";text:Language.tr("Cambiar", "Change");height:23;onClicked:launcher.toggleDefault()}
             DesktopButton {
                 visible:["clipboard","pinned"].includes(launcher.mode);height:23;y:-5
@@ -389,7 +417,7 @@ PanelWindow {
         Row {
             x:20;y:150;spacing:8
             visible:!!launcher.scopePath || !!launcher.chosenEngine
-            Text {text:(launcher.scopePath || WebSearch.engine(launcher.universal.engines,launcher.chosenEngine)?.label || "")+"  ×";color:Theme.accent;font.family:"Google Sans Flex";font.pixelSize:12
+            Text {text:(launcher.scopePath || WebSearch.engine(launcher.universal.engines,launcher.chosenEngine)?.label || "")+"  ×";color:launcher.inkAccent;font.family:launcher.uiFont;font.pixelSize:12
                 MouseArea {anchors.fill:parent;onClicked:{launcher.scopePath="";launcher.chosenEngine="";launcher.refresh();query.forceActiveFocus();}}
             }
         }
@@ -400,12 +428,12 @@ PanelWindow {
             Rectangle {
                 id:answerCard;x:4;y:0;width:launcher.previewOpen ? body.width*.50-12 : body.width-8
                 height:launcher.universal.answer && !launcher.preferencesOpen ? 100 : 0
-                visible:height>0;color:Appearance.selection;radius:DesktopStyle.kali?4:12
-                Text {x:14;y:12;width:parent.width-58;text:launcher.universal.answer?.title || "";textFormat:Text.PlainText;color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:23;font.bold:true;elide:Text.ElideRight}
-                Text {x:14;y:44;width:parent.width-28;height:30;text:launcher.universal.answer?.subtitle || "";textFormat:Text.PlainText;color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11;wrapMode:Text.Wrap;elide:Text.ElideRight}
+                visible:height>0;color:launcher.selFill;radius:launcher.i3?0:DesktopStyle.kali?4:12
+                Text {x:14;y:12;width:parent.width-58;text:launcher.universal.answer?.title || "";textFormat:Text.PlainText;color:launcher.ink;font.family:launcher.uiFont;font.pixelSize:23;font.bold:true;elide:Text.ElideRight}
+                Text {x:14;y:44;width:parent.width-28;height:30;text:launcher.universal.answer?.subtitle || "";textFormat:Text.PlainText;color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:11;wrapMode:Text.Wrap;elide:Text.ElideRight}
                 Text {
                     x:14;y:80;width:parent.width-28;text:launcher.universal.answer?.provider || ""
-                    color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:10;elide:Text.ElideRight
+                    color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:10;elide:Text.ElideRight
                     ToolTip.visible:sourceMouse.containsMouse && sourceMouse.enabled
                     ToolTip.text:Language.tr("Abrir fuente", "Open source")
                     MouseArea {
@@ -441,12 +469,12 @@ PanelWindow {
                 ScrollBar.vertical:ScrollBar {policy:ScrollBar.AsNeeded}
                 delegate:Rectangle {
                     id:row;required property var modelData;required property int index
-                    width:results.width;height:58;radius:DesktopStyle.kali?4:10
-                    color:launcher.selected===index ? Appearance.selection : rowMouse.containsMouse ? Appearance.hover : "transparent"
+                    width:results.width;height:58;radius:launcher.i3?0:DesktopStyle.kali?4:10
+                    color:launcher.selected===index ? launcher.selFill : rowMouse.containsMouse ? launcher.hoverFill : "transparent"
                     AppIcon {x:12;y:12;width:34;height:34;visible:row.modelData.source==="app";iconSource:row.modelData.app ? launcher.icon(row.modelData.app) : ""}
                     SearchFileIcon {x:8;y:5;width:48;height:48;visible:row.modelData.source!=="app";item:row.modelData;thumbs:launcher.universal.thumbs;glyphSize:27}
-                    Text {x:64;y:9;width:parent.width-(row.modelData.source==="clipboard" ? 116 : 80);text:row.modelData.title;textFormat:Text.PlainText;color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:13;font.bold:launcher.selected===row.index;elide:Text.ElideRight}
-                    Text {x:64;y:32;width:parent.width-(row.modelData.source==="clipboard" ? 116 : 80);text:SearchLogic.category(row.modelData.source,Language.english)+" · "+(row.modelData.tags ? "#"+row.modelData.tags+" · " : "")+(row.modelData.source==="file" ? SearchLogic.size(row.modelData.size)+" · "+Qt.formatDateTime(new Date(row.modelData.mtime*1000),"dd/MM/yyyy")+" · " : "")+(row.modelData.subtitle || "");textFormat:Text.PlainText;color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:10;elide:Text.ElideMiddle}
+                    Text {x:64;y:9;width:parent.width-(row.modelData.source==="clipboard" ? 116 : 80);text:row.modelData.title;textFormat:Text.PlainText;color:launcher.i3 && launcher.selected===row.index ? launcher.i3Menu.selectedText : launcher.ink;font.family:launcher.uiFont;font.pixelSize:13;font.bold:launcher.selected===row.index;elide:Text.ElideRight}
+                    Text {x:64;y:32;width:parent.width-(row.modelData.source==="clipboard" ? 116 : 80);text:SearchLogic.category(row.modelData.source,Language.english)+" · "+(row.modelData.tags ? "#"+row.modelData.tags+" · " : "")+(row.modelData.source==="file" ? SearchLogic.size(row.modelData.size)+" · "+Qt.formatDateTime(new Date(row.modelData.mtime*1000),"dd/MM/yyyy")+" · " : "")+(row.modelData.subtitle || "");textFormat:Text.PlainText;color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:10;elide:Text.ElideMiddle}
                     MouseArea {
                         id:rowMouse;anchors.fill:parent;acceptedButtons:Qt.LeftButton|Qt.RightButton;hoverEnabled:true;cursorShape:Qt.PointingHandCursor
                         onDoubleClicked:launcher.accept(row.modelData)
@@ -488,10 +516,10 @@ PanelWindow {
                 ScrollBar.vertical:ScrollBar {policy:ScrollBar.AsNeeded}
                 delegate:Rectangle {
                     id:tile;required property var modelData;required property int index
-                    width:suggestions.cellWidth-6;height:118;radius:DesktopStyle.kali?4:12
-                    color:launcher.selected===index ? Appearance.selection : tileMouse.containsMouse ? Appearance.hover : "transparent"
+                    width:suggestions.cellWidth-6;height:118;radius:launcher.i3?0:DesktopStyle.kali?4:12
+                    color:launcher.selected===index ? launcher.selFill : tileMouse.containsMouse ? launcher.hoverFill : "transparent"
                     SearchFileIcon {anchors.horizontalCenter:parent.horizontalCenter;y:8;width:110;height:72;item:tile.modelData;thumbs:launcher.universal.thumbs;glyphSize:48}
-                    Text {x:8;y:86;width:parent.width-16;text:tile.modelData.title;textFormat:Text.PlainText;color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:11;elide:Text.ElideMiddle;horizontalAlignment:Text.AlignHCenter}
+                    Text {x:8;y:86;width:parent.width-16;text:tile.modelData.title;textFormat:Text.PlainText;color:launcher.ink;font.family:launcher.uiFont;font.pixelSize:11;elide:Text.ElideMiddle;horizontalAlignment:Text.AlignHCenter}
                     MouseArea {id:tileMouse;anchors.fill:parent;hoverEnabled:true;cursorShape:Qt.PointingHandCursor;onClicked:{launcher.selected=tile.index;launcher.accept(tile.modelData);}}
                 }
             }
@@ -508,7 +536,7 @@ PanelWindow {
                 anchors.fill:parent;visible:launcher.preferencesOpen;clip:true
                 Column {
                     width:body.width;spacing:7
-                    Text {text:Language.tr("Fuentes de búsqueda", "Search sources");color:Theme.text;font.family:"Google Sans Flex";font.pixelSize:17;font.bold:true}
+                    Text {text:Language.tr("Fuentes de búsqueda", "Search sources");color:launcher.ink;font.family:launcher.uiFont;font.pixelSize:17;font.bold:true}
                     Repeater {
                         model:[{id:"apps",es:"Aplicaciones",en:"Applications"},{id:"files",es:"Archivos y contenido",en:"Files and contents"},{id:"actions",es:"Acciones y menú de la aplicación",en:"Actions and application menu"},{id:"clipboard",es:"Historial de Clipse",en:"Clipse history"},{id:"bookmarks",es:"Marcadores",en:"Bookmarks"},{id:"config",es:"Configuraciones",en:"Configurations"},{id:"herdr",es:"Sesiones Herdr",en:"Herdr sessions"},{id:"web",es:"Buscadores web",en:"Web search engines"},{id:"online",es:"Clima, divisas y diccionario en línea",en:"Online weather, currency and dictionary"}]
                         DesktopButton {
@@ -519,16 +547,16 @@ PanelWindow {
                         }
                     }
                     DesktopButton {text:Language.tr("Actualizar índice", "Refresh index");onClicked:launcher.universal.reindex()}
-                    Text {width:body.width-20;wrapMode:Text.Wrap;text:Language.tr("Raíces, exclusiones y fuentes: config/universal-search.json. Consultas locales privadas; solo las consultas explícitas de clima, divisas y definiciones usan Internet.", "Roots, exclusions and sources: config/universal-search.json. Local queries stay private; only explicit weather, currency and definition queries use the Internet.");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:11}
+                    Text {width:body.width-20;wrapMode:Text.Wrap;text:Language.tr("Raíces, exclusiones y fuentes: config/universal-search.json. Consultas locales privadas; solo las consultas explícitas de clima, divisas y definiciones usan Internet.", "Roots, exclusions and sources: config/universal-search.json. Local queries stay private; only explicit weather, currency and definition queries use the Internet.");color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:11}
                 }
             }
-            Text {anchors.centerIn:parent;visible:!launcher.translating && !launcher.matches.length && !launcher.universal.answer && !launcher.preferencesOpen;text:launcher.universal.busy ? Language.tr("Buscando…", "Searching…") : Language.tr("Sin resultados · prueba ext:pdf, #etiqueta o /carpeta", "No results · try ext:pdf, #tag or /folder");color:Theme.muted;font.family:"Google Sans Flex";font.pixelSize:13}
+            Text {anchors.centerIn:parent;visible:!launcher.translating && !launcher.matches.length && !launcher.universal.answer && !launcher.preferencesOpen;text:launcher.universal.busy ? Language.tr("Buscando…", "Searching…") : Language.tr("Sin resultados · prueba ext:pdf, #etiqueta o /carpeta", "No results · try ext:pdf, #tag or /folder");color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:13}
         }
         Text {
             visible:!launcher.deepinCompact
             x:22;y:parent.height-36;width:parent.width-44;height:28
             text:launcher.universal.error || (launcher.showPath && launcher.matches[launcher.selected]?.path ? launcher.matches[launcher.selected].path : launcher.translating ? Language.tr("↵ Copia la traducción y cierra · Ctrl+C: copiar sin cerrar · Seleccionar copia esa parte · Ctrl+S: intercambiar · Esc: volver", "↵ Copies the translation and closes · Ctrl+C: copy without closing · Selecting copies that part · Ctrl+S: swap · Esc: back") : launcher.universal.indexing ? Language.tr("Indexando ", "Indexing ")+launcher.universal.indexedCount+Language.tr(" archivos · ya puedes buscar", " files · search is available") : Language.tr("↵ Abrir · ↓ y Espacio: vista previa · Ctrl+R: mostrar · Esc: volver", "↵ Open · ↓ then Space: preview · Ctrl+R: reveal · Esc: back"))
-            textFormat:Text.PlainText;color:launcher.universal.error ? Theme.accent : Theme.muted;font.family:"Google Sans Flex";font.pixelSize:10;elide:Text.ElideMiddle;verticalAlignment:Text.AlignVCenter
+            textFormat:Text.PlainText;color:launcher.universal.error ? launcher.inkAccent : launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:10;elide:Text.ElideMiddle;verticalAlignment:Text.AlignVCenter
         }
     }
     LauncherAppMenu {id:appMenu;boundsItem:launcher.contentItem;dockState:launcher.dockState;launcherState:launcher.state}

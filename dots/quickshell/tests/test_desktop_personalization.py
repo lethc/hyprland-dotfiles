@@ -201,7 +201,7 @@ class SettingsWindowTests(unittest.TestCase):
             shutil.copytree(ROOT / 'panels/settings', root / 'panels/settings')
             for name in ['DesktopPersonalization', 'BarDefaultsPage']:
                 shutil.copyfile(ROOT / 'panels' / f'{name}.qml', root / 'panels' / f'{name}.qml')
-            for name in ['ClockFormat.js', 'HyprSettingsLogic.js']:
+            for name in ['ClockFormat.js', 'HyprSettingsLogic.js', 'DesktopStyles.js']:
                 shutil.copyfile(ROOT / 'core' / name, root / 'core' / name)
             for name, body in STUBS.items():
                 body = body.replace('SCHEMA', json.dumps(schema))
