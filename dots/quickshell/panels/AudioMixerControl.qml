@@ -13,9 +13,15 @@ Rectangle {
     property bool expandable: false
     property bool expanded: false
     property bool streamControl: false
+    // Overrides the app/stream mute tooltip (the system volume row).
+    property string muteTooltip: ""
+    // True for the system volume row: `nodes` is the output device.
+    property bool device: false
+    // A Material symbol instead of an app icon, for the system volume row.
+    property string symbol: ""
     signal expansionRequested
-    readonly property int percentage: Logic.percentage(nodes)
-    readonly property bool muted: Logic.allMuted(nodes)
+    readonly property int percentage: Logic.percentage(nodes, device)
+    readonly property bool muted: Logic.allMuted(nodes, device)
     implicitHeight: 65
     height: 65
     radius: DesktopStyle.i3 ? 0 : 12
@@ -25,8 +31,21 @@ Rectangle {
         y: 9
         width: 20
         height: 20
-        visible: !row.streamControl
+        visible: !row.streamControl && !row.symbol
         iconSource: row.iconSource
+    }
+    Text {
+        x: 9
+        y: 9
+        width: 20
+        height: 20
+        visible: !!row.symbol
+        text: row.symbol
+        color: row.muted ? Theme.muted : Theme.accent
+        font.family: "Material Symbols Rounded"
+        font.pixelSize: 20
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
     }
     Text {
         x: row.streamControl ? 10 : 37
@@ -62,7 +81,7 @@ Rectangle {
         icon: row.muted ? "volume_off" : "volume_up"
         interactive: row.nodes.length > 0
         ink: row.muted ? Theme.muted : Theme.text
-        tooltipText: row.streamControl ? (row.muted ? Language.t("Activar este audio") : Language.t("Silenciar este audio")) : (row.muted ? Language.t("Activar audio de esta aplicación") : Language.t("Silenciar esta aplicación"))
+        tooltipText: row.muteTooltip ? row.muteTooltip : row.streamControl ? (row.muted ? Language.t("Activar este audio") : Language.t("Silenciar este audio")) : (row.muted ? Language.t("Activar audio de esta aplicación") : Language.t("Silenciar esta aplicación"))
         Accessible.name: tooltipText + " · " + row.caption
         Accessible.checkable: true
         Accessible.checked: row.muted
@@ -70,7 +89,7 @@ Rectangle {
         outline: activeFocus ? Theme.accent : "transparent"
         Keys.onSpacePressed: muteButton.clicked()
         Keys.onReturnPressed: muteButton.clicked()
-        onClicked: Logic.toggleMute(row.nodes)
+        onClicked: Logic.toggleMute(row.nodes, row.device)
     }
     StatusTile {
         id: expandButton
@@ -101,7 +120,7 @@ Rectangle {
         stepSize: 1
         enabled: row.nodes.length > 0
         Accessible.name: Language.t("Volumen de ") + row.caption
-        onMoved: Logic.setPercentage(row.nodes, value)
+        onMoved: Logic.setPercentage(row.nodes, value, row.device)
         Binding {
             target: appVolume
             property: "value"

@@ -5,6 +5,11 @@ function isPlayback(node) {
     // Recording/source-output streams use the opposite direction.
     return !!node && node.isStream && node.isSink && !!node.audio;
 }
+// Only the system volume row (device = true) may drive an output device;
+// app rows stay limited to playback streams.
+function adjustable(node) {
+    return isPlayback(node) || (!!node && !node.isStream && node.isSink && !!node.audio);
+}
 function appId(node) {
     const props = node.properties || {};
     if (props["application.id"]) return "app:" + props["application.id"];
@@ -47,25 +52,29 @@ function streamEntries(nodes) {
 function nodesForStream(nodes, id) {
     return nodes.filter(node => isPlayback(node) && node.ready && streamId(node) === id);
 }
-function percentage(nodes) {
-    const valid = nodes.filter(node => isPlayback(node) && node.ready && Number.isFinite(node.audio.volume));
+function percentage(nodes, device) {
+    const usable = device ? adjustable : isPlayback;
+    const valid = nodes.filter(node => usable(node) && node.ready && Number.isFinite(node.audio.volume));
     return valid.length ? Math.round(valid.reduce((sum,node) => sum+node.audio.volume,0)/valid.length*100) : 0;
 }
-function allMuted(nodes) {
-    const valid = nodes.filter(node => isPlayback(node) && node.ready);
+function allMuted(nodes, device) {
+    const usable = device ? adjustable : isPlayback;
+    const valid = nodes.filter(node => usable(node) && node.ready);
     return valid.length > 0 && valid.every(node => node.audio.muted);
 }
-function setPercentage(nodes, value) {
+function setPercentage(nodes, value, device) {
+    const usable = device ? adjustable : isPlayback;
     if (!Number.isFinite(value)) return;
     const volume = Math.max(0, Math.min(100, value))/100;
     for (const node of nodes) {
-        if (isPlayback(node) && node.ready) node.audio.volume = volume;
+        if (usable(node) && node.ready) node.audio.volume = volume;
     }
 }
-function toggleMute(nodes) {
-    const muted = !allMuted(nodes);
+function toggleMute(nodes, device) {
+    const usable = device ? adjustable : isPlayback;
+    const muted = !allMuted(nodes, device);
     for (const node of nodes) {
-        if (isPlayback(node) && node.ready) node.audio.muted = muted;
+        if (usable(node) && node.ready) node.audio.muted = muted;
     }
 }
 // Only membership and labels enter the model, never live volume readings.

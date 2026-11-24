@@ -19,6 +19,11 @@ TestCase {
         verify(!Mixer.isPlayback(microphone)); verify(!Mixer.isPlayback(device)); verify(!Mixer.isPlayback(video));
         Mixer.setPercentage([microphone,device],20);
         compare(playback.audio.volume,1);
+        // Only the system volume row opts in to devices.
+        const sink={id:9,isStream:false,isSink:true,ready:true,audio:{volume:.5,muted:false}};
+        compare(Mixer.percentage([sink]),0);compare(Mixer.percentage([sink],true),50);
+        Mixer.setPercentage([sink],30,true);compare(sink.audio.volume,.3);
+        Mixer.toggleMute([sink],true);verify(sink.audio.muted);verify(Mixer.allMuted([sink],true));
     }
     function test_same_app_groups_multiple_streams_and_fallbacks_are_stable() {
         const a=stream(1,"Editor",1), b=stream(2,"Editor",.5), c=stream(3,"Browser",1);

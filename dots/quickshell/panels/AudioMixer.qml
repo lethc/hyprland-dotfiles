@@ -28,6 +28,17 @@ Column {
         node && !node.isStream && node.audio && (node.type & PwNodeType.Audio)) : []
 
     ListModel { id: apps }
+    // The system volume (default output), the same control as each app's.
+    PwObjectTracker { objects: mixer.active && Pipewire.defaultAudioSink ? [Pipewire.defaultAudioSink] : [] }
+    AudioMixerControl {
+        objectName: "system-volume"
+        device: true
+        width: mixer.width
+        caption: Language.tr("Volumen del sistema", "System volume")
+        symbol: muted ? "volume_off" : percentage < 50 ? "volume_down" : "volume_up"
+        nodes: Pipewire.defaultAudioSink ? [Pipewire.defaultAudioSink] : []
+        muteTooltip: muted ? Language.tr("Activar el sonido", "Unmute") : Language.tr("Silenciar todo", "Mute everything")
+    }
     Repeater {
         model: [true, false]
         Rectangle {
