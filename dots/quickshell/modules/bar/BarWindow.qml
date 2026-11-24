@@ -157,7 +157,7 @@ PanelWindow {
         onStatusRequested: (module, item) => {
             if (module === "tztime")
                 popups.toggleCalendar(item);
-            else if (module === "wireless" || module === "ethernet")
+            else if (module === "wireless" || module === "ethernet" || module === "internet")
                 popups.openWifi();
             else if (module === "battery")
                 popups.showDetails(true, item);

@@ -17,6 +17,7 @@ import os
 import socket
 import struct
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -33,6 +34,8 @@ DEFAULT = {
         {'type': 'disk', 'path': '/', 'format': '%avail', 'low_threshold': 10},
         {'type': 'wireless', 'format_up': 'W: (%quality at %essid) %ip', 'format_down': 'W: down'},
         {'type': 'ethernet', 'format_up': 'E: %ip (%speed)', 'format_down': 'E: down'},
+        {'type': 'internet', 'format_up': 'Net: %latency ms', 'format_down': 'Net: offline',
+         'slow_threshold': 250},
         {'type': 'battery', 'format': '%status %percentage %remaining', 'low_threshold': 10},
         {'type': 'load', 'format': '%1min', 'max_threshold': 5},
         {'type': 'memory', 'format': '%used | %avail', 'threshold_degraded': '10%'},
@@ -176,6 +179,49 @@ def ethernet(module):
     return fill(module.get('format_up', 'E: %ip (%speed)'), values), 'good'
 
 
+# Real reachability, not just a link: a TCP handshake with well-known public
+# resolvers. Measured in a thread so a dead network never stalls the clock.
+INTERNET_HOSTS = (('1.1.1.1', 443), ('8.8.8.8', 53), ('9.9.9.9', 443))
+internet_state = {'latency': None, 'checked': False}
+
+
+def measure_internet():
+    best = None
+    for host in INTERNET_HOSTS:
+        start = time.monotonic()
+        try:
+            with socket.create_connection(host, timeout=1.5):
+                best = round((time.monotonic() - start) * 1000)
+                break
+        except OSError:
+            continue
+    internet_state.update(latency=best, checked=True)
+
+
+def internet_worker():
+    while True:
+        measure_internet()
+        time.sleep(max(2, int(INTERNET_INTERVAL[0])))
+
+
+INTERNET_INTERVAL = [5]
+internet_thread = []
+
+
+def internet(module):
+    if not internet_thread:  # Started on first use; never when the module is off.
+        thread = threading.Thread(target=internet_worker, daemon=True)
+        internet_thread.append(thread)
+        thread.start()
+    if not internet_state['checked']:
+        return module.get('format_checking', 'Net: …'), ''
+    latency = internet_state['latency']
+    if latency is None:
+        return module.get('format_down', 'Net: offline'), 'bad'
+    slow = latency >= module.get('slow_threshold', 250)
+    return fill(module.get('format_up', 'Net: %latency ms'), {'latency': latency}), 'degraded' if slow else 'good'
+
+
 def battery(module):
     batteries = sorted(Path('/sys/class/power_supply').glob('BAT*'))
     if not batteries:
@@ -236,7 +282,7 @@ def tztime(module):
     return time.strftime(module.get('format', '%Y-%m-%d %H:%M:%S')), ''
 
 
-PROBES = {f.__name__: f for f in (ipv6, cpu_temperature, disk, wireless, ethernet, battery, load, memory, volume, tztime)}
+PROBES = {f.__name__: f for f in (ipv6, cpu_temperature, disk, wireless, ethernet, internet, battery, load, memory, volume, tztime)}
 FAST = {'tztime'}  # Refreshed every second; the rest every `interval` seconds.
 
 
@@ -281,6 +327,7 @@ def main():
             PRIVACY.clear()
             PRIVACY.update(privacy if isinstance(privacy, dict) else DEFAULT['privacy'])
         interval = max(1, int(config.get('interval', 5)))
+        INTERNET_INTERVAL[0] = interval
         now = time.monotonic()
         slow = now - last_slow >= interval
         if slow:

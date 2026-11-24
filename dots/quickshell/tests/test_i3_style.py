@@ -43,6 +43,21 @@ class I3StatusTests(unittest.TestCase):
         self.assertEqual(merged['modules'][types.index('memory')]['format'], 'M')
         self.assertEqual(status.volume({'format': 'V %volume'}), ('V %volume', ''))
 
+    def test_internet_module_reports_latency_and_outage(self):
+        module = {'format_up': 'Net: %latency ms', 'format_down': 'Net: offline', 'slow_threshold': 250}
+        status.internet_thread.append(object())  # Keep the real network probe out of the test.
+        try:
+            status.internet_state.update(checked=False, latency=None)
+            self.assertEqual(status.internet(module), ('Net: …', ''))
+            status.internet_state.update(checked=True, latency=None)
+            self.assertEqual(status.internet(module), ('Net: offline', 'bad'))
+            status.internet_state.update(latency=40)
+            self.assertEqual(status.internet(module), ('Net: 40 ms', 'good'))
+            status.internet_state.update(latency=400)
+            self.assertEqual(status.internet(module), ('Net: 400 ms', 'degraded'))
+        finally:
+            status.internet_thread.clear()
+
     def test_load_threshold_marks_bad(self):
         text, colour = status.load({'format': 'L %1min', 'max_threshold': -1})
         self.assertTrue(text.startswith('L '))

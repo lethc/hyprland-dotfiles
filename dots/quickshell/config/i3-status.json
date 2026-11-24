@@ -34,6 +34,12 @@
       "format_down": "E: down"
     },
     {
+      "type": "internet",
+      "format_up": "Net: %latency ms",
+      "format_down": "Net: offline",
+      "slow_threshold": 250
+    },
+    {
       "type": "battery",
       "format": "%status %percentage %remaining",
       "low_threshold": 10
