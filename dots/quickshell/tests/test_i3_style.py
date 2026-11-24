@@ -35,6 +35,14 @@ class I3StatusTests(unittest.TestCase):
             self.assertIsInstance(text, str)
             self.assertIn(colour, ('', 'good', 'degraded', 'bad'))
 
+    def test_saved_copies_gain_new_default_modules_in_place(self):
+        saved = {'modules': [{'type': 'memory', 'format': 'M'}, {'type': 'tztime', 'format': 'T'}]}
+        merged = status.with_new_modules(saved)
+        types = [m['type'] for m in merged['modules']]
+        self.assertEqual(types.index('volume'), types.index('tztime') - 1)
+        self.assertEqual(merged['modules'][types.index('memory')]['format'], 'M')
+        self.assertEqual(status.volume({'format': 'V %volume'}), ('V %volume', ''))
+
     def test_load_threshold_marks_bad(self):
         text, colour = status.load({'format': 'L %1min', 'max_threshold': -1})
         self.assertTrue(text.startswith('L '))

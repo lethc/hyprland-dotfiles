@@ -19,6 +19,7 @@ SettingsPage {
             battery: [Language.tr("Batería", "Battery"), "%status %percentage %remaining"],
             load: [Language.tr("Carga del sistema", "System load"), "%1min %5min %15min"],
             memory: [Language.tr("Memoria", "Memory"), "%used %avail %total %percentage_used"],
+            volume: [Language.tr("Volumen", "Volume"), "%volume"],
             tztime: [Language.tr("Fecha y hora", "Date and time"), "%Y %m %d %H %M %S"]
         })
 

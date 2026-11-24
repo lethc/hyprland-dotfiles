@@ -26,6 +26,18 @@ Singleton {
             return null;
         }
     }
+    // A saved copy older than a new default module still shows it, in place
+    // (scripts/i3_status.py does the same).
+    function withNewModules(data) {
+        if (!data)
+            return null;
+        const present = data.modules.map(m => m?.type);
+        (defaults.modules || []).forEach((module, index) => {
+            if (!present.includes(module.type))
+                data.modules.splice(Math.min(index, data.modules.length), 0, Object.assign({}, module));
+        });
+        return data;
+    }
     function save(next) {
         saved = next;
         stateFile.setText(JSON.stringify(next, null, 2) + "\n");
@@ -62,7 +74,7 @@ Singleton {
         path: Quickshell.shellPath("state/i3-status.json")
         atomicWrites: true
         printErrors: false
-        onLoaded: state.saved = state.parse(text())
+        onLoaded: state.saved = state.withNewModules(state.parse(text()))
         onLoadFailed: state.saved = null
     }
 

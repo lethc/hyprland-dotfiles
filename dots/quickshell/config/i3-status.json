@@ -49,6 +49,11 @@
       "threshold_degraded": "10%"
     },
     {
+      "type": "volume",
+      "format": "♪: %volume",
+      "format_muted": "♪: muted (%volume)"
+    },
+    {
       "type": "tztime",
       "format": "%Y-%m-%d %H:%M:%S"
     }

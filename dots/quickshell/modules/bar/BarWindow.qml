@@ -151,6 +151,7 @@ PanelWindow {
         anchors.fill: parent
         visible: DesktopStyle.i3
         barWindow: bar
+        desktop: bar.desktop
         onWorkspaceRequested: name => bar.activateWorkspace(name)
         onTrayMenuRequested: (item, positionX) => popups.openTray(item, positionX)
         onStatusRequested: (module, item) => {
@@ -160,6 +161,8 @@ PanelWindow {
                 popups.openWifi();
             else if (module === "battery")
                 popups.showDetails(true, item);
+            else if (module === "volume")
+                popups.activateControl("volume", true);
             else if (module !== "ipv6")
                 popups.showDetails(false, item);
         }

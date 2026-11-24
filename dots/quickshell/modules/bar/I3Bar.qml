@@ -12,6 +12,8 @@ Rectangle {
     id: root
 
     required property var barWindow
+    // Shared DesktopState: the same audio status and commands as other styles.
+    property var desktop: null
     readonly property var colors: DesktopStyle.i3Colors
     readonly property string output: barWindow.screen?.name ?? ""
     readonly property bool monitorFocused: barWindow.isFocused
@@ -91,6 +93,12 @@ Rectangle {
                     required property int index
                     // Which system-details page a click opens.
                     readonly property string metricKey: ({memory: "ram", disk: "disk"})[modelData.name] || "cpu"
+                    // Volume is filled from the live audio state, not the script.
+                    readonly property bool isVolume: modelData.name === "volume"
+                    readonly property var audio: root.desktop?.audioStatus ?? null
+                    readonly property bool muted: isVolume && audio?.alt === "mute"
+                    readonly property string shownText: !isVolume ? modelData.text
+                        : (muted ? modelData.muted || modelData.text : modelData.text).replace(/%volume/g, audio ? audio.percentage + "%" : "—")
                     height: parent.height
                     width: text.implicitWidth + (index > 0 ? 13 : 4)
 
@@ -107,14 +115,27 @@ Rectangle {
                         id: text
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        text: block.modelData.text
-                        color: root.blockColor(block.modelData.color)
+                        text: block.shownText
+                        color: root.blockColor(block.muted ? "degraded" : block.modelData.color)
                         font.family: DesktopStyle.monoFont
                         font.pixelSize: 11
                     }
                     MouseArea {
                         anchors.fill: parent
-                        onClicked: root.statusRequested(block.modelData.name, block)
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        // Volume: click opens audio settings, right click mutes,
+                        // the wheel steps 5 %, as on the other bars.
+                        onClicked: event => {
+                            if (block.isVolume && event.button === Qt.RightButton)
+                                root.desktop?.audioCommand(["mute", "toggle"]);
+                            else if (event.button === Qt.LeftButton)
+                                root.statusRequested(block.modelData.name, block);
+                        }
+                        onWheel: event => {
+                            if (!block.isVolume || !event.angleDelta.y)
+                                return;
+                            root.desktop?.audioCommand(["change", event.angleDelta.y > 0 ? "+5%" : "-5%"]);
+                        }
                     }
                 }
             }

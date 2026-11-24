@@ -36,6 +36,8 @@ DEFAULT = {
         {'type': 'battery', 'format': '%status %percentage %remaining', 'low_threshold': 10},
         {'type': 'load', 'format': '%1min', 'max_threshold': 5},
         {'type': 'memory', 'format': '%used | %avail', 'threshold_degraded': '10%'},
+        # Filled in by the bar from the shared audio state (as in other styles).
+        {'type': 'volume', 'format': '♪: %volume', 'format_muted': '♪: muted (%volume)'},
         {'type': 'tztime', 'format': '%Y-%m-%d %H:%M:%S'},
     ],
 }
@@ -224,12 +226,27 @@ def memory(module):
     return fill(module.get('format', '%used | %avail'), values), color
 
 
+def volume(module):
+    # Quickshell already polls the audio state once a second for every bar;
+    # the block only carries the formats, the bar fills in %volume.
+    return module.get('format', '♪: %volume'), ''
+
+
 def tztime(module):
     return time.strftime(module.get('format', '%Y-%m-%d %H:%M:%S')), ''
 
 
-PROBES = {f.__name__: f for f in (ipv6, cpu_temperature, disk, wireless, ethernet, battery, load, memory, tztime)}
+PROBES = {f.__name__: f for f in (ipv6, cpu_temperature, disk, wireless, ethernet, battery, load, memory, volume, tztime)}
 FAST = {'tztime'}  # Refreshed every second; the rest every `interval` seconds.
+
+
+def with_new_modules(data):
+    """Adds default modules a saved copy predates, at their default place."""
+    present = {m.get('type') for m in data['modules'] if isinstance(m, dict)}
+    for index, module in enumerate(DEFAULT['modules']):
+        if module['type'] not in present:
+            data['modules'].insert(min(index, len(data['modules'])), dict(module))
+    return data
 
 
 def load_config(previous):
@@ -237,7 +254,7 @@ def load_config(previous):
         try:
             data = json.loads(path.read_text())
             if isinstance(data, dict) and isinstance(data.get('modules'), list):
-                return data
+                return with_new_modules(data)
         except (OSError, ValueError):
             continue
     return previous or DEFAULT
@@ -283,7 +300,10 @@ def main():
                     cache[index] = None
             if cache[index]:
                 text, color = cache[index]
-                blocks.append({'name': kind, 'text': text, 'color': color})
+                block = {'name': kind, 'text': text, 'color': color}
+                if kind == 'volume':
+                    block['muted'] = module.get('format_muted', '♪: muted (%volume)')
+                blocks.append(block)
         sys.stdout.write(json.dumps(blocks, ensure_ascii=False) + '\n')
         sys.stdout.flush()
         time.sleep(1 - time.time() % 1)
