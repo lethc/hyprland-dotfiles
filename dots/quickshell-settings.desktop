@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Configuración
+Name[en]=Settings
+GenericName=Configuración del escritorio
+GenericName[en]=Desktop settings
+Comment=Tema, barra, pantallas, ventanas y dispositivos
+Comment[en]=Theme, bar, displays, windows and devices
+Exec=qs ipc call settings open settings
+Icon=preferences-system
+Terminal=false
+Categories=Settings;DesktopSettings;
+Keywords=settings;ajustes;configuracion;preferencias;preferences;quickshell;
+StartupNotify=false
