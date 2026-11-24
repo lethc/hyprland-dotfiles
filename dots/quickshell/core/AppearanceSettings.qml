@@ -30,10 +30,10 @@ Scope {
         storage.setText(JSON.stringify(snapshot,null,2));
     }
 
-    readonly property string desktopStyle: ["bottom","deepin","kali"].includes(snapshot.desktopStyle) ? snapshot.desktopStyle : "current"
+    readonly property string desktopStyle: ["bottom","deepin","kali","i3"].includes(snapshot.desktopStyle) ? snapshot.desktopStyle : "current"
     readonly property string desktopPaletteMode: snapshot.desktopPaletteMode === "shared" ? "shared" : "original"
     function setDesktopStyle(style) {
-        if (!ready || Theme.busy || !["current","bottom","deepin","kali"].includes(style)) return;
+        if (!ready || Theme.busy || !["current","bottom","deepin","kali","i3"].includes(style)) return;
         ControlCenter.finishEditing();
         Theme.run(["desktop-style",style]);
     }

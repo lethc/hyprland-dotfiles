@@ -21,6 +21,13 @@
       "panelRadius": 6,
       "controlRadius": 4,
       "panelOpacity": 0.97
+    },
+    "i3": {
+      "barHeight": 24,
+      "controlHeight": 20,
+      "panelRadius": 0,
+      "controlRadius": 0,
+      "panelOpacity": 1
     }
   }
 }

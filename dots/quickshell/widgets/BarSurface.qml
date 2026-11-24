@@ -9,7 +9,8 @@ Rectangle {
     readonly property bool clearGlass: !DesktopStyle.kali && !DesktopStyle.bottom && AppearanceSettings.barMaterial === "transparent"
     // Hide the entire material, including the edit tint and both edge lines.
     // Pointer handling and bar geometry belong to BarWindow, not this item.
-    visible: DesktopStyle.kali || DesktopStyle.bottom || AppearanceSettings.barMaterial !== "clear"
+    // The i3 bar paints its own plain black background.
+    visible: !DesktopStyle.i3 && (DesktopStyle.kali || DesktopStyle.bottom || AppearanceSettings.barMaterial !== "clear")
     implicitHeight: Appearance.barHeight
     gradient: Gradient {
         GradientStop {

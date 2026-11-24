@@ -1,0 +1,87 @@
+"""i3 desktop style: workspace order, tab titles and the i3status-style line."""
+import importlib.util
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+RUNNER = Path('/usr/lib/qt6/bin/qmltestrunner')
+spec = importlib.util.spec_from_file_location('i3_status', ROOT / 'scripts/i3_status.py')
+status = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(status)
+
+
+class I3StatusTests(unittest.TestCase):
+    def test_formats_fill_longest_placeholder_first(self):
+        self.assertEqual(status.fill('%status %percentage %p', {'status': 'BAT', 'percentage': '50%', 'p': 'x'}),
+                         'BAT 50% x')
+        self.assertEqual(status.size(1536 * 1024 ** 2), '1.5 GiB')
+
+    def test_every_default_module_has_a_probe(self):
+        for module in status.DEFAULT['modules']:
+            self.assertIn(module['type'], status.PROBES)
+        shipped = json.loads((ROOT / 'config/i3-status.json').read_text())
+        self.assertEqual([m['type'] for m in shipped['modules']], [m['type'] for m in status.DEFAULT['modules']])
+
+    def test_probes_return_text_and_known_colour(self):
+        for module in status.DEFAULT['modules']:
+            result = status.PROBES[module['type']](module)
+            if result is None:  # Hardware this machine does not have is hidden.
+                continue
+            text, colour = result
+            self.assertIsInstance(text, str)
+            self.assertIn(colour, ('', 'good', 'degraded', 'bad'))
+
+    def test_load_threshold_marks_bad(self):
+        text, colour = status.load({'format': 'L %1min', 'max_threshold': -1})
+        self.assertTrue(text.startswith('L '))
+        self.assertEqual(colour, 'bad')
+
+
+@unittest.skipUnless(RUNNER.exists(), 'Qt Quick Test unavailable')
+class I3LogicTests(unittest.TestCase):
+    def test_workspaces_tabs_and_colours(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            shutil.copyfile(ROOT / 'modules/bar/I3Logic.js', root / 'I3Logic.js')
+            (root / 'tst_i3.qml').write_text('''import QtQuick
+import QtTest
+import "I3Logic.js" as I3
+TestCase {
+ name: "I3Logic"
+ function ws(name, monitor, titles, extra) {
+  return Object.assign({name: name, monitor: {name: monitor}, toplevels: {values: titles.map((t, i) => ({title: t, address: "0x" + name + i, activated: false}))},
+   lastIpcObject: {lastwindow: "0x" + name + "1", lastwindowtitle: "stale"}}, extra || {});
+ }
+ function test_order_filters_and_labels() {
+  const list = [ws("10", "A", ["x"]), ws("L:extraOne", "A", []), ws("2", "A", ["y"]), ws("special:notes", "A", ["n"]), ws("3", "B", ["z"])];
+  compare(I3.workspaces(list, "A").map(w => w.name), ["2", "10", "L:extraOne"]);
+  compare(I3.tabs(list, "A").map(w => w.name), ["2", "10"]);
+  compare(I3.label("L:extraOne"), "extraOne");
+  compare(I3.label("4"), "4");
+ }
+ function test_title_prefers_focused_then_last_window() {
+  const w = ws("2", "A", ["Emacs", "Firefox"]);
+  compare(I3.title(w), "Firefox");
+  w.toplevels.values[0].activated = true;
+  compare(I3.title(w), "Emacs");
+  compare(I3.title(ws("5", "A", [])), "stale");
+ }
+ function test_colour_classes() {
+  compare(I3.colorClass({active: true}, true), "focused");
+  compare(I3.colorClass({active: true}, false), "active");
+  compare(I3.colorClass({active: false}, true), "inactive");
+  compare(I3.colorClass({active: true, urgent: true}, true), "urgent");
+ }
+}
+''')
+            result = subprocess.run([str(RUNNER), '-input', str(root / 'tst_i3.qml')], capture_output=True, text=True,
+                                    env={'QT_QPA_PLATFORM': 'offscreen', 'PATH': '/usr/bin'})
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+if __name__ == '__main__':
+    unittest.main()

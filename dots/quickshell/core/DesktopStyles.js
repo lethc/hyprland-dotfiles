@@ -1,10 +1,20 @@
 .pragma library
 // Presentation profiles share services and controls; Kali also offers its own palette.
+// i3 keeps i3wm's stock colours for its bar and window tabs.
+var i3Colors = {
+    background:'#000000', statusline:'#ffffff', separator:'#666666',
+    focused:{border:'#4c7899',background:'#285577',text:'#ffffff'},
+    active:{border:'#333333',background:'#5f676a',text:'#ffffff'},
+    inactive:{border:'#333333',background:'#222222',text:'#888888'},
+    urgent:{border:'#2f343a',background:'#900000',text:'#ffffff'},
+    good:'#00ff00', degraded:'#ffff00', bad:'#ff0000'
+};
 var defaults = {
     current: {bottom:false,barHeight:24,controlHeight:20,panelRadius:20,controlRadius:9,panelOpacity:.80},
     bottom: {bottom:true,barHeight:44,controlHeight:30,panelRadius:8,controlRadius:4,panelOpacity:.96},
     deepin: {bottom:true,barHeight:52,controlHeight:32,panelRadius:12,controlRadius:6,panelOpacity:.90},
-    kali: {bottom:false,barHeight:32,controlHeight:26,panelRadius:6,controlRadius:4,panelOpacity:.97}
+    kali: {bottom:false,barHeight:32,controlHeight:26,panelRadius:6,controlRadius:4,panelOpacity:.97},
+    i3: {bottom:true,barHeight:24,controlHeight:20,panelRadius:0,controlRadius:0,panelOpacity:1}
 };
 function profile(id, overrides) {
     const base=defaults[id] || defaults.current;
@@ -16,7 +26,7 @@ function profile(id, overrides) {
     values.panelRadius=Math.max(0,Math.min(32,values.panelRadius));
     values.controlRadius=Math.max(0,Math.min(16,values.controlRadius));
     values.panelOpacity=Math.max(.5,Math.min(1,values.panelOpacity));
-    values.bottom=id==='bottom' || id==='deepin';
+    values.bottom=id==='bottom' || id==='deepin' || id==='i3';
     return values;
 }
 function barY(height, barHeight, bottom) {return bottom ? height-barHeight : 0;}

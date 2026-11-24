@@ -9,7 +9,8 @@ AbstractButton {
     required property string title
     required property string subtitle
     property bool selected: false
-    readonly property bool bottomStyle: styleId === "bottom" || styleId === "deepin"
+    readonly property bool bottomStyle: styleId === "bottom" || styleId === "deepin" || styleId === "i3"
+    readonly property bool i3Style: styleId === "i3"
     readonly property bool kaliStyle: styleId === "kali"
     function previewColor(role) {
         const value = card.kaliStyle ? Theme.kaliPreview?.[role] : null;
@@ -84,6 +85,33 @@ AbstractButton {
                 Row {
                     anchors.centerIn:parent;spacing:5
                     Repeater {model:5;Rectangle {required property int index;width:12;height:12;radius:4;color:index%2?card.previewColor("accent"):card.previewColor("blue")}}
+                }
+            }
+        }
+        // i3: workspace tabs on top and a black i3bar, in i3's stock colours.
+        Item {
+            visible: card.i3Style
+            width: preview.width; height: preview.height
+            clip: true
+            Rectangle {width:parent.width;height:parent.height;radius:12;color:"#1c1c1c"}
+            Row {
+                y: 0; width: parent.width; height: 12
+                Rectangle {width:parent.width/2;height:12;color:"#285577";border.color:"#4c7899";border.width:1
+                    Rectangle {x:5;y:5;width:parent.width*.5;height:2;color:"#ffffff"}}
+                Rectangle {width:parent.width/2;height:12;color:"#222222";border.color:"#333333";border.width:1
+                    Rectangle {x:5;y:5;width:parent.width*.4;height:2;color:"#888888"}}
+            }
+            Column {
+                x: 10; y: 22; spacing: 6
+                Repeater {model:5;Rectangle {required property int index;width:(card.width-20)*(index%2?.42:.62);height:3;color:index===0?"#f0c674":"#555555"}}
+            }
+            Rectangle {
+                y: parent.height-14; width: parent.width; height: 14; color: "#000000"
+                Rectangle {x:3;y:2;width:12;height:10;color:"#285577";border.color:"#4c7899";border.width:1}
+                Row {
+                    anchors {right:parent.right;rightMargin:6;verticalCenter:parent.verticalCenter}
+                    spacing: 4
+                    Repeater {model:["#00ff00","#ffffff","#ff0000","#ffffff","#ffffff"];Rectangle {required property var modelData;width:10;height:2;color:modelData}}
                 }
             }
         }

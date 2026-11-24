@@ -18,7 +18,8 @@ hl.animation({ leaf = "fade",      enabled = true, speed = 10, bezier = "default
 -- Popup snapshots have their own fade branch: layer no_anim does not cover
 -- them. Avoid the blurred wallpaper ghost left by a closing xdg_popup.
 hl.animation({ leaf = "fadePopupsOut", enabled = false })
-hl.animation({ leaf = "workspaces",  enabled = true, speed = 1,  bezier = "wind" })
+-- The i3 desktop style switches workspaces instantly, like changing tabs.
+hl.animation({ leaf = "workspaces",  enabled = not require("config.desktop_style").i3, speed = 1,  bezier = "wind" })
 -- hl.animation({ leaf = "windowsIn",   enabled = true, speed = 5,  bezier = "snappyReturn", style = "slidevert right" })
 -- hl.animation({ leaf = "windowsOut",  enabled = true, speed = 5,  bezier = "snappyReturn", style = "slide" })
 -- hl.animation({ leaf = "layersOut",   enabled = true, speed = 5,  bezier = "bounce",       style = "slidevert right" })

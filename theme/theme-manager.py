@@ -290,7 +290,7 @@ class Manager:
         Remember the shared palette/schedule once, so leaving Kali or selecting
         Shared restores them. Preference edits preserve unrelated user fields.
         """
-        if style not in ('current', 'bottom', 'deepin', 'kali'):
+        if style not in ('current', 'bottom', 'deepin', 'kali', 'i3'):
             raise ValueError('Unknown desktop style')
         if palette not in (None, 'original', 'shared'):
             raise ValueError('Unknown desktop palette mode')
@@ -321,7 +321,9 @@ class Manager:
             json_write(path, prefs)
             try:
                 # Other presentations do not need an application/compositor reload.
-                if (style != 'kali' and previous.get('desktopStyle') != 'kali'
+                # Kali and i3 change Hyprland itself (rounding, workspace animation).
+                compositor = ('kali', 'i3')
+                if (style not in compositor and previous.get('desktopStyle') not in compositor
                         and (style == 'current') == (previous.get('desktopStyle', 'current') == 'current')):
                     return current
                 # Force geometry refresh even if the palette itself is unchanged.
@@ -373,7 +375,7 @@ def main():
         sub.add_parser(name).add_argument('--json', action='store_true')
     sub.add_parser('set').add_argument('theme')
     desktop = sub.add_parser('desktop-style')
-    desktop.add_argument('style', choices=('current', 'bottom', 'deepin', 'kali'))
+    desktop.add_argument('style', choices=('current', 'bottom', 'deepin', 'kali', 'i3'))
     desktop.add_argument('--palette', choices=('original', 'shared'))
     sub.add_parser('cycle')
     sub.add_parser('auto').add_argument('mode', choices=('on', 'off', 'toggle'))

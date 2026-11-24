@@ -9,7 +9,8 @@ SettingsPage {
         {id: "current", title: Language.tr("Escritorio actual", "Current desktop"), subtitle: Language.tr("Barra superior y dock", "Top bar and dock")},
         {id: "bottom", title: Language.tr("Escritorio inferior", "Bottom desktop"), subtitle: Language.tr("Barra de tareas inferior", "Bottom taskbar")},
         {id: "deepin", title: "Deepin / UOS", subtitle: Language.tr("Aplicaciones centradas y paneles Deepin", "Centred applications and Deepin panels")},
-        {id: "kali", title: "Kali Linux", subtitle: Language.tr("Barra compacta y colores originales de Kali", "Compact panel and original Kali colours")}
+        {id: "kali", title: "Kali Linux", subtitle: Language.tr("Barra compacta y colores originales de Kali", "Compact panel and original Kali colours")},
+        {id: "i3", title: "i3", subtitle: Language.tr("Pestañas de workspaces y barra i3bar", "Workspace tabs and an i3bar")}
     ]
     SettingsGroup {
         title: Language.tr("Tema del escritorio", "Desktop theme")

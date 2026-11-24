@@ -14,3 +14,4 @@ UniversalSearchState 1.0 UniversalSearchState.qml
 BarMaterialState 1.0 BarMaterialState.qml
 DesktopFilesState 1.0 DesktopFilesState.qml
 TickTickState 1.0 TickTickState.qml
+singleton I3StatusState 1.0 I3StatusState.qml

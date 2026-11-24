@@ -69,6 +69,7 @@ TestCase {
    AppearanceSettings.setDesktopStyle("deepin");compare(Appearance.barHeight,52);compare(Appearance.panelRadius,12);verify(DesktopStyle.bottom);verify(DesktopStyle.deepin);compare(Theme.accent,accent);
    compare(JSON.parse(AppearanceSettings.written).desktopStyle,"deepin");
    AppearanceSettings.setDesktopStyle("kali");compare(Appearance.barHeight,32);compare(Appearance.panelRadius,6);verify(DesktopStyle.kali);verify(!DesktopStyle.bottom);compare(Theme.accent,accent);
+   AppearanceSettings.setDesktopStyle("i3");compare(Appearance.barHeight,24);compare(Appearance.panelRadius,0);verify(DesktopStyle.bottom);compare(JSON.parse(AppearanceSettings.written).desktopStyle,"i3");
    AppearanceSettings.setDesktopStyle("current");compare(Appearance.barHeight,24);compare(Appearance.panelRadius,20);
   }
   const before=AppearanceSettings.written;AppearanceSettings.setDesktopStyle("invalid");compare(AppearanceSettings.written,before);

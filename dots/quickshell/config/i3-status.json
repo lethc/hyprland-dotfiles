@@ -1,0 +1,50 @@
+{
+  "interval": 5,
+  "modules": [
+    {
+      "type": "ipv6",
+      "format_up": "%ip",
+      "format_down": "no IPv6"
+    },
+    {
+      "type": "cpu_temperature",
+      "format": "%degrees °C",
+      "max_threshold": 75
+    },
+    {
+      "type": "disk",
+      "path": "/",
+      "format": "%avail",
+      "low_threshold": 10
+    },
+    {
+      "type": "wireless",
+      "format_up": "W: (%quality at %essid) %ip",
+      "format_down": "W: down"
+    },
+    {
+      "type": "ethernet",
+      "format_up": "E: %ip (%speed)",
+      "format_down": "E: down"
+    },
+    {
+      "type": "battery",
+      "format": "%status %percentage %remaining",
+      "low_threshold": 10
+    },
+    {
+      "type": "load",
+      "format": "%1min",
+      "max_threshold": 5
+    },
+    {
+      "type": "memory",
+      "format": "%used | %avail",
+      "threshold_degraded": "10%"
+    },
+    {
+      "type": "tztime",
+      "format": "%Y-%m-%d %H:%M:%S"
+    }
+  ]
+}

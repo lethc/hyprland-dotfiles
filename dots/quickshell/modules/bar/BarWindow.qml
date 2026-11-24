@@ -136,6 +136,41 @@ PanelWindow {
         }
         onClicked: event => popups.openBarMenu(event.x)
     }
+    // i3 style: its own bar plus a strip of workspace tabs at the top.
+    function activateWorkspace(name) {
+        // Lua mode needs numeric selectors for numbered workspaces and name: for named ones.
+        const selector = /^[1-9][0-9]*$/.test(name) ? String(Number(name)) : JSON.stringify("name:" + name);
+        const special = monitor?.lastIpcObject?.specialWorkspace?.name ?? "";
+        let command = "";
+        if (special.startsWith("special:"))
+            command += "hl.dispatch(hl.dsp.workspace.toggle_special(" + JSON.stringify(special.substring(8)) + ")); ";
+        command += "hl.dispatch(hl.dsp.focus({ workspace = " + selector + " }))";
+        Language.execDetached(["hyprctl", "eval", command]);
+    }
+    I3Bar {
+        anchors.fill: parent
+        visible: DesktopStyle.i3
+        barWindow: bar
+        onWorkspaceRequested: name => bar.activateWorkspace(name)
+        onTrayMenuRequested: (item, positionX) => popups.openTray(item, positionX)
+        onStatusRequested: (module, item) => {
+            if (module === "tztime")
+                popups.toggleCalendar(item);
+            else if (module === "wireless" || module === "ethernet")
+                popups.openWifi();
+            else if (module === "battery")
+                popups.showDetails(true, item);
+            else if (module !== "ipv6")
+                popups.showDetails(false, item);
+        }
+    }
+    LazyLoader {
+        active: DesktopStyle.i3
+        I3Tabs {
+            barWindow: bar
+            onWorkspaceRequested: name => bar.activateWorkspace(name)
+        }
+    }
     DeepinBar {
         anchors.fill:parent;visible:DesktopStyle.deepin
         barWindow:bar;desktop:bar.desktop;rightWidth:status.width+32+(reminder.visible?reminder.width+4:0)
@@ -146,7 +181,7 @@ PanelWindow {
     }
     LeftModules {
         id: leftModules
-        visible:!DesktopStyle.deepin
+        visible:!DesktopStyle.deepin && !DesktopStyle.i3
         anchors.left: parent.left
         anchors.leftMargin: 8
         anchors.verticalCenter: parent.verticalCenter
@@ -184,6 +219,8 @@ PanelWindow {
     // A timed reminder can also open the same TickTick panel.
     ReminderChip {
         id: reminder
+        enabled: !DesktopStyle.i3
+        opacity: DesktopStyle.i3 ? 0 : 1
         anchors.right: DesktopStyle.deepin ? deepinTrayToggle.left : status.left
         anchors.rightMargin: visible ? Appearance.barControlSpacing : 0
         anchors.verticalCenter: parent.verticalCenter
@@ -220,6 +257,7 @@ PanelWindow {
     }
     StatusModules {
         id: status
+        visible: !DesktopStyle.i3
         controlProvider: popups.controlPanel
 
         anchors.right: parent.right

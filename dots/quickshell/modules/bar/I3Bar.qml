@@ -1,0 +1,123 @@
+pragma ComponentBehavior: Bound
+import Quickshell
+import Quickshell.Hyprland
+import QtQuick
+import "../../core"
+import "../../services"
+import "I3Logic.js" as I3
+
+// i3bar look: workspace buttons on the left, an i3status line and the tray
+// on the right, in i3wm's stock colours and a small monospace font.
+Rectangle {
+    id: root
+
+    required property var barWindow
+    readonly property var colors: DesktopStyle.i3Colors
+    readonly property string output: barWindow.screen?.name ?? ""
+    readonly property bool monitorFocused: barWindow.isFocused
+
+    signal workspaceRequested(string name)
+    signal statusRequested(string module, var item)
+    signal trayMenuRequested(var item, real positionX)
+
+    color: colors.background
+
+    function blockColor(kind) {
+        return kind === "good" ? colors.good : kind === "degraded" ? colors.degraded : kind === "bad" ? colors.bad : colors.statusline;
+    }
+
+    Row {
+        id: buttons
+        objectName: "i3-workspaces"
+        x: 2
+        height: parent.height
+        spacing: 2
+
+        Repeater {
+            model: I3.workspaces(Hyprland.workspaces.values, root.output)
+
+            Rectangle {
+                id: button
+                required property var modelData
+                readonly property var palette: root.colors[I3.colorClass(modelData, root.monitorFocused)]
+                anchors.verticalCenter: parent.verticalCenter
+                height: parent.height - 4
+                width: Math.max(height, name.implicitWidth + 10)
+                color: palette.background
+                border.width: 1
+                border.color: palette.border
+
+                Text {
+                    id: name
+                    anchors.centerIn: parent
+                    text: I3.label(button.modelData.name)
+                    color: button.palette.text
+                    font.family: DesktopStyle.monoFont
+                    font.pixelSize: 11
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: root.workspaceRequested(button.modelData.name)
+                }
+            }
+        }
+    }
+
+    Row {
+        id: right
+        anchors.right: parent.right
+        anchors.rightMargin: 4
+        height: parent.height
+        layoutDirection: Qt.RightToLeft
+        spacing: 8
+
+        TrayCapsule {
+            anchors.verticalCenter: parent.verticalCenter
+            barWindow: root.barWindow
+            onMenuRequested: (item, positionX) => root.trayMenuRequested(item, positionX)
+        }
+
+        Row {
+            objectName: "i3-status"
+            height: parent.height
+            layoutDirection: Qt.LeftToRight
+
+            Repeater {
+                model: I3StatusState.blocks
+
+                Item {
+                    id: block
+                    required property var modelData
+                    required property int index
+                    // Which system-details page a click opens.
+                    readonly property string metricKey: ({memory: "ram", disk: "disk"})[modelData.name] || "cpu"
+                    height: parent.height
+                    width: text.implicitWidth + (index > 0 ? 13 : 4)
+
+                    // i3bar draws a thin separator between status blocks.
+                    Rectangle {
+                        visible: block.index > 0
+                        x: 4
+                        width: 1
+                        height: parent.height - 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: root.colors.separator
+                    }
+                    Text {
+                        id: text
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: block.modelData.text
+                        color: root.blockColor(block.modelData.color)
+                        font.family: DesktopStyle.monoFont
+                        font.pixelSize: 11
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: root.statusRequested(block.modelData.name, block)
+                    }
+                }
+            }
+        }
+    }
+}

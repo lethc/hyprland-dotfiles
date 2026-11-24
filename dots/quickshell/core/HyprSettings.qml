@@ -42,6 +42,8 @@ Scope {
     function defaultFor(key) {
         if (key === "decoration.rounding" && AppearanceSettings.desktopStyle === "kali")
             return 6;
+        if (key === "decoration.rounding" && AppearanceSettings.desktopStyle === "i3")
+            return 0;
         return option(key)?.default;
     }
     // Rows for options this Hyprland does not report stay hidden.

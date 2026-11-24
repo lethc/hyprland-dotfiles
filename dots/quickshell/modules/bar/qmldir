@@ -15,3 +15,5 @@ GlobalMenuColumn 1.0 GlobalMenuColumn.qml
 WorkspaceLayoutButton 1.0 WorkspaceLayoutButton.qml
 BottomTasks 1.0 BottomTasks.qml
 DeepinBar 1.0 DeepinBar.qml
+I3Bar 1.0 I3Bar.qml
+I3Tabs 1.0 I3Tabs.qml
