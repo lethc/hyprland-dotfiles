@@ -27,6 +27,9 @@ Rectangle {
         path: swatch.paletteId ? swatch.file : ""
         blockLoading: true
         printErrors: false
+        // The adaptive palette is rewritten when the wallpaper changes.
+        watchChanges: true
+        onFileChanged: reload()
         onLoaded: {
             try {
                 swatch.colors = JSON.parse(text()).colors || {};

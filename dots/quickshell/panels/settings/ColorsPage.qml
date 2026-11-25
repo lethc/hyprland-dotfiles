@@ -6,8 +6,8 @@ import "../../widgets"
 // The palettes shown as thumbnails, plus the day/night schedule.
 SettingsPage {
     id: page
-    readonly property var light: Theme.available.filter(p => p.mode === "light")
-    readonly property var dark: Theme.available.filter(p => p.mode === "dark")
+    readonly property var light: Theme.palettes.filter(p => p.mode === "light")
+    readonly property var dark: Theme.palettes.filter(p => p.mode === "dark")
     component PaletteGrid: SettingsGroup {
         id: grid
         property var profiles: []

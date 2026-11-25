@@ -92,7 +92,14 @@ PanelWindow {
     // Colour palettes (Theme profiles) matching `text`; light or dark included.
     function colorResults(text) {
         const words=text.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
-        return Theme.available.filter(c=>{
+        // First, the palette that follows the wallpaper: Enter turns it on or off.
+        const adaptiveText=("adaptativo adaptive fondo de pantalla wallpaper automatico automatic color colour colores tema theme paleta palette").toLocaleLowerCase();
+        const adaptive=words.every(w=>adaptiveText.includes(w)) ? [{source:"palette",adaptive:true,id:Theme.adaptiveId,
+            title:Language.tr("Adaptativo · fondo de pantalla", "Adaptive · wallpaper"),scheduled:Theme.adaptive,
+            subtitle:Theme.adaptive ? Language.tr("Activado: los colores siguen al fondo de pantalla · Enter lo desactiva", "On: the colours follow the wallpaper · Enter turns it off")
+                : Language.tr("Toma los colores del fondo de pantalla y los actualiza al cambiarlo", "Takes the colours from the wallpaper and updates them when it changes"),
+            icon:"wallpaper"}] : [];
+        return adaptive.concat(Theme.palettes.filter(c=>{
             const kind=c.mode==="light" ? "claro light" : "oscuro dark";
             const haystack=(c.id+" "+c.name+" "+kind+" color colour colores tema theme paleta palette").toLocaleLowerCase();
             return words.every(w=>haystack.includes(w));
@@ -104,7 +111,7 @@ PanelWindow {
                     +(scheduled ? (c.mode==="light" ? Language.tr(" · predeterminado de día", " · day default") : Language.tr(" · predeterminado de noche", " · night default")) : "")
                     +(c.id===Theme.themeId ? Language.tr(" · actual", " · current") : ""),
                 icon:"palette"};
-        });
+        }));
     }
     function buildResults() {
         if (translating) return [];
@@ -214,6 +221,7 @@ PanelWindow {
         else if (item.source === "menu") { barWindow.globalMenus.request("trigger",item.id); opened=false; }
         else if (item.source === "layout") { workspaceLayouts?.choose(item.id); opened=false; }
         else if (item.source === "style") { AppearanceSettings.setDesktopStyle(item.id); opened=false; }
+        else if (item.source === "palette" && item.adaptive) { Theme.setAdaptive(!Theme.adaptive); opened=false; }
         else if (item.source === "palette") { Theme.setTheme(item.id); opened=false; }
         else { universal.activate(item,verb); opened=false; }
     }

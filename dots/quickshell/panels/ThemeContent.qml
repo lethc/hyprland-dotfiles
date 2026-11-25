@@ -39,6 +39,77 @@ Flickable {
             text: Language.t("Tema · ") + Language.t(Theme.displayName)
             width: parent.width
         }
+        // The palette that follows the wallpaper (theme-manager.py adaptive).
+        Rectangle {
+            objectName: "adaptive-theme"
+            color: adaptiveMouse.containsMouse ? Appearance.hover : Theme.adaptive ? Appearance.selection : Appearance.control
+            height: 34
+            radius: DesktopStyle.i3 ? 0 : 5
+            width: content.width
+
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 8
+                x: 6
+
+                PaletteSwatch {
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 24
+                    paletteId: Theme.available.some(profile => profile.id === Theme.adaptiveId) ? Theme.adaptiveId : ""
+                    visible: paletteId !== ""
+                    width: 30
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: Theme.accent
+                    font.family: "Material Symbols Rounded"
+                    font.pixelSize: 20
+                    text: "wallpaper"
+                    visible: !Theme.available.some(profile => profile.id === Theme.adaptiveId)
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: Theme.text
+                    font.family: Appearance.uiFont
+                    font.pixelSize: 12
+                    text: Language.tr("Adaptativo · fondo de pantalla", "Adaptive · wallpaper")
+                }
+            }
+            DesktopSwitch {
+                anchors.right: parent.right
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                checked: Theme.adaptive
+                enabled: !Theme.busy
+
+                onClicked: Theme.toggleAdaptive()
+            }
+            MouseArea {
+                id: adaptiveMouse
+
+                anchors.fill: parent
+                anchors.rightMargin: 42
+                cursorShape: Qt.PointingHandCursor
+                enabled: !Theme.busy
+                hoverEnabled: true
+
+                onClicked: Theme.toggleAdaptive()
+            }
+        }
+        Text {
+            color: Theme.muted
+            font.family: Appearance.uiFont
+            font.pixelSize: 11
+            text: Theme.adaptive ? Language.tr("Los colores siguen al fondo de pantalla. Elegir otro tema lo desactiva.", "The colours follow the wallpaper. Choosing another theme turns it off.")
+                : Language.tr("Toma los colores del fondo de pantalla y los actualiza al cambiarlo.", "Takes the colours from the wallpaper and updates them when it changes.")
+            width: parent.width
+            wrapMode: Text.Wrap
+        }
+        Rectangle {
+            color: Appearance.divider
+            height: 1
+            width: parent.width
+        }
         ThemeSection {
             mode: "light"
             title: Language.t("Claros")
@@ -135,7 +206,7 @@ Flickable {
 
         readonly property string defaultId: mode === "light" ? Theme.dayTheme : Theme.nightTheme
         required property string mode
-        readonly property var profiles: Theme.available.filter(profile => profile.mode === mode)
+        readonly property var profiles: Theme.palettes.filter(profile => profile.mode === mode)
         required property string title
 
         spacing: 2

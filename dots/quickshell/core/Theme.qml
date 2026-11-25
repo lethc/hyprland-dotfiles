@@ -12,6 +12,11 @@ Scope {
     readonly property color accent: colors.accent
     readonly property color accentHover: colors.accentHover
     readonly property bool automatic: snapshot.automatic === true
+    // The palette follows the wallpaper (theme-manager.py adaptive).
+    readonly property bool adaptive: snapshot.adaptive === true
+    readonly property string adaptiveId: "wallpaper"
+    // Fixed palettes, without the generated wallpaper one.
+    readonly property var palettes: available.filter(profile => profile.id !== adaptiveId)
     readonly property var available: Array.isArray(snapshot.available) ? snapshot.available : []
     readonly property color background: colors.background
     readonly property color blue: colors.blue
@@ -142,6 +147,12 @@ Scope {
     }
     function setTheme(id) {
         run(["set", id]);
+    }
+    function setAdaptive(on) {
+        run(["adaptive", on ? "on" : "off"]);
+    }
+    function toggleAdaptive() {
+        run(["adaptive", "toggle"]);
     }
     function toggleAutomatic() {
         run(["auto", "toggle"]);

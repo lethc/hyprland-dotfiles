@@ -88,6 +88,7 @@ var english = {
     "Noche · ": "Night · ",
     "Nombre: aplicar ahora · Casilla: usar en el horario.": "Name: apply now · Tick box: use in the schedule.",
     "Horario automático": "Automatic schedule",
+    "Adaptativo · fondo de pantalla": "Adaptive · wallpaper",
     "Guardando cambios…": "Saving changes…",
     "El horario usa los temas marcados de día y de noche.": "The schedule uses the selected day and night themes.",
     "Los temas marcados se usarán al activar el horario automático.": "The selected themes will be used when the automatic schedule is enabled.",
