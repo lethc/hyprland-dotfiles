@@ -33,4 +33,18 @@ TestCase {
         compare(Logic.size(0),"0 B");compare(Logic.size(1024),"1.0 KB");compare(Logic.size(1024*1024),"1.0 MB");
         compare(Logic.category("file",true),"Files");compare(Logic.category("file",false),"Archivos");
     }
+    function test_language_filter() {
+        const names={auto:["Detectar idioma","Detect language"],es:["Español","Spanish"],en:["Inglés","English"],de:["Alemán","German"],"zh-CN":["Chino (simplificado)","Chinese (Simplified)"],ja:["Japonés","Japanese"]};
+        const langs=Object.keys(names).map(code=>({value:code,label:names[code][0]}));
+        const ids=text=>Logic.filterLanguages(langs,names,text).map(l=>l.value);
+        compare(ids("").length,6);
+        compare(ids("ingl"),["en"]);
+        compare(ids("INGLES"),["en"]);
+        compare(ids("english"),["en"]);
+        compare(ids("ale"),["de"]);
+        compare(ids("simpl"),["zh-CN"]);
+        compare(ids("ja")[0],"ja");
+        compare(ids("es")[0],"es");
+        compare(ids("xyz"),[]);
+    }
 }

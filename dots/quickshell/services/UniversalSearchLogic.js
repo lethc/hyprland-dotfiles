@@ -54,3 +54,24 @@ function size(bytes) {
     while (value >= 1024 && i < units.length - 1) { value /= 1024; i++; }
     return value.toFixed(value >= 10 ? 0 : 1) + " " + units[i];
 }
+
+// The translator's language picker: languages whose name (in either UI
+// language) or code contains what was typed, ignoring case and accents.
+// Names that start with it come first.
+function foldText(text) {
+    return String(text || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+}
+function filterLanguages(languages, names, text) {
+    const needle = foldText(text).trim();
+    if (!needle)
+        return languages.slice();
+    const starts = [], contains = [];
+    languages.forEach(language => {
+        const words = [language.label, language.value].concat(names?.[language.value] || []).map(foldText);
+        if (words.some(w => w.startsWith(needle) || w.split(/[\s(]+/).some(part => part.startsWith(needle))))
+            starts.push(language);
+        else if (words.some(w => w.includes(needle)))
+            contains.push(language);
+    });
+    return starts.concat(contains);
+}
