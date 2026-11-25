@@ -432,7 +432,7 @@ PanelWindow {
                 value:launcher.universal.translateTo
                 onPicked:v=>{launcher.universal.setLanguages(launcher.universal.translateFrom,v);launcher.refresh();query.forceActiveFocus();}
             }
-            Text {anchors.verticalCenter:parent.verticalCenter;leftPadding:6;text:Language.tr("Ctrl+S intercambia · Ctrl+(Shift+)O idioma", "Ctrl+S swaps · Ctrl+(Shift+)O language");color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:11}
+            Text {anchors.verticalCenter:parent.verticalCenter;leftPadding:6;width:Math.max(0,dialog.width-languageRow.x-16-fromCombo.width-toCombo.width-34-3*languageRow.spacing);elide:Text.ElideRight;text:Language.tr("Ctrl+S intercambia · Ctrl+(Shift+)O idioma", "Ctrl+S swaps · Ctrl+(Shift+)O language");color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:11}
         }
         TranslateLanguagePicker {
             id:languagePicker;objectName:"translate-language-picker"
