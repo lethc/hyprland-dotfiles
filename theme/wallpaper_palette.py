@@ -10,6 +10,8 @@ import subprocess
 from pathlib import Path
 
 ID = 'wallpaper'
+# Bumped when the colours a wallpaper gives change, so saved palettes are rebuilt.
+GENERATOR = 2
 
 # Fixed hues (degrees) for the status roles.
 STATUS_HUES = {'red': 352, 'orange': 25, 'yellow': 45, 'green': 115,
@@ -105,7 +107,8 @@ def build(path):
             'surfaceAlt': hls(base_hue, 0.10, neutral),
             'selection': hls(accent_hue, 0.22, min(accent_sat, 0.35)),
             'border': hls(base_hue, 0.28, neutral),
-            'activeBorder': hls(accent_hue, 0.5, accent_sat * 0.7),
+            # A quiet hint of the accent, like the fixed palettes: not the accent itself.
+            'activeBorder': hls(accent_hue, 0.27, min(accent_sat, 0.4) * 0.45),
             'inactiveBorder': hls(base_hue, 0.19, neutral),
             'text': hls(base_hue, 0.92, min(base_sat, 0.2)),
             'muted': readable(base_hue, 0.66, min(base_sat, 0.2), background, 4.5, False),
@@ -124,7 +127,7 @@ def build(path):
             'surfaceAlt': hls(base_hue, 0.92, neutral),
             'selection': hls(accent_hue, 0.86, min(accent_sat, 0.55)),
             'border': hls(base_hue, 0.8, neutral),
-            'activeBorder': hls(accent_hue, 0.5, accent_sat * 0.8),
+            'activeBorder': hls(accent_hue, 0.74, min(accent_sat, 0.4) * 0.45),
             'inactiveBorder': hls(base_hue, 0.86, neutral),
             'text': hls(base_hue, 0.14, min(base_sat, 0.25)),
             'muted': readable(base_hue, 0.42, min(base_sat, 0.2), background, 4.5, True),
@@ -135,4 +138,4 @@ def build(path):
         status = {name: readable(hue / 360, 0.42, 0.65, background, 4.5, True)
                   for name, hue in STATUS_HUES.items()}
     return {'id': ID, 'name': 'Adaptativo · fondo de pantalla', 'mode': mode,
-            'source': str(path), 'colors': roles | status}
+            'source': str(path), 'generator': GENERATOR, 'colors': roles | status}

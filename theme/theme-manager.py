@@ -150,7 +150,8 @@ class Manager:
         target = self.config / 'palettes' / f'{wallpaper_palette.ID}.json'
         stamp = os.stat(path).st_mtime_ns
         previous = read_json(target, {}) or {}
-        if previous.get('source') == path and previous.get('sourceStamp') == stamp and wallpaper_palette.ID in self.profiles:
+        if (previous.get('source') == path and previous.get('sourceStamp') == stamp
+                and previous.get('generator') == wallpaper_palette.GENERATOR and wallpaper_palette.ID in self.profiles):
             return True
         try:
             profile = wallpaper_palette.build(path) | {'sourceStamp': stamp}
