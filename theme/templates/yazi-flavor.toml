@@ -1,0 +1,125 @@
+# Yazi flavor filled by theme/adapters.py with the selected palette.
+# Generated as state/generated/yazi-flavor.toml; edit this template, not the output.
+
+[mgr]
+cwd = { fg = "{{accent}}", italic = true }
+
+# Hovered
+hovered         = { fg = "{{onAccent}}", bg = "{{accent}}" }
+preview_hovered = { underline = false }
+
+# Find
+find_keyword  = { fg = "{{yellow}}", italic = true }
+find_position = { fg = "{{cyan}}", bg = "reset", italic = true }
+
+# Marker
+marker_copied   = { fg = "{{green}}", bg = "{{green}}" }
+marker_cut      = { fg = "{{purple}}", bg = "{{purple}}" }
+marker_selected = { fg = "{{accent}}", bg = "{{accent}}" }
+
+
+# Count
+count_copied   = { fg = "{{onAccent}}", bg = "{{green}}" }
+count_cut      = { fg = "{{onAccent}}", bg = "{{purple}}" }
+count_selected = { fg = "{{onAccent}}", bg = "{{accent}}" }
+
+# Border
+border_symbol = "│"
+border_style  = { fg = "{{border}}" }
+
+[tabs]
+# Tab
+active   = { fg = "{{onAccent}}", bg = "{{accent}}" }
+inactive = { fg = "{{accent}}", bg = "{{background}}" }
+sep_inner = { open = "", close = "" }
+# width    = 1
+
+[status]
+# separator_open  = ""
+# separator_close = ""
+sep_left = { open  = "", close = "" }
+sep_right = { open  = "", close = "" }
+
+# Progress
+progress_label  = { fg = "{{text}}", bold = true }
+progress_normal = { fg = "{{accent}}", bg = "{{background}}" }
+progress_error  = { fg = "{{purple}}", bg = "{{background}}" }
+
+# Permissions
+perm_type = { fg = "{{accent}}" }
+perm_read = { fg = "{{yellow}}" }
+perm_write = { fg = "{{purple}}" }
+perm_exec = { fg = "{{green}}" }
+perm_sep = { fg = "{{muted}}" }
+
+[mode]
+# Mode
+normal_main = { fg = "{{onAccent}}", bg = "{{accent}}", bold = true }
+normal_alt = { fg = "{{accent}}", bg = "{{background}}", bold = true }
+select_main = { fg = "{{onAccent}}", bg = "{{green}}", bold = true }
+select_alt = { fg = "{{green}}", bg = "{{background}}", bold = true }
+unset_main  = { fg = "{{onAccent}}", bg = "{{accentHover}}", bold = true }
+unset_alt = { fg = "{{accentHover}}", bg = "{{background}}", bold = true }
+
+
+[indicator]
+# parent = { reversed = true, fg = "{{accent}}" }
+# current = { reversed = true, fg = "{{accent}}" }
+# preview = { underline = true, fg = "{{accent}}" }
+padding = { open = "█", close = "█" }
+
+[input]
+border   = { fg = "{{accent}}" }
+title    = {}
+value    = {}
+selected = { reversed = true }
+
+[pick]
+border   = { fg = "{{accent}}" }
+active   = { fg = "{{cyan}}" }
+inactive = {}
+
+[tasks]
+border  = { fg = "{{accent}}" }
+title   = {}
+hovered = { underline = true }
+
+[which]
+mask            = { bg = "{{surfaceAlt}}" }
+cand            = { fg = "{{accent}}" }
+rest            = { fg = "{{muted}}" }
+desc            = { fg = "{{cyan}}" }
+separator       = "  "
+separator_style = { fg = "{{selection}}" }
+
+[help]
+on      = { fg = "{{cyan}}" }
+run    = { fg = "{{accent}}" }
+desc    = { fg = "{{muted}}" }
+hovered = { bg = "{{selection}}", bold = true }
+footer  = { fg = "{{onAccent}}", bg = "{{accent}}" }
+
+
+[filetype]
+
+rules = [
+	# Images
+	{ mime = "image/*", fg = "{{accent}}" },
+
+	# Videos
+	{ mime = "video/*", fg = "{{yellow}}" },
+	{ mime = "audio/*", fg = "{{yellow}}" },
+
+	# Archives
+	{ mime = "application/zip", fg = "{{cyan}}" },
+	{ mime = "application/gzip", fg = "{{cyan}}" },
+	{ mime = "application/x-tar", fg = "{{cyan}}" },
+	{ mime = "application/x-bzip", fg = "{{cyan}}" },
+	{ mime = "application/x-bzip2", fg = "{{cyan}}" },
+	{ mime = "application/x-7z-compressed", fg = "{{cyan}}" },
+	{ mime = "application/x-rar", fg = "{{cyan}}" },
+
+	# Fallback
+	# { name = "*", fg = "{{accent}}" },
+	# { name = "*/", fg = "{{accent}}" }
+]

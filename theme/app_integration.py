@@ -69,6 +69,10 @@ def _plan(home: str | Path, state: str | Path, core: str | Path | None = None) -
         write(tv, text)
         link(conf / "television/themes/hypr-dynamic.toml", "television.toml")
 
+    # Yazi has no include: its theme.toml selects this generated flavor.
+    if (conf / "yazi/theme.toml").exists():
+        link(conf / "yazi/flavors/hypr-dynamic.yazi/flavor.toml", "yazi-flavor.toml")
+
     tmux = conf / "tmux/tmux.conf"
     if tmux.exists():
         text = content(tmux)

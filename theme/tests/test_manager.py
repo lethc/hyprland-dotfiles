@@ -21,7 +21,8 @@ class ThemeTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.state = Path(self.temp.name)
         config = self.state / "source"
-        shutil.copytree(CORE, config, ignore=shutil.ignore_patterns("__pycache__", "tests"))
+        # The adaptive palette is generated from the live wallpaper: not a fixture.
+        shutil.copytree(CORE, config, ignore=shutil.ignore_patterns("__pycache__", "tests", "wallpaper.json"))
         self.manager = module.Manager(config, self.state, no_runtime=True)
 
     def tearDown(self):
@@ -231,6 +232,10 @@ class ThemeTests(unittest.TestCase):
             generated = self.state / 'generated'
             for filename in ['kitty.conf', 'colors.lua', 'colors.env']:
                 self.assertIn(profile['colors']['background'], (generated / filename).read_text())
+            import tomllib
+            yazi = tomllib.loads((generated / 'yazi-flavor.toml').read_text())
+            self.assertEqual(yazi['mgr']['cwd']['fg'], profile['colors']['accent'])
+            self.assertEqual(yazi['mode']['normal_main']['bg'], profile['colors']['accent'])
 
     def test_color_validation_and_new_profile_discovery(self):
         config = self.state / 'config'

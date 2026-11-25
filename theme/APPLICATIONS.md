@@ -10,6 +10,7 @@ replace files there.
 | Ghostty | `config-file` for the generated palette | Reload config action or new windows |
 | Rofi | Existing `dark-colors.rasi` becomes a palette link | Next invocation |
 | Television | Custom `hypr-dynamic` theme | Next invocation |
+| Yazi | `theme.toml` selects the generated `hypr-dynamic` flavor; icons stay in `theme.toml` | Next start; needs a terminal that reports its background (Kitty, Foot) |
 | Tmux | Final `source-file` | Source the generated palette in existing servers |
 | Herdr | Generated config from editable `templates/herdr-base.toml` | `herdr server reload-config` |
 | GTK3 | Full RoseMidnight base with generated semantic colors | Reopen guarantees the palette; existing colorreload can update live when loaded |
