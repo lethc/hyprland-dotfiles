@@ -75,6 +75,53 @@ class ThemeTests(unittest.TestCase):
         self.assertIn('gtk-icon-theme-name=Nirvana-Light',
                       (self.state/'generated/gtk3-settings.ini').read_text())
 
+    def wallpaper_image(self, name, colour, accent):
+        from PIL import Image
+        path = self.state / name
+        image = Image.new('RGB', (80, 60), colour)
+        image.paste(Image.new('RGB', (30, 20), accent), (5, 5))
+        image.save(path)
+        return str(path)
+
+    def test_adaptive_palette_follows_wallpaper_and_restores_previous_choice(self):
+        from unittest.mock import patch
+        import wallpaper_palette
+        forest = self.wallpaper_image('forest.png', (20, 40, 25), (90, 200, 60))
+        snow = self.wallpaper_image('snow.png', (240, 240, 245), (200, 40, 60))
+        self.manager.change('set', 'ocean')
+        self.manager.change('auto', 'on')
+        shown = [forest]
+        with patch.object(module.Manager, 'wallpaper', lambda manager: shown[0]):
+            result = self.manager.change('adaptive', 'on')
+            self.assertEqual(result['id'], 'wallpaper')
+            self.assertEqual(result['mode'], 'dark')
+            self.assertTrue(result['adaptive'])
+            self.assertFalse(result['automatic'])
+            colors = result['colors']
+            self.assertGreaterEqual(wallpaper_palette.contrast(colors['text'], colors['background']), 7)
+            self.assertGreaterEqual(wallpaper_palette.contrast(colors['accent'], colors['background']), 4.5)
+            # A new wallpaper is picked up by the scheduler.
+            shown[0] = snow
+            result = self.manager.change('tick')
+            self.assertEqual(result['mode'], 'light')
+            self.assertEqual(result['source'], snow)
+            self.assertNotIn('wallpaper', [self.manager.change('cycle')['id']])
+            self.assertFalse(self.manager.settings()['adaptive'])
+            self.manager.change('auto', 'on')
+            self.manager.change('adaptive', 'on')
+            # Turning it off goes back to the schedule that was on before.
+            result = self.manager.change('adaptive', 'off')
+            self.assertTrue(result['automatic'])
+            self.assertFalse(result['adaptive'])
+            self.assertEqual(result['id'], module.scheduled_theme(result))
+            # Choosing the adaptive palette by id turns adaptation on.
+            self.assertTrue(self.manager.change('set', 'wallpaper')['adaptive'])
+            self.assertFalse(self.manager.change('set', 'ocean')['adaptive'])
+        with patch.object(module.Manager, 'wallpaper', lambda manager: None):
+            with self.assertRaises(ValueError):
+                self.manager.change('adaptive', 'on')
+            self.assertEqual(self.manager.status()['id'], 'ocean')
+
     def test_time_boundaries(self):
         expected = {'06:59': 'rose-midnight', '07:00': 'rose-dawn',
                     '16:59': 'rose-dawn', '17:00': 'rose-midnight', '00:00': 'rose-midnight'}

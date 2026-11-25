@@ -20,7 +20,9 @@ import time
 ROLES = ('background surface surfaceAlt selection border activeBorder inactiveBorder '
          'text muted accent accentHover onAccent red orange yellow green cyan blue purple').split()
 DEFAULTS = {'automatic': True, 'dayTheme': 'rose-dawn', 'nightTheme': 'rose-midnight',
-            'dayStart': '07:00', 'nightStart': '17:00', 'intervalSeconds': 60}
+            'dayStart': '07:00', 'nightStart': '17:00', 'intervalSeconds': 60, 'adaptive': False}
+# How often the scheduler looks for a new wallpaper while the palette adapts to it.
+ADAPTIVE_INTERVAL = 4
 ALIASES = {'dark': 'rose-midnight', 'light': 'rose-dawn'}
 
 
@@ -111,6 +113,8 @@ class Manager:
         settings.update(read_json(self.state / 'settings.json', {}) or {})
         if type(settings['automatic']) is not bool:
             raise ValueError('automatic must be true or false')
+        if type(settings['adaptive']) is not bool:
+            raise ValueError('adaptive must be true or false')
         for key in ('dayTheme', 'nightTheme'):
             settings[key] = self.resolve(settings[key])
         minutes(settings['dayStart']); minutes(settings['nightStart'])
@@ -124,6 +128,39 @@ class Manager:
         if theme_id not in self.profiles:
             raise ValueError(f'Unknown theme {theme_id!r}; choose: {", ".join(self.profiles)}')
         return theme_id
+
+    def wallpaper(self):
+        sys.path.insert(0, str(self.config))
+        from wallpaper_palette import current_wallpaper
+        return current_wallpaper()
+
+    def adaptive_palette(self, strict=True):
+        """Write palettes/wallpaper.json from the wallpaper shown now.
+
+        Unchanged wallpapers are not read again. Returns False when the
+        wallpaper cannot be read and strict is off (a scheduler tick).
+        """
+        sys.path.insert(0, str(self.config))
+        import wallpaper_palette
+        path = self.wallpaper()
+        if not path:
+            if strict:
+                raise ValueError('Could not read the wallpaper (is awww running?)')
+            return False
+        target = self.config / 'palettes' / f'{wallpaper_palette.ID}.json'
+        stamp = os.stat(path).st_mtime_ns
+        previous = read_json(target, {}) or {}
+        if previous.get('source') == path and previous.get('sourceStamp') == stamp and wallpaper_palette.ID in self.profiles:
+            return True
+        try:
+            profile = wallpaper_palette.build(path) | {'sourceStamp': stamp}
+        except (OSError, ValueError) as error:
+            if strict:
+                raise ValueError(f'Could not read the wallpaper colours: {error}')
+            return False
+        atomic_write(target, json.dumps(profile, ensure_ascii=False, indent=2) + '\n')
+        self.reload_profiles()
+        return True
 
     def available(self):
         return [{key: p[key] for key in ('id', 'name', 'mode')} for p in self.profiles.values()]
@@ -259,18 +296,52 @@ class Manager:
             settings = self.settings()
             current = self.status()['id']
             settings_before = dict(settings)
-            if command == 'set':
+            adaptive_id = 'wallpaper'
+            if command == 'set' and value == adaptive_id:
+                command, value = 'adaptive', 'on'
+            if command == 'adaptive':
+                turn_on = not settings['adaptive'] if value == 'toggle' else value == 'on'
+                if turn_on:
+                    self.adaptive_palette()
+                    if not settings['adaptive']:
+                        settings['adaptiveRestore'] = {'id': current, 'automatic': settings['automatic']}
+                    settings.update(adaptive=True, automatic=False)
+                    desired = adaptive_id
+                else:
+                    restore = settings.pop('adaptiveRestore', None) or {}
+                    was_adaptive = settings['adaptive']
+                    settings['adaptive'] = False
+                    if was_adaptive and type(restore.get('automatic')) is bool:
+                        settings['automatic'] = restore['automatic']
+                    previous = restore.get('id')
+                    if settings['automatic']:
+                        desired = scheduled_theme(settings)
+                    elif previous in self.profiles and previous != adaptive_id:
+                        desired = previous
+                    elif current != adaptive_id:
+                        desired = current
+                    else:
+                        desired = scheduled_theme(settings)
+            elif command == 'set':
                 desired = self.resolve(value)
-                settings['automatic'] = False
+                settings.update(automatic=False, adaptive=False)
+                settings.pop('adaptiveRestore', None)
             elif command == 'cycle':
-                ids = list(self.profiles)
-                desired = ids[(ids.index(current) + 1) % len(ids)]
-                settings['automatic'] = False
+                ids = [theme_id for theme_id in self.profiles if theme_id != adaptive_id]
+                desired = ids[(ids.index(current) + 1) % len(ids)] if current in ids else ids[0]
+                settings.update(automatic=False, adaptive=False)
+                settings.pop('adaptiveRestore', None)
             elif command == 'auto':
                 settings['automatic'] = not settings['automatic'] if value == 'toggle' else value == 'on'
+                if settings['automatic']:
+                    settings['adaptive'] = False
+                    settings.pop('adaptiveRestore', None)
                 desired = scheduled_theme(settings) if settings['automatic'] else current
             elif command == 'tick':
-                desired = scheduled_theme(settings) if settings['automatic'] else current
+                if settings['adaptive'] and self.adaptive_palette(strict=False):
+                    desired = adaptive_id
+                else:
+                    desired = scheduled_theme(settings) if settings['automatic'] else current
             else:
                 desired = current
             if command in ('set', 'cycle'):
@@ -311,7 +382,7 @@ class Manager:
                 if not was_original:
                     prefs['desktopSharedPalette'] = {'id': current['id'], 'settings': dict(settings)}
                 desired = 'kali-' + current['mode']
-                settings.update(automatic=False, dayTheme='kali-light', nightTheme='kali-dark')
+                settings.update(automatic=False, adaptive=False, dayTheme='kali-light', nightTheme='kali-dark')
             elif was_original:
                 shared = prefs.get('desktopSharedPalette', {})
                 if isinstance(shared, dict) and shared.get('id') in self.profiles:
@@ -355,7 +426,8 @@ class Manager:
                             print(f'Theme daemon: worker exited with status {result.returncode}',
                                   file=sys.stderr, flush=True)
                         self.reload_profiles()
-                        interval = self.settings()['intervalSeconds']
+                        settings = self.settings()
+                        interval = ADAPTIVE_INTERVAL if settings['adaptive'] else settings['intervalSeconds']
                     except (ValueError, OSError, json.JSONDecodeError) as error:
                         print(f'Theme daemon: {error}', file=sys.stderr, flush=True)
                     time.sleep(interval)
@@ -379,6 +451,7 @@ def main():
     desktop.add_argument('--palette', choices=('original', 'shared'))
     sub.add_parser('cycle')
     sub.add_parser('auto').add_argument('mode', choices=('on', 'off', 'toggle'))
+    sub.add_parser('adaptive').add_argument('mode', choices=('on', 'off', 'toggle'))
     sub.add_parser('refresh')
     daemon = sub.add_parser('daemon'); daemon.add_argument('--once', action='store_true')
     schedule = sub.add_parser('schedule')
@@ -398,7 +471,7 @@ def main():
         elif args.command == 'status':
             result = manager.status()
             if not args.json:
-                print(f"{result['name']} ({result['id']}); automatic={result['automatic']}; "
+                print(f"{result['name']} ({result['id']}); automatic={result['automatic']}; adaptive={result['adaptive']}; "
                       f"{result['dayStart']} {result['dayTheme']} / {result['nightStart']} {result['nightTheme']}")
                 return 0
         elif args.command == 'desktop-style':
@@ -409,6 +482,8 @@ def main():
                 for arg, key in [('day_theme', 'dayTheme'), ('night_theme', 'nightTheme'),
                                  ('day_start', 'dayStart'), ('night_start', 'nightStart')]:
                     value = getattr(args, arg)
+                    if value is not None and 'theme' in arg and value == 'wallpaper':
+                        raise ValueError('The adaptive palette cannot be scheduled')
                     if value is not None:
                         settings[key] = manager.resolve(value) if 'theme' in arg else value
                 scheduled = scheduled_theme(settings)

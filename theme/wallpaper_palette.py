@@ -1,0 +1,138 @@
+"""Build a palette from the wallpaper's colours (the adaptive palette).
+
+The wallpaper decides the mode (a bright image gives a light palette), the
+neutral tint (its dominant hue) and the accent (its most vivid common colour).
+Status colours keep their usual hues so red still means an error.
+"""
+import colorsys
+import re
+import subprocess
+from pathlib import Path
+
+ID = 'wallpaper'
+
+# Fixed hues (degrees) for the status roles.
+STATUS_HUES = {'red': 352, 'orange': 25, 'yellow': 45, 'green': 115,
+               'cyan': 180, 'blue': 215, 'purple': 270}
+
+
+def current_wallpaper():
+    """The image awww shows, preferring the one most outputs share."""
+    try:
+        output = subprocess.run(['awww', 'query'], capture_output=True, text=True,
+                                timeout=5, check=True).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    images = re.findall(r'currently displaying: image: (.+)$', output, re.M)
+    images = [image.strip() for image in images if Path(image.strip()).is_file()]
+    return max(images, key=images.count) if images else None
+
+
+def hex_color(rgb):
+    return '#' + ''.join(f'{round(max(0, min(1, c)) * 255):02x}' for c in rgb)
+
+
+def hls(hue, lightness, saturation):
+    return hex_color(colorsys.hls_to_rgb(hue % 1, lightness, saturation))
+
+
+def luminance(color):
+    channels = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def contrast(first, second):
+    a, b = luminance(first), luminance(second)
+    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+
+
+def readable(hue, lightness, saturation, against, minimum, darker):
+    """Move the lightness away from the background until the contrast is met."""
+    for _ in range(40):
+        color = hls(hue, lightness, saturation)
+        if contrast(color, against) >= minimum:
+            return color
+        lightness = max(0, lightness - 0.02) if darker else min(1, lightness + 0.02)
+    return hls(hue, lightness, saturation)
+
+
+def sample(path):
+    """(rgb, share) pairs of the image's main colours, and its mean luminance."""
+    from PIL import Image
+    with Image.open(path) as image:
+        image.seek(0)
+        small = image.convert('RGB')
+        small.thumbnail((160, 160))
+    quantized = small.quantize(colors=16, method=Image.Quantize.MEDIANCUT)
+    palette = quantized.getpalette()
+    counts = quantized.getcolors() or []
+    total = sum(count for count, _ in counts) or 1
+    colors = [(tuple(c / 255 for c in palette[index * 3:index * 3 + 3]), count / total)
+              for count, index in counts]
+    mean = sum(share * (0.2126 * r + 0.7152 * g + 0.0722 * b) for (r, g, b), share in colors)
+    return colors, mean
+
+
+def build(path):
+    colors, mean = sample(path)
+    if not colors:
+        raise ValueError('The wallpaper has no colours to read')
+    mode = 'light' if mean > 0.6 else 'dark'
+    described = []
+    for rgb, share in colors:
+        hue, lightness, saturation = colorsys.rgb_to_hls(*rgb)
+        described.append((hue, lightness, saturation, share))
+    # The tint: the most common colour's hue, kept subtle.
+    dominant = max(described, key=lambda c: c[3])
+    base_hue, base_sat = dominant[0], min(dominant[2], 0.35)
+    # The accent: common, saturated and neither near black nor near white.
+    def score(colour):
+        hue, lightness, saturation, share = colour
+        return share ** 0.5 * saturation * (1 - abs(lightness - 0.5) * 1.4)
+    accent_hue, _, accent_sat, _ = max(described, key=score)
+    accent_sat = min(max(accent_sat, 0.45), 0.72)
+    if max(score(c) for c in described) < 0.02:
+        # A grey wallpaper: a quiet accent in its own tint.
+        accent_hue, accent_sat = base_hue, 0.35
+    dark = mode == 'dark'
+    neutral = base_sat * (0.55 if dark else 0.45)
+    if dark:
+        background = hls(base_hue, 0.075, neutral)
+        roles = {
+            'background': background,
+            'surface': hls(base_hue, 0.13, neutral),
+            'surfaceAlt': hls(base_hue, 0.10, neutral),
+            'selection': hls(accent_hue, 0.22, min(accent_sat, 0.35)),
+            'border': hls(base_hue, 0.28, neutral),
+            'activeBorder': hls(accent_hue, 0.5, accent_sat * 0.7),
+            'inactiveBorder': hls(base_hue, 0.19, neutral),
+            'text': hls(base_hue, 0.92, min(base_sat, 0.2)),
+            'muted': readable(base_hue, 0.66, min(base_sat, 0.2), background, 4.5, False),
+            'accent': readable(accent_hue, 0.66, accent_sat, background, 4.5, False),
+        }
+        roles['accentHover'] = hls(accent_hue, min(0.82, colorsys.rgb_to_hls(
+            *[int(roles['accent'][i:i + 2], 16) / 255 for i in (1, 3, 5)])[1] + 0.1), accent_sat)
+        roles['onAccent'] = background
+        status = {name: readable(hue / 360, 0.7, 0.6, background, 4.5, False)
+                  for name, hue in STATUS_HUES.items()}
+    else:
+        background = hls(base_hue, 0.955, neutral)
+        roles = {
+            'background': background,
+            'surface': hls(base_hue, 0.985, neutral),
+            'surfaceAlt': hls(base_hue, 0.92, neutral),
+            'selection': hls(accent_hue, 0.86, min(accent_sat, 0.55)),
+            'border': hls(base_hue, 0.8, neutral),
+            'activeBorder': hls(accent_hue, 0.5, accent_sat * 0.8),
+            'inactiveBorder': hls(base_hue, 0.86, neutral),
+            'text': hls(base_hue, 0.14, min(base_sat, 0.25)),
+            'muted': readable(base_hue, 0.42, min(base_sat, 0.2), background, 4.5, True),
+            'accent': readable(accent_hue, 0.44, accent_sat, background, 4.5, True),
+        }
+        roles['accentHover'] = hls(accent_hue, 0.36, accent_sat)
+        roles['onAccent'] = hls(base_hue, 0.98, 0.1)
+        status = {name: readable(hue / 360, 0.42, 0.65, background, 4.5, True)
+                  for name, hue in STATUS_HUES.items()}
+    return {'id': ID, 'name': 'Adaptativo · fondo de pantalla', 'mode': mode,
+            'source': str(path), 'colors': roles | status}
