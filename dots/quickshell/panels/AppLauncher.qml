@@ -248,8 +248,8 @@ PanelWindow {
         if (event.key === Qt.Key_Control) { showPath=true; return; }
         const alt=!!(event.modifiers & Qt.AltModifier);
         if (translating && ctrl && event.key === Qt.Key_S) swapLanguages();
-        // Ctrl+O / Ctrl+D: pick the source / target language by typing its name.
-        else if (translating && ctrl && (event.key === Qt.Key_O || event.key === Qt.Key_D)) languagePicker.show(event.key === Qt.Key_O ? "from" : "to");
+        // Ctrl+O / Ctrl+Shift+O: pick the source / target language by typing its name.
+        else if (translating && ctrl && event.key === Qt.Key_O) languagePicker.show(event.modifiers & Qt.ShiftModifier ? "to" : "from");
         else if (translating && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !(event.modifiers & Qt.ShiftModifier)) {
             if (universal.translation?.text) { copy(universal.translation.text); opened=false; }
         }
@@ -432,7 +432,7 @@ PanelWindow {
                 value:launcher.universal.translateTo
                 onPicked:v=>{launcher.universal.setLanguages(launcher.universal.translateFrom,v);launcher.refresh();query.forceActiveFocus();}
             }
-            Text {anchors.verticalCenter:parent.verticalCenter;leftPadding:6;text:Language.tr("Ctrl+S intercambia · Ctrl+O / Ctrl+D eligen el idioma", "Ctrl+S swaps · Ctrl+O / Ctrl+D pick a language");color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:11}
+            Text {anchors.verticalCenter:parent.verticalCenter;leftPadding:6;text:Language.tr("Ctrl+S intercambia · Ctrl+(Shift+)O idioma", "Ctrl+S swaps · Ctrl+(Shift+)O language");color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:11}
         }
         TranslateLanguagePicker {
             id:languagePicker;objectName:"translate-language-picker"
@@ -602,7 +602,7 @@ PanelWindow {
         Text {
             visible:!launcher.deepinCompact
             x:22;y:parent.height-36;width:parent.width-44;height:28
-            text:launcher.universal.error || (launcher.showPath && launcher.matches[launcher.selected]?.path ? launcher.matches[launcher.selected].path : launcher.translating ? Language.tr("↵ Copia la traducción y cierra · Ctrl+C: copiar sin cerrar · Seleccionar copia esa parte · Ctrl+S: intercambiar · Ctrl+O/D: idioma · Esc: volver", "↵ Copies the translation and closes · Ctrl+C: copy without closing · Selecting copies that part · Ctrl+S: swap · Ctrl+O/D: language · Esc: back") : launcher.universal.indexing ? Language.tr("Indexando ", "Indexing ")+launcher.universal.indexedCount+Language.tr(" archivos · ya puedes buscar", " files · search is available") : Language.tr("↵ Abrir · ↓ y Espacio: vista previa · Ctrl+R: mostrar · Esc: volver", "↵ Open · ↓ then Space: preview · Ctrl+R: reveal · Esc: back"))
+            text:launcher.universal.error || (launcher.showPath && launcher.matches[launcher.selected]?.path ? launcher.matches[launcher.selected].path : launcher.translating ? Language.tr("↵ Copia la traducción y cierra · Ctrl+C: copiar sin cerrar · Seleccionar copia esa parte · Ctrl+S: intercambiar · Ctrl+O / Ctrl+Shift+O: idioma · Esc: volver", "↵ Copies the translation and closes · Ctrl+C: copy without closing · Selecting copies that part · Ctrl+S: swap · Ctrl+O / Ctrl+Shift+O: language · Esc: back") : launcher.universal.indexing ? Language.tr("Indexando ", "Indexing ")+launcher.universal.indexedCount+Language.tr(" archivos · ya puedes buscar", " files · search is available") : Language.tr("↵ Abrir · ↓ y Espacio: vista previa · Ctrl+R: mostrar · Esc: volver", "↵ Open · ↓ then Space: preview · Ctrl+R: reveal · Esc: back"))
             textFormat:Text.PlainText;color:launcher.universal.error ? launcher.inkAccent : launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:10;elide:Text.ElideMiddle;verticalAlignment:Text.AlignVCenter
         }
     }

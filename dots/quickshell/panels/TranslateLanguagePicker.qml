@@ -4,7 +4,7 @@ import QtQuick.Controls
 import "../core"
 import "../services/UniversalSearchLogic.js" as SearchLogic
 
-// The translator's quick language picker (Ctrl+O / Ctrl+D): type part of a
+// The translator's quick language picker (Ctrl+O / Ctrl+Shift+O): type part of a
 // language's name, the list narrows, Enter picks it. Tab moves between the
 // source and the target language; Esc goes back to the text.
 Rectangle {
@@ -99,9 +99,7 @@ Rectangle {
             else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab)
                 picker.show(picker.side === "to" ? "from" : "to");
             else if (event.modifiers & Qt.ControlModifier && event.key === Qt.Key_O)
-                picker.show("from");
-            else if (event.modifiers & Qt.ControlModifier && event.key === Qt.Key_D)
-                picker.show("to");
+                picker.show(event.modifiers & Qt.ShiftModifier ? "to" : "from");
             else
                 return;
             event.accepted = true;

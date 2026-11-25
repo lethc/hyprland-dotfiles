@@ -167,8 +167,8 @@ Item {
         Text {
             anchors.horizontalCenter: parent.horizontalCenter
             horizontalAlignment: Text.AlignHCenter
-            text: Language.tr("Escribe para traducir\nEnter copia la traducción automáticamente · Ctrl+C también la copia\nSelecciona una parte para copiar solo esa parte · Ctrl+S intercambia los idiomas\nCtrl+O elige el idioma de origen · Ctrl+D el de destino",
-                "Type to translate\nEnter copies the translation automatically · Ctrl+C copies it too\nSelect a part to copy just that part · Ctrl+S swaps the languages\nCtrl+O picks the source language · Ctrl+D the target")
+            text: Language.tr("Escribe para traducir\nEnter copia la traducción automáticamente · Ctrl+C también la copia\nSelecciona una parte para copiar solo esa parte · Ctrl+S intercambia los idiomas\nCtrl+O elige el idioma de origen · Ctrl+Shift+O el de destino",
+                "Type to translate\nEnter copies the translation automatically · Ctrl+C copies it too\nSelect a part to copy just that part · Ctrl+S swaps the languages\nCtrl+O picks the source language · Ctrl+Shift+O the target")
             color: Theme.muted
             font.family: Appearance.uiFont
             font.pixelSize: 12
