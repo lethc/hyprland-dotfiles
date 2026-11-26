@@ -185,6 +185,8 @@ class CommandTests(unittest.TestCase):
 
     def test_missing_token_is_a_readable_error(self):
         with patch.object(tt.subprocess, "run", return_value=tt.subprocess.CompletedProcess([], 1, "", "")), \
+             patch.dict(tt.os.environ, {"TICKTICK_TOKEN": ""}), \
+             patch.object(tt, "token_file", return_value=Path("/nonexistent/ticktick-token")), \
              patch.object(tt, "local_zone_name", return_value=LIMA):
             result = tt.run(["today"], now=NOW)
         self.assertFalse(result["ok"])
@@ -212,16 +214,40 @@ class CommandTests(unittest.TestCase):
             self.assertEqual(result["code"], "no-token")
             store.assert_not_called()
 
-    def test_store_token_passes_the_secret_on_stdin_with_tintero_attributes(self):
+    def test_store_token_passes_the_secret_on_stdin_in_the_inkwell_entry(self):
         with patch.object(tt.subprocess, "run", return_value=tt.subprocess.CompletedProcess([], 0, "", "")) as run_:
             tt.store_token("tok123")
         argv, kwargs = run_.call_args[0][0], run_.call_args[1]
         self.assertNotIn("tok123", argv)
         self.assertEqual(kwargs["input"], "tok123")
-        for pair in [("application", "rust-keyring"), ("target", "default"), ("username", "access-token")]:
-            i = argv.index(pair[0])
-            self.assertEqual(argv[i + 1], pair[1])
+        self.assertEqual(argv[-4:], ["service", "obsidian-nvim-sync", "account", "ticktick-token"])
 
+    def test_read_token_follows_inkwell_order_env_keyring_file(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            file = Path(tmp) / "ticktick-token"
+            file.write_text("fromfile\n")
+            found = tt.subprocess.CompletedProcess([], 0, "fromkeyring\n", "")
+            missing = tt.subprocess.CompletedProcess([], 1, "", "")
+            with patch.object(tt, "token_file", return_value=file):
+                with patch.dict(tt.os.environ, {"TICKTICK_TOKEN": "fromenv"}), \
+                     patch.object(tt.subprocess, "run", return_value=found) as run_:
+                    self.assertEqual(tt.read_token(), "fromenv")
+                    run_.assert_not_called()
+                with patch.dict(tt.os.environ, {"TICKTICK_TOKEN": ""}):
+                    with patch.object(tt.subprocess, "run", return_value=found) as run_:
+                        self.assertEqual(tt.read_token(), "fromkeyring")
+                        self.assertEqual(run_.call_args[0][0],
+                                         ["secret-tool", "lookup", "service", "obsidian-nvim-sync", "account", "ticktick-token"])
+                    with patch.object(tt.subprocess, "run", return_value=missing):
+                        self.assertEqual(tt.read_token(), "fromfile")
+                    with patch.object(tt.subprocess, "run", side_effect=FileNotFoundError):
+                        self.assertEqual(tt.read_token(), "fromfile")
+                    file.unlink()
+                    with patch.object(tt.subprocess, "run", side_effect=FileNotFoundError):
+                        with self.assertRaises(tt.Failure) as error:
+                            tt.read_token()
+                        self.assertIn("secret-tool", str(error.exception))
 
 if __name__ == "__main__":
     unittest.main()

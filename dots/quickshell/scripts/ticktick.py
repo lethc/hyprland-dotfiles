@@ -12,11 +12,14 @@ Usage:
 Every command prints one JSON object on stdout: {"version": 1, "ok": bool,
 "error": str, ...}. API failures still exit 0 so the shell can show the error.
 
-The access token is the one Tintero already stores in the Secret Service
-(service com.edward00501.markdowneditor.ticktick, user access-token). It is
-read with secret-tool and never travels through argv, env or stdout. On first
-use the panel asks for a token: `connect` reads it from stdin, validates it
-against the API and stores it in that same entry, so Tintero shares it.
+The access token is shared with inkwell and obsidian-sync.nvim (the Neovim
+plugin), and is looked up in the same order they use: the TICKTICK_TOKEN
+variable, then the Secret Service (secret-tool, service obsidian-nvim-sync,
+account ticktick-token), then the 0600 file they write only on request
+($XDG_STATE_HOME/obsidian-nvim-sync/ticktick-token). The adapter never puts it
+in argv or stdout. On first use the panel asks for a token: `connect` reads it
+from stdin, validates it against the API and stores it in that keyring entry,
+so Neovim and Obsidian see it too.
 """
 from __future__ import annotations
 
@@ -33,11 +36,10 @@ import urllib.request
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 API = os.environ.get("TICKTICK_API_BASE", "https://api.ticktick.com/open/v1")
-SECRET = ["service", "com.edward00501.markdowneditor.ticktick", "username", "access-token"]
-# Same attributes the Rust keyring crate writes, so Tintero finds the token.
-SECRET_ATTRIBUTES = ["application", "rust-keyring", "service", "com.edward00501.markdowneditor.ticktick",
-                     "target", "default", "username", "access-token"]
-SECRET_LABEL = "access-token@com.edward00501.markdowneditor.ticktick:default"
+# Same entry as inkwell's cli/token-store.ts (which honours the same override).
+SECRET = ["service", os.environ.get("OBSIDIAN_NVIM_SYNC_KEYRING_SERVICE") or "obsidian-nvim-sync",
+          "account", "ticktick-token"]
+SECRET_LABEL = "TickTick (obsidian-nvim-sync)"
 TIMEOUT = 15
 MAX_BODY = 8 * 1024 * 1024
 ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -201,16 +203,31 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def token_file() -> Path:
+    """inkwell's plain-text fallback, written only when the user asked for it."""
+    state = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local/state")
+    return Path(state) / "obsidian-nvim-sync" / "ticktick-token"
+
+
 def read_token() -> str:
-    try:
-        result = subprocess.run(["secret-tool", "lookup", *SECRET], capture_output=True,
-                                text=True, timeout=10)
-    except FileNotFoundError:
-        raise Failure("Falta secret-tool (paquete libsecret) para leer el token de TickTick")
-    except subprocess.TimeoutExpired:
-        raise Failure("El almacén seguro no respondió. Desbloquea el llavero e inténtalo otra vez")
-    token = result.stdout.strip()
-    if result.returncode or not token:
+    token, keyring_missing = os.environ.get("TICKTICK_TOKEN", "").strip(), False
+    if not token:
+        try:
+            result = subprocess.run(["secret-tool", "lookup", *SECRET], capture_output=True,
+                                    text=True, timeout=10)
+            token = result.stdout.strip() if result.returncode == 0 else ""
+        except FileNotFoundError:
+            keyring_missing = True
+        except subprocess.TimeoutExpired:
+            raise Failure("El almacén seguro no respondió. Desbloquea el llavero e inténtalo otra vez")
+    if not token:
+        try:
+            token = token_file().read_text(encoding="utf-8").strip()
+        except OSError:
+            token = ""
+    if not token:
+        if keyring_missing:
+            raise Failure("Falta secret-tool (paquete libsecret) para leer el token de TickTick")
         raise Failure("TickTick no está conectado. Pega tu token de API para empezar", "no-token")
     if not valid_token(token):
         raise Failure("El token guardado de TickTick no es válido", "unauthorized")
@@ -223,7 +240,7 @@ def valid_token(token: str) -> bool:
 
 def store_token(token: str) -> None:
     try:
-        result = subprocess.run(["secret-tool", "store", "--label", SECRET_LABEL, *SECRET_ATTRIBUTES],
+        result = subprocess.run(["secret-tool", "store", "--label", SECRET_LABEL, *SECRET],
                                 input=token, capture_output=True, text=True, timeout=30)
     except FileNotFoundError:
         raise Failure("Falta secret-tool (paquete libsecret) para guardar el token")

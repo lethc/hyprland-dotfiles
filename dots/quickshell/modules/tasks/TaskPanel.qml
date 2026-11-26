@@ -324,8 +324,8 @@ PanelWindow {
                     Text {
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
-                        text: Language.tr("En TickTick web abre Ajustes → Cuenta → API Token, crea un token con lectura y escritura y pégalo aquí. Se guarda en el llavero del sistema y Tintero usará el mismo.",
-                            "In TickTick web open Settings → Account → API Token, create a read/write token and paste it here. It is kept in the system keyring and Tintero shares it.")
+                        text: Language.tr("En TickTick web abre Ajustes → Cuenta → API Token, crea un token con lectura y escritura y pégalo aquí. Se guarda en el llavero del sistema y lo comparten Neovim y Obsidian (inkwell).",
+                            "In TickTick web open Settings → Account → API Token, create a read/write token and paste it here. It is kept in the system keyring, shared with Neovim and Obsidian (inkwell).")
                         color: Theme.muted
                         font.family: Appearance.uiFont
                         font.pixelSize: 12
@@ -628,7 +628,7 @@ PanelWindow {
                             horizontalAlignment: Text.AlignHCenter
                             wrapMode: Text.Wrap
                             text: panel.store.loading && !panel.store.fetchedAt ? Language.tr("Cargando tareas…", "Loading tasks…")
-                                : !panel.store.connected ? Language.tr("Conecta TickTick en Tintero para ver tus tareas", "Connect TickTick in Tintero to see your tasks")
+                                : !panel.store.connected ? Language.tr("Conecta TickTick con tu token de API para ver tus tareas", "Connect TickTick with your API token to see your tasks")
                                 : Language.tr("Nada pendiente para hoy", "Nothing due today")
                             color: Theme.muted
                             font.family: Appearance.uiFont
