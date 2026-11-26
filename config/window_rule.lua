@@ -178,9 +178,12 @@ hl.window_rule({
 -- })
 
 -- Floating by Class
+-- Image viewers (Loupe, Gwenview) are not listed: a float rule counts as an
+-- explicit placement, which stopped window_geometry from fitting them to the
+-- screen. It floats them itself, at most 80% of the usable area, centred.
 hl.window_rule({
 	match = {
-		class = "^(hyprland-share-picker|org.kde.kdeconnect.daemon|nl.hjdskes.gcolor3|Waydroid|waydroid.com.metrolist.music|org.kde.keditfiletype|org.kde.gwenview|org.gnome.Loupe|org.kde.polkit-kde-authentication-agent-1|org.inkscape.Inkscape)$",
+		class = "^(hyprland-share-picker|org.kde.kdeconnect.daemon|nl.hjdskes.gcolor3|Waydroid|waydroid.com.metrolist.music|org.kde.keditfiletype|org.kde.polkit-kde-authentication-agent-1|org.inkscape.Inkscape)$",
 	},
 	float = true,
 })
