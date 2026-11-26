@@ -32,6 +32,8 @@ x-scheme-handler/tg=org.telegram.desktop.desktop;io.github.tdesktop_x64.TDesktop
 x-scheme-handler/tonsite=org.telegram.desktop.desktop;io.github.tdesktop_x64.TDesktop.desktop;
 application/wps-office.doc=ai.storyteller.wordcraft.desktop;
 application/wps-office.dot=ai.storyteller.wordcraft.desktop;
+x-scheme-handler/mongodb=mongodb-compass.desktop;
+x-scheme-handler/mongodb+srv=mongodb-compass.desktop;
 
 [Default Applications]
 application/epub+zip=org.pwmt.zathura.desktop;
@@ -190,3 +192,5 @@ application/vnd.oasis.opendocument.spreadsheet=ai.storyteller.gridcraft.desktop;
 text/csv=ai.storyteller.gridcraft.desktop;
 text/tab-separated-values=ai.storyteller.gridcraft.desktop;
 x-scheme-handler/excalidraw=excalidraw-desktop-handler.desktop
+x-scheme-handler/mongodb=mongodb-compass.desktop
+x-scheme-handler/mongodb+srv=mongodb-compass.desktop
