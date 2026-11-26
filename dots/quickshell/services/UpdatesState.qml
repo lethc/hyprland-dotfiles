@@ -18,7 +18,7 @@ Scope {
     readonly property bool known: !!snapshot.sources?.repo?.lastSuccess
     // While an upgrade runs the bar tile shows its progress instead of the counters.
     readonly property string barIcon: upgrading ? (passwordRequested ? "lock" : "downloading")
-        : busy ? "hourglass_empty" : error ? "warning" : "system_update"
+        : busy ? "hourglass_empty" : error ? "warning" : "deployed_code_update"
     readonly property string barLabel: upgrading
         ? (passwordRequested ? Language.tr("Esperando contraseña…", "Waiting for password…") : upgradeLabel)
         : AppearanceSettings.updatesCountMode === "sources"

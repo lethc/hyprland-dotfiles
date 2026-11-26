@@ -21,7 +21,7 @@ function base(english) {
       ["disk","Disco","Disk","storage","Sistema","circle"],
       ["network-speed","Velocidad de red","Network speed","swap_vert","Conectividad","pill"],
       ["clock","Fecha y calendario","Date and calendar","calendar_month","Sistema","pill"],
-      ["updates","Actualizaciones","Updates","system_update","Sistema","circle"],
+      ["updates","Actualizaciones","Updates","deployed_code_update","Sistema","circle"],
       ["lock","Bloquear","Lock","lock","Sesión","circle"],
       ["power","Energía","Power","power_settings_new","Sesión","circle"],
       ["launcher","Launchpad","Launchpad","apps","Aplicaciones","circle"],
