@@ -1,0 +1,70 @@
+/* Zen Browser colours from the shared palette, filled by theme/adapters.py
+ * (generated as state/generated/zen-userChrome.css and linked as the
+ * profile's chrome/userChrome.css by theme/app_integration.py).
+ * Zen reads this file at startup: reopen Zen after a palette change.
+ *
+ * Zen sets its workspace gradient and accent as inline styles on several
+ * elements, so the roles are forced on every chrome element. A user
+ * !important rule wins over those inline values. */
+
+:root, :root * {
+  color-scheme: {{MODE}} !important;
+
+  /* Accent: Zen derives its primary/secondary/tertiary/hover shades from it. */
+  --zen-primary-color: {{accent}} !important;
+  --zen-branding-bg: {{background}} !important;
+  --zen-branding-bg-reverse: {{text}} !important;
+
+  /* Window and sidebar background (Zen's workspace gradient). */
+  --zen-main-browser-background: {{background}} !important;
+  --zen-main-browser-background-toolbar: {{background}} !important;
+  --zen-themed-toolbar-bg-transparent: {{background}} !important;
+  --zen-dialog-background: {{surface}} !important;
+
+  /* Text and icons on the toolbar and sidebar. */
+  --toolbox-textcolor: {{text}} !important;
+  --toolbox-textcolor-inactive: {{muted}} !important;
+  --toolbar-color: {{text}} !important;
+  --toolbarbutton-icon-fill: {{text}} !important;
+  --zen-sidebar-themed-icon-fill: {{muted}} !important;
+
+  /* Address bar and other fields. */
+  --zen-colors-input-bg: {{surface}} !important;
+  --toolbar-field-background-color: {{surface}} !important;
+  --toolbar-field-focus-background-color: {{surfaceAlt}} !important;
+  --toolbar-field-color: {{text}} !important;
+  --toolbar-field-focus-color: {{text}} !important;
+  --zen-colors-border: {{border}} !important;
+
+  /* Fields, buttons and tab backgrounds drawn as "toolbar elements". */
+  --zen-toolbar-element-bg: {{surface}} !important;
+  --zen-toolbar-element-bg-hover: {{selection}} !important;
+
+  /* Tabs. */
+  --tab-selected-bgcolor: {{selection}} !important;
+  --tab-selected-textcolor: {{text}} !important;
+  --tab-hover-background-color: {{surface}} !important;
+
+  /* Menus and popups drawn by Gecko. */
+  --arrowpanel-background: {{surface}} !important;
+  --arrowpanel-color: {{text}} !important;
+  --arrowpanel-border-color: {{border}} !important;
+  --panel-separator-color: {{border}} !important;
+  --button-primary-bgcolor: {{accent}} !important;
+  --button-primary-hover-bgcolor: {{accentHover}} !important;
+  --button-primary-color: {{onAccent}} !important;
+  --focus-outline-color: {{accent}} !important;
+}
+
+/* The web content frame around pages. */
+#tabbrowser-tabbox, #browser {
+  background-color: {{background}} !important;
+}
+
+/* The selected tab in the sidebar. */
+.tabbrowser-tab:is([visuallyselected], [multiselected]) > .tab-stack > .tab-background {
+  background: {{selection}} !important;
+}
+.tabbrowser-tab:is([visuallyselected], [multiselected]) .tab-label {
+  color: {{text}} !important;
+}

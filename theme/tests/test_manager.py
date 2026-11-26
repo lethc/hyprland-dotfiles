@@ -262,6 +262,10 @@ class ThemeTests(unittest.TestCase):
             yazi = tomllib.loads((generated / 'yazi-flavor.toml').read_text())
             self.assertEqual(yazi['mgr']['cwd']['fg'], profile['colors']['accent'])
             self.assertEqual(yazi['mode']['normal_main']['bg'], profile['colors']['accent'])
+            zen = (generated / 'zen-userChrome.css').read_text()
+            self.assertIn(f"--zen-primary-color: {profile['colors']['accent']} !important", zen)
+            self.assertIn(f"color-scheme: {profile['mode']} !important", zen)
+            self.assertNotIn('{{', zen)
 
     def test_color_validation_and_new_profile_discovery(self):
         config = self.state / 'config'

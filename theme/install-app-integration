@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Connect applications to the shared palette (repeatable; see APPLICATIONS.md).
+
+Renders the current palette, then applies app_integration.plan(): appends
+includes to app configs and links generated palette files into place. Every
+file or folder it changes is first copied to
+~/.local/state/hypr-theme/backups/<time>/. Unchanged targets are left alone,
+so running it again is safe. --dry-run only lists what would change.
+"""
+import argparse
+from datetime import datetime
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+CORE = Path(__file__).resolve().parent
+sys.path.insert(0, str(CORE))
+import app_integration  # noqa: E402
+
+
+def changed(op):
+    path = Path(op["path"])
+    if "symlink" in op:
+        return not (path.is_symlink() and os.readlink(path) == op["symlink"])
+    return not path.is_file() or path.is_symlink() or path.read_text(encoding="utf-8") != op["content"]
+
+
+def backup(path, root):
+    if not (path.exists() or path.is_symlink()):
+        return
+    target = root / path.relative_to("/")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if path.is_symlink():
+        target.with_name(target.name + ".link").write_text(os.readlink(path) + "\n")
+        path.unlink()
+    elif path.is_dir():
+        shutil.move(str(path), str(target))
+    else:
+        shutil.copy2(path, target)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--state-dir", default=str(Path(os.environ.get("XDG_STATE_HOME", Path.home() / ".local/state")) / "hypr-theme"))
+    args = parser.parse_args()
+    state = Path(args.state_dir)
+    if not args.dry_run:
+        # The links point at generated files: make sure they exist first.
+        subprocess.run([sys.executable, str(CORE / "theme-manager.py"), "refresh"], check=True,
+                       stdout=subprocess.DEVNULL)
+    ops = [op for op in app_integration.plan(Path.home(), state) if changed(op)]
+    if not ops:
+        print("Palette integrations already up to date.")
+        return 0
+    root = state / "backups" / datetime.now().strftime("%Y%m%d-%H%M%S")
+    for op in ops:
+        path = Path(op["path"])
+        print(("would " if args.dry_run else "") + ("link " if "symlink" in op else "write ") + str(path))
+        if args.dry_run:
+            continue
+        backup(path, root)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if "symlink" in op:
+            path.symlink_to(op["symlink"])
+        else:
+            temp = path.with_name(path.name + ".hypr-theme-tmp")
+            temp.write_text(op["content"], encoding="utf-8")
+            os.replace(temp, path)
+    if not args.dry_run:
+        print(f"Backups of the replaced files: {root}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

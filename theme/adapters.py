@@ -269,6 +269,8 @@ def render(profile: dict, template_dir: str | Path | None = None) -> dict[str, s
     files["herdr.toml"] = _template(template_dir / "herdr-base.toml", {"HERDR_THEME": section})
     # Yazi reads it as the "hypr-dynamic" flavor (dots/yazi/theme.toml).
     files["yazi-flavor.toml"] = _template(template_dir / "yazi-flavor.toml", c)
+    # Zen Browser's userChrome.css (linked into each profile by app_integration).
+    files["zen-userChrome.css"] = _template(template_dir / "zen-userChrome.css", dict(c, MODE=profile["mode"]))
     values = dict(c, DARK="true" if profile["mode"] == "dark" else "false")
     files["HyprDynamic.kvconfig"] = _template(template_dir / "kvantum.kvconfig", values)
     files["HyprDynamic.svg"] = _template(template_dir / "kvantum.svg", values)

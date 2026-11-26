@@ -1,5 +1,6 @@
-The installer applies `app_integration.plan(home, state, core)` once, after
-backing up every changed file. It preserves existing symlinked config
+`theme/install-app-integration` applies `app_integration.plan(home, state, core)`,
+after backing up every changed file to `state/backups/<time>/`; it is
+repeatable (`--dry-run` lists pending changes) and `dots/install-script` runs it. It preserves existing symlinked config
 directories. All includes point at `state/generated`; profile switches only
 replace files there.
 
@@ -10,6 +11,7 @@ replace files there.
 | Ghostty | `config-file` for the generated palette | Reload config action or new windows |
 | Rofi | Existing `dark-colors.rasi` becomes a palette link | Next invocation |
 | Television | Custom `hypr-dynamic` theme | Next invocation |
+| Zen Browser | Profile `chrome/userChrome.css` is the generated `zen-userChrome.css` (or `@import`s it, keeping a user's own file); `user.js` enables userChrome | Reopen Zen: it reads userChrome only at startup |
 | Yazi | `theme.toml` selects the generated `hypr-dynamic` flavor; icons stay in `theme.toml` | Next start; needs a terminal that reports its background (Kitty, Foot) |
 | Tmux | Final `source-file` | Source the generated palette in existing servers |
 | Herdr | Generated config from editable `templates/herdr-base.toml` | `herdr server reload-config` |

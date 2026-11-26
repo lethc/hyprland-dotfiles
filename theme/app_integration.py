@@ -69,6 +69,25 @@ def _plan(home: str | Path, state: str | Path, core: str | Path | None = None) -
         write(tv, text)
         link(conf / "television/themes/hypr-dynamic.toml", "television.toml")
 
+    # Zen Browser: each profile's chrome/userChrome.css is the generated palette
+    # CSS (or imports it, keeping a userChrome the user wrote), and user.js
+    # lets Zen load userChrome. Zen reads both at startup.
+    zen_pref = 'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);'
+    zen_css = generated / "zen-userChrome.css"
+    for profile in _zen_profiles(home):
+        chrome = profile / "chrome/userChrome.css"
+        if chrome.is_symlink() or not chrome.exists():
+            link(chrome, "zen-userChrome.css")
+        else:
+            text = content(chrome)
+            imported = f'@import url("{zen_css.as_uri()}");'
+            if imported not in text:
+                write(chrome, imported + "\n" + text)
+        user_js = profile / "user.js"
+        text = content(user_js) if user_js.exists() else ""
+        if zen_pref not in text:
+            write(user_js, (text.rstrip() + "\n\n" if text.strip() else "") + "// Shared desktop palette (theme/app_integration.py)\n" + zen_pref + "\n")
+
     # Yazi has no include: its theme.toml selects this generated flavor.
     if (conf / "yazi/theme.toml").exists():
         link(conf / "yazi/flavors/hypr-dynamic.yazi/flavor.toml", "yazi-flavor.toml")
@@ -188,6 +207,30 @@ def _plan(home: str | Path, state: str | Path, core: str | Path | None = None) -
         if text != content(matugen):
             write(matugen, text)
     return {"writes": writes, "links": links}
+
+
+def _zen_profiles(home: Path) -> list[Path]:
+    """Profile folders listed in Zen's profiles.ini (Flatpak/legacy ~/.zen too)."""
+    import configparser
+    found = []
+    for base in (home / ".config/zen", home / ".zen", home / ".var/app/app.zen_browser.zen/.zen"):
+        ini = base / "profiles.ini"
+        if not ini.is_file():
+            continue
+        parser = configparser.ConfigParser(interpolation=None)
+        parser.optionxform = str
+        try:
+            parser.read(ini, encoding="utf-8")
+        except configparser.Error:
+            continue
+        for section in parser.sections():
+            if not section.startswith("Profile") or "Path" not in parser[section]:
+                continue
+            raw = parser[section]["Path"]
+            path = base / raw if parser[section].get("IsRelative", "1") == "1" else Path(raw)
+            if path.is_dir() and path not in found:
+                found.append(path)
+    return found
 
 
 def plan(home: str | Path, state: str | Path, core: str | Path | None = None) -> list[dict]:
