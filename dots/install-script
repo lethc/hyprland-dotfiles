@@ -495,6 +495,15 @@ sudo pacman -S --needed --noconfirm python-pillow librsvg
 python3 "${HOME}/.config/hypr/theme/install-nirvana"
 python3 "${HOME}/.config/hypr/theme/configure-dolphin.py"
 
+# Adaptive colours (theme/wallpaper_palette.py): python-pillow reads the wallpaper's colours and
+# awww (the successor of swww) reports which image is shown. Turn it on in Colours / "color " in the launcher.
+sudo pacman -S --needed --noconfirm python-pillow awww
+
+# Connect apps to the shared palette (kitty, foot, rofi, tmux, Yazi, Zen Browser, qt6ct, …).
+# Repeatable: backs up what it changes to ~/.local/state/hypr-theme/backups/. Run it again
+# after creating a new Zen profile (open Zen once first so the profile exists).
+python3 "${HOME}/.config/hypr/theme/install-app-integration"
+
 # Kali desktop: upstream Flat Remix blue, light/dark variants.
 # Requires git (already installed above), coreutils and gtk-update-icon-cache (gtk3).
 # User installation under $XDG_DATA_HOME/icons (normally ~/.local/share/icons).
