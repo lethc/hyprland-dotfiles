@@ -658,9 +658,18 @@ yay -S --needed --noconfirm --answerclean All --answerdiff None android-sdk-plat
 systemctl --user enable --now syncthing.service
 # apy: Python library of Anki (headless bridge that sends the flashcards to Anki/AnkiWeb without opening Anki)
 pipx install apyanki
-# Then, with the phone plugged in (USB debugging on), configure the rest of the system from a clone of inkwell.
-# Its nvim phase only adds the lazy.nvim spec for lethc/obsidian-sync.nvim if the Neovim config lacks it.
-#   git clone https://github.com/lethc/inkwell.git && cd inkwell && node scripts/setup-device.mjs
+# inkwell goes next to the other projects (~/Projects/App-Productivity, the same folder lazy.nvim checks for a local
+# copy of obsidian-sync.nvim). It is only cloned here; install it by hand afterwards (below).
+mkdir -p "${HOME}/Projects/App-Productivity"
+if [ ! -d "${HOME}/Projects/App-Productivity/inkwell/.git" ]; then
+	git clone https://github.com/lethc/inkwell.git "${HOME}/Projects/App-Productivity/inkwell"
+fi
+# Then, by hand, configure the rest of the system (Obsidian plugin, vault, Syncthing, keys, Anki). Plug in the phone
+# (USB debugging on) to set it up too. Its nvim phase only adds the lazy.nvim spec for lethc/obsidian-sync.nvim if
+# the Neovim config lacks it.
+#   cd ~/Projects/App-Productivity/inkwell
+#   node scripts/setup-device.mjs --dry-run    # what it would do, without changing anything
+#   node scripts/setup-device.mjs
 
 # Python Debug in neovim
 mkdir -p ~/env/.virtualenvs
