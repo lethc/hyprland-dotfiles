@@ -453,9 +453,18 @@ GridLayout {
         control: StatusTile {
             id: updatesTile
             anchors.verticalCenter: parent.verticalCenter
-            icon: status.updates.busy ? "hourglass_empty" : status.updates.error ? "warning" : "system_update"
+            icon: status.updates.barIcon
             label: status.updates.barLabel
-            ink: status.updates.error ? Theme.red : Theme.text
+            emphasized: status.updates.upgrading
+            ink: status.updates.upgrading ? Theme.accent : status.updates.error ? Theme.red : Theme.text
+            // A slow pulse tells the upgrade is still running.
+            SequentialAnimation on opacity {
+                running: status.updates.upgrading
+                loops: Animation.Infinite
+                onRunningChanged: if (!running) updatesTile.opacity = 1
+                NumberAnimation { to: 0.45; duration: 900; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 1; duration: 900; easing.type: Easing.InOutSine }
+            }
             tooltipText: status.updates.tooltip
             Accessible.name: tooltipText
             interactive: true

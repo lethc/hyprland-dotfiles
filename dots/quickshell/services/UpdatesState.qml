@@ -16,7 +16,12 @@ Scope {
     readonly property string error: failure || Language.t(snapshot.error || "") || Object.entries(snapshot.sources || {})
         .filter(pair => pair[1].error).map(pair => (pair[0] === "repo" ? Language.t("Repositorios") : "AUR") + ": " + Language.t(pair[1].error)).join("\n")
     readonly property bool known: !!snapshot.sources?.repo?.lastSuccess
-    readonly property string barLabel: AppearanceSettings.updatesCountMode === "sources"
+    // While an upgrade runs the bar tile shows its progress instead of the counters.
+    readonly property string barIcon: upgrading ? (passwordRequested ? "lock" : "downloading")
+        : busy ? "hourglass_empty" : error ? "warning" : "system_update"
+    readonly property string barLabel: upgrading
+        ? (passwordRequested ? Language.tr("Esperando contraseña…", "Waiting for password…") : upgradeLabel)
+        : AppearanceSettings.updatesCountMode === "sources"
         ? "Arch " + countLabel("repo") + " · AUR " + countLabel("aur")
         : known ? String(count) : "—"
     function countFor(source) {
