@@ -64,6 +64,12 @@ PanelWindow {
     // Fondos: a list with the selected wallpaper previewed large beside it.
     readonly property bool wallpaperMode: mode === "wallpaper"
     readonly property real previewSplit: wallpaperMode ? .36 : .50
+    // As wide as a 16:9 wallpaper fits the height left for it, so short
+    // screens get a narrower launcher instead of empty space beside the image.
+    readonly property real wallpaperWidth: {
+        const imageHeight=dialog.height-120-16-56-36;
+        return Math.max(860,Math.min(1360,imageHeight*16/9/(1-previewSplit)+60));
+    }
     // Closing the preview (× or Esc) keeps it closed until Fondos is opened again.
     property bool wallpaperPreviewDismissed: false
     readonly property var filters: [
@@ -342,7 +348,7 @@ PanelWindow {
         y:launcher.deepinCompact?launcher.searchArea.y+Math.min(100,launcher.searchArea.height*.18):launcher.searchArea.y+(launcher.searchArea.height-height)/2-10*(1-reveal.progress)
         opacity:reveal.progress;scale:.97+.03*reveal.progress
         enabled:launcher.opened
-        width:Math.min(launcher.previewOpen ? (launcher.wallpaperMode ? 1360 : 1120) : 760,launcher.searchArea.width)
+        width:Math.min(launcher.previewOpen ? (launcher.wallpaperMode ? launcher.wallpaperWidth : 1120) : 760,launcher.searchArea.width)
         height:launcher.deepinCompact?76:LauncherGeometry.height(launcher.previewOpen && launcher.wallpaperMode ? 760 : launcher.previewOpen || launcher.preferencesOpen ? 650 : launcher.translating ? 440 : launcher.grid ? 550 : Math.max(260,205+(launcher.scopePath || launcher.chosenEngine ? 25 : 0)+(launcher.universal.answer ? 108 : 0)+Math.min(launcher.matches.length,7)*61),launcher.searchArea)
         Behavior on height { NumberAnimation {duration:120;easing.type:Easing.OutCubic} }
         radius:launcher.i3 ? 0 : DesktopStyle.kali ? 6 : DesktopStyle.deepin?12:20
@@ -593,6 +599,7 @@ PanelWindow {
                 visible:launcher.previewOpen;previewData:launcher.universal.preview
                 clipboard:launcher.previewItem?.source==="clipboard"
                 recorded:launcher.previewItem?.subtitle||""
+                compact:launcher.wallpaperMode
                 onCloseRequested:launcher.closePreview()
                 onOpenRequested:launcher.accept(launcher.previewItem)
                 onRevealRequested:launcher.accept(launcher.previewItem,"reveal")

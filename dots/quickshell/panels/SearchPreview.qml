@@ -12,6 +12,9 @@ Rectangle {
     // Clipboard entries: date beside the name, no file details or Open/Reveal
     // buttons (they do not apply), and the preview takes the freed space.
     property bool clipboard: false
+    // Image-first (Fondos): only the name and the image; Enter opens and
+    // Ctrl+R reveals, and the list already shows the folder.
+    property bool compact: false
     property string recorded: ""
     readonly property string clipboardDate: {
         const match = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(recorded);
@@ -55,7 +58,7 @@ Rectangle {
     }
     Item {
         id: content
-        x: 12; y: 48; width: parent.width - 24; height: parent.height - (pane.clipboard ? 60 : 150)
+        x: 12; y: 48; width: parent.width - 24; height: parent.height - (pane.clipboard ? 60 : pane.compact ? 56 : 150)
         ImagePreview {
             anchors.fill: parent
             source: pane.previewData.image || ""
@@ -101,21 +104,21 @@ Rectangle {
         }
     }
     Text {
-        visible: !pane.clipboard
+        visible: !pane.clipboard && !pane.compact
         x: 16; y: parent.height - 90; width: parent.width - 32
         text: [pane.previewData.mime, SearchLogic.size(pane.previewData.size), pane.previewData.mtime ? Qt.formatDateTime(new Date(pane.previewData.mtime*1000), "dd/MM/yyyy HH:mm") : ""].filter(Boolean).join(" · ")
         color: Theme.muted; font.family: Appearance.uiFont; font.pixelSize: 11
         elide: Text.ElideRight
     }
     Text {
-        visible: !pane.clipboard
+        visible: !pane.clipboard && !pane.compact
         x: 16; y: parent.height - 70; width: parent.width - 32
         text: pane.previewData.path || ""; textFormat: Text.PlainText
         color: Theme.muted; font.family: Appearance.uiFont; font.pixelSize: 10
         elide: Text.ElideMiddle
     }
     Row {
-        visible: !pane.clipboard
+        visible: !pane.clipboard && !pane.compact
         x: 12; y: parent.height - 44; spacing: 8
         DesktopButton { text: Language.tr("Abrir ↵", "Open ↵"); onClicked: pane.openRequested() }
         DesktopButton { text: Language.tr("Mostrar Ctrl+R", "Reveal Ctrl+R"); onClicked: pane.revealRequested() }
