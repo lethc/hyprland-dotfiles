@@ -481,7 +481,7 @@ PanelWindow {
         Item {
             id:body
             x:14;y:launcher.scopePath || launcher.chosenEngine ? 178 : launcher.wallpaperMode ? 120 : 153
-            width:parent.width-28;height:parent.height-y-52
+            width:parent.width-28;height:parent.height-y-(launcher.wallpaperMode ? 16 : 52)
             Rectangle {
                 id:answerCard;x:4;y:0;width:launcher.previewOpen ? body.width*launcher.previewSplit-12 : body.width-8
                 height:launcher.universal.answer && !launcher.preferencesOpen ? 100 : 0
@@ -618,7 +618,8 @@ PanelWindow {
             Text {anchors.centerIn:parent;visible:!launcher.translating && !launcher.matches.length && !launcher.universal.answer && !launcher.preferencesOpen;text:launcher.universal.busy ? Language.tr("Buscando…", "Searching…") : Language.tr("Sin resultados · prueba ext:pdf, #etiqueta o /carpeta", "No results · try ext:pdf, #tag or /folder");color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:13}
         }
         Text {
-            visible:!launcher.deepinCompact
+            // Fondos needs the room for the preview; errors still show.
+            visible:!launcher.deepinCompact && (!launcher.wallpaperMode || !!launcher.universal.error)
             x:22;y:parent.height-36;width:parent.width-44;height:28
             text:launcher.universal.error || (launcher.showPath && launcher.matches[launcher.selected]?.path ? launcher.matches[launcher.selected].path : launcher.translating ? Language.tr("↵ Copia la traducción y cierra · Ctrl+C: copiar sin cerrar · Seleccionar copia esa parte · Ctrl+S: intercambiar · Ctrl+O / Ctrl+Shift+O: idioma · Esc: volver", "↵ Copies the translation and closes · Ctrl+C: copy without closing · Selecting copies that part · Ctrl+S: swap · Ctrl+O / Ctrl+Shift+O: language · Esc: back") : launcher.universal.indexing ? Language.tr("Indexando ", "Indexing ")+launcher.universal.indexedCount+Language.tr(" archivos · ya puedes buscar", " files · search is available") : Language.tr("↵ Abrir · ↓ y Espacio: vista previa · Ctrl+R: mostrar · Esc: volver", "↵ Open · ↓ then Space: preview · Ctrl+R: reveal · Esc: back"))
             textFormat:Text.PlainText;color:launcher.universal.error ? launcher.inkAccent : launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:10;elide:Text.ElideMiddle;verticalAlignment:Text.AlignVCenter
