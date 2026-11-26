@@ -127,11 +127,23 @@ class ThemeTests(unittest.TestCase):
                 result = self.manager.change('auto', 'off')
             self.assertEqual((result['id'], result['mode'], result['automatic']), ('wallpaper', 'light', False))
             self.assertEqual(self.manager.change('tick')['mode'], 'light')
+            # Switching light/dark by hand keeps adapting and stops the schedule.
+            self.manager.change('auto', 'on')
+            result = self.manager.change('mode', 'toggle')
+            self.assertEqual((result['id'], result['automatic']), ('wallpaper', False))
+            flipped = result['mode']
+            self.assertNotEqual(self.manager.change('mode', 'toggle')['mode'], flipped)
+            self.assertEqual(self.manager.change('mode', 'dark')['mode'], 'dark')
+            self.assertEqual(self.manager.change('tick')['mode'], 'dark')
             # Choosing another palette or cycling turns adaptation off.
             self.assertNotEqual(self.manager.change('cycle')['id'], 'wallpaper')
             self.assertFalse(self.manager.settings()['adaptive'])
             self.assertTrue(self.manager.change('set', 'wallpaper')['adaptive'])
             self.assertFalse(self.manager.change('set', 'ocean')['adaptive'])
+        # Without adaptation, light/dark picks the schedule's palette for that mode.
+        self.assertEqual(self.manager.change('mode', 'light')['id'], self.manager.settings()['dayTheme'])
+        self.assertEqual(self.manager.change('mode', 'toggle')['id'], self.manager.settings()['nightTheme'])
+        self.manager.change('set', 'ocean')
         with patch.object(module.Manager, 'wallpaper', lambda manager: None):
             with self.assertRaises(ValueError):
                 self.manager.change('adaptive', 'on')

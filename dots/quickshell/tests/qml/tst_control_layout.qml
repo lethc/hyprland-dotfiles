@@ -15,7 +15,7 @@ TestCase {
     function test_reference_bar_and_quick_settings_defaults() {
         const ids=Catalog.base(false).map(c=>c.id);
         compare(Controls.order({},ids,"bar"),["sunset","vpn","ram","disk","cpu","network-speed","updates","volume","battery","network","settings","clock"]);
-        compare(Controls.order({},ids,"panel"),["network","microphone","media","vpn","notifications","brightness","volume","theme","lock","language","system","presentation"]);
+        compare(Controls.order({},ids,"panel"),["network","microphone","media","vpn","notifications","brightness","volume","theme","colour-mode","lock","language","system","presentation"]);
         compare(Controls.location({},"power"),"gallery");compare(Controls.location({},"theme"),"panel");
         compare(Controls.location({},"bluetooth"),"gallery");
         compare(Controls.shape({},"system",Catalog.base(false).find(c=>c.id==="system")),"pill");

@@ -151,6 +151,14 @@ Scope {
     function setAdaptive(on) {
         run(["adaptive", on ? "on" : "off"]);
     }
+    // Light or dark by hand (theme-manager.py mode): keeps adapting to the
+    // wallpaper when that is on, else uses the schedule's palette for the mode.
+    function setMode(value) {
+        run(["mode", value]);
+    }
+    function toggleMode() {
+        run(["mode", "toggle"]);
+    }
     function toggleAdaptive() {
         run(["adaptive", "toggle"]);
     }

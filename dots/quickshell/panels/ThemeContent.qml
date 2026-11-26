@@ -108,6 +108,63 @@ Flickable {
             width: parent.width
             wrapMode: Text.Wrap
         }
+        // Light or dark at once, with or without the wallpaper colours.
+        Rectangle {
+            objectName: "colour-mode"
+            color: modeMouse.containsMouse ? Appearance.hover : Appearance.control
+            height: 28
+            radius: DesktopStyle.i3 ? 0 : 5
+            width: content.width
+
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 8
+                x: 6
+
+                Text {
+                    color: modeMouse.containsMouse ? Theme.selectionInk : Theme.accent
+                    font.family: "Material Symbols Rounded"
+                    font.pixelSize: 20
+                    text: Theme.mode === "dark" ? "dark_mode" : "light_mode"
+                }
+                Text {
+                    color: Theme.text
+                    font.family: Appearance.uiFont
+                    font.pixelSize: 12
+                    text: Language.tr("Modo oscuro", "Dark mode")
+                }
+            }
+            DesktopSwitch {
+                anchors.right: parent.right
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                checked: Theme.mode === "dark"
+                enabled: !Theme.busy
+
+                onClicked: Theme.setMode(Theme.mode === "dark" ? "light" : "dark")
+            }
+            MouseArea {
+                id: modeMouse
+
+                anchors.fill: parent
+                anchors.rightMargin: 42
+                cursorShape: Qt.PointingHandCursor
+                enabled: !Theme.busy
+                hoverEnabled: true
+
+                onClicked: Theme.setMode(Theme.mode === "dark" ? "light" : "dark")
+            }
+        }
+        Text {
+            color: Theme.muted
+            font.family: Appearance.uiFont
+            font.pixelSize: 11
+            text: (Theme.adaptive ? Language.tr("Cambia los colores del fondo entre claro y oscuro.", "Switches the wallpaper colours between light and dark.")
+                    : Language.tr("Usa el tema marcado como predeterminado de día o de noche.", "Uses the theme marked as the day or night default."))
+                + (Theme.automatic ? Language.tr(" Desactiva el horario automático.", " Turns off the automatic schedule.") : "")
+            width: parent.width
+            wrapMode: Text.Wrap
+        }
         Rectangle {
             color: Appearance.divider
             height: 1

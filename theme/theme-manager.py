@@ -346,6 +346,18 @@ class Manager:
                 settings.update(automatic=False, adaptive=False)
                 settings.pop('adaptiveRestore', None)
                 settings.pop('adaptiveMode', None)
+            elif command == 'mode':
+                # Light/dark by hand: the schedule would undo it, so it stops.
+                shown = self.profiles[current]['mode'] if current in self.profiles else 'dark'
+                target = ('light' if shown == 'dark' else 'dark') if value == 'toggle' else value
+                settings['automatic'] = False
+                if settings['adaptive']:
+                    settings['adaptiveMode'] = target
+                    self.adaptive_palette(target)
+                    desired = adaptive_id
+                else:
+                    # The fixed palette chosen for that mode in the schedule.
+                    desired = settings['dayTheme' if target == 'light' else 'nightTheme']
             elif command == 'auto':
                 settings['automatic'] = not settings['automatic'] if value == 'toggle' else value == 'on'
                 if settings['adaptive']:
@@ -472,6 +484,7 @@ def main():
     sub.add_parser('cycle')
     sub.add_parser('auto').add_argument('mode', choices=('on', 'off', 'toggle'))
     sub.add_parser('adaptive').add_argument('mode', choices=('on', 'off', 'toggle'))
+    sub.add_parser('mode').add_argument('mode', choices=('light', 'dark', 'toggle'))
     sub.add_parser('refresh')
     daemon = sub.add_parser('daemon'); daemon.add_argument('--once', action='store_true')
     schedule = sub.add_parser('schedule')

@@ -165,6 +165,12 @@ PanelWindow {
             d.subtitle = Language.t(Theme.displayName);
             d.details = true;
             break;
+        case "colour-mode":
+            d.active = Theme.mode === "dark";
+            d.icon = d.active ? "dark_mode" : "light_mode";
+            d.subtitle = d.active ? Language.tr("Oscuro", "Dark") : Language.tr("Claro", "Light");
+            d.enabled = !Theme.busy;
+            break;
         case "language":
             d.subtitle = Language.displayName;
             d.details = true;
@@ -302,6 +308,9 @@ PanelWindow {
             break;
         case "theme":
             details("theme");
+            break;
+        case "colour-mode":
+            Theme.toggleMode();
             break;
         case "language":
             details("language");
