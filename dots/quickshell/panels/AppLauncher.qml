@@ -412,7 +412,7 @@ PanelWindow {
         }
         Flickable {
             x:18;y:118;width:parent.width-36;height:32;contentWidth:filterRow.width;clip:true
-            visible:launcher.fileMode
+            visible:launcher.fileMode && !launcher.wallpaperMode // Type filters mean nothing for wallpapers.
             Row {
                 id:filterRow;spacing:6
                 Repeater {
@@ -480,7 +480,7 @@ PanelWindow {
         }
         Item {
             id:body
-            x:14;y:launcher.scopePath || launcher.chosenEngine ? 178 : 153
+            x:14;y:launcher.scopePath || launcher.chosenEngine ? 178 : launcher.wallpaperMode ? 120 : 153
             width:parent.width-28;height:parent.height-y-52
             Rectangle {
                 id:answerCard;x:4;y:0;width:launcher.previewOpen ? body.width*launcher.previewSplit-12 : body.width-8
