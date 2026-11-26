@@ -37,7 +37,7 @@ export JAVA_HOME=$(ls -d /lib/jvm/java-* | sort -V | tail -n 1)
 export PATH="$JAVA_HOME/bin":$PATH
 # export PATH=/opt/apache-maven-3.8.7/bin:$PATH
 export PATH_TO_FX=path/to/javafx-sdk-20/lib
-# export PATH=/home/lummyn/Modules/javafx-sdk-20/lib/:$PATH
+# export PATH="$HOME/Modules/javafx-sdk-20/lib/:$PATH"
 # Add .NET Core SDK tools
 export PATH="$PATH:$HOME/.dotnet/tools"
 # export PATH="$PATH:/opt/lampp/bin"
@@ -69,7 +69,7 @@ alias cat='bat'
 alias bat='bat'
 alias tu='tmux'
 alias update='yay -Syu'
-alias pj='cd /home/lummyn/Documents/projects'
+alias pj='cd "$HOME/Documents/projects"'
 # alias copy='pwd && pwd | xclip -sel clipboard'
 alias copy='pwd && pwd | wl-copy'
 alias grep="grep --color=always"
@@ -467,7 +467,7 @@ function cdi {
 	__zoxide_zi "$@" && ls -F
 }
 
-# source /home/Lummyn/.config/broot/launcher/bash/br
+# source "$HOME/.config/broot/launcher/bash/br"
 # eval "$(zellij setup --generate-auto-start zsh)"
 ___MY_VMOPTIONS_SHELL_FILE="${HOME}/.jetbrains.vmoptions.sh"; if [ -f "${___MY_VMOPTIONS_SHELL_FILE}" ]; then . "${___MY_VMOPTIONS_SHELL_FILE}"; fi
 
