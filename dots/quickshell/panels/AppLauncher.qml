@@ -60,7 +60,12 @@ PanelWindow {
     readonly property var defaultEngine: WebSearch.engine(universal.engines, AppearanceSettings.webSearchEngine)
     readonly property var webIntent: WebSearch.intent(universal.engines, AppearanceSettings.webSearchEngine, chosenEngine, query.text)
     readonly property var matches: buildResults()
-    readonly property bool grid: !query.text && !previewOpen && ["files", "wallpaper"].includes(mode)
+    readonly property bool grid: !query.text && !previewOpen && mode === "files"
+    // Fondos: a list with the selected wallpaper previewed large beside it.
+    readonly property bool wallpaperMode: mode === "wallpaper"
+    readonly property real previewSplit: wallpaperMode ? .36 : .50
+    // Closing the preview (× or Esc) keeps it closed until Fondos is opened again.
+    property bool wallpaperPreviewDismissed: false
     readonly property var filters: [
         {id:"",label:Language.tr("Todos", "All")}, {id:"pdf",label:"PDF"},
         {id:"documents",label:Language.tr("Documentos", "Documents")},
@@ -159,6 +164,7 @@ PanelWindow {
         closeTimer.stop();universal.clear();
         mode=value; kind=""; scopePath=""; chosenEngine=""; choosingDefault=false;
         previewOpen=false; preferencesOpen=false; query.text=text; selected=0; navigationActive=false;
+        wallpaperPreviewDismissed=false;
         query.forceActiveFocus(); debounce.restart();
         Qt.callLater(showModeChip);
     }
@@ -268,7 +274,7 @@ PanelWindow {
         else if (alt && event.key === Qt.Key_P) togglePinnedOnly();
         else if (event.key === Qt.Key_Escape) {
             if (appMenu.visible) appMenu.visible=false;
-            else if (previewOpen) previewOpen=false;
+            else if (previewOpen) closePreview();
             else if (preferencesOpen) preferencesOpen=false;
             else if (choosingDefault) { choosingDefault=false; query.text=savedWebQuery; }
             else opened=false;
@@ -276,7 +282,7 @@ PanelWindow {
         else if (ctrl && event.key === Qt.Key_P && matches[selected]?.source === "app") state.togglePin(matches[selected].app);
         else if (ctrl && event.key === Qt.Key_P && matches[selected]?.source === "clipboard") togglePinClip(matches[selected]);
         else if (ctrl && event.key === Qt.Key_C && !query.selectedText && universal.answer?.copy) copy(universal.answer.copy);
-        else if (event.key === Qt.Key_Space && (ctrl || navigationActive || !query.text)) { if (previewOpen) previewOpen=false; else look(); }
+        else if (event.key === Qt.Key_Space && (ctrl || navigationActive || !query.text)) { if (previewOpen) closePreview(); else look(); }
         else if (event.key === Qt.Key_Tab && matches[selected]?.kind === "folders") enterFolder(matches[selected]);
         else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) move(event.key === Qt.Key_Backtab ? -1 : 1);
         else if (event.key === Qt.Key_Down || event.key === Qt.Key_Up) move(event.key === Qt.Key_Down ? 1 : -1);
@@ -287,7 +293,11 @@ PanelWindow {
         else return;
         event.accepted=true;
     }
-    onMatchesChanged: selected=Math.min(selected,Math.max(0,matches.length-1))
+    onMatchesChanged: {
+        selected=Math.min(selected,Math.max(0,matches.length-1));
+        if (wallpaperMode && opened && !previewOpen && !wallpaperPreviewDismissed && matches.length) Qt.callLater(look);
+    }
+    function closePreview() { previewOpen=false; if (wallpaperMode) wallpaperPreviewDismissed=true; }
     onOpenedChanged: {
         if (opened) { setMode(requestedMode); Qt.callLater(()=>query.forceActiveFocus()); }
         else { debounce.stop();appMenu.visible=false;universal.cancel();closeTimer.token=universal.serial;closeTimer.restart(); }
@@ -332,8 +342,8 @@ PanelWindow {
         y:launcher.deepinCompact?launcher.searchArea.y+Math.min(100,launcher.searchArea.height*.18):launcher.searchArea.y+(launcher.searchArea.height-height)/2-10*(1-reveal.progress)
         opacity:reveal.progress;scale:.97+.03*reveal.progress
         enabled:launcher.opened
-        width:Math.min(launcher.previewOpen ? 1120 : 760,launcher.searchArea.width)
-        height:launcher.deepinCompact?76:LauncherGeometry.height(launcher.previewOpen || launcher.preferencesOpen ? 650 : launcher.translating ? 440 : launcher.grid ? 550 : Math.max(260,205+(launcher.scopePath || launcher.chosenEngine ? 25 : 0)+(launcher.universal.answer ? 108 : 0)+Math.min(launcher.matches.length,7)*61),launcher.searchArea)
+        width:Math.min(launcher.previewOpen ? (launcher.wallpaperMode ? 1360 : 1120) : 760,launcher.searchArea.width)
+        height:launcher.deepinCompact?76:LauncherGeometry.height(launcher.previewOpen && launcher.wallpaperMode ? 760 : launcher.previewOpen || launcher.preferencesOpen ? 650 : launcher.translating ? 440 : launcher.grid ? 550 : Math.max(260,205+(launcher.scopePath || launcher.chosenEngine ? 25 : 0)+(launcher.universal.answer ? 108 : 0)+Math.min(launcher.matches.length,7)*61),launcher.searchArea)
         Behavior on height { NumberAnimation {duration:120;easing.type:Easing.OutCubic} }
         radius:launcher.i3 ? 0 : DesktopStyle.kali ? 6 : DesktopStyle.deepin?12:20
         color:launcher.i3 ? launcher.i3Menu.background : Appearance.panel
@@ -473,7 +483,7 @@ PanelWindow {
             x:14;y:launcher.scopePath || launcher.chosenEngine ? 178 : 153
             width:parent.width-28;height:parent.height-y-52
             Rectangle {
-                id:answerCard;x:4;y:0;width:launcher.previewOpen ? body.width*.50-12 : body.width-8
+                id:answerCard;x:4;y:0;width:launcher.previewOpen ? body.width*launcher.previewSplit-12 : body.width-8
                 height:launcher.universal.answer && !launcher.preferencesOpen ? 100 : 0
                 visible:height>0;color:launcher.selFill;radius:launcher.i3?0:DesktopStyle.kali?4:12
                 Text {x:14;y:12;width:parent.width-58;text:launcher.universal.answer?.title || "";textFormat:Text.PlainText;color:launcher.ink;font.family:launcher.uiFont;font.pixelSize:23;font.bold:true;elide:Text.ElideRight}
@@ -507,7 +517,7 @@ PanelWindow {
             ListView {
                 id:results;objectName:"universal-search-results"
                 x:0;y:answerCard.height+(answerCard.height ? 8 : 0)
-                width:launcher.previewOpen ? body.width*.50-12 : body.width
+                width:launcher.previewOpen ? body.width*launcher.previewSplit-12 : body.width
                 height:body.height-y;clip:true;spacing:3
                 // Hidden while translating: even empty, it sat above the
                 // translation and took the mouse, so text could not be selected.
@@ -579,11 +589,11 @@ PanelWindow {
                 }
             }
             SearchPreview {
-                x:body.width*.50+2;y:0;width:body.width*.50-2;height:body.height
+                x:body.width*launcher.previewSplit+2;y:0;width:body.width*(1-launcher.previewSplit)-2;height:body.height
                 visible:launcher.previewOpen;previewData:launcher.universal.preview
                 clipboard:launcher.previewItem?.source==="clipboard"
                 recorded:launcher.previewItem?.subtitle||""
-                onCloseRequested:launcher.previewOpen=false
+                onCloseRequested:launcher.closePreview()
                 onOpenRequested:launcher.accept(launcher.previewItem)
                 onRevealRequested:launcher.accept(launcher.previewItem,"reveal")
             }
