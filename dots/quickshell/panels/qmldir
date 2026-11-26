@@ -26,6 +26,7 @@ UpdatesPopup 1.0 UpdatesPopup.qml
 AudioMixer 1.0 AudioMixer.qml
 AudioMixerControl 1.0 AudioMixerControl.qml
 UpdatesMenu 1.0 UpdatesMenu.qml
+UpdatePasswordPrompt 1.0 UpdatePasswordPrompt.qml
 ScriptMenu 1.0 ScriptMenu.qml
 WebSearchContent 1.0 WebSearchContent.qml
 SearchPreview 1.0 SearchPreview.qml

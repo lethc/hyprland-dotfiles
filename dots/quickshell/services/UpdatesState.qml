@@ -40,10 +40,49 @@ Scope {
     readonly property string tooltip: Language.t("Actualizaciones de Arch Linux")
         + "\n" + sourceTitle("repo") + ": " + countLabel("repo")
         + "\n" + sourceTitle("aur") + ": " + countLabel("aur")
-        + (busy ? "\n" + Language.t("Comprobando…") : "")
+        + (upgrading ? "\n" + upgradeLabel : busy ? "\n" + Language.t("Comprobando…") : "")
         + (error ? "\n" + error : "") + "\n" + Language.t("Clic: ver paquetes · Clic derecho: opciones")
+    // System upgrade (scripts/arch-upgrade.py). The password only travels
+    // from the prompt to the runner's stdin; nothing here stores or logs it.
+    readonly property bool upgrading: upgrader.running
+    property string upgradePhase: ""
+    property bool passwordRequested: false
+    property bool passwordRetry: false
+    property var upgradeResult: null
+    property bool upgradeFinished: false
+    readonly property string upgradeLabel: !upgrading ? ""
+        : upgradePhase === "aur" ? Language.tr("Actualizando AUR…", "Updating the AUR…")
+        : Language.tr("Actualizando Arch…", "Updating Arch…")
+    function upgrade(simulate) {
+        if (upgrading) return;
+        upgradePhase = "";
+        upgradeResult = null;
+        upgradeFinished = false;
+        passwordRetry = false;
+        upgrader.command = ["python3", Paths.script("arch-upgrade.py"), "run", "--lang", Language.english ? "en" : "es"]
+            .concat(simulate ? ["--simulate", simulate] : []);
+        upgrader.running = true;
+    }
+    function submitPassword(password) {
+        if (!passwordRequested || !upgrading) return;
+        passwordRequested = false;
+        upgrader.write(JSON.stringify({password: password}) + "\n");
+    }
+    function cancelPassword() {
+        if (!passwordRequested) return;
+        passwordRequested = false;
+        if (upgrading) upgrader.write(JSON.stringify({cancel: true}) + "\n");
+    }
+    function handleUpgradeEvent(line) {
+        let event;
+        try { event = JSON.parse(line); } catch (e) { return; }
+        if (event.event === "phase") upgradePhase = event.phase;
+        else if (event.event === "password") { passwordRetry = !!event.retry; passwordRequested = true; }
+        else if (event.event === "password-closed") passwordRequested = false;
+        else if (event.event === "done") { upgradeResult = event; upgradeFinished = true; }
+    }
     function refresh(force) {
-        if (busy) return;
+        if (busy || upgrading) return;
         failure = "";
         checker.command = ["python3", Paths.script("arch-updates.py")].concat(force ? ["--refresh"] : []);
         checker.running = true;
@@ -75,11 +114,36 @@ Scope {
                 updates.failure = Language.t("No se pudo ejecutar la comprobación");
         }
     }
+    Process {
+        id: upgrader
+        stdinEnabled: true
+        stdout: SplitParser { onRead: line => updates.handleUpgradeEvent(line) }
+        onExited: (code, status) => {
+            updates.passwordRequested = false;
+            updates.upgradePhase = "";
+            // The runner notifies the result itself; only a crash is left to report.
+            if (!updates.upgradeFinished)
+                crashNotice.running = true;
+            Qt.callLater(() => updates.refresh(true));
+        }
+    }
+    Process {
+        id: crashNotice
+        command: ["notify-send", "-a", "Arch Linux", "-i", "dialog-error", "-u", "critical",
+            Language.tr("No se pudieron completar las actualizaciones", "The updates could not be completed"),
+            Language.tr("El proceso de actualización se cerró de forma inesperada. Revisa ~/.cache/quickshell/arch-updates/last-upgrade.log.",
+                "The update process closed unexpectedly. Check ~/.cache/quickshell/arch-updates/last-upgrade.log.")]
+    }
     IpcHandler {
         target: "updates"
         function refresh(): void { updates.refresh(true); }
+        function upgrade(): void { updates.upgrade(""); }
+        // Canned pacman/yay output, no system changes; the simulated sudo accepts "prueba".
+        function simulate(scenario: string): void { updates.upgrade(scenario || "ok"); }
         function status(): string {
-            return JSON.stringify({busy: updates.busy, count: updates.count, known: updates.known,
+            return JSON.stringify({busy: updates.busy, upgrading: updates.upgrading, phase: updates.upgradePhase,
+                passwordRequested: updates.passwordRequested, result: updates.upgradeResult,
+                count: updates.count, known: updates.known,
                 error: updates.error, packages: updates.packages, snapshot: updates.snapshot});
         }
     }

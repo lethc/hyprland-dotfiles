@@ -73,6 +73,13 @@ ShellRoot {
     UpdatesState {
         id: updatesState
     }
+    // sudo prompt for the upgrade started from the updates popup or menu.
+    LazyLoader {
+        active: startup.ready
+        UpdatePasswordPrompt {
+            updates: updatesState
+        }
+    }
     TickTickState {
         id: tickTick
     }

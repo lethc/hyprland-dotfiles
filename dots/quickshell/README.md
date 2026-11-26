@@ -607,6 +607,22 @@ Referencia: [checkupdates de pacman-contrib](https://man.archlinux.org/man/check
 
 El módulo muestra por defecto un único contador con el total. Su menú de clic derecho permite elegir «Un solo contador (total)» o «Separar Arch y AUR» (`Arch N · AUR M`), y también comprobar ahora. La preferencia se guarda en el archivo privado `state/appearance.json`, se comparte entre monitores y se conserva al recargar Quickshell. En el modo separado se muestra «—» para una fuente sin una consulta válida. El desplegable agrupa primero **Arch · pacman** y después **AUR · yay** (o paru si ese es el helper detectado), mantiene el orden alfabético dentro de cada grupo y muestra su contador y estado incluso cuando no hay paquetes. Los botones superiores permiten filtrar por una fuente; pulsar de nuevo el seleccionado vuelve a mostrar ambas. Cada paquete conserva la etiqueta de su gestor junto a las versiones. La separación es visual; las comprobaciones siguen siendo de solo lectura y no instalan actualizaciones.
 
+### Instalar las actualizaciones
+
+El botón «Actualizar» (junto a «Comprobar ahora» en el desplegable, y también en el menú de clic derecho) ejecuta `scripts/arch-upgrade.py`: primero `sudo -A pacman -Syu --noconfirm` y después `yay -Sua --noconfirm --sudoflags -A` (o paru) si hay helper. Al terminar vuelve a comprobar las actualizaciones.
+
+- **Contraseña.** sudo la pide a través de `scripts/arch-upgrade-askpass.py`, que pregunta al ejecutor por un socket en un directorio privado de `$XDG_RUNTIME_DIR`; el ejecutor la pide a Quickshell, que muestra `panels/UpdatePasswordPrompt.qml` centrado en el monitor enfocado, con el fondo desenfocado. La contraseña solo viaja por la entrada estándar del ejecutor y el socket: nunca va a disco, a registros ni a argumentos. Se reutiliza en memoria para la fase AUR; si sudo vuelve a preguntar desde el mismo proceso, se descarta y el aviso indica «Contraseña incorrecta». Esc o «Cancelar» no envían nada y sudo abandona sin actualizar. Si sudo no necesita contraseña, no aparece.
+- **Mensajes de paquetes.** Las líneas de los scriptlets de instalación y los avisos de pacman (`.pacnew`, etc.) se atribuyen al paquete que se estaba instalando; los avisos de los hooks, al hook, y los de yay (paquetes marcados como desactualizados…), a yay. Cada grupo se envía como una notificación cuyo nombre de app es el paquete; hay un máximo de 6 por actualización. La compilación de makepkg no genera notificaciones.
+- **Resultado.** Una notificación final dice cuántos paquetes se actualizaron o qué falló: contraseña incorrecta, cancelado, sin red, conflicto, base de datos bloqueada, sin espacio, firma no válida o compilación AUR. La salida completa (sin la contraseña) queda en `$XDG_CACHE_HOME/quickshell/arch-updates/last-upgrade.log`.
+- Si Quickshell se recarga durante la actualización, el ejecutor sigue hasta el final (ignora SIGTERM y pacman hereda SIGPIPE ignorado) y notifica igualmente.
+
+Para probarlo sin tocar el sistema hay un modo de simulación con salida de ejemplo; su sudo simulado acepta la contraseña `prueba`:
+
+```bash
+qs ipc call updates simulate ok          # también: conflict, network, nopassword
+qs ipc call updates upgrade              # actualización real
+```
+
 ## Tareas de TickTick
 
 El icono **TickTick** de la barra abre el panel «Hoy» con las tareas vencidas y de hoy. Desde él se crean tareas (título, hora opcional y lista; sin hora quedan para todo el día). La hora acepta `8:00 AM`, `8:00 PM`, `8pm` o `20:00` (`modules/tasks/TaskTime.js`) y una ayuda lo explica al enfocar ese campo. También se abre con **SUPER+ALT+T** (`config/keybind.lua`). Tab y Mayús+Tab recorren título, hora, el botón de crear (con foco muestra un anillo de contraste y crece un poco; Enter crea), la lista, el recordatorio y la lista de tareas. En el chip de la lista, ↑/↓ cambian de lista y Enter muestra todas; al llegar al recordatorio se abre el selector: ↑/↓ mueven el resaltado, Espacio o Enter marcan la opción (incluido «Recordatorio constante») y Tab sigue con lo elegido. En las tareas (también con ↓ desde el título), ↑/↓ e Inicio/Fin se mueven, Enter abre el editor, Espacio la completa y Supr dos veces la borra; ↑ en la primera vuelve al título. El pie del panel muestra estas teclas mientras se usan (y los campos del editor de una fila), se completan con la casilla y, al pulsar una fila, se editan título, notas, fecha, hora y prioridad. «Borrar» pide un segundo clic. Escape o un clic fuera cierran el panel.

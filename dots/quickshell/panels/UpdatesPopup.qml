@@ -67,6 +67,7 @@ AnimatedPopup {
             id: message
             x: 20; y: 102; width: parent.width - 40
             text: popup.state.error ? Language.t(popup.state.known || popup.state.count ? "Se conserva la última lista disponible" : "No se pudo completar la comprobación") + "\n" + popup.state.error
+                : popup.state.upgrading ? popup.state.upgradeLabel
                 : popup.state.busy ? Language.t("Comprobando…")
                 : !popup.state.known ? Language.t("Esperando la primera comprobación")
                 : !popup.state.count ? Language.t("No hay actualizaciones en las fuentes comprobadas") : ""
@@ -129,11 +130,24 @@ AnimatedPopup {
                 + Qt.formatDateTime(new Date(popup.state.snapshot.checkedAt * 1000), "dd/MM HH:mm") : ""
             font.family: Appearance.uiFont; font.pixelSize: 11; color: Theme.muted
         }
-        ChoiceChip {
+        Row {
             x: 20; anchors.bottom: parent.bottom; anchors.bottomMargin: 16
-            text: popup.state.busy ? Language.t("Comprobando…") : "↻ " + Language.t("Comprobar ahora")
-            enabled: !popup.state.busy
-            onClicked: popup.state.refresh(true)
+            spacing: 8
+            ChoiceChip {
+                text: popup.state.busy ? Language.t("Comprobando…") : "↻ " + Language.t("Comprobar ahora")
+                enabled: !popup.state.busy && !popup.state.upgrading
+                activeFocusOnTab: true
+                onClicked: popup.state.refresh(true)
+            }
+            ChoiceChip {
+                // pacman -Syu, then the AUR helper; sudo asks through the password prompt.
+                text: popup.state.upgrading ? popup.state.upgradeLabel : "⇣ " + Language.tr("Actualizar", "Update")
+                chosen: !popup.state.upgrading && popup.state.count > 0
+                enabled: !popup.state.busy && !popup.state.upgrading
+                activeFocusOnTab: true
+                Accessible.name: Language.tr("Instalar las actualizaciones de Arch y AUR", "Install the Arch and AUR updates")
+                onClicked: popup.state.upgrade("")
+            }
         }
     }
 }

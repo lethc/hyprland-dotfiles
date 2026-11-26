@@ -89,13 +89,27 @@ AnimatedPopup {
                 hoverInk: DesktopStyle.deepin ? Appearance.menuAccentInk : Theme.text
                 icon: menu.state.busy ? "hourglass_empty" : "refresh"
                 label: menu.state.busy ? Language.t("Comprobando…") : Language.t("Comprobar ahora")
-                interactive: !menu.state.busy
+                interactive: !menu.state.busy && !menu.state.upgrading
                 activeFocusOnTab: interactive
                 outline: activeFocus ? Theme.accent : "transparent"
                 Accessible.name: label
                 Keys.onSpacePressed: if (interactive) clicked()
                 Keys.onReturnPressed: if (interactive) clicked()
                 onClicked: { menu.state.refresh(true); menu.visible = false; }
+            }
+            StatusTile {
+                width: parent.width; implicitHeight: 30
+                hoverFill: DesktopStyle.deepin ? Theme.accent : Appearance.hover
+                hoverInk: DesktopStyle.deepin ? Appearance.menuAccentInk : Theme.text
+                icon: menu.state.upgrading ? "hourglass_empty" : "system_update_alt"
+                label: menu.state.upgrading ? menu.state.upgradeLabel : Language.tr("Actualizar", "Update")
+                interactive: !menu.state.busy && !menu.state.upgrading
+                activeFocusOnTab: interactive
+                outline: activeFocus ? Theme.accent : "transparent"
+                Accessible.name: label
+                Keys.onSpacePressed: if (interactive) clicked()
+                Keys.onReturnPressed: if (interactive) clicked()
+                onClicked: { menu.state.upgrade(""); menu.visible = false; }
             }
             Text {
                 width: parent.width - 12; leftPadding: 6
