@@ -11,7 +11,7 @@ from pathlib import Path
 
 ID = 'wallpaper'
 # Bumped when the colours a wallpaper gives change, so saved palettes are rebuilt.
-GENERATOR = 2
+GENERATOR = 3
 
 # Fixed hues (degrees) for the status roles.
 STATUS_HUES = {'red': 352, 'orange': 25, 'yellow': 45, 'green': 115,
@@ -76,11 +76,12 @@ def sample(path):
     return colors, mean
 
 
-def build(path):
+def build(path, mode=None):
+    """The palette for a wallpaper; mode is light or dark, else the image decides."""
     colors, mean = sample(path)
     if not colors:
         raise ValueError('The wallpaper has no colours to read')
-    mode = 'light' if mean > 0.6 else 'dark'
+    mode = mode if mode in ('light', 'dark') else 'light' if mean > 0.6 else 'dark'
     described = []
     for rgb, share in colors:
         hue, lightness, saturation = colorsys.rgb_to_hls(*rgb)

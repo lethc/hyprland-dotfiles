@@ -134,7 +134,16 @@ class Manager:
         from wallpaper_palette import current_wallpaper
         return current_wallpaper()
 
-    def adaptive_palette(self, strict=True):
+    def adaptive_mode(self, settings, current):
+        """Light or dark for the adaptive palette: the schedule's when it is on,
+        else the mode in use when adaptation started."""
+        if settings['automatic']:
+            return self.profiles[scheduled_theme(settings)]['mode']
+        if settings.get('adaptiveMode') in ('light', 'dark'):
+            return settings['adaptiveMode']
+        return self.profiles[current]['mode'] if current in self.profiles else 'dark'
+
+    def adaptive_palette(self, mode=None, strict=True):
         """Write palettes/wallpaper.json from the wallpaper shown now.
 
         Unchanged wallpapers are not read again. Returns False when the
@@ -151,10 +160,11 @@ class Manager:
         stamp = os.stat(path).st_mtime_ns
         previous = read_json(target, {}) or {}
         if (previous.get('source') == path and previous.get('sourceStamp') == stamp
-                and previous.get('generator') == wallpaper_palette.GENERATOR and wallpaper_palette.ID in self.profiles):
+                and previous.get('generator') == wallpaper_palette.GENERATOR and wallpaper_palette.ID in self.profiles
+                and (mode is None or previous.get('mode') == mode)):
             return True
         try:
-            profile = wallpaper_palette.build(path) | {'sourceStamp': stamp}
+            profile = wallpaper_palette.build(path, mode) | {'sourceStamp': stamp}
         except (OSError, ValueError) as error:
             if strict:
                 raise ValueError(f'Could not read the wallpaper colours: {error}')
@@ -303,43 +313,52 @@ class Manager:
             if command == 'adaptive':
                 turn_on = not settings['adaptive'] if value == 'toggle' else value == 'on'
                 if turn_on:
-                    self.adaptive_palette()
                     if not settings['adaptive']:
-                        settings['adaptiveRestore'] = {'id': current, 'automatic': settings['automatic']}
-                    settings.update(adaptive=True, automatic=False)
+                        # Keep the light or dark look in use; the schedule, if on, stays on.
+                        settings['adaptiveRestore'] = {'id': current}
+                        settings['adaptiveMode'] = self.profiles[current]['mode']
+                    settings['adaptive'] = True
+                    self.adaptive_palette(self.adaptive_mode(settings, current))
                     desired = adaptive_id
                 else:
                     restore = settings.pop('adaptiveRestore', None) or {}
-                    was_adaptive = settings['adaptive']
+                    mode = self.adaptive_mode(settings, current)
                     settings['adaptive'] = False
-                    if was_adaptive and type(restore.get('automatic')) is bool:
-                        settings['automatic'] = restore['automatic']
+                    settings.pop('adaptiveMode', None)
                     previous = restore.get('id')
                     if settings['automatic']:
                         desired = scheduled_theme(settings)
-                    elif previous in self.profiles and previous != adaptive_id:
-                        desired = previous
                     elif current != adaptive_id:
                         desired = current
+                    elif previous in self.profiles and previous != adaptive_id and self.profiles[previous]['mode'] == mode:
+                        desired = previous
                     else:
-                        desired = scheduled_theme(settings)
+                        # The fixed palette of the same mode the schedule would use.
+                        desired = settings['dayTheme' if mode == 'light' else 'nightTheme']
             elif command == 'set':
                 desired = self.resolve(value)
                 settings.update(automatic=False, adaptive=False)
                 settings.pop('adaptiveRestore', None)
+                settings.pop('adaptiveMode', None)
             elif command == 'cycle':
                 ids = [theme_id for theme_id in self.profiles if theme_id != adaptive_id]
                 desired = ids[(ids.index(current) + 1) % len(ids)] if current in ids else ids[0]
                 settings.update(automatic=False, adaptive=False)
                 settings.pop('adaptiveRestore', None)
+                settings.pop('adaptiveMode', None)
             elif command == 'auto':
                 settings['automatic'] = not settings['automatic'] if value == 'toggle' else value == 'on'
-                if settings['automatic']:
-                    settings['adaptive'] = False
-                    settings.pop('adaptiveRestore', None)
-                desired = scheduled_theme(settings) if settings['automatic'] else current
+                if settings['adaptive']:
+                    # The schedule switches the wallpaper colours between light and dark;
+                    # turning it off keeps the mode shown now.
+                    if not settings['automatic'] and current in self.profiles:
+                        settings['adaptiveMode'] = self.profiles[current]['mode']
+                    self.adaptive_palette(self.adaptive_mode(settings, current))
+                    desired = adaptive_id
+                else:
+                    desired = scheduled_theme(settings) if settings['automatic'] else current
             elif command == 'tick':
-                if settings['adaptive'] and self.adaptive_palette(strict=False):
+                if settings['adaptive'] and self.adaptive_palette(self.adaptive_mode(settings, current), strict=False):
                     desired = adaptive_id
                 else:
                     desired = scheduled_theme(settings) if settings['automatic'] else current

@@ -97,7 +97,7 @@ PanelWindow {
         const adaptive=words.every(w=>adaptiveText.includes(w)) ? [{source:"palette",adaptive:true,id:Theme.adaptiveId,
             title:Language.tr("Adaptativo · fondo de pantalla", "Adaptive · wallpaper"),scheduled:Theme.adaptive,
             subtitle:Theme.adaptive ? Language.tr("Activado: los colores siguen al fondo de pantalla · Enter lo desactiva", "On: the colours follow the wallpaper · Enter turns it off")
-                : Language.tr("Toma los colores del fondo de pantalla y los actualiza al cambiarlo", "Takes the colours from the wallpaper and updates them when it changes"),
+                : Language.tr("Toma los colores del fondo de pantalla y mantiene el modo claro u oscuro actual", "Takes the colours from the wallpaper and keeps the current light or dark mode"),
             icon:"wallpaper"}] : [];
         return adaptive.concat(Theme.palettes.filter(c=>{
             const kind=c.mode==="light" ? "claro light" : "oscuro dark";

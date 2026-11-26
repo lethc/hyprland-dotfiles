@@ -89,33 +89,47 @@ class ThemeTests(unittest.TestCase):
         import wallpaper_palette
         forest = self.wallpaper_image('forest.png', (20, 40, 25), (90, 200, 60))
         snow = self.wallpaper_image('snow.png', (240, 240, 245), (200, 40, 60))
-        self.manager.change('set', 'ocean')
-        self.manager.change('auto', 'on')
         shown = [forest]
         with patch.object(module.Manager, 'wallpaper', lambda manager: shown[0]):
+            # A light palette stays light, even with a dark wallpaper.
+            self.manager.change('set', 'rose-dawn')
             result = self.manager.change('adaptive', 'on')
-            self.assertEqual(result['id'], 'wallpaper')
-            self.assertEqual(result['mode'], 'dark')
+            self.assertEqual((result['id'], result['mode']), ('wallpaper', 'light'))
             self.assertTrue(result['adaptive'])
-            self.assertFalse(result['automatic'])
             colors = result['colors']
             self.assertGreaterEqual(wallpaper_palette.contrast(colors['text'], colors['background']), 7)
             self.assertGreaterEqual(wallpaper_palette.contrast(colors['accent'], colors['background']), 4.5)
-            # A new wallpaper is picked up by the scheduler.
+            # A new wallpaper is picked up by the scheduler, in the same mode.
             shown[0] = snow
             result = self.manager.change('tick')
-            self.assertEqual(result['mode'], 'light')
-            self.assertEqual(result['source'], snow)
-            self.assertNotIn('wallpaper', [self.manager.change('cycle')['id']])
+            self.assertEqual((result['source'], result['mode']), (snow, 'light'))
+            # Turning it off goes back to the palette in use before.
+            self.assertEqual(self.manager.change('adaptive', 'off')['id'], 'rose-dawn')
+            # A dark palette stays dark, even with a bright wallpaper.
+            self.manager.change('set', 'ocean')
+            result = self.manager.change('adaptive', 'on')
+            self.assertEqual(result['mode'], 'dark')
+            colors = result['colors']
+            self.assertGreaterEqual(wallpaper_palette.contrast(colors['text'], colors['background']), 7)
+            # The schedule now switches the wallpaper colours between light and dark.
+            result = self.manager.change('auto', 'on')
+            self.assertTrue(result['adaptive'] and result['automatic'])
+            self.assertEqual(result['id'], 'wallpaper')
+            expected = self.manager.profiles[module.scheduled_theme(result)]['mode']
+            self.assertEqual(result['mode'], expected)
+            night = dict(self.manager.settings(), dayStart='00:00', nightStart='00:01')
+            module.json_write(self.state / 'settings.json', night)
+            with patch.object(module, 'scheduled_theme', lambda settings, now=None: settings['nightTheme']):
+                self.assertEqual(self.manager.change('tick')['mode'], 'dark')
+            with patch.object(module, 'scheduled_theme', lambda settings, now=None: settings['dayTheme']):
+                self.assertEqual(self.manager.change('tick')['mode'], 'light')
+                # Turning the schedule off keeps the mode shown now.
+                result = self.manager.change('auto', 'off')
+            self.assertEqual((result['id'], result['mode'], result['automatic']), ('wallpaper', 'light', False))
+            self.assertEqual(self.manager.change('tick')['mode'], 'light')
+            # Choosing another palette or cycling turns adaptation off.
+            self.assertNotEqual(self.manager.change('cycle')['id'], 'wallpaper')
             self.assertFalse(self.manager.settings()['adaptive'])
-            self.manager.change('auto', 'on')
-            self.manager.change('adaptive', 'on')
-            # Turning it off goes back to the schedule that was on before.
-            result = self.manager.change('adaptive', 'off')
-            self.assertTrue(result['automatic'])
-            self.assertFalse(result['adaptive'])
-            self.assertEqual(result['id'], module.scheduled_theme(result))
-            # Choosing the adaptive palette by id turns adaptation on.
             self.assertTrue(self.manager.change('set', 'wallpaper')['adaptive'])
             self.assertFalse(self.manager.change('set', 'ocean')['adaptive'])
         with patch.object(module.Manager, 'wallpaper', lambda manager: None):

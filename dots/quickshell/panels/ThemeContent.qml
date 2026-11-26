@@ -100,8 +100,11 @@ Flickable {
             color: Theme.muted
             font.family: Appearance.uiFont
             font.pixelSize: 11
-            text: Theme.adaptive ? Language.tr("Los colores siguen al fondo de pantalla. Elegir otro tema lo desactiva.", "The colours follow the wallpaper. Choosing another theme turns it off.")
-                : Language.tr("Toma los colores del fondo de pantalla y los actualiza al cambiarlo.", "Takes the colours from the wallpaper and updates them when it changes.")
+            text: Theme.adaptive ? (Theme.automatic ? Language.tr("Los colores siguen al fondo de pantalla; el horario elige claro u oscuro.", "The colours follow the wallpaper; the schedule picks light or dark.")
+                    : (Theme.mode === "light" ? Language.tr("Los colores siguen al fondo de pantalla, en modo claro.", "The colours follow the wallpaper, in light mode.")
+                        : Language.tr("Los colores siguen al fondo de pantalla, en modo oscuro.", "The colours follow the wallpaper, in dark mode.")))
+                    + Language.tr(" Elegir otro tema lo desactiva.", " Choosing another theme turns it off.")
+                : Language.tr("Toma los colores del fondo de pantalla y mantiene el modo claro u oscuro actual.", "Takes the colours from the wallpaper and keeps the current light or dark mode.")
             width: parent.width
             wrapMode: Text.Wrap
         }
@@ -187,7 +190,10 @@ Flickable {
             color: Theme.muted
             font.family: Appearance.uiFont
             font.pixelSize: 11
-            text: Theme.busy ? Language.t("Guardando cambios…") : Theme.automatic ? Language.t("El horario usa los temas marcados de día y de noche.") : Language.t("Los temas marcados se usarán al activar el horario automático.")
+            text: Theme.busy ? Language.t("Guardando cambios…")
+                : Theme.adaptive ? (Theme.automatic ? Language.tr("Con los colores del fondo: claro de día y oscuro de noche.", "With the wallpaper colours: light by day, dark at night.")
+                    : Language.tr("Al activarlo, los colores del fondo cambiarán a claro de día y a oscuro de noche.", "When on, the wallpaper colours turn light by day and dark at night."))
+                : Theme.automatic ? Language.t("El horario usa los temas marcados de día y de noche.") : Language.t("Los temas marcados se usarán al activar el horario automático.")
             width: parent.width
             wrapMode: Text.Wrap
         }
