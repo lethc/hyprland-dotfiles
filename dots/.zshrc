@@ -69,7 +69,7 @@ alias cat='bat'
 alias bat='bat'
 alias tu='tmux'
 alias update='yay -Syu'
-alias pj='cd "$HOME/Documents/projects"'
+alias pj='cd "$HOME/Projects/"'
 # alias copy='pwd && pwd | xclip -sel clipboard'
 alias copy='pwd && pwd | wl-copy'
 alias grep="grep --color=always"
