@@ -167,7 +167,8 @@ PanelWindow {
             break;
         case "colour-mode":
             d.active = Theme.mode === "dark";
-            d.icon = d.active ? "dark_mode" : "light_mode";
+            // Not a moon: Night light already uses one.
+            d.icon = "contrast";
             d.subtitle = d.active ? Language.tr("Oscuro", "Dark") : Language.tr("Claro", "Light");
             d.enabled = !Theme.busy;
             break;
