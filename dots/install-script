@@ -627,6 +627,32 @@ sudo pacman -S --noconfirm yarn
 sudo pacman -S --noconfirm minder
 # yay -S --noconfirm --answerclean All --answerdiff None   #python-rpcq
 
+echo "###############################################################"
+echo "#####  Obsidian <-> Neovim sync, TickTick, AI flashcards  #####"
+echo "###############################################################"
+
+# Two repositories:
+# - github.com/lethc/obsidian-sync.nvim: the Neovim plugin (cursor sync, TickTick, AI flashcards, relations). lazy.nvim
+#   installs it from the Neovim config (lua/plugins/tools/obsidian-sync.lua); it ships its CLI bundled, so it only
+#   needs node. Nothing to clone by hand.
+# - github.com/lethc/inkwell: the Obsidian plugin, the Anki bridge and the device/phone setup script.
+# Already installed above or in archlinux-installer: obsidian, anki, nodejs (22.18+), npm, neovim,
+# python-pipx, gnome-keyring (Secret Service) and git.
+# - syncthing: keeps the ~/Home vault in sync between this PC and the phone (MEGA is only a backup)
+# - libsecret: secret-tool, where Neovim stores the TickTick token and the AI keys (needs gnome-keyring/kwallet/KeePassXC)
+# - android-sdk-platform-tools + android-udev: adb, so the project's setup script can configure the phone over USB
+# ASKN
+sudo pacman -S --needed --noconfirm syncthing libsecret
+# ASK
+yay -S --needed --noconfirm --answerclean All --answerdiff None android-sdk-platform-tools android-udev
+# Syncthing as a user service (web UI at http://127.0.0.1:8384). Pair it with the phone from there.
+systemctl --user enable --now syncthing.service
+# apy: Python library of Anki (headless bridge that sends the flashcards to Anki/AnkiWeb without opening Anki)
+pipx install apyanki
+# Then, with the phone plugged in (USB debugging on), configure the rest of the system from a clone of inkwell.
+# --skip nvim: the Neovim plugin comes from obsidian-sync.nvim (above), not from inkwell's neovim/ folder.
+#   git clone https://github.com/lethc/inkwell.git && cd inkwell && node scripts/setup-device.mjs --skip nvim
+
 # Python Debug in neovim
 mkdir -p ~/env/.virtualenvs
 cd ~/env/.virtualenvs
