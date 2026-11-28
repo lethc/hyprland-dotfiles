@@ -101,6 +101,37 @@ class OutputParserTests(unittest.TestCase):
         self.assertTrue(os.access(upgrade.ASKPASS, os.X_OK))
 
 
+class ProgressTests(unittest.TestCase):
+    def feed(self, lines):
+        sent = []
+        progress = upgrade.Progress(sent.append)
+        for line in lines:
+            progress.feed(line)
+        progress.flush()
+        return [e for e in sent if e["event"] == "status"], [l for e in sent if e["event"] == "lines" for l in e["lines"]]
+
+    def test_stages_count_packages_then_hooks(self):
+        statuses, lines = self.feed([
+            ":: Synchronizing package databases...", " core downloading...", "resolving dependencies...",
+            "Packages (2) dust-1.2.8-1  fd-10.5.2-1", "", "checking package integrity...",
+            ":: Processing package changes...", "upgrading dust...", "(2/2) upgrading fd   [####] 100%",
+            ":: Running post-transaction hooks...", "(1/1) Arming ConditionNeedsUpdate...",
+        ])
+        self.assertEqual([s["stage"] for s in statuses],
+                         ["sync", "sync", "resolve", "check", "install", "install", "install", "hooks", "hooks"])
+        self.assertEqual([(s["package"], s["current"], s["total"]) for s in statuses if s["stage"] == "install"][1:],
+                         [("dust", 1, 2), ("fd", 2, 2)])
+        self.assertEqual((statuses[-1]["package"], statuses[-1]["current"], statuses[-1]["total"]),
+                         ("Arming ConditionNeedsUpdate", 1, 1))
+        self.assertNotIn("", lines)
+        self.assertEqual(len(lines), 10)
+
+    def test_aur_builds_name_the_package(self):
+        statuses, _ = self.feed([":: Searching AUR for updates...", "==> Making package: foo-bin 1.1-1 (date)"])
+        self.assertEqual(statuses[-1]["stage"], "build")
+        self.assertEqual(statuses[-1]["package"], "foo-bin")
+
+
 class SimulatedRunTests(unittest.TestCase):
     """Drive the runner like Quickshell does, with simulated sudo/pacman/yay."""
 
@@ -142,6 +173,16 @@ class SimulatedRunTests(unittest.TestCase):
         self.assertNotIn("prueba", log + json.dumps(sent))
         self.assertNotIn("wrong", log)
         self.assertEqual(leftovers, [])
+
+    def test_progress_reaches_quickshell(self):
+        events, _, _, _ = self.run_upgrade("ok", ["prueba"])
+        self.assertEqual([e["tool"] for e in events if e["event"] == "phase"], ["pacman", "yay"])
+        stages = [e["stage"] for e in events if e["event"] == "status"]
+        self.assertIn("install", stages)
+        self.assertEqual(stages[-1], "hooks")
+        output = [line for e in events if e["event"] == "lines" for line in e["lines"]]
+        self.assertIn("upgrading linux...", output)
+        self.assertIn("(1/1) Arming ConditionNeedsUpdate...", output)
 
     def test_cancel_sends_nothing_and_reports_cancelled(self):
         events, sent, log, _ = self.run_upgrade("ok", [None])

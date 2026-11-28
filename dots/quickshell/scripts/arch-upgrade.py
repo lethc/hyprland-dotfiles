@@ -174,6 +174,81 @@ class OutputParser:
         return None
 
 
+TOTAL = re.compile(r"^Packages \((\d+)\)")
+COUNTER = re.compile(r"^\(\s*(\d+)/(\d+)\)\s+(.+?)(?:\.\.\.)?(?:\s+\[.*)?$")
+STAGES = (
+    (":: Synchronizing package databases", "sync"),
+    (":: Searching AUR", "search"),
+    (":: Starting full system upgrade", "resolve"),
+    ("resolving dependencies", "resolve"),
+    (":: Retrieving packages", "download"),
+    ("checking keyring", "check"),
+    ("checking package integrity", "check"),
+    ("loading package files", "check"),
+    ("checking for file conflicts", "check"),
+    ("checking available disk space", "check"),
+    (":: Processing package changes", "install"),
+    (":: Running pre-transaction hooks", "hooks"),
+    (":: Running post-transaction hooks", "hooks"),
+)
+
+
+class Progress:
+    """Turn pacman/yay output into the stage the upgrade is in, for the progress view.
+
+    Lines are sent in small batches so a noisy build cannot flood Quickshell.
+    """
+
+    def __init__(self, send=None):
+        self.send = send or emit
+        self.state = {}
+        self.pending = []
+        self.sent_at = 0.0
+
+    def phase(self):
+        self.state = {}
+
+    def update(self, **values):
+        if any(self.state.get(key) != value for key, value in values.items()):
+            self.state.update(values)
+            self.send(dict(self.state, event="status"))
+
+    def feed(self, clean):
+        stripped = clean.strip()
+        if not stripped:
+            return
+        self.pending.append(stripped[:400])
+        for prefix, stage in STAGES:
+            if stripped.startswith(prefix):
+                # Hooks are counted on their own: drop the package total.
+                self.update(stage=stage, package="", current=0, **({"total": 0} if stage == "hooks" else {}))
+                break
+        else:
+            total = TOTAL.match(stripped)
+            operation = OPERATION.match(stripped)
+            counter = COUNTER.match(stripped)
+            if total:
+                self.state["total"] = int(total.group(1))
+            elif stripped.startswith("==> Making package:"):
+                parts = stripped.split()
+                self.update(stage="build", package=parts[3] if len(parts) > 3 else "", current=0)
+            elif operation:
+                current = int(counter.group(1)) if counter else self.state.get("current", 0) + 1
+                self.update(stage="install", action=operation.group(1), package=operation.group(2),
+                            current=current, total=int(counter.group(2)) if counter else self.state.get("total", 0))
+            elif counter and self.state.get("stage") == "hooks":
+                self.update(package=counter.group(3), current=int(counter.group(1)), total=int(counter.group(2)))
+            elif self.state.get("stage") in ("sync", "download") and stripped.endswith("downloading..."):
+                self.update(stage=self.state["stage"], package=stripped[:-len(" downloading...")])
+        self.flush(force=False)
+
+    def flush(self, force=True):
+        if self.pending and (force or time.monotonic() - self.sent_at >= 0.2):
+            self.send({"event": "lines", "lines": self.pending})
+            self.pending = []
+            self.sent_at = time.monotonic()
+
+
 def classify(output, errors, cancelled):
     """Return (code, detail) describing why a phase failed."""
     if cancelled:
@@ -410,13 +485,15 @@ def phases(simulate, helper):
     return result
 
 
-def run_phase(command, tool, selector, messages, log, env):
+def run_phase(command, tool, selector, messages, log, env, progress=None):
     parser = OutputParser(tool)
     output = []
 
     def line(raw):
         clean = ANSI.sub("", raw).rstrip()
         log.write(clean + "\n")
+        if progress:
+            progress.feed(clean)
         output.append(clean)
         del output[:-400]
         found = parser.feed(raw)
@@ -438,9 +515,13 @@ def run_phase(command, tool, selector, messages, log, env):
     selector.register(child.stdout, selectors.EVENT_READ, read_output)
     # Password requests and Quickshell's answers are served while the phase runs.
     while open_output[0]:
-        for key, _ in selector.select(timeout=1):
+        for key, _ in selector.select(timeout=0.5):
             key.data(key)
+        if progress:
+            progress.flush(force=False)
     code = child.wait()
+    if progress:
+        progress.flush()
     child.stdout.close()
     messages.flush()
     log.flush()
@@ -503,14 +584,16 @@ def run(args):
     changed = set()
     result = None
     helper = shutil.which("yay") or shutil.which("paru")
+    progress = Progress()
     try:
         with open(os.open(log_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as log:
             log.write(time.strftime("%Y-%m-%d %H:%M:%S") + ("  (simulation)" if args.simulate else "") + "\n")
             for index, (phase, command) in enumerate(phases(args.simulate, helper)):
                 tool = "pacman" if phase == "pacman" else (Path(helper).name if helper and not args.simulate else "yay")
-                emit({"event": "phase", "phase": phase})
+                emit({"event": "phase", "phase": phase, "tool": tool})
+                progress.phase()
                 log.write("\n$ " + " ".join(command) + "\n")
-                code, parser, output = run_phase(command, tool, selector, messages, log, env)
+                code, parser, output = run_phase(command, tool, selector, messages, log, env, progress)
                 changed |= parser.changed
                 if code != 0 or bridge.cancelled:
                     reason, detail = classify(output, parser.errors, bridge.cancelled)

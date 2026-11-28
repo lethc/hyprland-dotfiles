@@ -282,6 +282,14 @@ Scope {
         barWindow: popups.barWindow
         state: popups.updates
     }
+    Connections {
+        // `qs ipc call updates open`: open the list (or the running upgrade) on the focused monitor.
+        target: popups.updates
+        function onShowRequested() {
+            if (popups.barWindow.isFocused && !updatesPopup.visible)
+                popups.toggleUpdates(popups.barWindow.contentItem);
+        }
+    }
     function toggleTheme(item) {
         shortcutGuide.visible = false;
         popups.hidePanels([quickSettings, notificationCenter, powerMenu, systemPopup, batteryPopup, trayMenu]);
