@@ -122,20 +122,21 @@ python3 "${HOME}/.config/hypr/theme/install-menu-shadows" || exit 1
 # ln -s /etc/xdg/menus/plasma-applications.menu /etc/xdg/menus/applications.menu
 # kbuildsycoca6 --noincremental
 
-# Link the complete shell configuration, not a child directory inside an
-# existing ~/.config/quickshell. Preserve previous independent installations.
-link_quickshell_config() {
+# Link application directories and back up any previous independent configuration.
+link_app_config() {
+    local app="$1"
+    local required_file="$2"
     local config_dir="${XDG_CONFIG_HOME:-${HOME}/.config}"
-    local source="${config_dir}/hypr/dots/quickshell"
-    local target="${config_dir}/quickshell"
+    local source="${config_dir}/hypr/dots/${app}"
+    local target="${config_dir}/${app}"
     local backup suffix=0
-    if [[ ! -f "${source}/shell.qml" ]]; then
-        printf 'Falta la configuración de Quickshell: %s\n' "$source" >&2
+    if [[ ! -f "${source}/${required_file}" ]]; then
+        printf 'Falta la configuración de %s: %s\n' "$app" "$source" >&2
         return 1
     fi
     mkdir -p -- "$config_dir" || return 1
     if [[ "$target" -ef "$source" ]]; then
-        printf 'Quickshell ya enlazado: %s\n' "$target"
+        printf '%s ya enlazado: %s\n' "$app" "$target"
         return 0
     fi
     if [[ -e "$target" || -L "$target" ]]; then
@@ -151,9 +152,9 @@ link_quickshell_config() {
         [[ -n ${backup:-} ]] && mv -- "$backup" "$target"
         return 1
     fi
-    printf 'Quickshell enlazado: %s -> %s\n' "$target" "$source"
+    printf '%s enlazado: %s -> %s\n' "$app" "$target" "$source"
 }
-link_quickshell_config || exit 1
+link_app_config quickshell shell.qml || exit 1
 
 # SwayNC also ships a D-Bus activation entry. Merely disabling its unit does
 # not prevent it from claiming Notifications before Quickshell on login.
@@ -333,6 +334,7 @@ hyprpm update
 hyprpm add https://github.com/gfhdhytghd/HyprCapture
 hyprpm enable hyprcapture
 hyprpm reload
+link_app_config hyprcapture editor.ini || exit 1
 
 # Keep each hyprbar glyph visible only beneath its own pointer hit area.
 python3 "${HOME}/.config/hypr/theme/ensure-hyprbars-hover.py" || exit 1
