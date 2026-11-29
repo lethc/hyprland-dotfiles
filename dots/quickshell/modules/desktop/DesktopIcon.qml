@@ -142,17 +142,24 @@ Item {
     // selected names stay shortened too, as on Deepin.
     readonly property string shortLabel: item ? metrics.elidedText(item.label, Qt.ElideMiddle, labelWidth * 2 - fontSize * 2.6) : ""
 
-    Rectangle {
-        id: labelBack
-        visible: tile.selected && !tile.renaming
-        // As on Deepin: a blue box hugging the (still shortened) name, 5 px
-        // to each side and 1 px above and below; the icon itself is not tinted.
-        x: (tile.width - width) / 2
-        y: label.y - 1
-        width: Math.min(tile.width - 2, label.contentWidth + 10)
-        height: label.contentHeight + 2
-        radius: DesktopStyle.i3 ? 0 : 4
-        color: Theme.accent
+    // As on Deepin: the blue highlight hugs each line of the (still shortened)
+    // name, 5 px to each side, so a short second line gets a narrower box and
+    // every name gets its own silhouette; the icon itself is not tinted.
+    property var lineBoxes: []
+    Repeater {
+        model: tile.selected && !tile.renaming ? tile.lineBoxes : []
+        Rectangle {
+            required property var modelData
+            required property int index
+            width: Math.min(tile.width - 2, modelData.width + 10)
+            x: (tile.width - width) / 2
+            readonly property var next: tile.lineBoxes[index + 1]
+            // Each box reaches the next line (plus a pixel) so they join without a seam.
+            y: label.y + modelData.y - (index === 0 ? 1 : 0)
+            height: (next ? next.y + 1 : modelData.y + modelData.height + 1) - modelData.y + (index === 0 ? 1 : 0)
+            radius: DesktopStyle.i3 ? 0 : 4
+            color: Theme.accent
+        }
     }
     // Deepin's soft drop shadow (measured on a near-white wallpaper: about a
     // third as dark as the background, mostly below the text). A dense halo
@@ -200,6 +207,17 @@ Item {
         lineHeight: 1.1
         color: tile.selected ? Theme.onAccent : tile.ink
         textFormat: Text.PlainText
+        // Record each laid-out line's width for the selection boxes.
+        property var pending: []
+        onLineLaidOut: line => {
+            if (line.number === 0)
+                pending = [];
+            pending.push({y: line.y, height: line.height, width: Math.min(line.implicitWidth, width)});
+            Qt.callLater(publishLines);
+        }
+        function publishLines() {
+            tile.lineBoxes = pending.slice(0, Math.max(1, Math.min(lineCount, maximumLineCount)));
+        }
     }
 
     TextArea {
