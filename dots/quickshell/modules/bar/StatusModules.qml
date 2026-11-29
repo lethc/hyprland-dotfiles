@@ -218,10 +218,27 @@ GridLayout {
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
         control: StatusTile {
+            id: vpnTile
             anchors.verticalCenter: parent.verticalCenter
+            // Connected: a filled green shield on a green-tinted pill with a
+            // "VPN" label, so it reads at a glance; connecting pulses.
             icon: status.vpn.active ? "verified_user" : "shield"
-            tooltipText: "Proton VPN · " + (status.vpn.active ? Language.t("Conectada") : "Desconectada")
-            ink: Theme.text
+            label: status.vpn.active ? "VPN" : ""
+            emphasized: status.vpn.active
+            ink: status.vpn.active ? Theme.green : Theme.text
+            hoverInk: status.vpn.active ? Theme.green : Theme.text
+            fill: status.vpn.active ? Qt.alpha(Theme.green, .16) : "transparent"
+            hoverFill: status.vpn.active ? Qt.alpha(Theme.green, .26) : Appearance.hover
+            outline: status.vpn.active ? Qt.alpha(Theme.green, .45) : "transparent"
+            padding: status.vpn.active ? 8 : 5
+            SequentialAnimation on opacity {
+                running: status.vpn.busy
+                loops: Animation.Infinite
+                onRunningChanged: if (!running) vpnTile.opacity = 1
+                NumberAnimation { to: 0.45; duration: 700; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine }
+            }
+            tooltipText: "Proton VPN · " + (status.vpn.active ? Language.t("Conectada") + (status.vpn.state.location ? " · " + status.vpn.state.location : "") : Language.t("Desconectada"))
             interactive: true
 
             onClicked: status.vpnRequested()
