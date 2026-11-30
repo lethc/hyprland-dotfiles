@@ -1,6 +1,7 @@
 BarWindow 1.0 BarWindow.qml
 BarPopups 1.0 BarPopups.qml
 WorkspaceGroup 1.0 WorkspaceGroup.qml
+SpecialWorkspaceTile 1.0 SpecialWorkspaceTile.qml
 LeftModules 1.0 LeftModules.qml
 Taskbar 1.0 Taskbar.qml
 BarClock 1.0 BarClock.qml

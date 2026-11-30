@@ -36,7 +36,7 @@ GridLayout {
     onPreviewItemsChanged: Qt.callLater(publishPreview)
     onOrderedKeysChanged: Qt.callLater(publishPreview)
     Component.onCompleted: Qt.callLater(publishPreview)
-    readonly property real chromeWidth: logoSlot.implicitWidth + spacesSlot.implicitWidth + nameSlot.implicitWidth + layoutSlot.implicitWidth + separatorSlot.implicitWidth + (notesSlot.visible ? notesSlot.implicitWidth : 0) + (todosSlot.visible ? todosSlot.implicitWidth : 0)
+    readonly property real chromeWidth: logoSlot.implicitWidth + spacesSlot.implicitWidth + nameSlot.implicitWidth + layoutSlot.implicitWidth + separatorSlot.implicitWidth + (notesSlot.visible ? notesSlot.implicitWidth : 0) + (todosSlot.visible ? todosSlot.implicitWidth : 0) + (extraSpecialsSlot.visible ? extraSpecialsSlot.implicitWidth : 0)
     readonly property real contentBudget: Math.max(0, availableWidth - chromeWidth - (defaultKeys.length - 1) * columnSpacing)
     signal launcherRequested
     signal logoMenuRequested(var item)
@@ -138,7 +138,7 @@ GridLayout {
         column: left.columnFor(reorderKey)
         reorderSurface: left
         onDropped: (key, positionX) => left.drop(key, positionX)
-        visible: Hyprland.toplevels.values.some(window => window.workspace?.name === "special:notes")
+        visible: workspaces.occupiedSpecials.includes("special:notes")
         control: Loader {
             sourceComponent: workspaces.notesComponent
         }
@@ -149,9 +149,20 @@ GridLayout {
         column: left.columnFor(reorderKey)
         reorderSurface: left
         onDropped: (key, positionX) => left.drop(key, positionX)
-        visible: Hyprland.toplevels.values.some(window => window.workspace?.name === "special:todos")
+        visible: workspaces.occupiedSpecials.includes("special:todos")
         control: Loader {
             sourceComponent: workspaces.todosComponent
+        }
+    }
+    BarReorderItem {
+        id: extraSpecialsSlot
+        reorderKey: "left:extra-specials"
+        column: left.columnFor(reorderKey)
+        reorderSurface: left
+        visible: workspaces.extraSpecials.length > 0
+        onDropped: (key, positionX) => left.drop(key, positionX)
+        control: Loader {
+            sourceComponent: workspaces.extraSpecialsComponent
         }
     }
     BarReorderItem {

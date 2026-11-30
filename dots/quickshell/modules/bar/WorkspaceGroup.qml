@@ -14,8 +14,17 @@ Scope {
             "L:extraOne": "Extra I",
             "M:extraTwo": "Extra II",
             "special:notes": Language.t("Notas"),
-            "special:todos": Language.t("Tareas")
+            "special:todos": Language.t("Tareas"),
+            "special:notes-pair": Language.tr("Notas y Obsidian", "Notes and Obsidian")
         })
+    readonly property string activeSpecial: barWindow.monitor?.lastIpcObject?.specialWorkspace?.name ?? ""
+    readonly property var occupiedSpecials: Array.from(new Set(Hyprland.toplevels.values
+        .map(window => window.workspace?.name ?? "")
+        .filter(name => name.startsWith("special:"))))
+    readonly property var extraSpecials: occupiedSpecials
+        .filter(name => !["special:notes", "special:todos", "special:notes-pair-inactive", DockConfig.minimizedWorkspace].includes(name))
+        .sort()
+
     // Workspaces 1-10 shown as Roman numerals; higher numbers fall back to digits.
     readonly property var names: ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
 
@@ -172,61 +181,37 @@ Scope {
         }
     }
     readonly property Component notesComponent: Component {
-        BarTile {
-            readonly property var modelData: ({
-                    name: "notes",
-                    icon: "sticky_note_2"
-                })
-            readonly property bool selected: (group.barWindow.monitor?.lastIpcObject?.specialWorkspace?.name ?? "") === "special:" + modelData.name
-
-            emphasized: selected
-            fill: selected ? Appearance.selection : "transparent"
-            hoverFill: selected ? Appearance.pressed : Appearance.hover
-            hoverInk: selected ? Theme.text : Theme.accent
-            icon: modelData.icon
-            iconSize: 15
-            implicitHeight: Appearance.barControlHeight
-            ink: selected ? Theme.accent : Theme.muted
-            interactive: true
-            outline: "transparent"
-            padding: 5
-            scrollable: true
-            // Hidden special workspaces still have toplevels; empty ones need no button.
-            visible: Hyprland.toplevels.values.some(window => window.workspace?.name === "special:" + modelData.name)
-
-            // Hyprland runs in lua mode: classic dispatcher strings fail
-            // (see qs log "dispatch in lua is a shorthand"), so use the lua API.
-            onClicked: Language.execDetached(["hyprctl", "eval", 'hl.dispatch(hl.dsp.workspace.toggle_special("' + modelData.name + '"))'])
+        SpecialWorkspaceTile {
+            workspaceName: "special:notes"
+            activeWorkspace: group.activeSpecial
+            workspaceLabel: group.namedWorkspaceLabels[workspaceName]
             onScrolled: direction => group.scrollWorkspace(direction)
+            icon: "sticky_note_2"
         }
     }
     readonly property Component todosComponent: Component {
-        BarTile {
-            readonly property var modelData: ({
-                    name: "todos",
-                    icon: "checklist"
-                })
-            readonly property bool selected: (group.barWindow.monitor?.lastIpcObject?.specialWorkspace?.name ?? "") === "special:" + modelData.name
-
-            emphasized: selected
-            fill: selected ? Appearance.selection : "transparent"
-            hoverFill: selected ? Appearance.pressed : Appearance.hover
-            hoverInk: selected ? Theme.text : Theme.accent
-            icon: modelData.icon
-            iconSize: 15
-            implicitHeight: Appearance.barControlHeight
-            ink: selected ? Theme.accent : Theme.muted
-            interactive: true
-            outline: "transparent"
-            padding: 5
-            scrollable: true
-            // Hidden special workspaces still have toplevels; empty ones need no button.
-            visible: Hyprland.toplevels.values.some(window => window.workspace?.name === "special:" + modelData.name)
-
-            // Hyprland runs in lua mode: classic dispatcher strings fail
-            // (see qs log "dispatch in lua is a shorthand"), so use the lua API.
-            onClicked: Language.execDetached(["hyprctl", "eval", 'hl.dispatch(hl.dsp.workspace.toggle_special("' + modelData.name + '"))'])
+        SpecialWorkspaceTile {
+            workspaceName: "special:todos"
+            activeWorkspace: group.activeSpecial
+            workspaceLabel: group.namedWorkspaceLabels[workspaceName]
             onScrolled: direction => group.scrollWorkspace(direction)
+            icon: "checklist"
+        }
+    }
+    readonly property Component extraSpecialsComponent: Component {
+        Row {
+            spacing: Appearance.barControlSpacing
+            Repeater {
+                model: group.extraSpecials
+                SpecialWorkspaceTile {
+                    required property string modelData
+                    workspaceName: modelData
+                    activeWorkspace: group.activeSpecial
+                    workspaceLabel: group.namedWorkspaceLabels[workspaceName] || specialName
+                    onScrolled: direction => group.scrollWorkspace(direction)
+                    icon: workspaceName === "special:notes-pair" ? "view_column" : "layers"
+                }
+            }
         }
     }
 }

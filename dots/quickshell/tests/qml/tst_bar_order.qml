@@ -5,11 +5,11 @@ import "../../core/BarDefaults.js" as Defaults
 TestCase {
     name: "BarOrder"
     function test_reference_left_order_and_separator() {
-        compare(Defaults.left, ["left:arch", "left:workspaces", "left:workspace-name", "left:todos", "left:notes", "left:layout", "left:separator", "left:applications", "left:menu"]);
+        compare(Defaults.left, ["left:arch", "left:workspaces", "left:workspace-name", "left:todos", "left:notes", "left:extra-specials", "left:layout", "left:separator", "left:applications", "left:menu"]);
     }
     function test_reference_right_order_and_new_tray() {
         const chat = Defaults.tray[0];
-        compare(Defaults.right(["tray:new", chat]), [chat, "tray:new"].concat(["ticktick", "sunset", "vpn", "ram", "disk", "cpu", "updates", "volume", "battery", "network", "settings", "presentation", "clock", "theme", "power"]));
+        compare(Defaults.right(["tray:new", chat]), [chat, "tray:new"].concat(["ticktick", "sunset", "vpn", "ram", "disk", "cpu", "network-speed", "updates", "volume", "battery", "network", "settings", "presentation", "clock", "theme", "power"]));
     }
     function test_new_metrics_join_existing_saved_order() {
         compare(Order.arrange(["battery", "ram", "theme"], ["battery", "ram", "disk", "cpu", "updates", "theme"]), ["battery", "ram", "disk", "cpu", "updates", "theme"]);
