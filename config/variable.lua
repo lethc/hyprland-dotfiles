@@ -37,6 +37,7 @@ config.hyprbar_symbol3 = dark_symbol(config.hyprbar_color3)
 config.external_monitor = "HDMI-A-1"
 config.laptop_monitor = "eDP-1"
 config.special_workspace1 = "notes"
+config.special_notes_pair = "notes-pair"
 config.special_workspace2 = "todos"
 
 -- Workspaces

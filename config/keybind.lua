@@ -190,8 +190,10 @@ for i, name in ipairs({ "K:extra", "L:extraOne", "M:extraTwo" }) do
 		hl.dsp.window.move({ workspace = "name:" .. name })
 	)
 end
+local notes_pair = require("config.notes_pair")
+bind(spaces, super .. " + N", "Mostrar u ocultar Notas · Doble N: Television y Obsidian", notes_pair.begin)
+bind(spaces, super .. " + T", "Mostrar u ocultar Tareas", hl.dsp.workspace.toggle_special(config.special_workspace2))
 for _, spec in ipairs({ { "N", config.special_workspace1, "Notas" }, { "T", config.special_workspace2, "Tareas" } }) do
-	bind(spaces, super .. " + " .. spec[1], "Mostrar u ocultar " .. spec[3], hl.dsp.workspace.toggle_special(spec[2]))
 	bind(
 		spaces,
 		shift .. " + " .. spec[1],

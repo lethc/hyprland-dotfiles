@@ -50,3 +50,11 @@ hl.workspace_rule({
 	no_border = false,
 	persistent = true,
 })
+
+hl.workspace_rule({
+    workspace = "special:" .. config.special_notes_pair,
+    layout = "master",
+    layout_opts = { orientation = "left" },
+    gaps_in = 8,
+    gaps_out = 20,
+})
