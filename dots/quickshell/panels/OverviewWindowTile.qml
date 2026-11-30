@@ -9,13 +9,15 @@ Rectangle {
     required property var controller
     required property var windowData
     property bool listMode: false
+    property bool swapTarget: false
     readonly property string applicationName: controller.appName(windowData)
     readonly property string windowTitle: (windowData?.title || "").trim()
     readonly property bool showWindowTitle: windowTitle.length > 0 && windowTitle !== applicationName
     readonly property bool chosen: controller.selectedWindow === windowData
     readonly property bool beingDragged: controller.dragActive && controller.dragPayload?.address === controller.windowAddress(windowData)
-    color: chosen ? Appearance.uiSelection : mouse.containsMouse ? Appearance.uiHover : "transparent"
-    border.width: 0
+    color: swapTarget || chosen ? Appearance.uiSelection : mouse.containsMouse ? Appearance.uiHover : "transparent"
+    border.width: swapTarget ? 1 : 0
+    border.color: Appearance.uiAccent
     radius: DesktopStyle.i3 ? 0 : listMode ? 12 : 10
     SurfaceEdge {
         anchors.fill: parent

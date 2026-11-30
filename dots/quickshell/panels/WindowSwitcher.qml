@@ -75,9 +75,11 @@ PanelWindow {
         const pid = Number(window.lastIpcObject?.pid);
         if (!Number.isInteger(pid) || pid <= 0)
             return null;
+        const stableId = parseInt(window.lastIpcObject?.stableId, 16);
         return {
             address: windowAddress(window),
             expectedPid: pid,
+            expectedStableId: Number.isSafeInteger(stableId) && stableId > 0 ? stableId : undefined,
             expectedWorkspace: workspaceName(window)
         };
     }
@@ -129,6 +131,16 @@ PanelWindow {
         run(Object.assign({}, value, {
             action: "move",
             workspace: destination
+        }));
+    }
+    function swapPayload(source, target) {
+        if (source.address === target.address || source.expectedWorkspace !== target.expectedWorkspace)
+            return;
+        run(Object.assign({}, source, {
+            action: "swap",
+            targetAddress: target.address,
+            targetPid: target.expectedPid,
+            targetStableId: target.expectedStableId
         }));
     }
     function moveSelected() {
@@ -217,6 +229,8 @@ PanelWindow {
                         switcher.error = result.error || Language.t("No se pudo completar la acción.");
                     } else if (result.action === "activate") {
                         switcher.visible = false;
+                    } else if (result.action === "swap") {
+                        switcher.message = Language.t("Posiciones intercambiadas");
                     } else {
                         switcher.message = Language.t("Ventana movida a ") + switcher.workspaceLabel(result.workspace);
                     }
@@ -554,7 +568,7 @@ PanelWindow {
             x: 24
             y: parent.height - 27
             width: parent.width - 48
-            text: switcher.error || switcher.message || (switcher.showingOverview ? Language.t("Clic o Enter para activar · Mantén pulsado y arrastra para mover · Clic derecho para seleccionar · Esc para cerrar") : Language.t("Clic para activar · Clic derecho para seleccionar y mover · ↑ ↓ para recorrer · Esc para cerrar"))
+            text: switcher.error || switcher.message || (switcher.showingOverview ? Language.t("Clic o Enter para activar · Mantén pulsado y arrastra para mover o intercambiar · Clic derecho para seleccionar · Esc para cerrar") : Language.t("Clic para activar · Clic derecho para seleccionar y mover · ↑ ↓ para recorrer · Esc para cerrar"))
             textFormat: Text.PlainText
             color: switcher.error ? Theme.red : Appearance.uiMuted
             elide: Text.ElideRight

@@ -41,15 +41,23 @@ def workspace_selector(name):
     return lua_string(name if name.startswith("special:") else "name:" + name)
 
 
-def guarded(window, operation):
-    selector = lua_string("address:" + address(window["address"]))
+def identity_guard(window, name):
     pid = int(window["pid"])
     if pid <= 0:
         raise ValueError("La ventana no tiene un proceso válido.")
     stable = window.get("stableId")
-    stable_guard = f' and (w.stable_id == {int(stable,16)} or (type(w.stable_id)=="string" and tonumber(w.stable_id,16)=={int(stable,16)}))' if stable else ""
+    guard = f"{name} ~= nil and {name}.pid == {pid}"
+    if stable:
+        value = int(stable, 16)
+        field = f"{name}.stable_id"
+        guard += f' and ({field} == {value} or (type({field})=="string" and tonumber({field},16)=={value}))'
+    return guard
+
+
+def guarded(window, operation):
+    selector = lua_string("address:" + address(window["address"]))
     command = (f"local w = hl.get_window({selector}); "
-               f"if w ~= nil and w.pid == {pid}{stable_guard} then {operation(selector)} end")
+               f"if {identity_guard(window, 'w')} then {operation(selector)} end")
     hypr("eval", command)
 
 
@@ -140,15 +148,42 @@ def restore_geometry(window, original):
             f'hl.dispatch(hl.dsp.window.fullscreen_state({{window="address:{address(window["address"])}",internal={geometry.get("fullscreen",0)},client={geometry.get("fullscreenClient",0)}}})); ')
 
 
+def swap_windows(window, other, source):
+    if window["address"] == other["address"] or not other.get("mapped", True):
+        raise ValueError("Elige otra ventana disponible.")
+    if source == PARKING_WORKSPACE or other.get("workspace", {}).get("name") != source:
+        raise ValueError("Las dos ventanas deben seguir en el mismo espacio.")
+    if window.get("fullscreen") or other.get("fullscreen"):
+        raise ValueError("Sal de pantalla completa para intercambiar las ventanas.")
+
+    workspace_selector(source)
+    workspace = lua_string(source)
+    first = lua_string("address:" + address(window["address"]))
+    second = lua_string("address:" + address(other["address"]))
+    command = (f"local w = hl.get_window({first}); local other = hl.get_window({second}); "
+               f"if not ({identity_guard(window, 'w')} and {identity_guard(other, 'other')} "
+               f"and w.mapped and other.mapped and w.workspace and other.workspace "
+               f"and w.workspace.name == {workspace} and other.workspace.name == {workspace}) "
+               'then error("Las ventanas cambiaron durante el arrastre.") end; '
+               f"hl.dispatch(hl.dsp.window.swap({{ window = {first}, target = {second} }}))")
+    try:
+        result = hypr("eval", command)
+    except subprocess.CalledProcessError as exc:
+        raise RuntimeError("Hyprland no pudo intercambiar las ventanas.") from exc
+    if result != "ok":
+        raise RuntimeError("Hyprland no pudo intercambiar las ventanas.")
+
+
 def act(request):
     action = request.get("action")
-    if action not in ("minimize", "restore", "activate", "close", "move", "finishAnimation"):
+    if action not in ("minimize", "restore", "activate", "close", "move", "swap", "finishAnimation"):
         raise ValueError("Acción del dock desconocida.")
-    if action == "move" and (type(request.get("expectedPid")) is not int or request["expectedPid"] <= 0):
+    if action in ("move", "swap") and (type(request.get("expectedPid")) is not int or request["expectedPid"] <= 0):
         raise ValueError("Falta la identidad de la ventana que quieres mover.")
     value = query("activewindow").get("address", "") if request.get("active") else request.get("address")
     target = address(value)
-    window = next((w for w in query("clients") if address(w["address"]) == target), None)
+    clients = query("clients")
+    window = next((w for w in clients if address(w["address"]) == target), None)
     if window is None or not window.get("mapped", True):
         raise ValueError("La ventana ya no está disponible.")
     if request.get("expectedPid") is not None and int(request["expectedPid"]) != int(window["pid"]):
@@ -156,7 +191,7 @@ def act(request):
     expected_stable = request.get("expectedStableId")
     if expected_stable is not None and (type(expected_stable) is not int or expected_stable <= 0
             or int(window.get("stableId", "0"), 16) != expected_stable):
-        raise ValueError("La identidad de la ventana cambió durante la solicitud de minimizar.")
+        raise ValueError("La identidad de la ventana cambió durante la solicitud.")
     if action == "finishAnimation":
         effect_id = request.get("effectId")
         if not isinstance(effect_id, str) or not re.fullmatch(r"[0-9a-f]{1,32}", effect_id):
@@ -173,6 +208,19 @@ def act(request):
     record = {"address": target, "pid": int(window["pid"]),
               "appClass": window.get("class", ""), "workspace": source,
               "pinned": bool(window.get("pinned")), "monitor": window.get("monitor")}
+    if action == "swap":
+        other_address = address(request.get("targetAddress"))
+        other_pid = request.get("targetPid")
+        other_stable = request.get("targetStableId")
+        other = next((w for w in clients if address(w["address"]) == other_address), None)
+        if (other is None or type(other_pid) is not int or other_pid <= 0 or other_pid != other["pid"]
+                or (other_stable is not None and (type(other_stable) is not int or other_stable <= 0
+                    or other_stable != int(other.get("stableId", "0"), 16)))):
+            raise ValueError("La ventana de destino cambió durante el arrastre.")
+        if request.get("expectedWorkspace") != source:
+            raise ValueError("La ventana cambió de espacio durante el arrastre.")
+        swap_windows(window, other, source)
+        return {"ok": True, "action": action, "address": target, "workspace": source}
     if action == "move":
         destination = request.get("workspace")
         if source == PARKING_WORKSPACE or destination == PARKING_WORKSPACE:

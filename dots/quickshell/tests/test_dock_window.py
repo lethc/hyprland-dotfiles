@@ -13,7 +13,7 @@ spec.loader.exec_module(dock)
 
 class DockWindowTests(unittest.TestCase):
     def window(self, **extra):
-        return {"address": "0xabc", "pid": 123, "class": "test", "workspace": {"name": "2"}, "mapped": True, **extra}
+        return {"address": "0xabc", "pid": 123, "class": "test", "workspace": {"name": "2"}, "mapped": True} | extra
 
     def test_rejects_injected_address_before_dispatch(self):
         with patch.object(dock, "hypr") as run:
@@ -26,6 +26,31 @@ class DockWindowTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 dock.act({"action": "minimize", "address": "abc", "expectedPid": 999})
             move.assert_not_called()
+
+    def test_swap_dispatches_to_both_explicit_windows(self):
+        windows = [self.window(stableId="1ab"), self.window(address="0xdef", pid=456, stableId="1ac")]
+        request = {"action": "swap", "address": "abc", "expectedPid": 123, "expectedStableId": 427,
+                   "expectedWorkspace": "2", "targetAddress": "def", "targetPid": 456, "targetStableId": 428}
+        with patch.object(dock, "query", return_value=windows), patch.object(dock, "hypr", return_value="ok") as run:
+            self.assertTrue(dock.act(request)["ok"])
+            command = run.call_args.args[1]
+        self.assertIn('hl.dsp.window.swap({ window = "address:0xabc", target = "address:0xdef" })', command)
+        self.assertIn('w.pid == 123 and (w.stable_id == 427', command)
+        self.assertIn('other.pid == 456 and (other.stable_id == 428', command)
+        self.assertIn('w.workspace.name == "2" and other.workspace.name == "2"', command)
+
+    def test_swap_rejects_stale_identity_or_different_workspace(self):
+        request = {"action": "swap", "address": "abc", "expectedPid": 123, "expectedWorkspace": "2",
+                   "targetAddress": "def", "targetPid": 456, "targetStableId": 428}
+        invalid = [
+            self.window(address="0xdef", pid=456, stableId="1ad"),
+            self.window(address="0xdef", pid=456, stableId="1ac", workspace={"name": "3"}),
+        ]
+        for other in invalid:
+            with self.subTest(other=other), patch.object(dock, "query", return_value=[self.window(), other]), patch.object(dock, "hypr") as run:
+                with self.assertRaises(ValueError):
+                    dock.act(request)
+                run.assert_not_called()
 
     def test_minimize_is_silent_and_remembers_original_workspace(self):
         with patch.object(dock, "query", return_value=[self.window()]), patch.object(dock, "hypr") as run, patch.object(dock, "wait_workspace"):

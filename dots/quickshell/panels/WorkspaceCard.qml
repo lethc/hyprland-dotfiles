@@ -7,10 +7,28 @@ Rectangle {
     id: card
     required property var controller
     required property var record
-    readonly property var windows: controller.matches.filter(window => controller.workspaceName(window) === record.name)
+    readonly property var windows: controller.matches
+        .filter(window => controller.workspaceName(window) === record.name)
+        .sort((a, b) => {
+            const first = a.lastIpcObject?.at;
+            const second = b.lastIpcObject?.at;
+            if (!first || !second)
+                return Number(!!second) - Number(!!first);
+            return (first[1] - second[1]) || (first[0] - second[0]);
+        })
+    property var previewWindows: []
     readonly property bool current: record.name === controller.barWindow.taskWorkspaceName
-    readonly property int shown: Math.min(windows.length, 6)
-    color: drop.containsDrag ? Appearance.uiSelection : current || hover.hovered ? Appearance.uiHover : Appearance.uiControl
+    readonly property int shown: previewWindows.length
+    onWindowsChanged: {
+        const preview = windows.slice(0, 6);
+        // A geometry refresh can produce the same order during a pointer grab.
+        if (preview.length !== previewWindows.length || preview.some((window, index) => window !== previewWindows[index]))
+            previewWindows = preview;
+    }
+    readonly property bool acceptsMove: drop.containsDrag && controller.dragPayload?.expectedWorkspace !== record.name
+    readonly property var swapTarget: drop.containsDrag && !acceptsMove
+        ? swapTile(controller.dragPayload, drop.drag.x, drop.drag.y) : null
+    color: acceptsMove ? Appearance.uiSelection : current || hover.hovered ? Appearance.uiHover : Appearance.uiControl
     border.width: 0
     radius: DesktopStyle.i3 ? 0 : 14
     SurfaceEdge {
@@ -25,6 +43,14 @@ Rectangle {
     }
     HoverHandler {
         id: hover
+    }
+
+    function swapTile(payload, x, y) {
+        if (!payload || payload.expectedWorkspace !== record.name)
+            return null;
+        const tile = tiles.childAt(x - tiles.x, y - tiles.y);
+        return tile?.windowData && controller.windowAddress(tile.windowData) !== payload.address
+            ? tile : null;
     }
 
     MouseArea {
@@ -53,11 +79,13 @@ Rectangle {
         columns: card.shown <= 1 ? 1 : card.shown <= 4 ? 2 : 3
         spacing: 6
         Repeater {
-            model: card.windows.slice(0, 6)
+            model: card.previewWindows
             OverviewWindowTile {
+                id: windowTile
                 required property var modelData
                 controller: card.controller
                 windowData: modelData
+                swapTarget: card.swapTarget === windowTile
                 width: (tiles.width - (tiles.columns - 1) * tiles.spacing) / tiles.columns
                 height: (tiles.height - (Math.ceil(card.shown / tiles.columns) - 1) * tiles.spacing) / Math.max(1, Math.ceil(card.shown / tiles.columns))
             }
@@ -122,14 +150,25 @@ Rectangle {
         anchors.fill: parent
         keys: ["workspace-window"]
         onEntered: event => {
-            event.accepted = !card.controller.busy && event.source?.payload?.expectedWorkspace !== card.record.name;
+            event.accepted = !card.controller.busy && !!event.source?.payload;
         }
         onDropped: event => {
-            if (event.source?.payload && !card.controller.busy) {
-                const payload = Object.assign({}, event.source.payload);
+            const payload = event.source?.payload;
+            const controller = card.controller;
+            if (!payload || controller.busy)
+                return;
+            if (payload.expectedWorkspace !== card.record.name) {
+                const destination = card.record.name;
                 event.acceptProposedAction();
-                Qt.callLater(() => card.controller.movePayload(payload, card.record.name));
+                Qt.callLater(() => controller.movePayload(payload, destination));
+                return;
             }
+            const tile = card.swapTile(payload, event.x, event.y);
+            const target = tile ? controller.payload(tile.windowData) : null;
+            if (!target)
+                return;
+            event.acceptProposedAction();
+            Qt.callLater(() => controller.swapPayload(payload, target));
         }
     }
 }
