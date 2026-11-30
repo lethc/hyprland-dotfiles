@@ -2,26 +2,21 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "../core"
 import "../widgets"
+import "WorkspaceOverview.js" as Overview
 
 Rectangle {
     id: card
     required property var controller
     required property var record
-    readonly property var windows: controller.matches
-        .filter(window => controller.workspaceName(window) === record.name)
-        .sort((a, b) => {
-            const first = a.lastIpcObject?.at;
-            const second = b.lastIpcObject?.at;
-            if (!first || !second)
-                return Number(!!second) - Number(!!first);
-            return (first[1] - second[1]) || (first[0] - second[0]);
-        })
+    property var monitor: null
+    readonly property var windows: controller.matches.filter(window => controller.workspaceName(window) === record.name)
+    readonly property var previewLayout: Overview.previewLayout(previewWindows, monitor, tiles.width, tiles.height)
     property var previewWindows: []
     readonly property bool current: record.name === controller.barWindow.taskWorkspaceName
     readonly property int shown: previewWindows.length
     onWindowsChanged: {
         const preview = windows.slice(0, 6);
-        // A geometry refresh can produce the same order during a pointer grab.
+        // Keep the delegates when an IPC refresh only changes their geometry.
         if (preview.length !== previewWindows.length || preview.some((window, index) => window !== previewWindows[index]))
             previewWindows = preview;
     }
@@ -70,24 +65,27 @@ Rectangle {
         font.bold: card.current
         elide: Text.ElideRight
     }
-    Grid {
+    Item {
         id: tiles
         x: 10
         y: 36
         width: parent.width - 20
         height: parent.height - 46
-        columns: card.shown <= 1 ? 1 : card.shown <= 4 ? 2 : 3
-        spacing: 6
         Repeater {
             model: card.previewWindows
             OverviewWindowTile {
                 id: windowTile
                 required property var modelData
+                required property int index
+                readonly property var frame: card.previewLayout[index]
                 controller: card.controller
                 windowData: modelData
                 swapTarget: card.swapTarget === windowTile
-                width: (tiles.width - (tiles.columns - 1) * tiles.spacing) / tiles.columns
-                height: (tiles.height - (Math.ceil(card.shown / tiles.columns) - 1) * tiles.spacing) / Math.max(1, Math.ceil(card.shown / tiles.columns))
+                x: frame?.x ?? 0
+                y: frame?.y ?? 0
+                width: frame?.width ?? 0
+                height: frame?.height ?? 0
+                z: windowData?.lastIpcObject?.floating ? 1 : 0
             }
         }
     }

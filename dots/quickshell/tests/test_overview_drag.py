@@ -20,7 +20,7 @@ class OverviewDragTests(unittest.TestCase):
             shutil.copytree(ROOT / 'tests' / 'overview_fixture', target, dirs_exist_ok=True)
             shutil.copy2(ROOT/'widgets/SurfaceEdge.qml',target/'widgets/SurfaceEdge.qml')
             (target / 'panels').mkdir()
-            for name in ('OverviewWindowTile.qml', 'WorkspaceCard.qml'):
+            for name in ('OverviewWindowTile.qml', 'WorkspaceCard.qml', 'WorkspaceOverview.js'):
                 shutil.copy2(ROOT / 'panels' / name, target / 'panels' / name)
             (target / 'panels' / 'qmldir').write_text('OverviewWindowTile 1.0 OverviewWindowTile.qml\nWorkspaceCard 1.0 WorkspaceCard.qml\n')
             result = subprocess.run([str(RUNNER), '-input', str(target / 'tst_drag.qml'), '-o', '-,txt'],

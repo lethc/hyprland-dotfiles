@@ -13,6 +13,7 @@ Rectangle {
     readonly property string applicationName: controller.appName(windowData)
     readonly property string windowTitle: (windowData?.title || "").trim()
     readonly property bool showWindowTitle: windowTitle.length > 0 && windowTitle !== applicationName
+    readonly property bool showName: listMode || (height >= 33 && width >= 32)
     readonly property bool chosen: controller.selectedWindow === windowData
     readonly property bool beingDragged: controller.dragActive && controller.dragPayload?.address === controller.windowAddress(windowData)
     color: swapTarget || chosen ? Appearance.uiSelection : mouse.containsMouse ? Appearance.uiHover : "transparent"
@@ -35,15 +36,16 @@ Rectangle {
     AppIcon {
         id: icon
         x: tile.listMode ? 12 : (parent.width - width) / 2
-        y: tile.listMode ? (parent.height - height) / 2 : Math.max(4, (parent.height - height - 18) / 2)
-        width: tile.listMode ? 30 : Math.max(16, Math.min(34, parent.height - 26))
+        y: (parent.height - height - (tile.showName && !tile.listMode ? 16 : 0)) / 2
+        width: tile.listMode ? 30 : Math.max(0, Math.min(34, parent.width - 6, parent.height - (tile.showName ? 22 : 4)))
         height: width
         iconSource: tile.controller.icon(tile.windowData)
     }
     Text {
         x: tile.listMode ? 54 : 4
-        y: tile.listMode ? 11 : parent.height - 20
-        width: tile.listMode ? Math.max(1, parent.width - 240) : parent.width - 8
+        y: tile.listMode ? 11 : icon.y + icon.height + 2
+        width: tile.listMode ? Math.max(1, parent.width - 240) : Math.max(0, parent.width - 8)
+        visible: tile.showName
         text: tile.listMode ? tile.windowTitle || tile.applicationName : tile.applicationName
         textFormat: Text.PlainText
         color: Appearance.uiText

@@ -9,14 +9,23 @@ TestCase {
     height: 240
     visible: true
     when: windowShown
-    property var modelWindow: ({address: "0xabc", title: "Test window", workspace: "1", lastIpcObject: {at: [10, 10]}})
-    property var adjacentWindow: ({address: "0xdef", title: "Adjacent window", workspace: "1", lastIpcObject: {at: [210, 10]}})
-    property var otherWorkspaceWindow: ({address: "0x234", title: "Other space", workspace: "2", lastIpcObject: {at: [10, 10]}})
+    component TestWindow: QtObject {
+        required property string address
+        property string title: "Test window"
+        property string workspace: "1"
+        required property var lastIpcObject
+    }
+    readonly property var leftFrame: ({at: [0, 16], size: [198, 184]})
+    readonly property var upperRightFrame: ({at: [202, 10], size: [198, 90]})
+    property TestWindow modelWindow: TestWindow { address: "0xabc"; lastIpcObject: test.leftFrame }
+    property TestWindow adjacentWindow: TestWindow { address: "0xdef"; lastIpcObject: test.upperRightFrame }
+    property TestWindow lowerWindow: TestWindow { address: "0x9ab"; lastIpcObject: ({at: [202, 102], size: [198, 98]}) }
+    property TestWindow otherWorkspaceWindow: TestWindow { address: "0x234"; workspace: "2"; lastIpcObject: ({at: [0, 0], size: [400, 200]}) }
     QtObject {
         id: controller
         property var barWindow: ({taskWorkspaceName: "1"})
         property bool busy: false
-        property var matches: [test.adjacentWindow, test.modelWindow, test.otherWorkspaceWindow]
+        property var matches: [test.adjacentWindow, test.lowerWindow, test.modelWindow, test.otherWorkspaceWindow]
         property string query: ""
         property string destinationName: "1"
         property var selectedWindow: null
@@ -57,7 +66,7 @@ TestCase {
         height: 200
         contentWidth: width
         contentHeight: 320
-        WorkspaceCard { id: sourceCard; x: 0; y: 20; width: 300; height: 180; controller: controller; record: ({name: "1", label: "One", count: 2}) }
+        WorkspaceCard { id: sourceCard; x: 0; y: 20; width: 300; height: 180; controller: controller; record: ({name: "1", label: "One", count: 3}); monitor: ({x: 0, y: 0, width: 400, height: 200}) }
         WorkspaceCard { id: targetCard; x: 320; y: 20; width: 300; height: 180; controller: controller; record: ({name: "2", label: "Two", count: 1}) }
     }
     OverviewWindowTile {
@@ -98,6 +107,29 @@ TestCase {
         controller.selectedWindow = null;
         controller.cancelDrag();
         overview.contentY = 0;
+        test.modelWindow.lastIpcObject = test.leftFrame;
+        test.adjacentWindow.lastIpcObject = test.upperRightFrame;
+    }
+    function test_preview_tracks_layout_after_ipc_refresh() {
+        const left = findTile(sourceCard);
+        const upper = findTile(sourceCard, test.adjacentWindow);
+        const lower = findTile(sourceCard, test.lowerWindow);
+        verify(left.x < upper.x);
+        verify(Math.abs(upper.x - lower.x) < 1);
+        verify(upper.y < lower.y);
+        verify(left.height > upper.height);
+        const initialLeft = Qt.rect(left.x, left.y, left.width, left.height);
+        const initialUpper = Qt.rect(upper.x, upper.y, upper.width, upper.height);
+        const initialLower = Qt.rect(lower.x, lower.y, lower.width, lower.height);
+
+        test.modelWindow.lastIpcObject = test.upperRightFrame;
+        test.adjacentWindow.lastIpcObject = test.leftFrame;
+
+        tryCompare(left, "x", initialUpper.x);
+        compare(Qt.rect(left.x, left.y, left.width, left.height), initialUpper);
+        compare(Qt.rect(upper.x, upper.y, upper.width, upper.height), initialLeft);
+        compare(Qt.rect(lower.x, lower.y, lower.width, lower.height), initialLower);
+        compare(findTile(sourceCard), left);
     }
     function pressForDrag(tile) {
         mousePress(tile, tile.width / 2, tile.height / 2, Qt.LeftButton);

@@ -424,6 +424,7 @@ PanelWindow {
                                     required property var modelData
                                     controller: switcher
                                     record: modelData
+                                    monitor: Quickshell.screens.find(screen => screen.name === modelData.monitor) ?? null
                                     width: (workspaceGrid.width - (workspaceGrid.columns - 1) * workspaceGrid.spacing) / workspaceGrid.columns
                                     height: switcher.cardHeight
                                 }
