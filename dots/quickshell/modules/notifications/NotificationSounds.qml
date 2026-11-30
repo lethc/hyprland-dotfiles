@@ -11,7 +11,8 @@ Scope {
     property var customSounds: ({
             "ticktick": soundDirectory + "/tick-notification.ogg"
         })
-    property string defaultSound: soundDirectory + "/notification.mp3"
+    // LineageOS's default notification sound (AOSP, Apache-2.0); notification.mp3 is the previous one.
+    property string defaultSound: soundDirectory + "/Argon.ogg"
     // Legacy script titles. Current captures use the suppress-sound protocol hint.
     property var mutedScriptTitles: ["Screenshot", "Screenshot guardada", "Extracted English Text", "Extracted Spanish Text", "Extracted Korean Text"]
     // Add application names or desktop IDs here to silence their extra chime.
