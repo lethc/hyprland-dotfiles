@@ -137,6 +137,9 @@ PanelWindow {
     function prepareDrag(window, point) {
         dragPayload = payload(window);
         dragIcon = icon(window);
+        positionDrag(point);
+    }
+    function positionDrag(point) {
         dragPreview.x = point.x - dragPreview.width / 2;
         dragPreview.y = point.y - dragPreview.height / 2;
     }
@@ -551,7 +554,7 @@ PanelWindow {
             x: 24
             y: parent.height - 27
             width: parent.width - 48
-            text: switcher.error || switcher.message || (switcher.showingOverview ? Language.t("Arrastra a otro espacio · Clic para seleccionar · Doble clic / Enter para activar · Esc para cerrar") : Language.t("Clic para activar · Clic derecho para seleccionar y mover · ↑ ↓ para recorrer · Esc para cerrar"))
+            text: switcher.error || switcher.message || (switcher.showingOverview ? Language.t("Clic o Enter para activar · Mantén pulsado y arrastra para mover · Clic derecho para seleccionar · Esc para cerrar") : Language.t("Clic para activar · Clic derecho para seleccionar y mover · ↑ ↓ para recorrer · Esc para cerrar"))
             textFormat: Text.PlainText
             color: switcher.error ? Theme.red : Appearance.uiMuted
             elide: Text.ElideRight

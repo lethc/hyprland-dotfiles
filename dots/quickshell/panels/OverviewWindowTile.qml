@@ -107,41 +107,48 @@ Rectangle {
     }
     MouseArea {
         id: mouse
-        property bool moved: false
-        property bool leftPress: false
+        property point pressPosition
+        property bool suppressClick: false
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         hoverEnabled: true
-        cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.PointingHandCursor
-        drag.target: leftPress && !tile.listMode ? tile.controller.dragItem : null
-        drag.threshold: 8
+        preventStealing: !tile.listMode
+        pressAndHoldInterval: 275
+        cursorShape: tile.beingDragged ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+
         onPressed: event => {
-            moved = false;
-            leftPress = event.button === Qt.LeftButton;
+            if (event.button === Qt.LeftButton) {
+                pressPosition = Qt.point(event.x, event.y);
+                suppressClick = false;
+            }
             tile.controller.selectWindow(tile.windowData);
-            if (leftPress && !tile.listMode)
-                tile.controller.prepareDrag(tile.windowData, mapToItem(tile.controller.contentItem, event.x, event.y));
+        }
+        onPressAndHold: event => {
+            if (tile.listMode || event.button !== Qt.LeftButton || suppressClick || tile.controller.busy) {
+                event.accepted = false;
+                return;
+            }
+            suppressClick = true;
+            tile.controller.prepareDrag(tile.windowData, mapToItem(tile.controller.contentItem, event.x, event.y));
+            tile.controller.dragActive = !!tile.controller.dragPayload;
         }
         onPositionChanged: event => {
-            if (drag.active) {
-                moved = true;
-                tile.controller.dragActive = true;
+            if (tile.beingDragged) {
+                tile.controller.positionDrag(mapToItem(tile.controller.contentItem, event.x, event.y));
+            } else if (!tile.listMode && (pressedButtons & Qt.LeftButton)
+                && Math.hypot(event.x - pressPosition.x, event.y - pressPosition.y) >= 8) {
+                suppressClick = true;
             }
         }
         onReleased: event => {
-            if (moved)
-                tile.controller.finishDrag();
-            else
-                tile.controller.cancelDrag();
-            Qt.callLater(() => mouse.leftPress = false);
+            if (event.button !== Qt.LeftButton || !tile.beingDragged)
+                return;
+            tile.controller.positionDrag(mapToItem(tile.controller.contentItem, event.x, event.y));
+            tile.controller.finishDrag();
         }
         onCanceled: tile.controller.cancelDrag()
         onClicked: event => {
-            if (!moved && tile.listMode && event.button === Qt.LeftButton)
-                tile.controller.activate(tile.windowData);
-        }
-        onDoubleClicked: event => {
-            if (!moved)
+            if (event.button === Qt.LeftButton && !suppressClick)
                 tile.controller.activate(tile.windowData);
         }
     }

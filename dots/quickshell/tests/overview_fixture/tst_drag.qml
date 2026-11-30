@@ -23,6 +23,7 @@ TestCase {
         property var dragItem: proxy
         property var contentItem: test
         property var lastMove: null
+        property var activatedWindow: null
         function workspaceName(window) { return window.workspace; }
         function appName(window) { return "Test application"; }
         function icon(window) { return ""; }
@@ -30,6 +31,9 @@ TestCase {
         function selectWindow(window) { selectedWindow = window; }
         function prepareDrag(window, point) {
             dragPayload = {address: window.address, expectedPid: 123, expectedWorkspace: window.workspace};
+            positionDrag(point);
+        }
+        function positionDrag(point) {
             proxy.x = point.x - proxy.width / 2;
             proxy.y = point.y - proxy.height / 2;
         }
@@ -38,10 +42,26 @@ TestCase {
         function movePayload(payload, destination) { lastMove = {address: payload.address, workspace: destination}; }
         function showWorkspaceList(name) {}
         function activateWorkspace(name) {}
-        function activate(window) {}
+        function activate(window) { activatedWindow = window; }
     }
-    WorkspaceCard { id: sourceCard; x: 0; y: 20; width: 300; height: 180; controller: controller; record: ({name: "1", label: "One", count: 1}) }
-    WorkspaceCard { id: targetCard; x: 320; y: 20; width: 300; height: 180; controller: controller; record: ({name: "2", label: "Two", count: 0}) }
+    Flickable {
+        id: overview
+        width: parent.width
+        height: 200
+        contentWidth: width
+        contentHeight: 320
+        WorkspaceCard { id: sourceCard; x: 0; y: 20; width: 300; height: 180; controller: controller; record: ({name: "1", label: "One", count: 1}) }
+        WorkspaceCard { id: targetCard; x: 320; y: 20; width: 300; height: 180; controller: controller; record: ({name: "2", label: "Two", count: 0}) }
+    }
+    OverviewWindowTile {
+        id: listTile
+        y: 207
+        width: 300
+        height: 33
+        controller: controller
+        windowData: test.modelWindow
+        listMode: true
+    }
     Rectangle {
         id: proxy
         property var payload: controller.dragPayload
@@ -64,27 +84,64 @@ TestCase {
         }
         return null;
     }
-    function init() { controller.lastMove = null; controller.selectedWindow = null; controller.cancelDrag(); }
-    function test_click_selects_window() {
+    function init() {
+        controller.lastMove = null;
+        controller.activatedWindow = null;
+        controller.selectedWindow = null;
+        controller.cancelDrag();
+        overview.contentY = 0;
+    }
+    function pressForDrag(tile) {
+        mousePress(tile, tile.width / 2, tile.height / 2, Qt.LeftButton);
+        tryCompare(controller, "dragActive", true);
+    }
+    function test_single_click_activates_window() {
         const tile = findTile(sourceCard);
         verify(tile !== null);
-        mouseClick(tile, tile.width/2, tile.height/2, Qt.LeftButton);
-        compare(controller.selectedWindow, test.modelWindow);
+        mouseClick(tile, tile.width / 2, tile.height / 2, Qt.LeftButton);
+        compare(controller.activatedWindow, test.modelWindow);
         compare(controller.lastMove, null);
     }
-    function test_drag_to_other_workspace() {
+    function test_right_click_selects_for_move_button() {
         const tile = findTile(sourceCard);
-        verify(tile !== null);
-        mouseDrag(tile, tile.width/2, tile.height/2, 320, 0, Qt.LeftButton);
+        mouseClick(tile, tile.width / 2, tile.height / 2, Qt.RightButton);
+        compare(controller.selectedWindow, test.modelWindow);
+        compare(controller.activatedWindow, null);
+        compare(controller.lastMove, null);
+    }
+    function test_press_and_hold_then_drag_to_other_workspace() {
+        const tile = findTile(sourceCard);
+        pressForDrag(tile);
+        compare(controller.activatedWindow, null);
+        const x = tile.width / 2, y = tile.height / 2;
+        mouseMove(tile, x + 180, y - 25);
+        mouseMove(tile, x + 320, y);
+        mouseRelease(tile, x + 320, y, Qt.LeftButton);
         tryVerify(() => controller.lastMove !== null, 1000);
         compare(controller.lastMove.address, "0xabc");
         compare(controller.lastMove.workspace, "2");
+        compare(controller.activatedWindow, null);
+        compare(controller.dragActive, false);
+        compare(overview.contentY, 0);
     }
-    function test_drop_in_origin_does_not_move() {
+    function test_hold_and_release_on_source_does_not_activate_or_move() {
         const tile = findTile(sourceCard);
-        mouseDrag(tile, tile.width/2, tile.height/2, 30, 0, Qt.LeftButton);
-        wait(50);
+        pressForDrag(tile);
+        mouseRelease(tile, tile.width / 2, tile.height / 2, Qt.LeftButton);
+        compare(controller.dragActive, false);
+        compare(controller.activatedWindow, null);
         compare(controller.lastMove, null);
+    }
+    function test_movement_before_hold_does_not_activate_or_move() {
+        const tile = findTile(sourceCard);
+        mouseDrag(tile, tile.width / 2, tile.height / 2, 30, 0, Qt.LeftButton);
+        compare(controller.dragActive, false);
+        compare(controller.activatedWindow, null);
+        compare(controller.lastMove, null);
+    }
+    function test_list_click_activates_window() {
+        mouseClick(listTile, listTile.width / 2, listTile.height / 2, Qt.LeftButton);
+        compare(controller.activatedWindow, test.modelWindow);
         compare(controller.dragActive, false);
     }
 }
