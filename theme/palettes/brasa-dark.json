@@ -1,0 +1,26 @@
+{
+  "id": "brasa-dark",
+  "name": "Brasa \u00b7 oscuro",
+  "mode": "dark",
+  "colors": {
+    "background": "#140b0a",
+    "surface": "#1f1311",
+    "surfaceAlt": "#190f0d",
+    "selection": "#8f0a07",
+    "border": "#3d2420",
+    "activeBorder": "#5a2a1e",
+    "inactiveBorder": "#2c1a17",
+    "text": "#fff4e0",
+    "muted": "#c9ae98",
+    "accent": "#FFDD00",
+    "accentHover": "#ffe94d",
+    "onAccent": "#140b0a",
+    "red": "#ff5544",
+    "orange": "#ff9a3c",
+    "yellow": "#FFDD00",
+    "green": "#b5d977",
+    "cyan": "#7fd4c8",
+    "blue": "#8fb4ff",
+    "purple": "#f3a3d0"
+  }
+}
