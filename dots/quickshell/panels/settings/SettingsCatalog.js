@@ -12,7 +12,7 @@ var sections = [
         {id: "about", icon: "info", title: ["Acerca de este equipo", "About this computer"], detail: ["Sistema, procesador, memoria y versiones", "System, processor, memory and versions"], words: "about acerca kernel cpu ram memoria version hyprland quickshell"}
     ]},
     {id: "personalization", icon: "palette", title: ["Personalización", "Personalisation"], pages: [
-        {id: "theme", icon: "dashboard", title: ["Tema del escritorio", "Desktop theme"], detail: ["Escritorio actual, inferior, Deepin, Kali o i3", "Current, bottom, Deepin, Kali or i3 desktop"], words: "estilo style deepin kali tema theme escritorio"},
+        {id: "theme", icon: "dashboard", title: ["Tema del escritorio", "Desktop theme"], detail: ["Skyline, Groundwork, Deepin, Kali o i3", "Skyline, Groundwork, Deepin, Kali or i3"], words: "estilo style deepin kali tema theme escritorio skyline groundwork"},
         {id: "colors", icon: "contrast", title: ["Colores", "Colours"], detail: ["Paleta clara u oscura y cambio automático", "Light or dark palette and automatic switching"], words: "colores colors colours paleta palette claro oscuro light dark automatico"},
         {id: "i3bar", parent: "theme", icon: "terminal", title: ["Barra i3", "i3 bar"], detail: ["Módulos de estado y privacidad para directos", "Status modules and privacy for streams"], words: "i3 i3bar i3status barra bar modulos modules privacidad privacy directo stream livestream ip ipv6 wifi red network ocultar hide"},
         {id: "bar", icon: "toolbar", title: ["Barra superior", "Top bar"], detail: ["Valores de cada elemento de la barra", "Values for each bar element"], words: "barra bar reloj logo espacios workspaces actualizaciones updates material"},

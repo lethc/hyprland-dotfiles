@@ -23,8 +23,8 @@ function i3Palette(theme) {
 function catalog(english) {
     const tr=(es,en)=>english?en:es;
     return [
-        {id:'current', title:tr('Escritorio actual','Current desktop'), subtitle:tr('Barra superior y dock','Top bar and dock')},
-        {id:'bottom', title:tr('Escritorio inferior','Bottom desktop'), subtitle:tr('Barra de tareas inferior','Bottom taskbar')},
+        {id:'current', title:tr('Skyline','Skyline'), subtitle:tr('Barra superior y dock','Top bar and dock')},
+        {id:'bottom', title:tr('Groundwork','Groundwork'), subtitle:tr('Barra de tareas inferior','Bottom taskbar')},
         {id:'deepin', title:'Deepin / UOS', subtitle:tr('Aplicaciones centradas y paneles Deepin','Centred applications and Deepin panels')},
         {id:'kali', title:'Kali Linux', subtitle:tr('Barra compacta y colores originales de Kali','Compact panel and original Kali colours')},
         {id:'i3', title:'i3', subtitle:tr('Pestañas de workspaces y barra i3bar','Workspace tabs and an i3bar')}
