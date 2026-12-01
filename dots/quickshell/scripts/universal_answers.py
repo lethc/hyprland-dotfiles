@@ -107,9 +107,16 @@ def parse_amount(text):
     whole,decimals=text[:last],text[last+1:]
     return float(whole.replace('.','').replace(',','')+'.'+decimals)
 
-def money(value):
-    """Two decimals at most, thousands spaced (3 121.47, 520 245.33)."""
-    return f'{round(value,2):,.2f}'.removesuffix('.00').replace(',',' ')
+# Written the Peruvian way (es_PE): symbol first, comma for thousands and a
+# point for decimals, as on receipts and bank statements: S/ 3,121.47.
+SYMBOLS={'PEN':'S/','USD':'US$','EUR':'€','GBP':'£','JPY':'¥','CNY':'CN¥','MXN':'MX$','BRL':'R$','CAD':'CA$','AUD':'A$','INR':'₹'}
+
+def money(value,currency=''):
+    """S/ 3,121.47; a currency without a symbol keeps its code after (1,200.00 CHF)."""
+    places=0 if currency=='JPY' else 2
+    amount=f'{round(value,places):,.{places}f}'
+    symbol=SYMBOLS.get(currency)
+    return symbol+' '+amount if symbol else (amount+' '+currency).strip()
 
 def currency_intent(query):
     query=normal(query).strip()
@@ -155,9 +162,9 @@ class Answers:
                 amount,src,dst=intent
                 rate=self.fetch(f'https://api.frankfurter.dev/v2/rate/{src}/{dst}',86400)
                 result=amount*float(rate['rate'])
-                value=money(result)+' '+dst
-                # The copy has no spaces, so it pastes into forms and calculators.
-                return dict(title=value,subtitle=query,copy=money(result).replace(' ','')+' '+dst,icon='currency_exchange',provider='Frankfurter · '+rate['date'])
+                value=money(result,dst)
+                # The copy has no thousands commas, so it pastes into forms and calculators.
+                return dict(title=value,subtitle=query,copy=money(result).replace(',','')+' '+dst,icon='currency_exchange',provider='Frankfurter · '+rate['date'])
             if time_match:
                 name=time_match[1];zone=ZONES.get(normal(name),name if '/' in name else '')
                 if not zone and online:
