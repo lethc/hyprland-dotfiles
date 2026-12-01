@@ -112,8 +112,9 @@ class AnswerTests(unittest.TestCase):
         self.assertEqual(currency_intent('$12,50'),(12.5,'USD','PEN'))
         self.assertIsNone(currency_intent('$100 00'))
         self.assertEqual(money(520245.3333),'520 245.33')
-        self.assertEqual(money(4161.96),'4161.96')
-        self.assertEqual(money(1200.0),'1200')
+        self.assertEqual(money(4161.96),'4 161.96')
+        self.assertEqual(money(1200.0),'1 200')
+        self.assertEqual(money(900.0),'900')
     def test_currency_requires_recognised_explicit_intent_and_attributes_date(self):
         self.assertEqual(currency_intent('$70'),(70.,'USD','PEN'))
         self.assertEqual(currency_intent('56 euro to pen'),(56.,'EUR','PEN'))

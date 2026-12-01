@@ -108,11 +108,8 @@ def parse_amount(text):
     return float(whole.replace('.','').replace(',','')+'.'+decimals)
 
 def money(value):
-    """Two decimals at most, thousands spaced from 10 000 on (520 245.33)."""
-    value=round(value,2)
-    text=f'{value:,.2f}'.removesuffix('.00')
-    whole=text.split('.')[0]
-    return text.replace(',',' ') if len(whole.replace(',',''))>4 else text.replace(',','')
+    """Two decimals at most, thousands spaced (3 121.47, 520 245.33)."""
+    return f'{round(value,2):,.2f}'.removesuffix('.00').replace(',',' ')
 
 def currency_intent(query):
     query=normal(query).strip()
