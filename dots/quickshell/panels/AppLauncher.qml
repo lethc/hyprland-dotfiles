@@ -361,7 +361,8 @@ PanelWindow {
             x:20;y:18;spacing:12
             Text { text:launcher.currentMode.icon;color:launcher.inkAccent;font.family:"Material Symbols Rounded";font.pixelSize:28;anchors.verticalCenter:parent.verticalCenter }
             Item {
-                width:dialog.width-200;height:36
+                // Ends the row at width-18, the right edge of the divider, chips and list.
+                width:dialog.width-166;height:36
                 Text { anchors.verticalCenter:parent.verticalCenter;visible:!query.text;text:launcher.chosenEngine ? WebSearch.engine(launcher.universal.engines,launcher.chosenEngine)?.label || "Web" : launcher.scopePath ? launcher.scopePath.split("/").pop() : launcher.mode === "apps" ? Language.tr("Buscar aplicaciones…", "Search applications…") : launcher.translating ? Language.tr("Texto para traducir…", "Text to translate…") : launcher.mode === "layout" ? Language.tr("Elegir el layout del workspace…", "Choose the workspace layout…") : launcher.mode === "style" ? Language.tr("Elegir el estilo del escritorio…", "Choose the desktop style…") : launcher.mode === "colors" ? Language.tr("Elegir los colores…", "Choose the colours…") : Language.tr("Buscar en todas partes…", "Search everywhere…");color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:21 }
                 TextInput {
                     id:query;objectName:"universal-search-query"
