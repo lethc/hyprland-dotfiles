@@ -143,6 +143,12 @@ class Manager:
             return settings['adaptiveMode']
         return self.profiles[current]['mode'] if current in self.profiles else 'dark'
 
+    def adaptive_variant(self, settings, path):
+        """The alternative chosen for this wallpaper; a new wallpaper starts automatic."""
+        choice = settings.get('adaptiveVariant') or {}
+        index = choice.get('index') if isinstance(choice, dict) and choice.get('source') == path else 0
+        return index if isinstance(index, int) and index >= 0 else 0
+
     def adaptive_palette(self, mode=None, strict=True):
         """Write palettes/wallpaper.json from the wallpaper shown now.
 
@@ -158,13 +164,14 @@ class Manager:
             return False
         target = self.config / 'palettes' / f'{wallpaper_palette.ID}.json'
         stamp = os.stat(path).st_mtime_ns
+        variant = self.adaptive_variant(self.settings(), path)
         previous = read_json(target, {}) or {}
         if (previous.get('source') == path and previous.get('sourceStamp') == stamp
                 and previous.get('generator') == wallpaper_palette.GENERATOR and wallpaper_palette.ID in self.profiles
-                and (mode is None or previous.get('mode') == mode)):
+                and (mode is None or previous.get('mode') == mode) and previous.get('variant') == variant):
             return True
         try:
-            profile = wallpaper_palette.build(path, mode) | {'sourceStamp': stamp}
+            profile = wallpaper_palette.build(path, mode, variant) | {'sourceStamp': stamp}
         except (OSError, ValueError) as error:
             if strict:
                 raise ValueError(f'Could not read the wallpaper colours: {error}')
@@ -335,6 +342,20 @@ class Manager:
                     else:
                         # The fixed palette of the same mode the schedule would use.
                         desired = settings['dayTheme' if mode == 'light' else 'nightTheme']
+            elif command == 'variant':
+                # One of the wallpaper colour alternatives (0 = automatic).
+                path = self.wallpaper()
+                if not path:
+                    raise ValueError('Could not read the wallpaper (is awww running?)')
+                if not settings['adaptive']:
+                    settings['adaptiveRestore'] = {'id': current}
+                    settings['adaptiveMode'] = self.profiles[current]['mode']
+                    settings['adaptive'] = True
+                settings['adaptiveVariant'] = {'source': path, 'index': int(value)}
+                # adaptive_palette reads the choice from the saved settings.
+                json_write(self.state / 'settings.json', settings)
+                self.adaptive_palette(self.adaptive_mode(settings, current))
+                desired = adaptive_id
             elif command == 'set':
                 desired = self.resolve(value)
                 settings.update(automatic=False, adaptive=False)
@@ -489,6 +510,7 @@ def main():
     sub.add_parser('cycle')
     sub.add_parser('auto').add_argument('mode', choices=('on', 'off', 'toggle'))
     sub.add_parser('adaptive').add_argument('mode', choices=('on', 'off', 'toggle'))
+    sub.add_parser('variant', help='Pick a wallpaper colour alternative (0 = automatic)').add_argument('index', type=int)
     sub.add_parser('mode').add_argument('mode', choices=('light', 'dark', 'toggle'))
     sub.add_parser('refresh')
     daemon = sub.add_parser('daemon'); daemon.add_argument('--once', action='store_true')
@@ -527,7 +549,7 @@ def main():
                 scheduled = scheduled_theme(settings)
                 result = manager.apply(scheduled if settings['automatic'] else manager.status()['id'], settings)
         else:
-            result = manager.change(args.command, getattr(args, 'theme', getattr(args, 'mode', None)),
+            result = manager.change(args.command, getattr(args, 'theme', getattr(args, 'mode', getattr(args, 'index', None))),
                                     force=args.command == 'refresh')
         print(json.dumps(result, ensure_ascii=False))
         return 0

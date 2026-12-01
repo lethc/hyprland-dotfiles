@@ -84,6 +84,40 @@ class ThemeTests(unittest.TestCase):
         image.save(path)
         return str(path)
 
+    def test_wallpaper_colour_alternatives(self):
+        from unittest.mock import patch
+        from PIL import Image
+        import wallpaper_palette
+        # Blue sky with an orange sun and a green field: three seeds.
+        path = self.state / 'landscape.png'
+        image = Image.new('RGB', (90, 60), (40, 90, 200))
+        image.paste(Image.new('RGB', (90, 20), (60, 170, 70)), (0, 40))
+        image.paste(Image.new('RGB', (20, 15), (240, 140, 30)), (60, 5))
+        image.save(path)
+        shown = [str(path)]
+        with patch.object(module.Manager, 'wallpaper', lambda manager: shown[0]):
+            self.manager.change('set', 'ocean')
+            result = self.manager.change('adaptive', 'on')
+            self.assertEqual(result['variant'], 0)
+            self.assertGreaterEqual(len(result['variants']), 3)
+            automatic = result['colors']['accent']
+            self.assertEqual(result['variants'][0]['accent'], automatic)
+            # Picking an alternative keeps adapting, in the same mode, with its own accent.
+            chosen = self.manager.change('variant', 2)
+            self.assertEqual((chosen['id'], chosen['variant'], chosen['mode']), ('wallpaper', 2, 'dark'))
+            self.assertEqual(chosen['colors']['accent'], result['variants'][2]['accent'])
+            self.assertNotEqual(chosen['colors']['accent'], automatic)
+            for variant in chosen['variants']:
+                self.assertGreaterEqual(wallpaper_palette.contrast(variant['accent'], variant['background']), 4.5)
+            # The choice survives scheduler ticks and the light/dark switch.
+            self.assertEqual(self.manager.change('tick')['variant'], 2)
+            self.assertEqual(self.manager.change('mode', 'light')['variant'], 2)
+            # A new wallpaper starts again from the automatic palette.
+            shown[0] = self.wallpaper_image('plain.png', (20, 40, 25), (90, 200, 60))
+            self.assertEqual(self.manager.change('tick')['variant'], 0)
+            # An alternative that does not exist falls back to automatic.
+            self.assertEqual(self.manager.change('variant', 7)['variant'], 0)
+
     def test_adaptive_palette_follows_wallpaper_and_restores_previous_choice(self):
         from unittest.mock import patch
         import wallpaper_palette

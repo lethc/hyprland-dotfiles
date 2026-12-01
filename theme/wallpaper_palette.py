@@ -11,7 +11,7 @@ from pathlib import Path
 
 ID = 'wallpaper'
 # Bumped when the colours a wallpaper gives change, so saved palettes are rebuilt.
-GENERATOR = 3
+GENERATOR = 4
 
 # Fixed hues (degrees) for the status roles.
 STATUS_HUES = {'red': 352, 'orange': 25, 'yellow': 45, 'green': 115,
@@ -76,33 +76,51 @@ def sample(path):
     return colors, mean
 
 
-def build(path, mode=None):
-    """The palette for a wallpaper; mode is light or dark, else the image decides."""
-    colors, mean = sample(path)
-    if not colors:
-        raise ValueError('The wallpaper has no colours to read')
-    mode = mode if mode in ('light', 'dark') else 'light' if mean > 0.6 else 'dark'
-    described = []
-    for rgb, share in colors:
-        hue, lightness, saturation = colorsys.rgb_to_hls(*rgb)
-        described.append((hue, lightness, saturation, share))
-    # The tint: the most common colour's hue, kept subtle.
-    dominant = max(described, key=lambda c: c[3])
-    base_hue, base_sat = dominant[0], min(dominant[2], 0.35)
-    # The accent: common, saturated and neither near black nor near white.
+# Alternatives offered next to the automatic palette, like Android's wallpaper colours.
+MAX_VARIANTS = 4
+# Seeds closer than this on the colour wheel would give near-identical palettes.
+MIN_HUE_GAP = 25 / 360
+PREVIEW_ROLES = ('background', 'surface', 'selection', 'border', 'text', 'accent', 'green', 'red')
+
+
+def hue_gap(first, second):
+    gap = abs(first - second) % 1
+    return min(gap, 1 - gap)
+
+
+def seeds(described):
+    """The base (tint) and accent of the automatic palette, then other common,
+    vivid colours of the image as alternative seeds, each a distinct hue."""
     def score(colour):
         hue, lightness, saturation, share = colour
         return share ** 0.5 * saturation * (1 - abs(lightness - 0.5) * 1.4)
-    accent_hue, _, accent_sat, _ = max(described, key=score)
+    dominant = max(described, key=lambda c: c[3])
+    base_hue, base_sat = dominant[0], min(dominant[2], 0.35)
+    ranked = sorted(described, key=score, reverse=True)
+    accent_hue, _, accent_sat, _ = ranked[0]
     accent_sat = min(max(accent_sat, 0.45), 0.72)
-    if max(score(c) for c in described) < 0.02:
+    if score(ranked[0]) < 0.02:
         # A grey wallpaper: a quiet accent in its own tint.
         accent_hue, accent_sat = base_hue, 0.35
+    result = [(base_hue, base_sat, accent_hue, accent_sat)]
+    taken = [accent_hue]
+    for colour in ranked[1:]:
+        hue, _, saturation, _ = colour
+        if len(result) >= MAX_VARIANTS or score(colour) < 0.02:
+            break
+        if all(hue_gap(hue, other) >= MIN_HUE_GAP for other in taken):
+            taken.append(hue)
+            # Android-like: the seed tints the neutrals too, so each looks distinct.
+            result.append((hue, min(saturation, 0.3), hue, min(max(saturation, 0.45), 0.72)))
+    return result
+
+
+def roles(mode, base_hue, base_sat, accent_hue, accent_sat):
     dark = mode == 'dark'
     neutral = base_sat * (0.55 if dark else 0.45)
     if dark:
         background = hls(base_hue, 0.075, neutral)
-        roles = {
+        colors = {
             'background': background,
             'surface': hls(base_hue, 0.13, neutral),
             'surfaceAlt': hls(base_hue, 0.10, neutral),
@@ -115,14 +133,14 @@ def build(path, mode=None):
             'muted': readable(base_hue, 0.66, min(base_sat, 0.2), background, 4.5, False),
             'accent': readable(accent_hue, 0.66, accent_sat, background, 4.5, False),
         }
-        roles['accentHover'] = hls(accent_hue, min(0.82, colorsys.rgb_to_hls(
-            *[int(roles['accent'][i:i + 2], 16) / 255 for i in (1, 3, 5)])[1] + 0.1), accent_sat)
-        roles['onAccent'] = background
+        colors['accentHover'] = hls(accent_hue, min(0.82, colorsys.rgb_to_hls(
+            *[int(colors['accent'][i:i + 2], 16) / 255 for i in (1, 3, 5)])[1] + 0.1), accent_sat)
+        colors['onAccent'] = background
         status = {name: readable(hue / 360, 0.7, 0.6, background, 4.5, False)
                   for name, hue in STATUS_HUES.items()}
     else:
         background = hls(base_hue, 0.955, neutral)
-        roles = {
+        colors = {
             'background': background,
             'surface': hls(base_hue, 0.985, neutral),
             'surfaceAlt': hls(base_hue, 0.92, neutral),
@@ -134,9 +152,27 @@ def build(path, mode=None):
             'muted': readable(base_hue, 0.42, min(base_sat, 0.2), background, 4.5, True),
             'accent': readable(accent_hue, 0.44, accent_sat, background, 4.5, True),
         }
-        roles['accentHover'] = hls(accent_hue, 0.36, accent_sat)
-        roles['onAccent'] = hls(base_hue, 0.98, 0.1)
+        colors['accentHover'] = hls(accent_hue, 0.36, accent_sat)
+        colors['onAccent'] = hls(base_hue, 0.98, 0.1)
         status = {name: readable(hue / 360, 0.42, 0.65, background, 4.5, True)
                   for name, hue in STATUS_HUES.items()}
+    return colors | status
+
+
+def build(path, mode=None, variant=0):
+    """The palette for a wallpaper; mode is light or dark, else the image decides.
+
+    variant 0 is the automatic choice; the others start from other colours of
+    the image. The result lists every variant's preview colours.
+    """
+    colors, mean = sample(path)
+    if not colors:
+        raise ValueError('The wallpaper has no colours to read')
+    mode = mode if mode in ('light', 'dark') else 'light' if mean > 0.6 else 'dark'
+    described = [colorsys.rgb_to_hls(*rgb) + (share,) for rgb, share in colors]
+    options = [roles(mode, *seed) for seed in seeds(described)]
+    variant = variant if isinstance(variant, int) and 0 <= variant < len(options) else 0
+    previews = [{role: option[role] for role in PREVIEW_ROLES} for option in options]
     return {'id': ID, 'name': 'Adaptativo · fondo de pantalla', 'mode': mode,
-            'source': str(path), 'generator': GENERATOR, 'colors': roles | status}
+            'source': str(path), 'generator': GENERATOR, 'variant': variant,
+            'variants': previews, 'colors': options[variant]}

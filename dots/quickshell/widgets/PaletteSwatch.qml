@@ -8,10 +8,12 @@ import "../core"
 // a selected row and a strip of accent, text, green and red.
 Rectangle {
     id: swatch
-    required property string paletteId
+    property string paletteId: ""
+    // Colours given directly (a wallpaper alternative) instead of a palette file.
+    property var preview: null
     property var colors: ({})
     function c(name, fallback) {
-        return colors[name] || fallback;
+        return (preview || colors)[name] || fallback;
     }
     readonly property string file: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/hypr/theme/palettes/" + paletteId + ".json"
 
@@ -24,7 +26,7 @@ Rectangle {
     clip: true
 
     FileView {
-        path: swatch.paletteId ? swatch.file : ""
+        path: swatch.paletteId && !swatch.preview ? swatch.file : ""
         blockLoading: true
         printErrors: false
         // The adaptive palette is rewritten when the wallpaper changes.

@@ -15,6 +15,9 @@ Scope {
     // The palette follows the wallpaper (theme-manager.py adaptive).
     readonly property bool adaptive: snapshot.adaptive === true
     readonly property string adaptiveId: "wallpaper"
+    // Colour alternatives taken from the same wallpaper (Android-like); 0 is automatic.
+    readonly property var adaptiveVariants: adaptive && Array.isArray(snapshot.variants) ? snapshot.variants : []
+    readonly property int adaptiveVariant: adaptive && Number.isInteger(snapshot.variant) ? snapshot.variant : 0
     // Fixed palettes, without the generated wallpaper one.
     readonly property var palettes: available.filter(profile => profile.id !== adaptiveId)
     readonly property var available: Array.isArray(snapshot.available) ? snapshot.available : []
@@ -159,7 +162,10 @@ Scope {
     function toggleMode() {
         run(["mode", "toggle"]);
     }
-    function toggleAdaptive() {
+    function setAdaptiveVariant(index) {
+        run(["variant", String(index)]);
+    }
+        function toggleAdaptive() {
         run(["adaptive", "toggle"]);
     }
     function toggleAutomatic() {
