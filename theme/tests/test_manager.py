@@ -139,6 +139,12 @@ class ThemeTests(unittest.TestCase):
             self.assertNotEqual(self.manager.change('cycle')['id'], 'wallpaper')
             self.assertFalse(self.manager.settings()['adaptive'])
             self.assertTrue(self.manager.change('set', 'wallpaper')['adaptive'])
+            # At login the wallpaper daemon may not answer yet: the last
+            # wallpaper colours stay instead of the scheduled palette.
+            self.manager.change('auto', 'on')
+            with patch.object(module.Manager, 'wallpaper', lambda manager: None):
+                result = self.manager.change('tick')
+            self.assertEqual((result['id'], result['source']), ('wallpaper', snow))
             self.assertFalse(self.manager.change('set', 'ocean')['adaptive'])
         # Without adaptation, light/dark picks the schedule's palette for that mode.
         self.assertEqual(self.manager.change('mode', 'light')['id'], self.manager.settings()['dayTheme'])

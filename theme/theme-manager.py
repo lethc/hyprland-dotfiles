@@ -372,6 +372,11 @@ class Manager:
             elif command == 'tick':
                 if settings['adaptive'] and self.adaptive_palette(self.adaptive_mode(settings, current), strict=False):
                     desired = adaptive_id
+                elif settings['adaptive'] and adaptive_id in self.profiles:
+                    # The wallpaper cannot be read yet (at login awww starts after
+                    # this service): keep the last wallpaper colours instead of
+                    # flashing the scheduled palette until the next tick.
+                    desired = adaptive_id
                 else:
                     desired = scheduled_theme(settings) if settings['automatic'] else current
             else:
