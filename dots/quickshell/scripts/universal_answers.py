@@ -92,17 +92,39 @@ def convert(query):
 
 CURRENCIES={'$':'USD','usd':'USD','dollar':'USD','dollars':'USD','dolar':'USD','dolares':'USD','€':'EUR','eur':'EUR','euro':'EUR','euros':'EUR','£':'GBP','gbp':'GBP','pound':'GBP','libras esterlinas':'GBP','pen':'PEN','sol':'PEN','soles':'PEN','s/':'PEN','jpy':'JPY','yen':'JPY','cny':'CNY','yuan':'CNY','cad':'CAD','aud':'AUD','chf':'CHF','mxn':'MXN','brl':'BRL','inr':'INR'}
 
+# An amount may be grouped for reading: 100 000, 100.000, 1,500,000 or 1.234,50.
+AMOUNT=r'(\d{1,3}(?:[ .,]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)'
+
+def parse_amount(text):
+    text=text.replace(' ','')
+    seps=[c for c in text if c in '.,']
+    if not seps:return float(text)
+    last=text.rfind(seps[-1])
+    # One kind of separator used once, not followed by three digits: a decimal
+    # point (2.5, 12,50). Repeated, or followed by three digits: thousands.
+    if len(set(seps))==1 and (len(seps)>1 or len(text)-last-1==3):
+        return float(text.replace(seps[0],''))
+    whole,decimals=text[:last],text[last+1:]
+    return float(whole.replace('.','').replace(',','')+'.'+decimals)
+
+def money(value):
+    """Two decimals at most, thousands spaced from 10 000 on (520 245.33)."""
+    value=round(value,2)
+    text=f'{value:,.2f}'.removesuffix('.00')
+    whole=text.split('.')[0]
+    return text.replace(',',' ') if len(whole.replace(',',''))>4 else text.replace(',','')
+
 def currency_intent(query):
     query=normal(query).strip()
     # The target may repeat an amount ("10pen to 10usd"); only its currency matters.
-    target=r'(?:\s+(?:to|in|en|a)\s+(?:\d+(?:[.,]\d+)?\s*)?(.+))?'
-    prefix=re.fullmatch(r'([$€£]|s/)\s*(\d+(?:[.,]\d+)?)'+target,query)
-    if prefix:amount=float(prefix[2].replace(',','.'));src=CURRENCIES[prefix[1]];dst=CURRENCIES.get(prefix[3] or '')
+    target=r'(?:\s+(?:to|in|en|a)\s+(?:'+AMOUNT+r'\s*)?(.+))?'
+    prefix=re.fullmatch(r'([$€£]|s/)\s*'+AMOUNT+target,query)
+    if prefix:amount=parse_amount(prefix[2]);src=CURRENCIES[prefix[1]];dst=CURRENCIES.get(prefix[4] or '')
     else:
         # The space between amount and currency is optional: 100$, 50€, 100usd.
-        m=re.fullmatch(r'(\d+(?:[.,]\d+)?)\s*(.+?)'+target,query)
+        m=re.fullmatch(AMOUNT+r'\s*(.+?)'+target,query)
         if not m:return None
-        amount=float(m[1].replace(',','.'));src=CURRENCIES.get(m[2]);dst=CURRENCIES.get(m[3] or '')
+        amount=parse_amount(m[1]);src=CURRENCIES.get(m[2]);dst=CURRENCIES.get(m[4] or '')
     # Without a target, convert to soles; soles themselves go to dollars.
     return (amount,src,dst or ('USD' if src=='PEN' else 'PEN')) if src else None
 
@@ -135,8 +157,10 @@ class Answers:
             if intent and online:
                 amount,src,dst=intent
                 rate=self.fetch(f'https://api.frankfurter.dev/v2/rate/{src}/{dst}',86400)
-                value=number(amount*float(rate['rate']))+' '+dst
-                return dict(title=value,subtitle=query,copy=value,icon='currency_exchange',provider='Frankfurter · '+rate['date'])
+                result=amount*float(rate['rate'])
+                value=money(result)+' '+dst
+                # The copy has no spaces, so it pastes into forms and calculators.
+                return dict(title=value,subtitle=query,copy=money(result).replace(' ','')+' '+dst,icon='currency_exchange',provider='Frankfurter · '+rate['date'])
             if time_match:
                 name=time_match[1];zone=ZONES.get(normal(name),name if '/' in name else '')
                 if not zone and online:

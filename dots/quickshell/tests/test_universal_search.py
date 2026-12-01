@@ -9,7 +9,7 @@ from unittest.mock import patch
 SCRIPTS=Path(__file__).resolve().parents[1]/'scripts'
 sys.path.insert(0,str(SCRIPTS))
 from universal_index import FileIndex,parse_query
-from universal_answers import calculate,convert,Answers,currency_intent
+from universal_answers import calculate,convert,Answers,currency_intent,money
 from universal_sources import Sources
 from universal_preview import preview
 
@@ -103,12 +103,23 @@ class AnswerTests(unittest.TestCase):
         self.assertEqual(currency_intent('s/100'),(100.,'PEN','USD'))
         self.assertEqual(currency_intent('10pen to 10usd'),(10.,'PEN','USD'))
         self.assertIsNone(currency_intent('2026'))
+    def test_currency_amounts_may_be_grouped_for_reading(self):
+        for query in ('$100 000','$100.000','$100,000','100 000 usd'):
+            self.assertEqual(currency_intent(query),(100000.,'USD','PEN'))
+        self.assertEqual(currency_intent('$1.234,50'),(1234.5,'USD','PEN'))
+        self.assertEqual(currency_intent('$1,500,000 a eur'),(1500000.,'USD','EUR'))
+        self.assertEqual(currency_intent('$2.5'),(2.5,'USD','PEN'))
+        self.assertEqual(currency_intent('$12,50'),(12.5,'USD','PEN'))
+        self.assertIsNone(currency_intent('$100 00'))
+        self.assertEqual(money(520245.3333),'520 245.33')
+        self.assertEqual(money(4161.96),'4161.96')
+        self.assertEqual(money(1200.0),'1200')
     def test_currency_requires_recognised_explicit_intent_and_attributes_date(self):
         self.assertEqual(currency_intent('$70'),(70.,'USD','PEN'))
         self.assertEqual(currency_intent('56 euro to pen'),(56.,'EUR','PEN'))
         a=Answers()
         with patch.object(a,'fetch',return_value={'rate':1.2,'date':'2026-10-27'}) as fetch:
-            answer=a.answer('56 euro');self.assertEqual(answer['copy'],'67.2 PEN')
+            answer=a.answer('56 euro');self.assertEqual(answer['copy'],'67.20 PEN')
             self.assertIn('2026-10-27',answer['provider']);fetch.assert_called_once()
         with patch.object(a,'fetch') as fetch:
             self.assertIsNone(a.answer('my private document'))
