@@ -84,6 +84,21 @@ class ThemeTests(unittest.TestCase):
         image.save(path)
         return str(path)
 
+    def test_single_hue_wallpaper_still_offers_alternatives(self):
+        from PIL import Image
+        import wallpaper_palette
+        # Shades of one navy blue: no other colours of its own.
+        path = self.state / 'navy.png'
+        image = Image.new('RGB', (60, 60), (31, 32, 92))
+        image.paste(Image.new('RGB', (60, 30), (24, 29, 46)), (0, 30))
+        image.save(path)
+        result = wallpaper_palette.build(str(path), 'dark')
+        self.assertEqual(len(result['variants']), wallpaper_palette.MAX_VARIANTS)
+        accents = {variant['accent'] for variant in result['variants']}
+        self.assertEqual(len(accents), wallpaper_palette.MAX_VARIANTS)
+        for variant in result['variants']:
+            self.assertGreaterEqual(wallpaper_palette.contrast(variant['accent'], variant['background']), 4.5)
+
     def test_wallpaper_colour_alternatives(self):
         from unittest.mock import patch
         from PIL import Image

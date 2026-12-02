@@ -11,7 +11,7 @@ from pathlib import Path
 
 ID = 'wallpaper'
 # Bumped when the colours a wallpaper gives change, so saved palettes are rebuilt.
-GENERATOR = 4
+GENERATOR = 5
 
 # Fixed hues (degrees) for the status roles.
 STATUS_HUES = {'red': 352, 'orange': 25, 'yellow': 45, 'green': 115,
@@ -80,6 +80,9 @@ def sample(path):
 MAX_VARIANTS = 4
 # Seeds closer than this on the colour wheel would give near-identical palettes.
 MIN_HUE_GAP = 25 / 360
+# Hue turns for palettes derived from the wallpaper's colour when it has too few
+# of its own: neighbours on either side first, then the complement.
+DERIVED_TURNS = (45 / 360, -45 / 360, 180 / 360)
 PREVIEW_ROLES = ('background', 'surface', 'selection', 'border', 'text', 'accent', 'green', 'red')
 
 
@@ -112,6 +115,15 @@ def seeds(described):
             taken.append(hue)
             # Android-like: the seed tints the neutrals too, so each looks distinct.
             result.append((hue, min(saturation, 0.3), hue, min(max(saturation, 0.45), 0.72)))
+    # A wallpaper of a single hue has no other colours to offer: like Android,
+    # fill the gaps with palettes turned around the wallpaper's own colour.
+    for turn in DERIVED_TURNS:
+        if len(result) >= MAX_VARIANTS:
+            break
+        hue = (accent_hue + turn) % 1
+        if all(hue_gap(hue, other) >= MIN_HUE_GAP for other in taken):
+            taken.append(hue)
+            result.append((hue, min(base_sat, 0.3), hue, accent_sat))
     return result
 
 
