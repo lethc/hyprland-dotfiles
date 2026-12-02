@@ -606,4 +606,6 @@ PanelWindow {
             iconSource: switcher.dragIcon
         }
     }
+
+    BusyCursor { busy: switcher.busy }
 }

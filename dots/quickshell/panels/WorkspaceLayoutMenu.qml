@@ -42,6 +42,7 @@ PopupWindow {
         BarReveal { shown: menu.visible }
         anchors.fill: parent
         legacyRadius: 12
+        BusyCursor { busy: menu.state.busy }
         HoverHandler { id: pointer }
         Column {
             id: content

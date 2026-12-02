@@ -219,6 +219,7 @@ GridLayout {
         onDropped: (key, positionX) => status.drop(key, positionX)
         control: StatusTile {
             id: vpnTile
+            busy: status.vpn.busy
             anchors.verticalCenter: parent.verticalCenter
             // Connected: a filled green shield on a green-tinted pill with a
             // "VPN" label, so it reads at a glance; connecting pulses.
@@ -254,6 +255,7 @@ GridLayout {
             Accessible.name: "Filtro de luz azul: " + (status.sunset.enabled ? "activado" : "desactivado")
             anchors.verticalCenter: parent.verticalCenter
             emphasized: status.sunset.enabled
+            busy: status.sunset.busy
             icon: status.sunset.error ? "warning" : status.sunset.enabled ? "visibility_off" : "visibility"
             ink: Theme.text
             interactive: true
@@ -469,6 +471,7 @@ GridLayout {
         onDropped: (key, positionX) => status.drop(key, positionX)
         control: StatusTile {
             id: updatesTile
+            busy: status.updates.busy || status.updates.upgrading
             anchors.verticalCenter: parent.verticalCenter
             icon: status.updates.barIcon
             label: status.updates.barLabel
@@ -498,7 +501,7 @@ GridLayout {
         onDropped: (key, positionX) => status.drop(key, positionX)
         control: StatusTile {
             id: themeTile
-
+            busy: Theme.busy
             Accessible.name: "Cambiar tema: " + Theme.displayName
             anchors.verticalCenter: parent.verticalCenter
             icon: Theme.busy ? "hourglass_empty" : "palette"

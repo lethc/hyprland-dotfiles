@@ -6,6 +6,8 @@ import "../core"
 Rectangle {
     id: tile
 
+    // Shows the working pointer over the tile while its action loads.
+    property bool busy: false
     property bool emphasized: false
     property color fill: "transparent"
     property color hoverFill: Appearance.hover
@@ -123,4 +125,5 @@ Rectangle {
         text: tile.tooltipText
         hovered: tile.interactive && mouse.containsMouse && !mouse.pressed
     }
+    BusyCursor { busy: tile.busy }
 }

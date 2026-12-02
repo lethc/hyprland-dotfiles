@@ -785,4 +785,6 @@ PanelWindow {
         font.weight: Font.DemiBold
         font.letterSpacing: 0.8
     }
+
+    BusyCursor { busy: panel.store.busy || panel.store.connecting }
 }

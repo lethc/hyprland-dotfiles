@@ -333,4 +333,6 @@ Item {
         font.pixelSize: 12
         textFormat: Text.PlainText
     }
+
+    BusyCursor { busy: wifi.busy }
 }

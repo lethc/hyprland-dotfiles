@@ -952,4 +952,6 @@ PanelWindow {
             info: panel.dataFor(controlId)
         }
     }
+
+    BusyCursor { busy: Theme.busy || Language.busy }
 }

@@ -21,6 +21,7 @@ AnimatedPopup {
         BarReveal { shown: menu.visible }
         anchors.fill: parent
         legacyRadius: 12
+        BusyCursor { busy: menu.state.busy }
         focus: true
         Keys.onEscapePressed: menu.visible = false
         Column {

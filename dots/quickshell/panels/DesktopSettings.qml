@@ -169,4 +169,6 @@ FloatingWindow {
             z: 100
         }
     }
+
+    BusyCursor { busy: Theme.busy || Language.busy || DesktopProfiles.busy || HyprSettings.pendingMonitor || !!settings.barWindow?.sunset?.busy }
 }

@@ -40,3 +40,4 @@ SettingsLink 1.0 SettingsLink.qml
 SettingsCombo 1.0 SettingsCombo.qml
 SettingsSlider 1.0 SettingsSlider.qml
 PaletteSwatch 1.0 PaletteSwatch.qml
+BusyCursor 1.0 BusyCursor.qml

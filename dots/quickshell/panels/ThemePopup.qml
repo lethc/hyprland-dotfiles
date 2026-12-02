@@ -26,5 +26,6 @@ AnimatedPopup {
             anchors.fill: parent
             anchors.margins: 20
         }
+        BusyCursor { busy: Theme.busy }
     }
 }
