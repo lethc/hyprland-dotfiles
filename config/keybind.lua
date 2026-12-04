@@ -153,7 +153,7 @@ for _, motion in ipairs({ { "left", "H" }, { "down", "J" }, { "up", "K" }, { "ri
 			windows,
 			super .. " + " .. key,
 			"Enfocar ventana hacia " .. names[direction],
-			hl.dsp.focus({ direction = direction })
+			function() window_actions.focus_direction(direction) end
 		)
 		bind(
 			windows,

@@ -15,6 +15,16 @@ local function selector(workspace)
 	return "name:" .. workspace.name
 end
 
+-- Focus the neighbouring window and, when it floats, bring it to the front:
+-- Hyprland moves the focus but leaves overlapping floating windows stacked.
+function actions.focus_direction(direction)
+	hl.dispatch(hl.dsp.focus({ direction = direction }))
+	local window = hl.get_active_window()
+	if window and window.floating then
+		hl.dispatch(hl.dsp.window.alter_zorder({ window = "address:" .. window.address, mode = "top" }))
+	end
+end
+
 function actions.toggle_floating_all(workspace)
 	workspace = workspace or current_workspace()
 	if not workspace or workspace.name == "special:quickshell-dock" then
