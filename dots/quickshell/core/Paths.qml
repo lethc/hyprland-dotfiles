@@ -10,6 +10,8 @@ QtObject {
     readonly property string archLogo: Quickshell.shellPath("assets/ArchLinux.svg")
     readonly property string barLayoutState: Quickshell.shellPath("state/bar-layout.json")
     readonly property string controlCenterState: Quickshell.shellPath("state/control-center.json")
+    readonly property string emojiData: Quickshell.shellPath("assets/emoji.json")
+    readonly property string emojiState: Quickshell.shellPath("state/emoji.json")
     readonly property string dockDefaults: Quickshell.shellPath("config/dock.json")
     readonly property string dockConfig: Quickshell.shellPath("state/dock-config.json")
     readonly property string dockState: Quickshell.shellPath("state/dock-state.json")

@@ -4,7 +4,7 @@ import "../../services/UniversalSearchLogic.js" as Logic
 TestCase {
     name:"UniversalSearch"
     function test_modes_and_prefixes() {
-        compare(Logic.modes(false).length,16);
+        compare(Logic.modes(false).length,17);
         compare(Logic.modePrefix("@style i3").mode,"style");
         compare(Logic.keywordMode("tema ").mode,"style");
         compare(Logic.keywordMode("Theme dee").query,"dee");

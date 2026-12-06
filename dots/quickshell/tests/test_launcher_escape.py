@@ -21,6 +21,7 @@ TestCase {
  name: "LauncherEscape"
  QtObject { id:appMenu;property bool visible:false }
  QtObject { id:query;property string text:"" }
+ QtObject { id:emojiPane;function handleKey(event){return false} }
  QtObject {
   id:launcher
   property bool opened:true
@@ -28,11 +29,15 @@ TestCase {
   property bool preferencesOpen:false
   property bool choosingDefault:false
   property bool showPath:false
+  property bool deepinCompact:false
+  property bool translating:false
+  property bool emojiMode:false
   property string savedWebQuery:"saved search"
   property string mode:"all"
   property string scopePath:""
   property string chosenEngine:""
   function setMode(value) { fail("Escape must not change search mode") }
+  function closePreview() { previewOpen=false }
 '''+handler+'''
  }
  function init() {

@@ -53,3 +53,4 @@ CpuPopup 1.0 CpuPopup.qml
 RamPopup 1.0 RamPopup.qml
 DiskPopup 1.0 DiskPopup.qml
 NetworkPopup 1.0 NetworkPopup.qml
+EmojiPane 1.0 EmojiPane.qml

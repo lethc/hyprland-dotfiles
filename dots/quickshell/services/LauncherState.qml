@@ -8,6 +8,8 @@ Scope {
     id: state
     readonly property alias universal: universalStore
     UniversalSearchState { id: universalStore }
+    readonly property alias emoji: emojiStore
+    EmojiState { id: emojiStore }
 
     readonly property var apps: Applications.values
     property string error: ""

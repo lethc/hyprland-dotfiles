@@ -30,7 +30,7 @@ respetan el mismo límite, sin reducir el tamaño del texto.
 Los botones superiores cambian de modo. La flecha y la rueda permiten llegar a
 los modos de la derecha. También se puede escribir `@files `, `@apps `, `@web `,
 `@herdr `, `@bookmarks `, `@wallpaper `, `@config `, `@places `,
-`@actions ` o `@clipboard ` antes de una consulta.
+`@emoji `, `@actions ` o `@clipboard ` antes de una consulta.
 
 Los atajos existentes conservan sus teclas y ahora abren estos modos:
 
@@ -43,6 +43,7 @@ Los atajos existentes conservan sus teclas y ahora abren estos modos:
 | Super+Alt+P | Carpetas |
 | Super+Shift+O | Configuraciones |
 | Super+Ctrl+P | Fondos de pantalla |
+| Super+. | Emoji |
 
 Los scripts de `dots/.scripts/quickshell/` siguen disponibles para llamadas que
 necesitan una selección por stdin/stdout; no se rompe ese protocolo.
@@ -74,6 +75,32 @@ Las configuraciones conservan Kitty + Neovim. Los marcadores
 conservan Zen y las sesiones conservan el comando `herdr session attach`.
 El portapapeles reutiliza el historial de Clipse: Enter copia el elemento;
 la acción «Portapapeles completo» abre Clipse si se necesita su interfaz.
+
+## Emoji
+
+`Super + .` (también la pestaña **Emoji**, el prefijo `@emoji ` o escribir
+«emoji » en Todo) abre un selector de emojis con categorías, una cuadrícula y,
+debajo, el emoji seleccionado con su nombre, sus palabras clave y el tono de piel.
+Sustituye a Smile.
+
+- Escribe para buscar en español o en inglés, sin importar mayúsculas ni tildes
+  («corazon», «gato», «risa», «heart»). Varias palabras deben coincidir todas.
+- Sin búsqueda se ven las categorías (la pestaña con el reloj son los
+  **recientes**, que se guardan en `state/emoji.json`). `Tab` y `Shift+Tab`
+  cambian de categoría; con una búsqueda recorren los resultados.
+- Flechas, `Re Pág` y `Av Pág` mueven la selección; pasar el ratón también.
+- `Enter` o un clic escribe el emoji en la ventana que tenía el foco y lo copia.
+  Escribir requiere `wtype`; sin él solo se copia, y se pega con Ctrl+V.
+  `Ctrl+Enter` o `Ctrl`+clic lo copia y deja abierto el selector para elegir más.
+- `Alt+1`…`Alt+5` eligen un tono de piel, de claro a oscuro, y `Alt+0` vuelve
+  al predeterminado. También se puede pulsar la mano de la esquina. Solo cambia
+  los emojis que tienen tonos y la elección se conserva.
+
+La lista está incluida en `assets/emoji.json` (1874 emojis con palabras clave en
+español e inglés), así que no depende de ningún paquete. Se regenera con
+`scripts/build-emoji-data.py`, que lee los datos de emojibase que ya trae Smile
+(MIT; las palabras clave son anotaciones CLDR de Unicode). `scripts/emoji-insert.py`
+copia y escribe el emoji.
 
 ## Layout del workspace
 

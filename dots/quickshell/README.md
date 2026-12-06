@@ -263,6 +263,7 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | --- | --- |
 | `services/DesktopState.qml` | Audio, RAM, CPU y disco compartidos, historial de uso en memoria, reproductor MPRIS e iconos. |
 | `core/Theme.qml` | Singleton de paleta y comunicación con el gestor de temas del escritorio. |
+| `services/EmojiState.qml` / `services/EmojiLogic.js` | Lista de emojis (se lee al abrir el modo Emoji), recientes, tono de piel y búsqueda. |
 | `services/LauncherState.qml` | Aplicaciones fijadas y estadísticas de uso del launcher. |
 | `services/NetworkState.qml` | Estado resumido de la red. |
 | `services/VpnState.qml` | Estado y operaciones de VPN. |
@@ -281,6 +282,7 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | `panels/ClockMenu.qml` | Clic derecho en la fecha: componentes visibles, formato y orden. |
 | `panels/MetricPopup.qml` | Marco común de los paneles de CPU, RAM, disco y red: cabecera, scroll y lectura periódica de `scripts/metric-details.py`. |
 | `panels/CpuPopup.qml` / `panels/RamPopup.qml` / `panels/DiskPopup.qml` / `panels/NetworkPopup.qml` | Un panel por indicador, con sus propios datos. |
+| `panels/EmojiPane.qml` | Selector de emojis del buscador universal (modo Emoji, `Super + .`): categorías, cuadrícula, vista previa y tono de piel. |
 | `panels/BatteryPopup.qml` | Carga, salud y consumo de la batería, con el selector de perfil de energía. |
 | `panels/SystemStatsMenu.qml` | Clic derecho en CPU/RAM/disco para elegir su presentación en la barra. |
 | `panels/TaskMenu.qml` | Acciones sobre una ventana concreta. |
@@ -322,6 +324,8 @@ Los scripts Python siguen siendo ejecutables independientes: consultan el sistem
 | `scripts/audio-command.py` | Estado, cambio de volumen y mute mediante `pw-volume`. |
 | `scripts/network-status.py` | Resumen del estado de red. |
 | `scripts/quick-settings-status.py` | Datos que necesita el panel de ajustes rápidos. |
+| `scripts/emoji-insert.py` | Copia un emoji y, si `wtype` está instalado, lo escribe en la ventana activa. |
+| `scripts/build-emoji-data.py` | Genera `assets/emoji.json` (emojis con palabras clave en español e inglés) a partir de datos de emojibase. |
 | `scripts/metric-details.py` | Lecturas de solo lectura para los paneles de CPU, RAM, disco y red (`cpu`, `ram`, `disk`, `network`). |
 | `scripts/system-details.py` | Información detallada de la batería. |
 | `scripts/wifi-control.py` | Consultas y operaciones de Wi-Fi. |

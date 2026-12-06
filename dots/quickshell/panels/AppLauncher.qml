@@ -10,6 +10,7 @@ import "../services/WebSearchLogic.js" as WebSearch
 import "../services/UniversalSearchLogic.js" as SearchLogic
 import "../services/LauncherGeometry.js" as LauncherGeometry
 import "../core/DesktopStyles.js" as DesktopStyles
+import "../services/EmojiLogic.js" as EmojiLogic
 
 PanelWindow {
     id: launcher
@@ -56,6 +57,7 @@ PanelWindow {
     readonly property var modes: SearchLogic.modes(Language.english)
     readonly property var currentMode: modes.find(m => m.id === mode) || modes[0]
     readonly property bool translating: mode === "translate"
+    readonly property bool emojiMode: mode === "emoji"
     readonly property bool fileMode: !translating && (["files", "places", "wallpaper"].includes(mode) || query.text.startsWith("/") || /(?:ext|type|kind|tag|tipo|etiqueta):/.test(query.text) || query.text.startsWith("#"))
     readonly property var defaultEngine: WebSearch.engine(universal.engines, AppearanceSettings.webSearchEngine)
     readonly property var webIntent: WebSearch.intent(universal.engines, AppearanceSettings.webSearchEngine, chosenEngine, query.text)
@@ -125,7 +127,7 @@ PanelWindow {
         }));
     }
     function buildResults() {
-        if (translating) return [];
+        if (translating || emojiMode) return [];
         if (mode === "colors") return colorResults(query.text);
         if (mode === "layout") return layoutResults(query.text);
         if (mode === "style") return styleResults(query.text);
@@ -162,12 +164,14 @@ PanelWindow {
     function refresh() {
         if (!opened) return;
         if (translating) { universal.translate(query.text); return; }
+        if (emojiMode) return;
         if (mode === "layout") { workspaceLayouts?.refresh(); return; }
         if (mode === "style" || mode === "colors") return;
         universal.search(mode, kind === "pdf" ? "ext:pdf " + query.text : query.text, scopePath, kind === "pdf" ? "" : kind);
     }
     function setMode(value, text = "") {
         closeTimer.stop();universal.clear();
+        if (value==="emoji") state.emoji.load();
         mode=value; kind=""; scopePath=""; chosenEngine=""; choosingDefault=false;
         previewOpen=false; preferencesOpen=false; query.text=text; selected=0; navigationActive=false;
         wallpaperPreviewDismissed=false;
@@ -250,6 +254,15 @@ PanelWindow {
         setMode(mode === "pinned" ? "clipboard" : "pinned", query.text);
     }
     function copy(value) { Language.execDetached(["wl-copy","--",value]); }
+    // Enter writes the emoji into the window that had focus (when wtype is
+    // installed) and copies it; Ctrl+Enter only copies and keeps the picker open.
+    function chooseEmoji(entry, keepOpen) {
+        const value=EmojiLogic.withSkin(entry,state.emoji.skin);
+        state.emoji.use(entry.e);
+        if (keepOpen) { copy(value); emojiPane.flash(); query.forceActiveFocus(); return; }
+        opened=false;
+        Language.execDetached(["python3",Paths.script("emoji-insert.py"),value]);
+    }
     // Copies the selected part of the translation, or all of it.
     function copyTranslation() {
         if (!translatePane.copyText) return;
@@ -276,6 +289,7 @@ PanelWindow {
         // Ctrl+C copies the translation (or its selected part) unless text is
         // selected in the search field, which then copies as usual.
         else if (translating && ctrl && event.key === Qt.Key_C && universal.translation?.text && !query.selectedText) copyTranslation();
+        else if (emojiMode && emojiPane.handleKey(event)) {}
         else if (ctrl && event.key >= Qt.Key_0 && event.key <= Qt.Key_4) setMode(["all","apps","files","actions","clipboard"][event.key-Qt.Key_0]);
         else if (alt && event.key === Qt.Key_P) togglePinnedOnly();
         else if (event.key === Qt.Key_Escape) {
@@ -349,7 +363,7 @@ PanelWindow {
         opacity:reveal.progress;scale:.97+.03*reveal.progress
         enabled:launcher.opened
         width:Math.min(launcher.previewOpen ? (launcher.wallpaperMode ? launcher.wallpaperWidth : 1120) : 760,launcher.searchArea.width)
-        height:launcher.deepinCompact?76:LauncherGeometry.height(launcher.previewOpen && launcher.wallpaperMode ? 760 : launcher.previewOpen || launcher.preferencesOpen ? 650 : launcher.translating ? 440 : launcher.grid ? 550 : Math.max(260,205+(launcher.scopePath || launcher.chosenEngine ? 25 : 0)+(launcher.universal.answer ? 108 : 0)+Math.min(launcher.matches.length,7)*61),launcher.searchArea)
+        height:launcher.deepinCompact?76:LauncherGeometry.height(launcher.previewOpen && launcher.wallpaperMode ? 760 : launcher.previewOpen || launcher.preferencesOpen ? 650 : launcher.emojiMode ? 580 : launcher.translating ? 440 : launcher.grid ? 550 : Math.max(260,205+(launcher.scopePath || launcher.chosenEngine ? 25 : 0)+(launcher.universal.answer ? 108 : 0)+Math.min(launcher.matches.length,7)*61),launcher.searchArea)
         Behavior on height { NumberAnimation {duration:120;easing.type:Easing.OutCubic} }
         radius:launcher.i3 ? 0 : DesktopStyle.kali ? 6 : DesktopStyle.deepin?12:20
         color:launcher.i3 ? launcher.i3Menu.background : Appearance.panel
@@ -363,7 +377,7 @@ PanelWindow {
             Item {
                 // Ends the row at width-18, the right edge of the divider, chips and list.
                 width:dialog.width-166;height:36
-                Text { anchors.verticalCenter:parent.verticalCenter;visible:!query.text;text:launcher.chosenEngine ? WebSearch.engine(launcher.universal.engines,launcher.chosenEngine)?.label || "Web" : launcher.scopePath ? launcher.scopePath.split("/").pop() : launcher.mode === "apps" ? Language.tr("Buscar aplicaciones…", "Search applications…") : launcher.translating ? Language.tr("Texto para traducir…", "Text to translate…") : launcher.mode === "layout" ? Language.tr("Elegir el layout del workspace…", "Choose the workspace layout…") : launcher.mode === "style" ? Language.tr("Elegir el estilo del escritorio…", "Choose the desktop style…") : launcher.mode === "colors" ? Language.tr("Elegir los colores…", "Choose the colours…") : Language.tr("Buscar en todas partes…", "Search everywhere…");color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:21 }
+                Text { anchors.verticalCenter:parent.verticalCenter;visible:!query.text;text:launcher.chosenEngine ? WebSearch.engine(launcher.universal.engines,launcher.chosenEngine)?.label || "Web" : launcher.scopePath ? launcher.scopePath.split("/").pop() : launcher.mode === "apps" ? Language.tr("Buscar aplicaciones…", "Search applications…") : launcher.translating ? Language.tr("Texto para traducir…", "Text to translate…") : launcher.emojiMode ? Language.tr("Buscar emoji… (corazón, gato, risa)", "Search emoji… (heart, cat, laugh)") : launcher.mode === "layout" ? Language.tr("Elegir el layout del workspace…", "Choose the workspace layout…") : launcher.mode === "style" ? Language.tr("Elegir el estilo del escritorio…", "Choose the desktop style…") : launcher.mode === "colors" ? Language.tr("Elegir los colores…", "Choose the colours…") : Language.tr("Buscar en todas partes…", "Search everywhere…");color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:21 }
                 TextInput {
                     id:query;objectName:"universal-search-query"
                     anchors.fill:parent;color:launcher.ink;font.family:launcher.uiFont;font.pixelSize:21
@@ -468,7 +482,7 @@ PanelWindow {
             Connections { target:launcher; function onTranslatingChanged(){ if(!launcher.translating) languagePicker.side=""; } function onOpenedChanged(){ if(!launcher.opened) languagePicker.side=""; } }
         }
         Row {
-            x:20;y:117;spacing:8;visible:!launcher.fileMode && !launcher.translating
+            x:20;y:117;spacing:8;visible:!launcher.fileMode && !launcher.translating && !launcher.emojiMode
             Text {text:launcher.mode==="web" ? Language.tr("Predeterminado: ", "Default: ")+(launcher.defaultEngine?.label || "Google") : ["clipboard","pinned"].includes(launcher.mode) ? Language.tr("Ctrl + P · Fijar o quitar · Alt + P · Solo fijados", "Ctrl + P · Pin or unpin · Alt + P · Pinned only") : Language.tr("Ctrl + 1–4 · Cambiar de modo", "Ctrl + 1–4 · Switch modes");color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:11}
             DesktopButton {visible:launcher.mode==="web";text:Language.tr("Cambiar", "Change");height:23;onClicked:launcher.toggleDefault()}
             DesktopButton {
@@ -487,7 +501,7 @@ PanelWindow {
         }
         Item {
             id:body
-            x:14;y:launcher.scopePath || launcher.chosenEngine ? 178 : launcher.wallpaperMode ? 120 : 153
+            x:14;y:launcher.scopePath || launcher.chosenEngine ? 178 : launcher.wallpaperMode || launcher.emojiMode ? 120 : 153
             width:parent.width-28;height:parent.height-y-(launcher.wallpaperMode ? 16 : 52)
             Rectangle {
                 id:answerCard;x:4;y:0;width:launcher.previewOpen ? body.width*launcher.previewSplit-12 : body.width-8
@@ -521,6 +535,15 @@ PanelWindow {
                 onSelectionCopyRequested:text=>{launcher.copy(text);translatePane.showCopied();}
                 onTyped:text=>{query.forceActiveFocus();query.insert(query.cursorPosition,text);launcher.edited();}
             }
+            EmojiPane {
+                id:emojiPane;objectName:"emoji-pane"
+                anchors.fill:parent;anchors.bottomMargin:2
+                visible:launcher.emojiMode && !launcher.preferencesOpen
+                launcher:launcher
+                store:launcher.state.emoji
+                query:launcher.emojiMode ? query.text : ""
+                onChosen:(entry,keepOpen)=>launcher.chooseEmoji(entry,keepOpen)
+            }
             ListView {
                 id:results;objectName:"universal-search-results"
                 x:0;y:answerCard.height+(answerCard.height ? 8 : 0)
@@ -528,7 +551,7 @@ PanelWindow {
                 height:body.height-y;clip:true;spacing:3
                 // Hidden while translating: even empty, it sat above the
                 // translation and took the mouse, so text could not be selected.
-                visible:!launcher.grid && !launcher.preferencesOpen && !launcher.translating
+                visible:!launcher.grid && !launcher.preferencesOpen && !launcher.translating && !launcher.emojiMode
                 model:launcher.matches
                 ScrollBar.vertical:ScrollBar {policy:ScrollBar.AsNeeded}
                 delegate:Rectangle {
@@ -623,13 +646,13 @@ PanelWindow {
                     Text {width:body.width-20;wrapMode:Text.Wrap;text:Language.tr("Raíces, exclusiones y fuentes: config/universal-search.json. Consultas locales privadas; solo las consultas explícitas de clima, divisas y definiciones usan Internet.", "Roots, exclusions and sources: config/universal-search.json. Local queries stay private; only explicit weather, currency and definition queries use the Internet.");color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:11}
                 }
             }
-            Text {anchors.centerIn:parent;visible:!launcher.translating && !launcher.matches.length && !launcher.universal.answer && !launcher.preferencesOpen;text:launcher.universal.busy ? Language.tr("Buscando…", "Searching…") : Language.tr("Sin resultados · prueba ext:pdf, #etiqueta o /carpeta", "No results · try ext:pdf, #tag or /folder");color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:13}
+            Text {anchors.centerIn:parent;visible:!launcher.translating && !launcher.emojiMode && !launcher.matches.length && !launcher.universal.answer && !launcher.preferencesOpen;text:launcher.universal.busy ? Language.tr("Buscando…", "Searching…") : Language.tr("Sin resultados · prueba ext:pdf, #etiqueta o /carpeta", "No results · try ext:pdf, #tag or /folder");color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:13}
         }
         Text {
             // Fondos needs the room for the preview; errors still show.
             visible:!launcher.deepinCompact && (!launcher.wallpaperMode || !!launcher.universal.error)
             x:22;y:parent.height-36;width:parent.width-44;height:28
-            text:launcher.universal.error || (launcher.showPath && launcher.matches[launcher.selected]?.path ? launcher.matches[launcher.selected].path : launcher.translating ? Language.tr("↵ Copia la traducción y cierra · Ctrl+C: copiar sin cerrar · Seleccionar copia esa parte · Ctrl+S: intercambiar · Ctrl+O / Ctrl+Shift+O: idioma · Esc: volver", "↵ Copies the translation and closes · Ctrl+C: copy without closing · Selecting copies that part · Ctrl+S: swap · Ctrl+O / Ctrl+Shift+O: language · Esc: back") : launcher.universal.indexing ? Language.tr("Indexando ", "Indexing ")+launcher.universal.indexedCount+Language.tr(" archivos · ya puedes buscar", " files · search is available") : Language.tr("↵ Abrir · ↓ y Espacio: vista previa · Ctrl+R: mostrar · Esc: volver", "↵ Open · ↓ then Space: preview · Ctrl+R: reveal · Esc: back"))
+            text:launcher.universal.error || (launcher.showPath && launcher.matches[launcher.selected]?.path ? launcher.matches[launcher.selected].path : launcher.emojiMode ? (launcher.state.emoji.canType ? Language.tr("↵ Escribe y copia · Ctrl+↵: copiar y seguir · ← ↑ ↓ →: moverse · Tab: categoría · Alt+0–5: tono de piel · Esc: cerrar", "↵ Types and copies · Ctrl+↵: copy and stay · ← ↑ ↓ →: move · Tab: category · Alt+0–5: skin tone · Esc: close") : Language.tr("↵ Copia y cierra · Ctrl+↵: copiar y seguir · ← ↑ ↓ →: moverse · Tab: categoría · Alt+0–5: tono de piel · Esc: cerrar", "↵ Copies and closes · Ctrl+↵: copy and stay · ← ↑ ↓ →: move · Tab: category · Alt+0–5: skin tone · Esc: close")) : launcher.translating ? Language.tr("↵ Copia la traducción y cierra · Ctrl+C: copiar sin cerrar · Seleccionar copia esa parte · Ctrl+S: intercambiar · Ctrl+O / Ctrl+Shift+O: idioma · Esc: volver", "↵ Copies the translation and closes · Ctrl+C: copy without closing · Selecting copies that part · Ctrl+S: swap · Ctrl+O / Ctrl+Shift+O: language · Esc: back") : launcher.universal.indexing ? Language.tr("Indexando ", "Indexing ")+launcher.universal.indexedCount+Language.tr(" archivos · ya puedes buscar", " files · search is available") : Language.tr("↵ Abrir · ↓ y Espacio: vista previa · Ctrl+R: mostrar · Esc: volver", "↵ Open · ↓ then Space: preview · Ctrl+R: reveal · Esc: back"))
             textFormat:Text.PlainText;color:launcher.universal.error ? launcher.inkAccent : launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:10;elide:Text.ElideMiddle;verticalAlignment:Text.AlignVCenter
         }
     }
