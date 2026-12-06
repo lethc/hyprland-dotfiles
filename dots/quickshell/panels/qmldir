@@ -9,7 +9,7 @@ CalendarPopup 1.0 CalendarPopup.qml
 QuickSettings 1.0 QuickSettings.qml
 WifiPane 1.0 WifiPane.qml
 VpnPane 1.0 VpnPane.qml
-SystemDetailsPopup 1.0 SystemDetailsPopup.qml
+BatteryPopup 1.0 BatteryPopup.qml
 PowerProfilePicker 1.0 PowerProfilePicker.qml
 ThemePopup 1.0 ThemePopup.qml
 TaskMenu 1.0 TaskMenu.qml
@@ -48,3 +48,8 @@ AppSwitcher 1.0 AppSwitcher.qml
 SearchFileIcon 1.0 SearchFileIcon.qml
 TranslatePane 1.0 TranslatePane.qml
 TranslateLanguagePicker 1.0 TranslateLanguagePicker.qml
+MetricPopup 1.0 MetricPopup.qml
+CpuPopup 1.0 CpuPopup.qml
+RamPopup 1.0 RamPopup.qml
+DiskPopup 1.0 DiskPopup.qml
+NetworkPopup 1.0 NetworkPopup.qml

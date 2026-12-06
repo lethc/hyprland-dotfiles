@@ -5,6 +5,7 @@ import "../core"
 Item {
     id: gauge
     property real percentage: -1
+    property bool labelVisible: true
     readonly property bool available: Number.isFinite(percentage) && percentage >= 0
     property real animatedValue: available ? Math.min(100, percentage) : 0
     implicitWidth: 70
@@ -30,6 +31,7 @@ Item {
     }
     onAvailableChanged: ring.requestPaint()
     Text {
+        visible: gauge.labelVisible
         anchors.centerIn: parent
         text: gauge.available ? Math.round(gauge.percentage) + "%" : "—"
         color: Theme.text

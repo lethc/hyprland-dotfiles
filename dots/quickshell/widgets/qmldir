@@ -41,3 +41,10 @@ SettingsCombo 1.0 SettingsCombo.qml
 SettingsSlider 1.0 SettingsSlider.qml
 PaletteSwatch 1.0 PaletteSwatch.qml
 BusyCursor 1.0 BusyCursor.qml
+MetricStat 1.0 MetricStat.qml
+UsageBar 1.0 UsageBar.qml
+MetricHeadline 1.0 MetricHeadline.qml
+MetricChartCard 1.0 MetricChartCard.qml
+MetricTitle 1.0 MetricTitle.qml
+ProcessRow 1.0 ProcessRow.qml
+VolumeCard 1.0 VolumeCard.qml

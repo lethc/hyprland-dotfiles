@@ -24,13 +24,13 @@ Scope {
     required property var vpn
 
     function openUniversal(query="") {
-        hidePanels([quickSettings,notificationCenter,powerMenu,themePopup,trayMenu,systemPopup,batteryPopup]);
+        hidePanels([quickSettings,notificationCenter,powerMenu,themePopup,trayMenu,cpuPopup, ramPopup, diskPopup, networkPopup,batteryPopup]);
         appLauncher.requestedMode="all";appLauncher.opened=true;
         Qt.callLater(()=>appLauncher.setMode("all",query));
     }
     function toggleDeepinLauncher() {
         const was=deepinStart.opened;
-        hidePanels([appLauncher,windowSwitcher,shortcutGuide,quickSettings,notificationCenter,powerMenu,themePopup,trayMenu,systemPopup,batteryPopup]);
+        hidePanels([appLauncher,windowSwitcher,shortcutGuide,quickSettings,notificationCenter,powerMenu,themePopup,trayMenu,cpuPopup, ramPopup, diskPopup, networkPopup,batteryPopup]);
         deepinStart.opened=!was;
     }
     DeepinLauncher {
@@ -43,7 +43,7 @@ Scope {
         onFullViewRequested:notificationCenter.visible=true
     }
     function openDesktopSettings() {
-        hidePanels([appLauncher,windowSwitcher,shortcutGuide,quickSettings,themePopup,trayMenu,notificationCenter,powerMenu,systemPopup,batteryPopup]);
+        hidePanels([appLauncher,windowSwitcher,shortcutGuide,quickSettings,themePopup,trayMenu,notificationCenter,powerMenu,cpuPopup, ramPopup, diskPopup, networkPopup,batteryPopup]);
         desktopSettings.visible=true;
     }
     DesktopSettings {
@@ -57,22 +57,22 @@ Scope {
     Connections {
         target: DesktopStyle
         function onStyleNameChanged() {
-            popups.hidePanels([appLauncher,windowSwitcher,shortcutGuide,quickSettings,themePopup,trayMenu,notificationCenter,powerMenu,systemPopup,batteryPopup,taskMenu]);
+            popups.hidePanels([appLauncher,windowSwitcher,shortcutGuide,quickSettings,themePopup,trayMenu,notificationCenter,powerMenu,cpuPopup, ramPopup, diskPopup, networkPopup,batteryPopup,taskMenu]);
         }
     }
     function activateControl(id, details) {
-        hidePanels([themePopup, trayMenu, systemPopup, batteryPopup, notificationCenter, powerMenu, appLauncher, windowSwitcher, shortcutGuide]);
+        hidePanels([themePopup, trayMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, notificationCenter, powerMenu, appLauncher, windowSwitcher, shortcutGuide]);
         if (details)
             quickSettings.details(id);
         else
             quickSettings.trigger(id);
     }
     function customizeControl(id) {
-        hidePanels([themePopup, trayMenu, systemPopup, batteryPopup, notificationCenter, powerMenu, appLauncher, windowSwitcher, shortcutGuide]);
+        hidePanels([themePopup, trayMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, notificationCenter, powerMenu, appLauncher, windowSwitcher, shortcutGuide]);
         quickSettings.openOptions(id);
     }
     function openBarMenu(positionX) {
-        hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, systemPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
+        hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
         barSettingsMenu.positionX = positionX;
         barSettingsMenu.visible = true;
     }
@@ -144,7 +144,7 @@ Scope {
     function openWifi() {
         quickSettings.resetDetails();
         shortcutGuide.visible = false;
-        popups.hidePanels([themePopup, trayMenu, systemPopup, batteryPopup, notificationCenter, powerMenu]);
+        popups.hidePanels([themePopup, trayMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, notificationCenter, powerMenu]);
         quickSettings.shown = true;
         quickSettings.vpnOpen = false;
         quickSettings.mixerOpen = false;
@@ -164,37 +164,39 @@ Scope {
     }
     function toggleStatsMenu(item) {
         const wasVisible = statsMenu.visible;
-        hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, systemPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
+        hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
         statsMenu.positionX = item.mapToItem(barWindow.contentItem, 0, 0).x;
         statsMenu.visible = !wasVisible;
     }
+    // Each metric opens its own popup; anything else (the overview tile) shows the CPU.
+    function metricPopup(key) {
+        return ({ram: ramPopup, disk: diskPopup, "network-speed": networkPopup})[key] || cpuPopup;
+    }
     function showDetails(battery, item) {
-        if (!battery)
-            systemPopup.selectedMetric = item.metricKey || "cpu";
-        toggleDetails(battery ? batteryPopup : systemPopup, item);
+        toggleDetails(battery ? batteryPopup : metricPopup(item.metricKey), item);
     }
     function toggleClockMenu(item) {
         const wasVisible = clockMenu.visible;
-        hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, systemPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
+        hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
         clockMenu.positionX = item.mapToItem(barWindow.contentItem, item.width - clockMenu.implicitWidth, 0).x;
         clockMenu.visible = !wasVisible;
     }
     function toggleCalendar(item) {
         const wasVisible=DesktopStyle.deepin?deepinCalendar.visible:notificationCenter.visible;
-        hidePanels([appLauncher,windowSwitcher,shortcutGuide,quickSettings,themePopup,trayMenu,archLogoMenu,systemPopup,batteryPopup,notificationCenter,powerMenu,taskMenu]);
+        hidePanels([appLauncher,windowSwitcher,shortcutGuide,quickSettings,themePopup,trayMenu,archLogoMenu,cpuPopup, ramPopup, diskPopup, networkPopup,batteryPopup,notificationCenter,powerMenu,taskMenu]);
         if(DesktopStyle.deepin)deepinCalendar.visible=!wasVisible;
         else notificationCenter.visible=!wasVisible;
     }
     function toggleDetails(menu, tile) {
         popups.hidePanels([themePopup, trayMenu]);
         const wasVisible = menu.visible;
-        popups.hidePanels([systemPopup, batteryPopup, quickSettings, notificationCenter, powerMenu]);
+        popups.hidePanels([cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, quickSettings, notificationCenter, powerMenu]);
         menu.positionX = tile.mapToItem(popups.barWindow.contentItem, tile.width - menu.implicitWidth, 0).x;
         menu.visible = !wasVisible;
     }
     function toggleShortcuts() {
         const wasVisible = shortcutGuide.visible;
-        hidePanels([appLauncher, windowSwitcher, quickSettings, themePopup, trayMenu, archLogoMenu, systemPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
+        hidePanels([appLauncher, windowSwitcher, quickSettings, themePopup, trayMenu, archLogoMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
         shortcutGuide.visible = !wasVisible;
     }
     function toggleLauncher() {
@@ -212,20 +214,20 @@ Scope {
         workspaceLayoutMenu.triggerHovered = inside;
     }
     function openWorkspaceLayoutMenu(item) {
-        hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, systemPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
+        hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
         workspaceLayoutMenu.positionX = item.mapToItem(barWindow.contentItem, 0, 0).x;
         workspaceLayoutMenu.visible = true;
     }
     function toggleWorkspaceNameMenu(item) {
         const wasVisible = workspaceNameMenu.visible;
-        hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, systemPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
+        hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
         workspaceNameMenu.positionX = item.mapToItem(barWindow.contentItem, 0, 0).x;
         workspaceNameMenu.visible = !wasVisible;
     }
     function toggleLogoMenu(item) {
         shortcutGuide.visible = false;
         const wasVisible = archLogoMenu.visible;
-        hidePanels([appLauncher, windowSwitcher, quickSettings, themePopup, trayMenu, systemPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
+        hidePanels([appLauncher, windowSwitcher, quickSettings, themePopup, trayMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
         archLogoMenu.positionX = item.mapToItem(barWindow.contentItem, 0, 0).x;
         archLogoMenu.visible = !wasVisible;
     }
@@ -237,12 +239,12 @@ Scope {
     function togglePower() {
         shortcutGuide.visible = false;
         const wasVisible = powerMenu.shown;
-        popups.hidePanels([appLauncher, windowSwitcher, quickSettings, notificationCenter, themePopup, trayMenu, systemPopup, batteryPopup, taskMenu]);
+        popups.hidePanels([appLauncher, windowSwitcher, quickSettings, notificationCenter, themePopup, trayMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, taskMenu]);
         powerMenu.shown = !wasVisible;
     }
     function toggleSettingsPanel() {
         shortcutGuide.visible = false;
-        popups.hidePanels([themePopup, trayMenu, systemPopup, batteryPopup, notificationCenter, powerMenu]);
+        popups.hidePanels([themePopup, trayMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, notificationCenter, powerMenu]);
         const overviewVisible = quickSettings.shown && !quickSettings.detailOpen;
         quickSettings.resetDetails();
         quickSettings.shown = !overviewVisible;
@@ -262,13 +264,13 @@ Scope {
     }
     function toggleUpdatesMenu(item) {
         const wasVisible = updatesMenu.visible;
-        hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, systemPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
+        hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
         updatesMenu.positionX = item.mapToItem(barWindow.contentItem, 0, 0).x;
         updatesMenu.visible = !wasVisible;
     }
     function toggleUpdates(item) {
         const wasVisible = updatesPopup.visible;
-        hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, systemPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
+        hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
         updatesPopup.positionX = item.mapToItem(barWindow.contentItem, item.width - updatesPopup.implicitWidth, 0).x;
         updatesPopup.visible = !wasVisible;
     }
@@ -292,7 +294,7 @@ Scope {
     }
     function toggleTheme(item) {
         shortcutGuide.visible = false;
-        popups.hidePanels([quickSettings, notificationCenter, powerMenu, systemPopup, batteryPopup, trayMenu]);
+        popups.hidePanels([quickSettings, notificationCenter, powerMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, trayMenu]);
         themePopup.positionX = item.mapToItem(barWindow.contentItem, 0, 0).x;
         themePopup.visible = !themePopup.visible;
     }
@@ -358,7 +360,7 @@ Scope {
         function onRequested(monitor) {
             if (monitor !== popups.barWindow.screen.name)
                 return;
-            popups.hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, systemPopup, batteryPopup, notificationCenter, powerMenu, taskMenu], true);
+            popups.hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, notificationCenter, powerMenu, taskMenu], true);
         }
     }
     Connections {
@@ -367,7 +369,7 @@ Scope {
             if (!popups.barWindow.isFocused)
                 return;
             popups.launcherState.universal.pendingOpen = "";
-            popups.hidePanels([windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, systemPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
+            popups.hidePanels([windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
             if (appLauncher.opened)
                 appLauncher.setMode(mode);
             else {
@@ -382,7 +384,7 @@ Scope {
             if (output !== popups.barWindow.screen.name)
                 return;
             const closeApps = appLauncher.opened && appLauncher.mode === "apps";
-            popups.hidePanels([windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, systemPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
+            popups.hidePanels([windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, notificationCenter, powerMenu, taskMenu]);
             if (closeApps)
                 appLauncher.opened = false;
             else if (appLauncher.opened)
@@ -480,7 +482,7 @@ Scope {
                 popups.openDesktopSettings();
                 return;
             }
-            popups.hidePanels([themePopup, trayMenu, systemPopup, batteryPopup, notificationCenter, powerMenu]);
+            popups.hidePanels([themePopup, trayMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, notificationCenter, powerMenu]);
             quickSettings.resetDetails();
             quickSettings.shown = true;
             quickSettings.galleryOpen = page === "controls";
@@ -522,16 +524,30 @@ Scope {
         id: statsMenu
         barWindow: popups.barWindow
     }
-    SystemDetailsPopup {
-        id: systemPopup
+    CpuPopup {
+        id: cpuPopup
         desktop: popups.desktop
         barWindow: popups.barWindow
     }
-    SystemDetailsPopup {
+    RamPopup {
+        id: ramPopup
+        desktop: popups.desktop
+        barWindow: popups.barWindow
+    }
+    DiskPopup {
+        id: diskPopup
+        desktop: popups.desktop
+        barWindow: popups.barWindow
+    }
+    NetworkPopup {
+        id: networkPopup
+        desktop: popups.desktop
+        barWindow: popups.barWindow
+    }
+    BatteryPopup {
         id: batteryPopup
         desktop: popups.desktop
         barWindow: popups.barWindow
-        battery: true
     }
     QuickSettings {
         id: quickSettings
@@ -564,9 +580,7 @@ Scope {
                 popups.toggleUpdates(popups.barWindow.contentItem);
                 return;
             }
-            const menu = id === "battery" ? batteryPopup : systemPopup;
-            if (id === "network-speed")
-                systemPopup.selectedMetric = id;
+            const menu = id === "battery" ? batteryPopup : popups.metricPopup(id);
             menu.positionX = popups.barWindow.width - menu.implicitWidth - 12;
             menu.visible = true;
         }
@@ -600,7 +614,7 @@ Scope {
         barWindow: popups.barWindow
 
         onVisibleChanged: if (visible) {
-            popups.hidePanels([themePopup, quickSettings, notificationCenter, powerMenu, systemPopup, batteryPopup]);
+            popups.hidePanels([themePopup, quickSettings, notificationCenter, powerMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup]);
         }
     }
     NotificationCenter {

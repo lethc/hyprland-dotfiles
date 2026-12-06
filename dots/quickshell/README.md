@@ -279,7 +279,9 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | `panels/CalendarContent.qml` | Calendario compartido e incrustable con vistas Año/Mes/Semana/Día. |
 | `panels/CalendarPopup.qml` | Envoltura opcional del calendario independiente. |
 | `panels/ClockMenu.qml` | Clic derecho en la fecha: componentes visibles, formato y orden. |
-| `panels/SystemDetailsPopup.qml` | Resumen gráfico con historial y detalles del sistema o batería. |
+| `panels/MetricPopup.qml` | Marco común de los paneles de CPU, RAM, disco y red: cabecera, scroll y lectura periódica de `scripts/metric-details.py`. |
+| `panels/CpuPopup.qml` / `panels/RamPopup.qml` / `panels/DiskPopup.qml` / `panels/NetworkPopup.qml` | Un panel por indicador, con sus propios datos. |
+| `panels/BatteryPopup.qml` | Carga, salud y consumo de la batería, con el selector de perfil de energía. |
 | `panels/SystemStatsMenu.qml` | Clic derecho en CPU/RAM/disco para elegir su presentación en la barra. |
 | `panels/TaskMenu.qml` | Acciones sobre una ventana concreta. |
 | `panels/ThemePopup.qml` | Temas separados en claros/oscuros y elección del tema para cada tramo del horario. |
@@ -320,7 +322,8 @@ Los scripts Python siguen siendo ejecutables independientes: consultan el sistem
 | `scripts/audio-command.py` | Estado, cambio de volumen y mute mediante `pw-volume`. |
 | `scripts/network-status.py` | Resumen del estado de red. |
 | `scripts/quick-settings-status.py` | Datos que necesita el panel de ajustes rápidos. |
-| `scripts/system-details.py` | Información detallada del sistema y batería. |
+| `scripts/metric-details.py` | Lecturas de solo lectura para los paneles de CPU, RAM, disco y red (`cpu`, `ram`, `disk`, `network`). |
+| `scripts/system-details.py` | Información detallada de la batería. |
 | `scripts/wifi-control.py` | Consultas y operaciones de Wi-Fi. |
 | `scripts/vpn-control.py` | Consultas y operaciones de VPN. |
 | `scripts/sunset-control.py` | Control y persistencia del filtro hyprsunset. |
@@ -751,8 +754,19 @@ elige **Barra compacta** para reunir CPU, RAM y disco en el icono de gráfica.
 También puedes cambiar el estilo con clic derecho sobre el icono o sobre
 cualquiera de los indicadores separados.
 
-Pasa el cursor por la gráfica para ver los porcentajes. Haz clic para abrir el
-**Resumen del sistema** y selecciona CPU, RAM o disco para ver el historial.
+Pasa el cursor por la gráfica para ver los porcentajes. Un clic sobre un
+indicador abre **su propio panel**, sin datos de los demás (el icono de gráfica
+de la barra compacta abre el de CPU):
+
+- **CPU**: uso actual, historial de dos minutos, frecuencia, temperatura, carga
+  media, tiempo activo, uso por hilo y los procesos que más CPU consumen.
+- **RAM**: memoria usada y disponible, historial, libre, caché, búferes,
+  intercambio (swap) y los procesos que más memoria ocupan.
+- **Disco**: el espacio libre en GiB del volumen que muestra la barra, y una
+  tarjeta por cada volumen montado con espacio libre, usado y total.
+- **Red**: descarga y subida actuales, historial, interfaz, velocidad del
+  enlace y total recibido y enviado desde el arranque.
+
 El icono ocupa la posición del primer indicador configurado en cada monitor.
 Al desbloquear la barra para reordenarla, aparecen los tres módulos según sus
 ajustes de visibilidad. Puedes volver a **Nombre y porcentaje** o **Anillos e
@@ -761,20 +775,21 @@ iconos** en cualquier momento. El estilo se conserva en
 modo. Si lo fijaste manualmente a la barra, también aparece en reposo.
 
 **Velocidad de red** muestra la descarga (↓) y la subida (↑) junto a los
-indicadores, también con Barra compacta. Pulsa el control para abrir **Red**
-en el Resumen del sistema. La gráfica muestra los últimos dos minutos de
+indicadores, también con Barra compacta. Pulsa el control para abrir el panel **Red**. La gráfica muestra los últimos dos minutos de
 ambas direcciones. El muestreador compartido lee los contadores de la interfaz
 de salida cada dos segundos. Esto mide el tráfico que circula por la interfaz,
 incluido el de la red local, sin iniciar una prueba de velocidad.
 
-Un clic izquierdo abre **Resumen del sistema**, con las superficies suaves,
-controles de contorno tenue y espaciado del buscador universal. Selecciona CPU, RAM o
-disco para ver su indicador circular e historial; los detalles se recorren con
-scroll. El historial guarda hasta 60 muestras cada 2 segundos (2 minutos), solo
-en memoria y usando el servicio compartido `DesktopState`. Las lecturas ausentes
-se dibujan como huecos. El disco muestra **capacidad ocupada**, no actividad de
-lectura/escritura; su medición se actualiza cada 30 segundos. El panel de batería
-conserva sus datos con el mismo nuevo estilo. No requiere paquetes adicionales.
+Los paneles usan las superficies suaves, los controles de contorno tenue y el
+espaciado del buscador universal, y toman todos sus colores de la paleta activa
+(también en los estilos i3, Deepin y Kali). Los detalles se recorren con scroll.
+El historial guarda hasta 60 muestras cada 2 segundos (2 minutos), solo en
+memoria y usando el servicio compartido `DesktopState`; las lecturas ausentes se
+dibujan como huecos. Los demás datos los lee `scripts/metric-details.py` solo
+mientras el panel está abierto (cada 2 s; el disco cada 5 s) y se conservan
+entre aperturas. El disco muestra **capacidad**, no actividad de lectura y
+escritura. El panel de batería conserva sus datos con el mismo estilo. No
+requiere paquetes adicionales.
 
 ### Calendario
 
