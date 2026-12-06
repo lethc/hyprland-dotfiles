@@ -71,6 +71,5 @@ config.launcher_theme = "spotlight-dark"
 config.terminal = "kitty"
 config.browser = config.hypr_scripts .. "gtk-browser.sh zen"
 config.browser2 = "zen-browser"
-config.emoji_picker = "smile"
 
 return config
