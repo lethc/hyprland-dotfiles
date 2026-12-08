@@ -1,96 +1,64 @@
 #!/usr/bin/env python3
-"""Install the bundled Nirvana theme, or a previously built binary archive."""
-import argparse
-import hashlib
+"""Install the Nirvana icon themes from the nirvana-icons repository.
+
+The artwork and the build and install tools live in nirvana-icons, so this
+repository keeps no copy of them: a shallow clone is made in a temporary
+directory and its own installer builds the five themes from it. Any other
+option is forwarded to that installer, e.g. --destination DIR.
+
+  --repo URL_OR_PATH  repository to clone (env NIRVANA_ICONS_REPO)
+  --ref NAME          branch or tag to clone (env NIRVANA_ICONS_REF, default main)
+  --source DIR        use an existing checkout instead of cloning
+"""
 import os
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import sys
-import tarfile
 import tempfile
 
-THEMES = ('Nirvana', 'Nirvana-Fallback', 'Nirvana-Light', 'Nirvana-Dark', 'Nirvana-Interface')
-FILE_MANAGER_ALIASES = ('org.kde.dolphin', 'dolphin', 'file-manager', 'org.gnome.Nautilus')
+REPOSITORY = 'https://github.com/lethc/nirvana-icons.git'
+REFERENCE = 'main'
 
 
-def configure_file_manager(theme):
-    """Use the original Deepin file-manager artwork for desktop app IDs."""
-    for target in (theme/'apps').glob('*/dde-file-manager.png'):
-        if not target.is_file():
-            continue
-        for name in FILE_MANAGER_ALIASES:
-            alias = target.with_name(name+'.png')
-            alias.unlink(missing_ok=True)
-            alias.symlink_to(target.name)
+def take(args, option):
+    """Remove `option VALUE` or `option=VALUE` from args and return the value."""
+    for index, argument in enumerate(args):
+        if argument == option and index+1 < len(args):
+            value = args[index+1]
+            del args[index:index+2]
+            return value
+        if argument.startswith(option+'='):
+            del args[index]
+            return argument.split('=', 1)[1]
+    return None
 
 
-def install(archive, destination, checksum=None):
-    if checksum:
-        expected = checksum.read_text().split()[0]
-        if hashlib.sha256(archive.read_bytes()).hexdigest() != expected:
-            raise ValueError('Nirvana archive checksum mismatch')
-    destination.mkdir(parents=True, exist_ok=True)
-    # Stage on the destination filesystem so theme renames are atomic.
-    with tempfile.TemporaryDirectory(prefix='.nirvana-install-', dir=destination) as temporary:
-        stage = Path(temporary)
-        with tarfile.open(archive) as package:
-            package.extractall(stage/'input', filter='data')
-        built = stage/'input'
-        if not (built/'Nirvana/index.theme').is_file():
-            try:
-                import PIL  # noqa: F401
-            except ImportError as error:
-                raise RuntimeError('Install python-pillow before building Nirvana') from error
-            subprocess.run([sys.executable, str(built/'tools/build_theme.py'),
-                            '--source', str(built), '--output', str(stage/'built')], check=True)
-            built = stage/'built'
-        configure_file_manager(built/'Nirvana')
-        sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from nirvana_interface import apply_interface
-        apply_interface(built)
-        for theme in THEMES:
-            root = built/theme
-            if not (root/'index.theme').is_file():
-                raise ValueError('Missing theme: '+theme)
-            target = destination/theme
-            if target.exists() and not (target/'.nirvana-package').is_file():
-                raise ValueError('Refusing to replace an unmanaged theme: '+str(target))
-            for path in root.rglob('*'):
-                if path.is_symlink() and (not path.exists() or not path.resolve().is_relative_to(built)):
-                    raise ValueError('Invalid theme symlink: '+str(path))
-            (root/'.nirvana-package').write_text('nirvana-icons 1.0.0\n')
-        replaced = []
-        try:
-            for theme in THEMES:
-                target = destination/theme
-                backup = stage/('old-'+theme)
-                if target.exists():
-                    target.rename(backup)
-                replaced.append((target, backup))
-                (built/theme).rename(target)
-        except OSError:
-            for target, backup in reversed(replaced):
-                if target.exists():
-                    shutil.rmtree(target)
-                if backup.exists():
-                    backup.rename(target)
-            raise
-        if shutil.which('gtk-update-icon-cache'):
-            for theme in THEMES:
-                subprocess.run(['gtk-update-icon-cache', '-f', '-t', str(destination/theme)], check=True)
-    print('Installed Nirvana light/dark in '+str(destination))
+def run(checkout, args):
+    installer = checkout/'tools/install_theme.py'
+    if not installer.is_file():
+        raise SystemExit(f'{checkout} has no tools/install_theme.py; is it a nirvana-icons checkout?')
+    sys.argv = [str(installer), '--source', str(checkout)]+args
+    runpy.run_path(str(installer), run_name='__main__')
 
 
-def main():
-    bundle = Path(__file__).resolve().parents[1]/'assets/icon-themes/nirvana-sources-1.0.0.tar.xz'
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--archive', type=Path, default=bundle)
-    parser.add_argument('--destination', type=Path,
-                        default=Path(os.environ.get('XDG_DATA_HOME', Path.home()/'.local/share'))/'icons')
-    args = parser.parse_args()
-    checksum = args.archive.with_suffix(args.archive.suffix+'.sha256')
-    install(args.archive.resolve(), args.destination.resolve(), checksum if checksum.is_file() else None)
+def main(argv=None):
+    args = list(sys.argv[1:] if argv is None else argv)
+    repository = take(args, '--repo') or os.environ.get('NIRVANA_ICONS_REPO') or REPOSITORY
+    reference = take(args, '--ref') or os.environ.get('NIRVANA_ICONS_REF') or REFERENCE
+    source = take(args, '--source')
+    if source:
+        run(Path(source).resolve(), args)
+        return
+    if not shutil.which('git'):
+        raise SystemExit('git is needed to download nirvana-icons')
+    with tempfile.TemporaryDirectory(prefix='.nirvana-icons-') as temporary:
+        checkout = Path(temporary)/'nirvana-icons'
+        print(f'Downloading {repository} ({reference})...', flush=True)
+        subprocess.run(['git', 'clone', '--quiet', '--depth', '1', '--branch', reference,
+                        '--', repository, str(checkout)], check=True)
+        run(checkout, args)
 
 
 if __name__ == '__main__':

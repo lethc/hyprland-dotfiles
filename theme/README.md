@@ -39,8 +39,8 @@ el modo de la paleta. El estilo Kali conserva Flat Remix; las otras
 presentaciones mantienen la selección anterior. El dock, el buscador y las
 notificaciones consultan el mapa de iconos heredados del tema activo.
 Los identificadores de Dolphin (`org.kde.dolphin` y `dolphin`) usan el dibujo
-original `dde-file-manager`, también al reinstalar el bundle.
-`nirvana_interface.py` compone ambas variantes con los iconos de interfaz
+original `dde-file-manager`, también al reinstalar el tema.
+`nirvana-icons/tools/nirvana_interface.py` compone ambas variantes con los iconos de interfaz
 originales de Sevi, incluidos menús, herramientas y «Modificado hoy/ayer».
 `Nirvana-Interface` contiene el set compartido; `Nirvana-Light` superpone los
 recursos originales de Sevi claro, con trazos oscuros. Los snapshots Sevi
@@ -59,14 +59,22 @@ Para instalar o actualizar Nirvana en otro equipo:
 python3 ~/.config/hypr/theme/install-nirvana
 ```
 
-El bundle y su SHA-256 están en `assets/icon-themes/`; no se necesita el ISO
-ni el repositorio local de assets. Requiere `python-pillow` (incluido en
-`dots/install-script`), `librsvg` y Python 3.12 o posterior. Genera PNG de los WebP/DCI y
-conserva los vectores Bloom; excluye las recreaciones `nirvana-icons/svg/`.
-Se instala sin sudo en `$XDG_DATA_HOME/icons` y conserva los demás temas.
-El snapshot `sevidde-dark.tar.xz` conserva el artwork original, materializa sus
-enlaces externos y deduplica los recursos con alias relativos internos.
-Los DCI se exportan al estado normal estático. El paquete no cambia cursores.
+`install-nirvana` descarga `github.com/lethc/nirvana-icons` (clon superficial
+en un directorio temporal) y ejecuta su `tools/install_theme.py --source`, que
+construye los cinco temas desde el checkout; este repositorio no guarda copias
+del arte ni de las herramientas. Necesita red, `git`, `python-pillow` (incluido
+en `dots/install-script`), `librsvg` y Python 3.12 o posterior. Las pruebas del
+constructor están en `nirvana-icons/tests`.
+
+Opciones: `--ref RAMA_O_TAG` (por defecto `main`), `--repo URL_O_RUTA` (o la
+variable `NIRVANA_ICONS_REPO`) y `--source DIR` para usar un checkout existente
+sin clonar, p. ej. `--source ~/Projects/nirvana-icons` al probar iconos nuevos.
+Las demás opciones, como `--destination`, pasan al instalador.
+
+Los SVG de `icons/` se conservan como vectores; solo los iconos que existían
+únicamente como DCI se convierten a PNG. Se instala sin sudo en
+`$XDG_DATA_HOME/icons` y conserva los demás temas. Los DCI se exportan al
+estado normal estático. El paquete no cambia cursores.
 
 El botón de paleta de la barra abre el selector con clic izquierdo. Clic
 derecho recorre las paletas. El selector también activa/desactiva el horario.

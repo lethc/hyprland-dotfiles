@@ -1,67 +1,91 @@
-"""Local theme upgrades preserve unrelated themes and reject unsafe archives."""
+"""The desktop installer clones nirvana-icons and hands over to its own installer."""
 from importlib.machinery import SourceFileLoader
-import io
+import json
+import os
 from pathlib import Path
-import tarfile
+import subprocess
+import sys
 import tempfile
 import unittest
-from unittest.mock import patch
 
-installer = SourceFileLoader('nirvana_installer', str(Path(__file__).resolve().parents[1]/'install-nirvana')).load_module()
+wrapper = SourceFileLoader('install_nirvana_wrapper', str(Path(__file__).resolve().parents[1]/'install-nirvana')).load_module()
+
+RECORDER = ("import json, os, sys\n"
+            "from pathlib import Path\n"
+            "Path(os.environ['NIRVANA_TEST_OUT']).write_text(json.dumps(sys.argv[1:]))\n")
 
 
-class NirvanaInstallerTests(unittest.TestCase):
-    def archive(self, root):
-        source = root/'source'
-        for theme in installer.THEMES:
-            path = source/theme
-            path.mkdir(parents=True)
-            (path/'index.theme').write_text('[Icon Theme]\nName='+theme+'\nDirectories=\n')
-        apps = source/'Nirvana/apps/48'
-        apps.mkdir(parents=True)
-        (apps/'dde-file-manager.png').write_bytes(b'original file manager artwork')
-        (apps/'dolphin.png').write_bytes(b'previous artwork')
-        archive = root/'theme.tar.xz'
-        with tarfile.open(archive, 'w:xz') as package:
-            for theme in installer.THEMES:
-                package.add(source/theme, arcname=theme)
-        return archive
+def repository(root, installer=True, branch='main'):
+    """A tiny local stand-in for the nirvana-icons repository."""
+    path = root/'remote'
+    (path/'tools').mkdir(parents=True)
+    if installer:
+        (path/'tools/install_theme.py').write_text(RECORDER)
+    else:
+        (path/'README.md').write_text('no tools here')
+    git = ['git', '-c', 'user.name=test', '-c', 'user.email=test@example.invalid', '-C', str(path)]
+    subprocess.run([*git, 'init', '-q', '-b', branch], check=True)
+    subprocess.run([*git, 'add', '-A'], check=True)
+    subprocess.run([*git, 'commit', '-q', '-m', 'init'], check=True)
+    return path
 
-    @patch.object(installer.shutil, 'which', return_value=None)
-    def test_install_update_preserves_other_themes(self, _):
+
+class InstallerWrapperTests(unittest.TestCase):
+    def run_wrapper(self, extra):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            archive = self.archive(root)
-            destination = root/'icons'
-            (destination/'Other').mkdir(parents=True)
-            (destination/'Other/keep').write_text('unchanged')
-            installer.install(archive, destination)
-            installer.install(archive, destination)
-            self.assertEqual((destination/'Other/keep').read_text(), 'unchanged')
-            for theme in installer.THEMES:
-                self.assertTrue((destination/theme/'.nirvana-package').is_file())
-            apps = destination/'Nirvana/apps/48'
-            for name in installer.FILE_MANAGER_ALIASES:
-                self.assertEqual((apps/(name+'.png')).resolve(), apps/'dde-file-manager.png')
+            out = Path(temporary)/'out.json'
+            os.environ['NIRVANA_TEST_OUT'] = str(out)
+            saved = sys.argv
+            try:
+                wrapper.main(list(extra))
+            finally:
+                sys.argv = saved
+                os.environ.pop('NIRVANA_TEST_OUT')
+            return json.loads(out.read_text())
 
-    def test_unmanaged_directory_is_not_replaced(self):
+    def test_clone_is_built_from_and_options_are_forwarded(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            archive = self.archive(root)
-            destination = root/'icons'
-            (destination/'Nirvana').mkdir(parents=True)
-            with self.assertRaisesRegex(ValueError, 'unmanaged'):
-                installer.install(archive, destination)
-            self.assertFalse((destination/'Nirvana/index.theme').exists())
+            remote = repository(Path(temporary))
+            seen = self.run_wrapper(['--repo', str(remote), '--destination', '/tmp/icons'])
+            self.assertEqual(seen[0], '--source')
+            self.assertTrue(seen[1].endswith('/nirvana-icons'))
+            self.assertEqual(seen[2:], ['--destination', '/tmp/icons'])
 
-    def test_archive_cannot_write_outside_staging(self):
+    def test_ref_selects_the_branch(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
-            archive = root/'unsafe.tar'
-            with tarfile.open(archive, 'w') as package:
-                entry = tarfile.TarInfo('../../outside')
-                entry.size = 1
-                package.addfile(entry, io.BytesIO(b'x'))
-            with self.assertRaises(tarfile.FilterError):
-                installer.install(archive, root/'icons')
-            self.assertFalse((root/'outside').exists())
+            remote = repository(Path(temporary), branch='release')
+            self.assertEqual(self.run_wrapper(['--repo', str(remote), '--ref', 'release'])[0], '--source')
+            with self.assertRaises(subprocess.CalledProcessError):
+                self.run_wrapper(['--repo', str(remote), '--ref', 'main'])
+
+    def test_environment_variables_choose_the_repository(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            remote = repository(Path(temporary))
+            os.environ['NIRVANA_ICONS_REPO'] = str(remote)
+            try:
+                self.assertEqual(self.run_wrapper([])[0], '--source')
+            finally:
+                os.environ.pop('NIRVANA_ICONS_REPO')
+
+    def test_existing_checkout_is_used_without_cloning(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            remote = repository(Path(temporary))
+            seen = self.run_wrapper(['--source', str(remote), '--repo', '/does/not/exist'])
+            self.assertEqual(seen, ['--source', str(remote)])
+
+    def test_repository_without_the_installer_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            remote = repository(Path(temporary), installer=False)
+            with self.assertRaises(SystemExit):
+                self.run_wrapper(['--repo', str(remote)])
+
+    def test_take_reads_both_option_forms(self):
+        args = ['--a=1', '--b', '2', 'rest']
+        self.assertEqual(wrapper.take(args, '--a'), '1')
+        self.assertEqual(wrapper.take(args, '--b'), '2')
+        self.assertEqual(args, ['rest'])
+        self.assertIsNone(wrapper.take(args, '--c'))
+
+
+if __name__ == '__main__':
+    unittest.main()
