@@ -7,16 +7,21 @@ import unittest
 from unittest.mock import patch
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from icon_runtime import icon_map, default_theme, selected_theme, managed_theme
+from icon_runtime import icon_map, selected_theme, managed_theme
 
 class IconRuntimeTests(unittest.TestCase):
     def test_desktop_selection(self):
         with tempfile.TemporaryDirectory() as directory:
             state = Path(directory)
-            self.assertEqual(selected_theme('current', 'light', state), 'Nirvana-Light')
-            self.assertEqual(selected_theme('current', 'dark', state), 'Nirvana-Dark')
-            self.assertEqual(selected_theme('kali', 'dark', state), 'Flat-Remix-Blue-Dark')
-            self.assertEqual(selected_theme('deepin', 'light', state), 'SeviDDE-dark')
+            self.assertEqual(selected_theme('current', 'light'), 'Nirvana-Light')
+            self.assertEqual(selected_theme('current', 'dark'), 'Nirvana-Dark')
+            self.assertEqual(selected_theme('kali', 'dark'), 'Flat-Remix-Blue-Dark')
+            self.assertEqual(selected_theme('deepin', 'light'), 'Nirvana-Light')
+            self.assertEqual(selected_theme('deepin', 'dark'), 'Nirvana-Dark')
+            self.assertEqual(selected_theme('bottom', 'light'), 'Nirvana-Light')
+            self.assertEqual(selected_theme('bottom', 'dark'), 'Nirvana-Dark')
+            self.assertEqual(selected_theme('i3', 'dark'), 'SeviDDE-dark')
+            self.assertEqual(selected_theme('i3', 'light'), 'SeviDDE')
             self.assertTrue(managed_theme('Nirvana-Dark'))
 
     def test_inheritance_child_override_size_priority_and_cycle(self):
@@ -53,6 +58,3 @@ class IconRuntimeTests(unittest.TestCase):
             self.assertIn('alias',result)
             self.assertEqual(result['alias'], result['same'])
             self.assertNotIn('missing',result)
-            self.assertEqual(default_theme(root),'SeviDDE-dark')
-            (root/'icons-before-kali.json').write_text(json.dumps({'theme':'Previous-icons'}))
-            self.assertEqual(default_theme(root),'Previous-icons')

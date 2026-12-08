@@ -71,7 +71,11 @@ class ThemeTests(unittest.TestCase):
     def test_main_desktop_icon_theme_tracks_palette_and_style(self):
         self.assertEqual(self.manager.change('set', 'ocean')['iconTheme'], 'Nirvana-Dark')
         self.assertEqual(self.manager.change('set', 'rose-dawn')['iconTheme'], 'Nirvana-Light')
-        self.assertEqual(self.manager.desktop_style('bottom')['iconTheme'], 'SeviDDE-dark')
+        self.assertEqual(self.manager.desktop_style('deepin')['iconTheme'], 'Nirvana-Light')
+        self.assertEqual(self.manager.desktop_style('bottom')['iconTheme'], 'Nirvana-Light')
+        self.assertEqual(self.manager.desktop_style('i3')['iconTheme'], 'SeviDDE')
+        self.assertEqual(self.manager.change('set', 'ocean')['iconTheme'], 'SeviDDE-dark')
+        self.assertEqual(self.manager.change('set', 'rose-dawn')['iconTheme'], 'SeviDDE')
         self.assertEqual(self.manager.desktop_style('current')['iconTheme'], 'Nirvana-Light')
         self.assertIn('gtk-icon-theme-name=Nirvana-Light',
                       (self.state/'generated/gtk3-settings.ini').read_text())

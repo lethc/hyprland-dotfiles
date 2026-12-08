@@ -208,7 +208,7 @@ class Manager:
         from icon_runtime import selected_theme, managed_theme, icon_map
         preferences = read_json(self.config.parent / 'dots/quickshell/state/appearance.json', {})
         icon_theme = selected_theme(preferences.get('desktopStyle', 'current'),
-                                    self.profiles[theme_id]['mode'], self.state)
+                                    self.profiles[theme_id]['mode'])
         profile = self.profiles[theme_id] | {'iconTheme': icon_theme}
         current = read_json(self.state / 'current.json', {})
         new = profile | settings | {'available': self.available(), 'version': 1}
@@ -267,15 +267,9 @@ class Manager:
             except subprocess.TimeoutExpired:
                 warnings.append(f'{command[0]}: reload timed out')
 
-        from icon_runtime import current_theme
-        backup = self.state / 'icons-before-kali.json'
         icon_theme = profile.get('iconTheme', 'SeviDDE-dark')
-        if icon_theme.startswith('Flat-Remix-') and not backup.exists():
-            json_write(backup, {'theme': current_theme()})
         run(['gsettings', 'set', 'org.gnome.desktop.interface', 'icon-theme', icon_theme], report=True)
         run(['kwriteconfig6', '--notify', '--file', 'kdeglobals', '--group', 'Icons', '--key', 'Theme', icon_theme], report=True)
-        if not icon_theme.startswith('Flat-Remix-') and not warnings:
-            backup.unlink(missing_ok=True)
 
         # config-only preserves monitor configuration; colors come from a stable include.
         if os.environ.get('HYPRLAND_INSTANCE_SIGNATURE'):
@@ -449,11 +443,13 @@ class Manager:
             prefs.update(version=1, desktopStyle=style, desktopPaletteMode=mode)
             json_write(path, prefs)
             try:
-                # Other presentations do not need an application/compositor reload.
+                # Other presentations do not need an application/compositor reload,
+                # unless the icon theme changes (Nirvana styles against the rest).
                 # Kali and i3 change Hyprland itself (rounding, workspace animation).
+                from icon_runtime import uses_nirvana
                 compositor = ('kali', 'i3')
                 if (style not in compositor and previous.get('desktopStyle') not in compositor
-                        and (style == 'current') == (previous.get('desktopStyle', 'current') == 'current')):
+                        and uses_nirvana(style) == uses_nirvana(previous.get('desktopStyle', 'current'))):
                     return current
                 # Force geometry refresh even if the palette itself is unchanged.
                 return self.apply(desired, settings, force=True)

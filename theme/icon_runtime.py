@@ -1,33 +1,28 @@
 """Desktop icon selection and inherited name lookup, without user-state edits."""
 import configparser
-import json
 import os
 from pathlib import Path
 
 
-def default_theme(state):
-    backup = state / 'icons-before-kali.json'
-    return json.loads(backup.read_text()).get('theme', 'SeviDDE-dark') if backup.exists() else 'SeviDDE-dark'
+# Desktop styles drawn with the Nirvana icons; Kali has Flat Remix and i3 has Sevi.
+NIRVANA_STYLES = ('current', 'bottom', 'deepin')
 
 
-def selected_theme(style, mode, state):
+def uses_nirvana(style):
+    return style in NIRVANA_STYLES
+
+
+def selected_theme(style, mode):
     suffix = 'Light' if mode == 'light' else 'Dark'
-    if style == 'current':
+    if uses_nirvana(style):
         return 'Nirvana-' + suffix
     if style == 'kali':
         return 'Flat-Remix-Blue-' + suffix
-    return default_theme(state)
+    return 'SeviDDE' if mode == 'light' else 'SeviDDE-dark'
 
 
 def managed_theme(theme):
     return theme.startswith(('Flat-Remix-', 'Nirvana-'))
-
-
-def current_theme():
-    config = configparser.ConfigParser(interpolation=None, strict=False)
-    home = Path(os.environ.get('XDG_CONFIG_HOME', Path.home()/'.config'))
-    config.read(home/'kdeglobals')
-    return config.get('Icons', 'Theme', fallback='SeviDDE-dark')
 
 
 def icon_map(theme):

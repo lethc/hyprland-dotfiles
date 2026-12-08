@@ -533,11 +533,18 @@ git clone https://github.com/yeyushengfan258/Reversal-icon-theme.git ~/Downloads
 cd "${HOME}/Downloads/Git/Reversal-icon-theme"
 ./install.sh
 
-# Sevi
-git clone https://github.com/lethc/SeviDDE.git ~/Downloads/Git/SeviDDE/
-cd "${HOME}/Downloads/Git/SeviDDE"
-# ./install.sh -blue
-./install.sh
+# Sevi: install.sh installs both variants, SeviDDE (light) and SeviDDE-dark;
+# the i3 desktop style picks one according to the palette mode.
+if [ -d "${HOME}/Downloads/Git/SeviDDE/.git" ]; then
+	git -C "${HOME}/Downloads/Git/SeviDDE" pull --ff-only
+else
+	git clone https://github.com/lethc/SeviDDE.git ~/Downloads/Git/SeviDDE/
+fi
+# (cd "${HOME}/Downloads/Git/SeviDDE" && ./install.sh -blue)
+(cd "${HOME}/Downloads/Git/SeviDDE" && ./install.sh)
+for icons in SeviDDE SeviDDE-dark; do
+	[ -f "${HOME}/.local/share/icons/${icons}/index.theme" ] || echo "Missing icon theme: ${icons}" >&2
+done
 
 # echo "Patch yellow dolphin icon to Red"
 # Replace yellow icon from file-manager with a red one

@@ -35,8 +35,8 @@ a ejecutar el instalador.
 ## Uso
 
 El escritorio principal tipo macOS utiliza **Nirvana-Light/Nirvana-Dark** según
-el modo de la paleta. El estilo Kali conserva Flat Remix; las otras
-presentaciones mantienen la selección anterior. El dock, el buscador y las
+el modo de la paleta. Groundwork y Deepin / UOS usan también Nirvana. El estilo Kali conserva Flat Remix;
+i3 usa SeviDDE en modo claro y SeviDDE-dark en modo oscuro. El dock, el buscador y las
 notificaciones consultan el mapa de iconos heredados del tema activo.
 Los identificadores de Dolphin (`org.kde.dolphin` y `dolphin`) usan el dibujo
 original `dde-file-manager`, también al reinstalar el tema.
