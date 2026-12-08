@@ -417,6 +417,17 @@ sudo systemctl enable --now keyd
 sudo ln -sf "${HOME}/.config/hypr/dots/keyd/default.conf" "/etc/keyd/default.conf"
 sudo keyd reload
 
+echo "DISABLING WIFI POWER SAVE"
+# Wi-Fi power save (wifi.powersave = 2) off for every network. On the RTL8821CE
+# Wi-Fi + Bluetooth combo chip the rtw88 firmware fails to leave its low power
+# state, which makes Bluetooth headphones stutter.
+sudo mkdir -p /etc/NetworkManager/conf.d
+sudo tee /etc/NetworkManager/conf.d/wifi-powersave.conf > /dev/null <<'EOF'
+[connection]
+wifi.powersave = 2
+EOF
+sudo systemctl reload NetworkManager
+
 yay -S --noconfirm --answerclean All --answerdiff None hyprsunset
 yay -S --noconfirm --answerclean All --answerdiff None deepin-editor # Use its Icon for tv-lovely && tv-rg
 
