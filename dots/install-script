@@ -518,6 +518,13 @@ else
 	git clone https://github.com/lethc/nirvana-icons.git --depth=1 ~/Downloads/Git/nirvana-icons
 fi
 (cd "${HOME}/Downloads/Git/nirvana-icons" && ./install.sh)
+[ -f "${HOME}/.local/share/icons/Bloom/cursors/left_ptr" ] || echo "Missing cursor theme: Bloom" >&2
+# Hyprland, GTK and Qt read the cursor from config/env.lua and the theme templates. The X11 default theme
+# covers what starts without those variables; an existing file (nwg-look writes it too) is left alone.
+if [ ! -e "${HOME}/.icons/default/index.theme" ]; then
+	mkdir -p "${HOME}/.icons/default"
+	printf '[Icon Theme]\nName=Default\nComment=Default Cursor Theme\nInherits=Bloom\n' > "${HOME}/.icons/default/index.theme"
+fi
 python3 "${HOME}/.config/hypr/theme/configure-dolphin.py"
 
 # Adaptive colours (theme/wallpaper_palette.py): python-pillow reads the wallpaper's colours and
