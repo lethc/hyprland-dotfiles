@@ -23,7 +23,7 @@ sleep 2
 cd ~/Downloads/Git
 
 # ASKN
-sudo pacman -S --noconfirm foot foot-terminfo cliphist wl-clip-persist rofi-wayland hyprpaper kitty waybar zenity bc swaync zoxide lsd bat swww television figlet keyd tree-sitter-cli sof-firmware hyprshot tmux dgop
+sudo pacman -S --noconfirm foot foot-terminfo wl-clip-persist kitty zenity bc zoxide lsd bat swww television figlet keyd tree-sitter-cli sof-firmware hyprshot tmux dgop
 
 # Quickshell: shared Python/Gio bridge, Qt Quick, battery/audio/Bluetooth,
 # image formats, shader tools and the GTK 2/3 appmenu exporter build.
@@ -114,7 +114,7 @@ FONT_CHECKSUMS
 install_google_sans_flex || exit 1
 
 # yay -S --noconfirm --answerclean All --answerdiff None zsh-autocomplete-git zsh-vi-mode-git
-yay -S --noconfirm --answerclean All --answerdiff None clipse clipse-gui blueberry-wayland pw-volume quickshell-git
+yay -S --noconfirm --answerclean All --answerdiff None clipse clipse-gui pw-volume quickshell-git
 yay -S --noconfirm --answerclean All --answerdiff None scooter-bin # search and replace in project
 # When choosing Color scheme: it gotta be Breeze Dark (KColorScheme) to work Properly
 yay -S --noconfirm --answerclean All --answerdiff None qt6ct-kde
@@ -350,7 +350,7 @@ python3 "${HOME}/.config/hypr/theme/ensure-hyprbars-hover.py" || exit 1
 # yay -S --noconfirm --answerclean All --answerdiff None hyprland cpio meson cmake hyprland-qtutils xdg-desktop-portal-hyprland xdg-desktop-portal-gtk hyprlock hypridle hyprpicker
 
 # JQ is really important for my scripts
-yay -S --noconfirm --answerclean All --answerdiff None jq pamixer nm-connection-editor acpi nwg-look nwg-displays grim slurp
+yay -S --noconfirm --answerclean All --answerdiff None jq nm-connection-editor acpi nwg-look nwg-displays grim slurp
 
 # SCREENSHOT script: grim slurp
 # ASK
@@ -388,7 +388,7 @@ yay -S --noconfirm --answerclean All --answerdiff None nodejs-readability-cli fi
 # ttf-maple Doesn't exist anymore
 yay -S --noconfirm --answerclean All --answerdiff None lexend-fonts-git ttf-illinois-mono-git 
 # yay -S --noconfirm --answerclean All --answerdiff None ttf-maplemono # aur cn repos
-yay -S --noconfirm --answerclean All --answerdiff None gtt-bin anki freetube-bin curd vivaldi 
+yay -S --noconfirm --answerclean All --answerdiff None anki freetube-bin curd vivaldi 
 # Applications pinned to the dock: official repositories and AUR packages.
 sudo pacman -S --needed --noconfirm firefox dolphin zed || exit 1
 yay -S --needed --noconfirm --answerclean All --answerdiff None \
@@ -496,8 +496,9 @@ cd "${HOME}/Downloads/Git/Material-GTK-Themes"
 # ./install.sh -t red -l 
 
 ## DOWNLOAD ICON THEMES
-# Main macOS-like desktop: bundled Nirvana artwork, no external checkout needed.
-# python-pillow converts the original WebP/DCI layers to standard XDG PNG files.
+# Main macOS-like desktop: install-nirvana clones github.com/lethc/nirvana-icons (needs git and network)
+# and builds the themes from it; use --source DIR to build from a local checkout instead.
+# The SVG artwork stays vector; python-pillow only converts the DCI-only icons to PNG.
 # librsvg renders matching small PNG glyphs for Dolphin's sidebar.
 sudo pacman -S --needed --noconfirm python-pillow librsvg
 python3 "${HOME}/.config/hypr/theme/install-nirvana"
