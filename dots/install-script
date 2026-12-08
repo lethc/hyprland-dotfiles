@@ -496,10 +496,16 @@ cd "${HOME}/Downloads/Git/Material-GTK-Themes"
 # ./install.sh -t red -l 
 
 ## DOWNLOAD ICON THEMES
-# Main macOS-like desktop: install-nirvana clones github.com/lethc/nirvana-icons (needs git and network)
-# and builds the themes from it; use --source DIR to build from a local checkout instead.
-# Nothing else to install: the PNG files and Dolphin's sidebar glyphs come ready-made in the repository.
-python3 "${HOME}/.config/hypr/theme/install-nirvana"
+# Main macOS-like desktop: Nirvana is cloned next to the other themes and installed with its own install.sh,
+# which builds the five themes (Nirvana, -Fallback, -Interface, -Light, -Dark) from the checkout. It only needs
+# git and Python 3.12+; the PNG files and Dolphin's sidebar glyphs come ready-made in the repository.
+# Re-running updates the clone first. Options: ./install.sh -t light|dark, -r to uninstall (see its README).
+if [ -d "${HOME}/Downloads/Git/nirvana-icons/.git" ]; then
+	git -C "${HOME}/Downloads/Git/nirvana-icons" pull --ff-only
+else
+	git clone https://github.com/lethc/nirvana-icons.git --depth=1 ~/Downloads/Git/nirvana-icons
+fi
+(cd "${HOME}/Downloads/Git/nirvana-icons" && ./install.sh)
 python3 "${HOME}/.config/hypr/theme/configure-dolphin.py"
 
 # Adaptive colours (theme/wallpaper_palette.py): python-pillow reads the wallpaper's colours and
