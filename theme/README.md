@@ -62,8 +62,8 @@ python3 ~/.config/hypr/theme/install-nirvana
 `install-nirvana` descarga `github.com/lethc/nirvana-icons` (clon superficial
 en un directorio temporal) y ejecuta su `tools/install_theme.py --source`, que
 construye los cinco temas desde el checkout; este repositorio no guarda copias
-del arte ni de las herramientas. Necesita red, `git`, `python-pillow` (incluido
-en `dots/install-script`), `librsvg` y Python 3.12 o posterior. Las pruebas del
+del arte ni de las herramientas. Solo necesita red, `git` y Python 3.12 o posterior: los PNG y los glifos de
+Dolphin vienen ya hechos en el repositorio, sin Pillow ni `librsvg`. Las pruebas del
 constructor están en `nirvana-icons/tests`.
 
 Opciones: `--ref RAMA_O_TAG` (por defecto `main`), `--repo URL_O_RUTA` (o la
@@ -72,7 +72,7 @@ sin clonar, p. ej. `--source ~/Projects/nirvana-icons` al probar iconos nuevos.
 Las demás opciones, como `--destination`, pasan al instalador.
 
 Los SVG de `icons/` se conservan como vectores; los nombres que aún no tienen
-SVG usan su PNG de 512 px, que el constructor reduce a los demás tamaños. El
+SVG usan sus PNG ya hechos de `raster/`, que el constructor copia. El
 repositorio ya no depende de archivos DCI. Se instala sin sudo en
 `$XDG_DATA_HOME/icons` y conserva los demás temas. El paquete no cambia cursores.
 

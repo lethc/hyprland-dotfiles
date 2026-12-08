@@ -498,9 +498,7 @@ cd "${HOME}/Downloads/Git/Material-GTK-Themes"
 ## DOWNLOAD ICON THEMES
 # Main macOS-like desktop: install-nirvana clones github.com/lethc/nirvana-icons (needs git and network)
 # and builds the themes from it; use --source DIR to build from a local checkout instead.
-# The SVG artwork stays vector; python-pillow only converts the DCI-only icons to PNG.
-# librsvg renders matching small PNG glyphs for Dolphin's sidebar.
-sudo pacman -S --needed --noconfirm python-pillow librsvg
+# Nothing else to install: the PNG files and Dolphin's sidebar glyphs come ready-made in the repository.
 python3 "${HOME}/.config/hypr/theme/install-nirvana"
 python3 "${HOME}/.config/hypr/theme/configure-dolphin.py"
 
