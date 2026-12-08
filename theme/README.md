@@ -71,10 +71,10 @@ variable `NIRVANA_ICONS_REPO`) y `--source DIR` para usar un checkout existente
 sin clonar, p. ej. `--source ~/Projects/nirvana-icons` al probar iconos nuevos.
 Las demás opciones, como `--destination`, pasan al instalador.
 
-Los SVG de `icons/` se conservan como vectores; solo los iconos que existían
-únicamente como DCI se convierten a PNG. Se instala sin sudo en
-`$XDG_DATA_HOME/icons` y conserva los demás temas. Los DCI se exportan al
-estado normal estático. El paquete no cambia cursores.
+Los SVG de `icons/` se conservan como vectores; los nombres que aún no tienen
+SVG usan su PNG de 512 px, que el constructor reduce a los demás tamaños. El
+repositorio ya no depende de archivos DCI. Se instala sin sudo en
+`$XDG_DATA_HOME/icons` y conserva los demás temas. El paquete no cambia cursores.
 
 El botón de paleta de la barra abre el selector con clic izquierdo. Clic
 derecho recorre las paletas. El selector también activa/desactiva el horario.
