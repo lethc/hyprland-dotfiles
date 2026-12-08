@@ -31,7 +31,7 @@ except (ImportError, ValueError):
 HOME = Path.home()
 CACHE = Path(os.environ.get('XDG_CACHE_HOME', str(HOME / '.cache')))
 DEFAULTS = {
-    'terminal': ['kitty'],
+    'terminal': ['foot'],
     'fileManager': ['dolphin', '--select'],
     'displaySettings': ['nwg-displays'],
 }

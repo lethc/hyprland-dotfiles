@@ -9,8 +9,8 @@ local selected
 
 -- Give this Television window its own identity so it can be reused separately.
 local commands = {
-    television = [[exec kitty --class notes-pair-tv --title editor --directory "$HOME/Home" zsh -ic 'tv notes']],
-    search = [[exec kitty --class notes-pair-search --title editor --directory "$HOME/Home" zsh -ic 'tv rg --layout portrait --exact']],
+    television = [[exec foot --app-id notes-pair-tv --title editor --working-directory "$HOME/Home" zsh -ic 'tv notes']],
+    search = [[exec foot --app-id notes-pair-search --title editor --working-directory "$HOME/Home" zsh -ic 'tv rg --layout portrait --exact']],
     obsidian = "exec obsidian",
 }
 

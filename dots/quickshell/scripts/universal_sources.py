@@ -120,7 +120,7 @@ class Sources:
             action=next((a for a in ACTIONS if a[0]==ident),None)
             if action:return launch(action[-1])
         if source=='herdr':
-            if any(i['id']==ident for i in self.sessions()):return launch([self.config.get('terminal','kitty'),'--title=CodeSession','-e','herdr','session','attach',ident])
+            if any(i['id']==ident for i in self.sessions()):return launch([self.config.get('terminal','foot'),'--title=CodeSession','-e','herdr','session','attach',ident])
         if source=='clipboard' and verb=='pin':return self.toggle_pin(ident)
         if source=='clipboard':
             original=next((i for i in self.clipboard() if i['id']==ident),None)

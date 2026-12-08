@@ -18,7 +18,7 @@ from universal_translate import LANGUAGES,TranslationError,Translator
 
 DEFAULTS=dict(roots=['~'],exclude=[],wallpaperRoots=['~/Pictures/wallpapers/Wallpapers'],
               bookmarkFiles=['~/Home/Scripts/my_bookmarks','~/.config/bookmenu/bookmarks'],
-              configFiles=['~/.config/bookmenu/configs'],terminal='kitty')
+              configFiles=['~/.config/bookmenu/configs'],terminal='foot')
 class Backend:
     def __init__(self,config,cache):
         self.config={**DEFAULTS,**config};self.cache=cache

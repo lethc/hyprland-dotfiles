@@ -15,7 +15,7 @@ hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_THEME", "breeze_cursors")
 hl.env("HYPRCURSOR_SIZE", "24")
 
-hl.env("TERMINAL", "kitty")
+hl.env("TERMINAL", "foot")
 hl.env("EDITOR", "nvim")
 
 -- To use dolphin file-picker in most apps by default

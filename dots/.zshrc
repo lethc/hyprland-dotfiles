@@ -15,7 +15,7 @@ export _JAVA_AWT_WM_NONREPARENTING=1
 export EDITOR=nvim
 export BROWSER=zen-browser
 export BROWSER2=qutebrowser
-export TERMINAL=kitty
+export TERMINAL=foot
 # Terminal messages can follow the interface or use each program's source text.
 if [[ -r "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/language/terminal.sh" ]]; then
     source "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/language/terminal.sh"

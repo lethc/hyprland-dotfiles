@@ -54,7 +54,7 @@ Scope {
         process.running = true;
     }
     function terminal(mode) {
-        Language.execDetached(["kitty", "--title", mode === "signin" ? Language.t("Inicio de sesión de Proton VPN") : "Ajustes de Proton VPN", "python3", Paths.script("vpn-control.py"), mode]);
+        Language.execDetached(["foot", "--title", mode === "signin" ? Language.t("Inicio de sesión de Proton VPN") : "Ajustes de Proton VPN", "python3", Paths.script("vpn-control.py"), mode]);
     }
 
     Component.onCompleted: request("status")

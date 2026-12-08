@@ -15,12 +15,12 @@
   "configFiles": [
     "~/.config/bookmenu/configs"
   ],
-  "terminal": "kitty",
+  "terminal": "foot",
   "bookmarkCommand": [
     "zen-browser"
   ],
   "configCommand": [
-    "kitty",
+    "foot",
     "--title=MyConfigs",
     "-e",
     "nvim"

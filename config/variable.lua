@@ -68,7 +68,7 @@ config.ctrl_shift_mod = "CTRL + SHIFT"
 
 -- Default Applications
 config.launcher_theme = "spotlight-dark"
-config.terminal = "kitty"
+config.terminal = "foot"
 config.browser = config.hypr_scripts .. "gtk-browser.sh zen"
 config.browser2 = "zen-browser"
 

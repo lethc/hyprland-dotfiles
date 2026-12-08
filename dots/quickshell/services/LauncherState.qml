@@ -14,7 +14,7 @@ Scope {
     readonly property var apps: Applications.values
     property string error: ""
     readonly property var pinnedApps: pins.map(id => apps.find(app => app.id === id)).filter(app => !!app)
-    property var pins: ["zen", "kitty", "org.kde.dolphin", "google-chrome"]
+    property var pins: ["zen", "foot", "org.kde.dolphin", "google-chrome"]
     property bool ready: false
     property var usage: ({})
 

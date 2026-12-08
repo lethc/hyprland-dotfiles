@@ -1,5 +1,5 @@
 {
-  "terminal": ["kitty"],
+  "terminal": ["foot"],
   "fileManager": ["dolphin", "--select"],
   "displaySettings": ["nwg-displays"]
 }

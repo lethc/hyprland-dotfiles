@@ -91,10 +91,10 @@ hl.window_rule({
 	scroll_touchpad = 1.5,
 	scroll_mouse = 3.0,
 })
--- Kitty supplies background transparency; Hyprland blurs only what is behind it.
+-- The terminal supplies background transparency; Hyprland blurs only what is behind it.
 hl.window_rule({
-    name = "kitty-background-blur",
-    match = { class = "^(kitty)$" },
+    name = "terminal-background-blur",
+    match = { class = "^(foot|kitty)$" },
     no_blur = false,
 })
 -- Fix Jetbrain IDEs focus/rerendering problem

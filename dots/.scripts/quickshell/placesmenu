@@ -9,7 +9,7 @@ esac
 selected=$(find "$HOME" -maxdepth 6 -type d -print 2>/dev/null | "$menu" -p "$(hypr_text file.path)" --relative-to "$HOME") || exit $?
 [[ -d "$selected" ]] || exit 1
 if [[ "$opener" == terminal ]]; then
-    exec "$TERMINAL" --directory "$selected"
+    exec "$TERMINAL" --working-directory "$selected"
 else
     exec dolphin "$selected"
 fi
