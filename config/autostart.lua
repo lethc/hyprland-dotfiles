@@ -23,7 +23,7 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("input-remapper-control --command autoload &")
 	hl.exec_cmd(config.personal_files .. "automation/autostart")
 	-- GTK Theme
-	hl.exec_cmd([[gsettings set org.gnome.desktop.interface cursor-theme "breeze_cursors"]])
+	hl.exec_cmd([[gsettings set org.gnome.desktop.interface cursor-theme "Bloom"]])
 	hl.exec_cmd([[gsettings set org.gnome.desktop.interface cursor-size "24"]])
 	hl.exec_cmd([[gsettings set org.gnome.desktop.interface font-name 'Google Sans Flex Medium 10']])
 

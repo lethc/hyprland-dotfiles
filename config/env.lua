@@ -10,9 +10,9 @@ hl.env("WINE_VK_VULKAN_ONLY", "1")
 hl.env("EDITOR", "nvim")
 
 hl.env("GKT_THEME", "Kanagawa-Yellow-Dark-Dragon")
-hl.env("XCURSOR_THEME", "breeze_cursors")
+hl.env("XCURSOR_THEME", "Bloom")
 hl.env("XCURSOR_SIZE", "24")
-hl.env("HYPRCURSOR_THEME", "breeze_cursors")
+hl.env("HYPRCURSOR_THEME", "Bloom")
 hl.env("HYPRCURSOR_SIZE", "24")
 
 hl.env("TERMINAL", "foot")

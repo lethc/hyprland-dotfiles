@@ -508,8 +508,9 @@ cd "${HOME}/Downloads/Git/Material-GTK-Themes"
 
 ## DOWNLOAD ICON THEMES
 # Main macOS-like desktop: Nirvana is cloned next to the other themes and installed with its own install.sh,
-# which builds the five themes (Nirvana, -Fallback, -Interface, -Light, -Dark) from the checkout. It only needs
-# git and Python 3.12+; the PNG files and Dolphin's sidebar glyphs come ready-made in the repository.
+# which builds the five themes (Nirvana, -Fallback, -Interface, -Light, -Dark) from the checkout and also
+# installs the original Deepin cursors as the cursor theme Bloom (pick it in the cursor settings).
+# It only needs git and Python 3.12+; the PNG files and Dolphin's sidebar glyphs come ready-made in the repository.
 # Re-running updates the clone first. Options: ./install.sh -t light|dark, -r to uninstall (see its README).
 if [ -d "${HOME}/Downloads/Git/nirvana-icons/.git" ]; then
 	git -C "${HOME}/Downloads/Git/nirvana-icons" pull --ff-only
