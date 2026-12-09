@@ -73,6 +73,12 @@ class TintTests(unittest.TestCase):
         self.assertGreater(hls(out[0])[2], 0.2)
 
 
+SYMBOL = ('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" color="#e8edf5"><defs>\n'
+          '<style id="current-color-scheme" type="text/css">.ColorScheme-Text { color:#e8edf5; } '
+          '.ColorScheme-Highlight { color:#ffffff; }</style></defs>\n'
+          '<path style="fill:currentColor" class="ColorScheme-Text" d="M0 0h4v4z" fill="#e8edf5"/></svg>')
+
+
 class ThemeFixture:
     def make_theme(self, root, name='Base'):
         theme = root / 'icons' / name
@@ -93,6 +99,8 @@ class ThemeFixture:
         (scalable / 'folder-red.svg').write_text(svg('#d62d2d'))
         (scalable / 'folder-symbolic.svg').write_text(svg(BLUE))
         (scalable / 'user-trash.svg').write_text(svg(BLUE))
+        for symbol in ('user-home-symbolic', 'folder-downloads-symbolic', 'user-trash-symbolic'):
+            (scalable / (symbol + '.svg')).write_text(SYMBOL)
         return theme
 
     def setUp(self):
@@ -112,7 +120,7 @@ class GeneratedThemeTests(ThemeFixture, unittest.TestCase):
         self.assertEqual(name, 'Nirvana-Accent-A')
         theme = self.icons / name
         files = sorted(path.name for path in (theme / 'places/scalable').iterdir())
-        self.assertEqual(files, ['folder-documents.svg', 'folder.svg', 'inode-directory.svg'])
+        self.assertEqual(files, ['folder-documents.svg', 'folder-downloads-symbolic.svg', 'folder.svg', 'inode-directory.svg', 'user-home-symbolic.svg', 'user-trash-symbolic.svg', 'user-trash.svg'])
         self.assertTrue((theme / 'places/scalable/inode-directory.svg').is_symlink())
         self.assertNotEqual((theme / 'places/scalable/folder.svg').read_text(), svg(BLUE, SKY))
         index = (theme / 'index.theme').read_text()
@@ -121,6 +129,22 @@ class GeneratedThemeTests(ThemeFixture, unittest.TestCase):
         self.assertTrue((theme / folder_tint.MARKER).is_file())
         # The original theme is never edited.
         self.assertEqual((self.icons / 'Base/places/scalable/folder.svg').read_text(), svg(BLUE, SKY))
+
+    def test_sidebar_symbols_stay_monochrome_and_take_the_accent(self):
+        name = folder_tint.ensure('Base', '#ff3b2f')
+        places = self.icons / name / 'places/scalable'
+        for symbol in ('user-home-symbolic', 'folder-downloads-symbolic'):
+            text = (places / (symbol + '.svg')).read_text()
+            self.assertIn('#ff3b2f', text)
+            for leftover in ('#e8edf5', 'currentColor', 'current-color-scheme', 'ColorScheme'):
+                self.assertNotIn(leftover, text)
+        # The plain trash name (Dolphin's) matches the other symbols; the base theme keeps its own.
+        self.assertEqual((places / 'user-trash.svg').read_text(), (places / 'user-trash-symbolic.svg').read_text())
+        self.assertEqual((self.icons / 'Base/places/scalable/user-trash.svg').read_text(), svg(BLUE))
+        # Not offered by the base theme, so not invented.
+        self.assertFalse((places / 'user-trash-full.svg').exists())
+        self.assertEqual((self.icons / 'Base/places/scalable/user-home-symbolic.svg').read_text(), SYMBOL)
+        self.assertIn(name + '/places/scalable/user-home-symbolic.svg', icon_map(name)['user-home-symbolic'])
 
     def test_the_file_managers_follow_the_accent_but_other_apps_do_not(self):
         name = folder_tint.ensure('Base', '#ff3b2f')
@@ -141,7 +165,7 @@ class GeneratedThemeTests(ThemeFixture, unittest.TestCase):
         found = icon_map(name)
         self.assertIn(name + '/places/scalable/folder.svg', found['folder'])
         self.assertIn('Base/places/scalable/folder-red.svg', found['folder-red'])
-        self.assertIn('Base/places/scalable/user-trash.svg', found['user-trash'])
+        self.assertIn(name + '/places/scalable/user-trash.svg', found['user-trash'])
 
     def test_the_same_accent_keeps_its_name_and_is_not_rewritten(self):
         first = folder_tint.ensure('Base', '#ff3b2f')

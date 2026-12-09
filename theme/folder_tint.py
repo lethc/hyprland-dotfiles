@@ -23,9 +23,19 @@ from oklch import from_oklch, oklch
 PREFIX = 'Nirvana-Accent-'
 SLOTS = ('A', 'B')
 MARKER = '.hypr-theme-generated'
-REVISION = '3'
+REVISION = '5'
 # The folder family: folder, folder-open, folder-documents, inode-directory, user-home...
 FAMILY = re.compile(r'^(folder|inode-directory$|user-home$|user-desktop$)')
+# The monochrome symbols of the Places sidebar (Dolphin, GTK file choosers). The generated theme comes
+# first in the lookup, so its coloured `user-home` & co would shadow them; carrying the symbolic ones
+# along, painted in the accent, keeps the sidebar monochrome and still adaptive.
+SYMBOLIC_PLACES = tuple(name + '-symbolic' for name in (
+    'user-home', 'user-desktop', 'user-trash', 'user-trash-full', 'folder-documents', 'folder-download',
+    'folder-downloads', 'folder-music', 'folder-pictures', 'folder-videos', 'folder-network',
+    'folder-publicshare', 'folder-templates', 'network-workgroup', 'document-open-recent', 'folder-open-recent'))
+# Dolphin asks for the trash by its plain name, which Nirvana draws as a different, white bin: the
+# sidebar would show one odd icon, so those names get the same accent-painted symbols.
+PLAIN_ALIASES = {'user-trash': 'user-trash-symbolic', 'user-trash-full': 'user-trash-full-symbolic'}
 # The file managers' own icons (Dolphin, Files/Nautilus, Thunar...) are drawn in the same blue.
 FILE_MANAGERS = re.compile(r'^(dde-file-manager|dolphin|file-manager|system-file-manager|user-file-manager|'
                            r'org\.kde\.dolphin|org\.gnome\.Nautilus|org\.gnome\.Files|nautilus|'
@@ -76,6 +86,37 @@ def tint_svg(text, rotation, factor):
     return COLOUR.sub(tint, text)
 
 
+def accent_symbolic(text, accent):
+    """A symbolic SVG painted in `accent`.
+
+    The colour scheme hook is removed: with it, KDE and GTK would repaint the symbol in the
+    text colour and the accent would never show.
+    """
+    colour = '#' + accent.lstrip('#').lower()
+    text = re.sub(r'\s*<style\b[^>]*\bid="current-color-scheme"[^>]*>.*?</style>', '', text, flags=re.S)
+    text = re.sub(r'\s+class="ColorScheme-[A-Za-z]+"', '', text)
+    return re.sub(r'#[0-9a-fA-F]{6}\b|currentColor', colour, text)
+
+
+def symbolic_places(base, accent):
+    """The accent-painted SVG of every sidebar symbol that `base` provides."""
+    from icon_runtime import icon_map
+    found = icon_map(base)
+    files = {}
+    for name in SYMBOLIC_PLACES:
+        uri = found.get(name)
+        path = Path(unquote(urlparse(uri).path)) if uri else None
+        if path and path.suffix == '.svg':
+            try:
+                files[name] = accent_symbolic(path.read_text(errors='replace'), accent)
+            except OSError:
+                pass
+    for plain, symbol in PLAIN_ALIASES.items():
+        if symbol in files:
+            files[plain] = files[symbol]
+    return files
+
+
 def stamp(base, accent):
     return f'{base}|{accent.lower()}|{REVISION}'
 
@@ -114,7 +155,7 @@ def tinted_folders(base, rotation, factor):
 
 def directory(name):
     """Where a recoloured icon lives in the generated theme: folders in places, file managers in apps."""
-    return 'places/scalable' if FAMILY.match(name) else 'apps/scalable'
+    return 'places/scalable' if FAMILY.match(name) or name in SYMBOLIC_PLACES or name in PLAIN_ALIASES else 'apps/scalable'
 
 
 def write_theme(target, base, wanted, slot, files, links):
@@ -161,6 +202,7 @@ def ensure(base, accent, current=None, icons=None, before_write=None):
     files, links = tinted_folders(base, rotation, factor)
     if not files:
         return base
+    files.update(symbolic_places(base, accent))
     slot = 'B' if current == PREFIX + 'A' else 'A'
     target = icons / (PREFIX + slot)
     if (target.exists() or target.is_symlink()) and not (target / MARKER).is_file():
