@@ -51,6 +51,7 @@ PanelWindow {
             return client?.mapped !== false && !client?.hidden && client?.monitor === info.id && workspace !== DockConfig.minimizedWorkspace && workspace !== "" && (workspace === normal || workspace === special || client?.pinned);
         });
     }
+    readonly property string trashIcon: state.folders.trashCount ? "user-trash-full" : "user-trash"
     readonly property bool horizontal: DockConfig.horizontal
     readonly property bool isFocused: Hyprland.focusedMonitor?.name === screen.name
     readonly property int iconCount: entries.filter(item => item.kind !== "separator").length
@@ -97,7 +98,9 @@ PanelWindow {
                 kind: "trash",
                 id: "trash",
                 name: "Papelera" + (state.folders.trashCount ? " · " + state.folders.trashCount : ""),
-                icon: state.folders.trashCount ? "user-trash-full" : "user-trash"
+                // The accent theme repaints the plain names for Dolphin's sidebar;
+                // the dock keeps the theme's own bin, published as "-classic".
+                icon: Theme.iconMap[trashIcon + "-classic"] ? trashIcon + "-classic" : trashIcon
             }
         ]);
     }

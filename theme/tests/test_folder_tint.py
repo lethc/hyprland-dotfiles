@@ -120,7 +120,7 @@ class GeneratedThemeTests(ThemeFixture, unittest.TestCase):
         self.assertEqual(name, 'Nirvana-Accent-A')
         theme = self.icons / name
         files = sorted(path.name for path in (theme / 'places/scalable').iterdir())
-        self.assertEqual(files, ['folder-documents.svg', 'folder-downloads-symbolic.svg', 'folder.svg', 'inode-directory.svg', 'user-home-symbolic.svg', 'user-trash-symbolic.svg', 'user-trash.svg'])
+        self.assertEqual(files, ['folder-documents.svg', 'folder-downloads-symbolic.svg', 'folder.svg', 'inode-directory.svg', 'user-home-symbolic.svg', 'user-trash-classic.svg', 'user-trash-symbolic.svg', 'user-trash.svg'])
         self.assertTrue((theme / 'places/scalable/inode-directory.svg').is_symlink())
         self.assertNotEqual((theme / 'places/scalable/folder.svg').read_text(), svg(BLUE, SKY))
         index = (theme / 'index.theme').read_text()
@@ -181,6 +181,19 @@ class GeneratedThemeTests(ThemeFixture, unittest.TestCase):
         self.assertIn('[devices/22]\nSize=22', generated)
         # Large requests (this lookup prefers scalable) still get the original drawing.
         self.assertIn('Base/devices/scalable/drive-harddisk-root.svg', icon_map(name)['drive-harddisk-root'])
+
+    def test_the_themes_own_bin_stays_available_as_classic(self):
+        scalable = self.icons / 'Base/places/scalable'
+        (scalable / 'user-trash-symbolic.svg').write_text(SYMBOL)
+        name = folder_tint.ensure('Base', '#ff3b2f')
+        places = self.icons / name / 'places/scalable'
+        self.assertIn('#ff3b2f', (places / 'user-trash.svg').read_text())
+        classic = places / 'user-trash-classic.svg'
+        self.assertEqual(classic.read_text(), svg(BLUE))
+        # The shell looks icons up again by file name, so it must not resolve to `user-trash.svg`.
+        self.assertTrue(icon_map(name)['user-trash-classic'].endswith('/user-trash-classic.svg'))
+        # Only the names that were taken over get a classic twin.
+        self.assertFalse((places / 'user-trash-full-classic.svg').exists())
 
     def test_the_file_managers_follow_the_accent_but_other_apps_do_not(self):
         name = folder_tint.ensure('Base', '#ff3b2f')

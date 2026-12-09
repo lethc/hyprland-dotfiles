@@ -23,7 +23,7 @@ from oklch import from_oklch, oklch
 PREFIX = 'Nirvana-Accent-'
 SLOTS = ('A', 'B')
 MARKER = '.hypr-theme-generated'
-REVISION = '7'
+REVISION = '9'
 # The folder family: folder, folder-open, folder-documents, inode-directory, user-home...
 FAMILY = re.compile(r'^(folder|inode-directory$|user-home$|user-desktop$)')
 # The monochrome symbols of the Places sidebar (Dolphin, GTK file choosers). The generated theme comes
@@ -44,6 +44,9 @@ DEVICES = re.compile(r'^(drive-|media-flash)')
 # Dolphin asks for the trash by its plain name, which Nirvana draws as a different, white bin: the
 # sidebar would show one odd icon, so those names get the same accent-painted symbols.
 PLAIN_ALIASES = {'user-trash': 'user-trash-symbolic', 'user-trash-full': 'user-trash-full-symbolic'}
+# The theme's own bin drawings stay reachable under these names, for the places that should keep
+# showing them (the Quickshell dock).
+CLASSIC = {name + '-classic': name for name in PLAIN_ALIASES}
 # The file managers' own icons (Dolphin, Files/Nautilus, Thunar...) are drawn in the same blue.
 FILE_MANAGERS = re.compile(r'^(dde-file-manager|dolphin|file-manager|system-file-manager|user-file-manager|'
                            r'org\.kde\.dolphin|org\.gnome\.Nautilus|org\.gnome\.Files|nautilus|'
@@ -171,6 +174,17 @@ def small_devices(base, accent):
     return small, large
 
 
+def classic_icons(base, files):
+    """{new name: original artwork} for every plain name the accent symbols took over."""
+    from icon_runtime import icon_map
+    found, classic = icon_map(base), {}
+    for name, original in CLASSIC.items():
+        uri = found.get(original)
+        if original in files and uri:
+            classic[name] = Path(unquote(urlparse(uri).path))
+    return classic
+
+
 def stamp(base, accent):
     return f'{base}|{accent.lower()}|{REVISION}'
 
@@ -212,8 +226,8 @@ def directory(name):
     return 'places/scalable' if FAMILY.match(name) or name in SYMBOLIC_PLACES + PLAIN_SYMBOLS or name in PLAIN_ALIASES else 'apps/scalable'
 
 
-def write_theme(target, base, wanted, slot, files, links, small=None, large=None):
-    small, large = small or {}, large or {}
+def write_theme(target, base, wanted, slot, files, links, small=None, large=None, classic=None):
+    small, large, classic = small or {}, large or {}, classic or {}
     devices = [f'devices/{size}' for size in SMALL_SIZES if any(key[0] == size for key in small)]
     if large:
         devices.append('devices/scalable')
@@ -244,6 +258,11 @@ def write_theme(target, base, wanted, slot, files, links, small=None, large=None
         for name, path in large.items():
             (staging / 'devices/scalable').mkdir(parents=True, exist_ok=True)
             (staging / 'devices/scalable' / (name + path.suffix)).symlink_to(path)
+        for name, path in classic.items():
+            (staging / 'places/scalable').mkdir(parents=True, exist_ok=True)
+            # A copy, not a link: the shell re-maps an icon by its file name, and a link
+            # resolves back to `user-trash`, which is the repainted one.
+            (staging / 'places/scalable' / (name + path.suffix)).write_bytes(path.read_bytes())
         (staging / 'index.theme').write_text(index)
         (staging / MARKER).write_text('hypr-theme folder tint\n')
         staging.chmod(0o755)
@@ -279,5 +298,5 @@ def ensure(base, accent, current=None, icons=None, before_write=None):
         return base
     if before_write:
         before_write()
-    write_theme(target, base, wanted, slot, files, links, *small_devices(base, accent))
+    write_theme(target, base, wanted, slot, files, links, *small_devices(base, accent), classic_icons(base, files))
     return PREFIX + slot
