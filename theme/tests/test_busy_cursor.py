@@ -134,6 +134,36 @@ class CursorTests(Fixture):
         self.assertTrue((self.state / 'busy-cursor.json').exists())
 
 
+    def test_a_busy_theme_in_the_settings_is_never_taken_for_the_real_cursor(self):
+        with patch.object(busy_cursor, 'current_cursor', return_value=('HyprBusy', 24)), \
+                patch.object(busy_cursor, 'real_cursor', return_value='Bloom'):
+            cursor = busy_cursor.BusyCursor(self.state)
+            cursor.start()
+            cursor.stop()
+        self.assertEqual(self.calls, [('HyprBusy', 24), ('Bloom', 24)])
+
+    def test_without_a_known_real_cursor_nothing_is_switched(self):
+        with patch.object(busy_cursor, 'current_cursor', return_value=('HyprBusy', 24)), \
+                patch.object(busy_cursor, 'real_cursor', return_value=None):
+            busy_cursor.BusyCursor(self.state).start()
+        self.assertEqual(self.calls, [])
+
+    def test_a_second_manager_does_not_take_over_a_running_one(self):
+        self.state.mkdir()
+        (self.state / 'busy-cursor.json').write_text(json.dumps({'pid': os.getpid() + 1, 'theme': 'Bloom', 'size': 24}))
+        with patch.object(busy_cursor, '_alive', return_value=True):
+            busy_cursor.BusyCursor(self.state).start()
+        self.assertEqual(self.calls, [])
+        self.assertEqual(json.loads((self.state / 'busy-cursor.json').read_text())['theme'], 'Bloom')
+
+    def test_real_cursor_skips_the_busy_theme(self):
+        home = self.root / 'home'
+        (home / '.icons/default').mkdir(parents=True)
+        (home / '.icons/default/index.theme').write_text('[Icon Theme]\nInherits=Bloom\n')
+        with patch.dict(os.environ, {'XCURSOR_THEME': 'HyprBusy'}), patch.object(busy_cursor.Path, 'home', return_value=home):
+            self.assertEqual(busy_cursor.real_cursor(), 'Bloom')
+
+
 class HyprctlTests(unittest.TestCase):
     def test_hyprctl_gets_the_instance_signature_when_the_service_lacks_it(self):
         with tempfile.TemporaryDirectory() as directory:

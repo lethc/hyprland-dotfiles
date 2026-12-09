@@ -126,6 +126,19 @@ def current_cursor(run=subprocess.run):
     return (theme, int(size)) if theme and size.isdigit() else (None, None)
 
 
+def real_cursor():
+    """The user's own theme when the settings still name the busy one.
+
+    Hyprland writes the theme it was given into gsettings, so while a busy
+    cursor is up the settings say HyprBusy. Treating that as the real cursor
+    would "restore" the busy one for good.
+    """
+    for name in (os.environ.get('XCURSOR_THEME'), *_inherits(Path.home() / '.icons/default')):
+        if name and name != THEME:
+            return name
+    return None
+
+
 def hyprland_environment():
     """The environment `hyprctl` needs, also for a service that started without it."""
     env = dict(os.environ)
@@ -187,7 +200,11 @@ class BusyCursor:
         if self.active or not self.enabled:
             return
         self.recover()
+        if self.marker.exists():
+            return  # another manager is working and will restore the cursor itself
         theme, size = current_cursor(self.run)
+        if theme == THEME:
+            theme = real_cursor()
         if not theme:
             return
         busy = build_theme(theme, self.icons)

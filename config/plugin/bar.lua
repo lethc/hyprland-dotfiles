@@ -27,7 +27,7 @@ if hl.plugin and hl.plugin.hyprbars then
 				bar_height = 32,
 				bar_text_size = 0,
 				bar_text_font = "Maple Mono NF CN",
-				bar_button_padding = 12,
+				bar_button_padding = 6,
 				bar_padding = 10,
 				bar_part_of_window = true,
 				bar_precedence_over_border = true,
