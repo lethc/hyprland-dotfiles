@@ -360,6 +360,20 @@ Item {
                 {title: Language.tr("Sombras y atenuación", "Shadows and dimming"), keys: ["decoration.shadow.enabled", "decoration.dim_inactive", "decoration.dim_strength"]},
                 {title: Language.tr("Movimiento", "Motion"), keys: ["animations.enabled"]}
             ]
+            trail: SettingsGroup {
+                title: Language.tr("Botones de la barra de título", "Title-bar buttons")
+                SettingsRow {
+                    title: Language.tr("Mostrar solo el símbolo del botón señalado", "Show only the pointed button's symbol")
+                    detail: Language.tr("Por defecto el plugin muestra los tres símbolos al señalar cualquiera. Activa un plugin parcheado que muestra solo el del botón bajo el cursor.", "By default the plugin shows all three symbols when you point at any button. This loads a patched plugin that shows only the one under the cursor.")
+                    DesktopSwitch {
+                        objectName: "hyprbar-individual-hover"
+                        anchors.verticalCenter: parent.verticalCenter
+                        checked: HyprSettings.hyprbarIndividualHover
+                        enabled: HyprSettings.stateReady && !HyprSettings.hyprbarBusy
+                        onToggled: HyprSettings.setHyprbarIndividualHover(checked)
+                    }
+                }
+            }
         }
     }
     Component {

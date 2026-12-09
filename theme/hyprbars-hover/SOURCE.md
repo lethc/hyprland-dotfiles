@@ -3,11 +3,16 @@
 Fuente original: https://github.com/hyprwm/hyprland-plugins
 Revisión instalada: d2427d4d15b36df40468f5a58bbd67cdba19835d.
 `source.tar.xz` conserva el código original y su licencia BSD-3-Clause.
+Es opcional: Ajustes > Ventanas > Efectos > «Botones de la barra de título»
+guarda `hyprbarsIndividualHover` en `quickshell/state/hyprland.json`. Apagado
+(por defecto) queda el plugin oficial de hyprpm; encendido se compila y carga
+la copia parcheada.
 `hover.patch` muestra el icono únicamente en su botón, excluye el espacio entre
 círculos del hover y actualiza la barra al entrar/salir de cada botón.
 Las acciones de clic y arrastre no se modifican.
 
-`python3 theme/ensure-hyprbars-hover.py` compila contra los headers instalados,
+`python3 theme/ensure-hyprbars-hover.py` sin argumentos iguala el plugin cargado
+al ajuste guardado. Con el ajuste activo compila contra los headers instalados,
 comprueba su coincidencia con Hyprland y sustituye el plugin solo tras compilar.
 Si falla la carga, restaura el plugin anterior. El autostart ejecuta este paso
 tras hyprpm; después de un `hyprpm reload` manual, vuelve a ejecutarlo.

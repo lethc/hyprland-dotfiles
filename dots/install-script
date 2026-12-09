@@ -374,7 +374,7 @@ hyprpm enable hyprcapture
 hyprpm reload
 link_app_config hyprcapture editor.ini || exit 1
 
-# Keep each hyprbar glyph visible only beneath its own pointer hit area.
+# Load the stock hyprbars, or the per-button hover copy if Settings enabled it.
 python3 "${HOME}/.config/hypr/theme/ensure-hyprbars-hover.py" || exit 1
 
 # ASKN

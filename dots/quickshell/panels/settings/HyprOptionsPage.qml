@@ -9,6 +9,8 @@ SettingsPage {
     property var groups: []
     // Optional content shown above the option groups.
     property Component lead: null
+    // Optional content shown below the option groups.
+    property Component trail: null
     Text {
         visible: HyprSettings.error !== ""
         width: parent.width
@@ -38,6 +40,11 @@ SettingsPage {
                 }
             }
         }
+    }
+    Loader {
+        active: !!page.trail
+        width: parent.width
+        sourceComponent: page.trail
     }
     Text {
         width: parent.width

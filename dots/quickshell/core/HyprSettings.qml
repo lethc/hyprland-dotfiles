@@ -39,6 +39,19 @@ Scope {
         apply("require(\"config.window_actions\").set_default_layout(\"" + mode + "\")");
     }
 
+    // Title-bar buttons: the stock hyprbars shows every glyph while the pointer
+    // is over any button; the patched copy shows only the hovered one.
+    // theme/ensure-hyprbars-hover.py loads whichever copy the saved choice names.
+    readonly property bool hyprbarIndividualHover: saved.hyprbarsIndividualHover === true
+    readonly property bool hyprbarBusy: hyprbarSwitcher.running
+    function setHyprbarIndividualHover(on) {
+        if (!stateReady || hyprbarBusy || on === hyprbarIndividualHover)
+            return;
+        error = "";
+        write(Object.assign({}, saved, {hyprbarsIndividualHover: on}));
+        hyprbarSwitcher.running = true;
+    }
+
     function option(key) {
         return Logic.option(schema, key);
     }
@@ -164,6 +177,18 @@ Scope {
     }
 
     Process {
+        id: hyprbarSwitcher
+        command: ["python3", (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/hypr/theme/ensure-hyprbars-hover.py"]
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode === 0 && exitStatus === 0)
+                return;
+            // Keep the saved choice equal to what is really loaded.
+            hypr.write(Object.assign({}, hypr.saved, {hyprbarsIndividualHover: !hypr.hyprbarIndividualHover}));
+            hypr.error = Language.tr("No se pudo cambiar el plugin de la barra de título.", "Could not switch the title-bar plugin.");
+        }
+    }
+
+    Process {
         id: gestureWriter
         stdout: StdioCollector { id: gestureReply }
         onExited: (exitCode, exitStatus) => {
@@ -234,7 +259,8 @@ Scope {
                     options: data.options && typeof data.options === "object" ? data.options : {},
                     monitors: data.monitors && typeof data.monitors === "object" ? data.monitors : {},
                     gestureActions: data.gestureActions && typeof data.gestureActions === "object" ? data.gestureActions : {},
-                    workspaceLayout: typeof data.workspaceLayout === "string" ? data.workspaceLayout : "auto"
+                    workspaceLayout: typeof data.workspaceLayout === "string" ? data.workspaceLayout : "auto",
+                    hyprbarsIndividualHover: data.hyprbarsIndividualHover === true
                 };
                 hypr.stateReady = true;
             } catch (e) {
