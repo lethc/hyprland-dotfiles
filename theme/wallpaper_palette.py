@@ -9,9 +9,11 @@ import re
 import subprocess
 from pathlib import Path
 
+from oklch import from_oklch, oklch
+
 ID = 'wallpaper'
 # Bumped when the colours a wallpaper gives change, so saved palettes are rebuilt.
-GENERATOR = 5
+GENERATOR = 6
 
 # Fixed hues (degrees) for the status roles.
 STATUS_HUES = {'red': 352, 'orange': 25, 'yellow': 45, 'green': 115,
@@ -57,6 +59,26 @@ def readable(hue, lightness, saturation, against, minimum, darker):
             return color
         lightness = max(0, lightness - 0.02) if darker else min(1, lightness + 0.02)
     return hls(hue, lightness, saturation)
+
+
+# The brightest a dark palette's accent, selection and status colours may look (OKLCH lightness).
+# HSL lightness lets lime, yellow and cyan glare at 0.85-0.9 while blues, reds and purples sit at
+# 0.6-0.72; capping the perceived lightness keeps every wallpaper's colours as easy on the eyes.
+DARK_ACCENT_LIGHTNESS = 0.74
+DARK_STATUS_LIGHTNESS = 0.78
+DARK_SELECTION_LIGHTNESS = 0.36
+# And the most vivid: a pure green or magenta stays neon even at a calm lightness.
+DARK_ACCENT_CHROMA = 0.17
+
+
+def calm(color, max_lightness, max_chroma=None):
+    """The colour, darkened to `max_lightness` and softened to `max_chroma` (OKLCH) when it exceeds
+    them; the hue stays."""
+    lightness, chroma, hue = oklch(*(int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)))
+    capped = min(lightness, max_lightness), chroma if max_chroma is None else min(chroma, max_chroma)
+    if capped == (lightness, chroma):
+        return color
+    return hex_color(from_oklch(*capped, hue))
 
 
 def sample(path):
@@ -136,19 +158,20 @@ def roles(mode, base_hue, base_sat, accent_hue, accent_sat):
             'background': background,
             'surface': hls(base_hue, 0.13, neutral),
             'surfaceAlt': hls(base_hue, 0.10, neutral),
-            'selection': hls(accent_hue, 0.22, min(accent_sat, 0.35)),
+            'selection': calm(hls(accent_hue, 0.22, min(accent_sat, 0.35)), DARK_SELECTION_LIGHTNESS),
             'border': hls(base_hue, 0.28, neutral),
             # A quiet hint of the accent, like the fixed palettes: not the accent itself.
             'activeBorder': hls(accent_hue, 0.27, min(accent_sat, 0.4) * 0.45),
             'inactiveBorder': hls(base_hue, 0.19, neutral),
             'text': hls(base_hue, 0.92, min(base_sat, 0.2)),
             'muted': readable(base_hue, 0.66, min(base_sat, 0.2), background, 4.5, False),
-            'accent': readable(accent_hue, 0.66, accent_sat, background, 4.5, False),
+            'accent': calm(readable(accent_hue, 0.66, accent_sat, background, 4.5, False), DARK_ACCENT_LIGHTNESS, DARK_ACCENT_CHROMA),
         }
-        colors['accentHover'] = hls(accent_hue, min(0.82, colorsys.rgb_to_hls(
-            *[int(colors['accent'][i:i + 2], 16) / 255 for i in (1, 3, 5)])[1] + 0.1), accent_sat)
+        colors['accentHover'] = calm(hls(accent_hue, min(0.82, colorsys.rgb_to_hls(
+            *[int(colors['accent'][i:i + 2], 16) / 255 for i in (1, 3, 5)])[1] + 0.1), accent_sat),
+            DARK_ACCENT_LIGHTNESS + 0.07, DARK_ACCENT_CHROMA)
         colors['onAccent'] = background
-        status = {name: readable(hue / 360, 0.7, 0.6, background, 4.5, False)
+        status = {name: calm(readable(hue / 360, 0.7, 0.6, background, 4.5, False), DARK_STATUS_LIGHTNESS)
                   for name, hue in STATUS_HUES.items()}
     else:
         background = hls(base_hue, 0.955, neutral)
