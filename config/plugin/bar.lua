@@ -27,7 +27,7 @@ if hl.plugin and hl.plugin.hyprbars then
 				bar_height = 32,
 				bar_text_size = 0,
 				bar_text_font = "Maple Mono NF CN",
-				bar_button_padding = 6,
+				bar_button_padding = 9,
 				bar_padding = 10,
 				bar_part_of_window = true,
 				bar_precedence_over_border = true,
@@ -46,7 +46,7 @@ if hl.plugin and hl.plugin.hyprbars then
 	hl.plugin.hyprbars.add_button({
 		bg_color = "rgb(" .. config.hyprbar_color1 .. ")",
 		fg_color = "rgb(" .. config.hyprbar_symbol1 .. ")",
-		size = 12,
+		size = 15,
 		icon = "󱎘",
 		action = "hyprctl dispatch 'hl.dsp.window.close()'",
 	})
@@ -54,7 +54,7 @@ if hl.plugin and hl.plugin.hyprbars then
 	hl.plugin.hyprbars.add_button({
 		bg_color = "rgb(" .. config.hyprbar_color2 .. ")",
 		fg_color = "rgb(" .. config.hyprbar_symbol2 .. ")",
-		size = 12,
+		size = 15,
 		icon = "󰹟",
 		action = "hyprctl eval 'require(\"config.window_geometry\").maximize(hl.get_window(\"activewindow\"))'",
 	})
@@ -62,7 +62,7 @@ if hl.plugin and hl.plugin.hyprbars then
 	hl.plugin.hyprbars.add_button({
 		bg_color = "rgb(" .. config.hyprbar_color3 .. ")",
 		fg_color = "rgb(" .. config.hyprbar_symbol3 .. ")",
-		size = 12,
+		size = 15,
 		icon = "─",
         action = "quickshell ipc -p ~/.config/quickshell call dock minimizeActive",
 	})
