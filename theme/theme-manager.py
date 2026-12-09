@@ -170,6 +170,7 @@ class Manager:
                 and previous.get('generator') == wallpaper_palette.GENERATOR and wallpaper_palette.ID in self.profiles
                 and (mode is None or previous.get('mode') == mode) and previous.get('variant') == variant):
             return True
+        self.busy_cursor().start()
         try:
             profile = wallpaper_palette.build(path, mode, variant) | {'sourceStamp': stamp}
         except (OSError, ValueError) as error:
@@ -189,6 +190,51 @@ class Manager:
             result = dict(self.profiles[self.resolve('dark')])
         return result | self.settings() | {'available': self.available()}
 
+    def desktop_icons(self, style, family=None, adaptive=None):
+        """Choose a style's icon family and whether Nirvana's folders follow the accent.
+
+        Stored per style in appearance.json; a family equal to the style's default is
+        not stored. The icons are reapplied at once when the style is the active one.
+        """
+        sys.path.insert(0, str(self.config))
+        from icon_runtime import STYLES, FAMILIES, installed, default_family
+        if style not in STYLES:
+            raise ValueError('Unknown desktop style')
+        if family is not None and family not in FAMILIES:
+            raise ValueError('Unknown icon family')
+        if family is not None and not installed(family):
+            raise ValueError(f'The {FAMILIES[family][0]} icons are not installed')
+        path = self.config.parent / 'dots/quickshell/state/appearance.json'
+        with self.lock():
+            previous = read_json(path, {})
+            if not isinstance(previous, dict):
+                raise ValueError('Invalid appearance preferences')
+            prefs = dict(previous)
+            sets = dict(prefs.get('iconSets')) if isinstance(prefs.get('iconSets'), dict) else {}
+            folders = dict(prefs.get('adaptiveFolders')) if isinstance(prefs.get('adaptiveFolders'), dict) else {}
+            if family is not None:
+                if family == default_family(style):
+                    sets.pop(style, None)
+                else:
+                    sets[style] = family
+            if adaptive is not None:
+                folders[style] = adaptive
+            prefs['version'] = 1
+            for key, value in (('iconSets', sets), ('adaptiveFolders', folders)):
+                if value:
+                    prefs[key] = value
+                else:
+                    prefs.pop(key, None)
+            json_write(path, prefs)
+            if prefs.get('desktopStyle', 'current') != style:
+                return self.status()
+            try:
+                current = self.status()
+                return self.apply(current['id'], self.settings(), force=True)
+            except (ValueError, OSError):
+                json_write(path, previous)
+                raise
+
     def outputs(self, profile):
         # Import only our local renderer, never code from palette JSON.
         sys.path.insert(0, str(self.config))
@@ -202,16 +248,52 @@ class Manager:
             for key in ROLES) + '\n'
         return output
 
+    def busy_cursor(self):
+        """The pointer's busy animation, shown while palettes are generated and applied.
+
+        One per manager, so the wallpaper colours and the application of the palette share it;
+        `"busyCursor": false` in appearance.json (or a manager without runtime) turns it off.
+        """
+        sys.path.insert(0, str(self.config))
+        from busy_cursor import BusyCursor
+        if getattr(self, '_busy_cursor', None) is None:
+            self._busy_cursor = BusyCursor(self.state)
+        preferences = read_json(self.config.parent / 'dots/quickshell/state/appearance.json', {})
+        self._busy_cursor.enabled = not self.no_runtime and preferences.get('busyCursor', True) is not False
+        return self._busy_cursor
+
     def apply(self, theme_id, settings, force=False):
+        busy = self.busy_cursor()
+        try:
+            return self._apply(theme_id, settings, force, busy)
+        finally:
+            busy.stop()
+
+    def _apply(self, theme_id, settings, force, busy):
         theme_id = self.resolve(theme_id)
         sys.path.insert(0, str(self.config))
-        from icon_runtime import selected_theme, managed_theme, icon_map
+        from icon_runtime import (selected_theme, managed_theme, icon_map, family_for, default_family,
+                                  adaptive_folders, available_families)
         preferences = read_json(self.config.parent / 'dots/quickshell/state/appearance.json', {})
-        icon_theme = selected_theme(preferences.get('desktopStyle', 'current'),
-                                    self.profiles[theme_id]['mode'])
-        profile = self.profiles[theme_id] | {'iconTheme': icon_theme}
+        style = preferences.get('desktopStyle', 'current')
         current = read_json(self.state / 'current.json', {})
+        family = family_for(style, preferences)
+        follows = adaptive_folders(style, preferences)
+        icon_theme = selected_theme(style, self.profiles[theme_id]['mode'], family)
+        # Nirvana's blue folders follow the accent through a generated theme that inherits from
+        # the selected one; the style's "adaptiveFolders" preference keeps them as drawn.
+        if not self.no_runtime and family == 'nirvana' and follows:
+            from folder_tint import ensure
+            icon_theme = ensure(icon_theme, self.profiles[theme_id]['colors']['accent'], current.get('iconTheme'),
+                                before_write=busy.start)
+        icons = {'iconTheme': icon_theme, 'iconFamily': family, 'iconDefault': default_family(style),
+                 'adaptiveFolders': follows, 'iconFamilies': available_families()}
+        profile = self.profiles[theme_id] | icons
         new = profile | settings | {'available': self.available(), 'version': 1}
+        # Building the icon map is the slow part: show the busy pointer from here when the palette,
+        # the settings or the icons differ from what is applied (a scheduler tick usually changes nothing).
+        if force or not all(current.get(key) == value for key, value in new.items()):
+            busy.start()
         outputs = self.outputs(profile)
         outputs['icon-map.json'] = json.dumps(icon_map(icon_theme) if managed_theme(icon_theme) else {}, ensure_ascii=False) + '\n'
         # KDE's read-only GTK3 colorreload module monitors this exact file. A
@@ -230,6 +312,7 @@ class Manager:
         runtime_failed = not self.no_runtime and bool(previous_runtime.get('warnings'))
         if not force and not missing_or_changed and not gtk3_changed and not runtime_failed and all(current.get(key) == value for key, value in new.items()):
             return current
+        busy.start()
         for filename, content in outputs.items():
             target = Path(filename)
             if target.is_absolute() or '..' in target.parts:
@@ -289,8 +372,14 @@ class Manager:
              gtk_theme], report=True)
         # Kitty's documented SIGUSR1 reload doesn't require enabling remote control.
         run(['pkill', '-USR1', '-u', str(os.getuid()), '-x', 'kitty'])
-        # Foot's signals select cached slots; they cannot reload a custom palette.
-        # Existing sessions are preserved and new windows use the generated colors.
+        # Foot's signals only select cached slots and cannot reload a custom palette, so the
+        # colours are written to the open windows with the standard xterm colour sequences;
+        # new windows read the generated config.
+        try:
+            from terminal_colors import push
+            push((self.state / 'generated' / 'foot.ini').read_text(), profile['mode'])
+        except (OSError, ImportError) as error:
+            warnings.append(f'foot: could not update open terminals: {error}')
         run(['tmux', 'source-file', str(self.state / 'generated' / 'tmux.conf')])
         run(['herdr', 'server', 'reload-config'])
         qt_scheme = 'HyprDynamic-B' if previous.get('qtScheme') == 'HyprDynamic-A' else 'HyprDynamic-A'
@@ -302,6 +391,12 @@ class Manager:
         return warnings, qt_scheme, gtk_theme
 
     def change(self, command, value=None, force=False):
+        try:
+            return self._change(command, value, force)
+        finally:
+            self.busy_cursor().stop()
+
+    def _change(self, command, value=None, force=False):
         with self.lock():
             # Discover edits and new presets without restarting the scheduler.
             self.reload_profiles()
@@ -446,10 +541,12 @@ class Manager:
                 # Other presentations do not need an application/compositor reload,
                 # unless the icon theme changes (Nirvana styles against the rest).
                 # Kali and i3 change Hyprland itself (rounding, workspace animation).
-                from icon_runtime import uses_nirvana
+                from icon_runtime import family_for, adaptive_folders
                 compositor = ('kali', 'i3')
-                if (style not in compositor and previous.get('desktopStyle') not in compositor
-                        and uses_nirvana(style) == uses_nirvana(previous.get('desktopStyle', 'current'))):
+                before = previous.get('desktopStyle', 'current')
+                if (style not in compositor and before not in compositor
+                        and (family_for(style, prefs), adaptive_folders(style, prefs))
+                        == (family_for(before, prefs), adaptive_folders(before, prefs))):
                     return current
                 # Force geometry refresh even if the palette itself is unchanged.
                 return self.apply(desired, settings, force=True)
@@ -503,6 +600,10 @@ def main():
     desktop = sub.add_parser('desktop-style')
     desktop.add_argument('style', choices=('current', 'bottom', 'deepin', 'kali', 'i3'))
     desktop.add_argument('--palette', choices=('original', 'shared'))
+    icons = sub.add_parser('icons', help="Pick a style's icon family and adaptive Nirvana folders")
+    icons.add_argument('style', choices=('current', 'bottom', 'deepin', 'kali', 'i3'))
+    icons.add_argument('--set', dest='family')
+    icons.add_argument('--adaptive', choices=('on', 'off'))
     sub.add_parser('cycle')
     sub.add_parser('auto').add_argument('mode', choices=('on', 'off', 'toggle'))
     sub.add_parser('adaptive').add_argument('mode', choices=('on', 'off', 'toggle'))
@@ -532,6 +633,9 @@ def main():
                 return 0
         elif args.command == 'desktop-style':
             result = manager.desktop_style(args.style, args.palette)
+        elif args.command == 'icons':
+            result = manager.desktop_icons(args.style, args.family,
+                                           None if args.adaptive is None else args.adaptive == 'on')
         elif args.command == 'schedule':
             with manager.lock():
                 settings = manager.settings()

@@ -6,19 +6,65 @@ from pathlib import Path
 
 # Desktop styles drawn with the Nirvana icons; Kali has Flat Remix and i3 has Sevi.
 NIRVANA_STYLES = ('current', 'bottom', 'deepin')
+STYLES = ('current', 'bottom', 'deepin', 'kali', 'i3')
+
+# Icon families offered in Settings: id -> (label, light theme, dark theme).
+FAMILIES = {
+    'nirvana': ('Nirvana', 'Nirvana-Light', 'Nirvana-Dark'),
+    'sevi': ('SeviDDE', 'SeviDDE', 'SeviDDE-dark'),
+    'flat-remix': ('Flat Remix', 'Flat-Remix-Blue-Light', 'Flat-Remix-Blue-Dark'),
+    'whitesur': ('WhiteSur', 'WhiteSur-light', 'WhiteSur-dark'),
+    'reversal': ('Reversal', 'Reversal', 'Reversal-dark'),
+    'breeze': ('Breeze', 'breeze', 'breeze-dark'),
+}
 
 
 def uses_nirvana(style):
     return style in NIRVANA_STYLES
 
 
-def selected_theme(style, mode):
-    suffix = 'Light' if mode == 'light' else 'Dark'
+def default_family(style):
     if uses_nirvana(style):
-        return 'Nirvana-' + suffix
-    if style == 'kali':
-        return 'Flat-Remix-Blue-' + suffix
-    return 'SeviDDE' if mode == 'light' else 'SeviDDE-dark'
+        return 'nirvana'
+    return 'flat-remix' if style == 'kali' else 'sevi'
+
+
+def icon_roots():
+    home = Path(os.environ.get('XDG_DATA_HOME', Path.home()/'.local/share'))
+    return [home/'icons', Path.home()/'.icons', Path('/usr/local/share/icons'), Path('/usr/share/icons')]
+
+
+def installed(family):
+    """A family can be selected only with both its light and dark themes present."""
+    if family not in FAMILIES:
+        return False
+    return all(any((root/theme/'index.theme').is_file() for root in icon_roots())
+               for theme in FAMILIES[family][1:])
+
+
+def available_families():
+    return [{'id': name, 'label': FAMILIES[name][0]} for name in FAMILIES if installed(name)]
+
+
+def family_for(style, preferences=None):
+    """The family chosen for a style, or its default when unset, unknown or not installed."""
+    chosen = (preferences or {}).get('iconSets', {})
+    chosen = chosen.get(style) if isinstance(chosen, dict) else None
+    return chosen if chosen in FAMILIES and installed(chosen) else default_family(style)
+
+
+def adaptive_folders(style, preferences=None):
+    """Whether Nirvana's folders follow the accent; on unless switched off (or the old global switch)."""
+    preferences = preferences or {}
+    chosen = preferences.get('adaptiveFolders', {})
+    if isinstance(chosen, dict) and isinstance(chosen.get(style), bool):
+        return chosen[style]
+    return preferences.get('folderColor') != 'original'
+
+
+def selected_theme(style, mode, family=None):
+    family = family if family in FAMILIES else default_family(style)
+    return FAMILIES[family][1 if mode == 'light' else 2]
 
 
 def managed_theme(theme):
@@ -26,8 +72,7 @@ def managed_theme(theme):
 
 
 def icon_map(theme):
-    home = Path(os.environ.get('XDG_DATA_HOME', Path.home()/'.local/share'))
-    roots = [home/'icons', Path.home()/'.icons', Path('/usr/local/share/icons'), Path('/usr/share/icons')]
+    roots = icon_roots()
     result = {}
     visited = set()
 

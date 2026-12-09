@@ -1,0 +1,171 @@
+"""Folders and file managers that follow the palette accent, as a small generated icon theme.
+
+The Nirvana folders (and the Dolphin/Files icons) are SVG drawn in one blue. This copies the folder family of the
+selected icon theme, rotates the blue to the accent's hue and saves the result as a
+theme that inherits from the original, so GTK, Qt/Dolphin and the Quickshell desktop
+all see the recoloured folders through their normal icon lookup. Nothing in the
+original themes is edited.
+
+Apps only reload icons when the theme *name* changes, so the generated theme alternates
+between two names (Nirvana-Accent-A and -B): a new accent is written to the unused one
+and selected, and the same accent keeps the name it already has.
+"""
+import colorsys
+import os
+from pathlib import Path
+import re
+import shutil
+import tempfile
+from urllib.parse import unquote, urlparse
+
+from oklch import from_oklch, oklch
+
+PREFIX = 'Nirvana-Accent-'
+SLOTS = ('A', 'B')
+MARKER = '.hypr-theme-generated'
+REVISION = '3'
+# The folder family: folder, folder-open, folder-documents, inode-directory, user-home...
+FAMILY = re.compile(r'^(folder|inode-directory$|user-home$|user-desktop$)')
+# The file managers' own icons (Dolphin, Files/Nautilus, Thunar...) are drawn in the same blue.
+FILE_MANAGERS = re.compile(r'^(dde-file-manager|dolphin|file-manager|system-file-manager|user-file-manager|'
+                           r'org\.kde\.dolphin|org\.gnome\.Nautilus|org\.gnome\.Files|nautilus|'
+                           r'io\.elementary\.files|org\.xfce\.thunar|[Tt]hunar|thunar-filemanager|pcmanfm)$')
+# The blue of the Nirvana folders, in OKLCH: mean hue and the accent chroma that keeps them as drawn.
+# Colours are rotated there, not in HSL: OKLCH keeps the *perceived* lightness, so a lime or teal
+# accent is no brighter than the blue it replaces (at equal HSL lightness green is three times as
+# luminous as blue and the folders glare).
+REFERENCE_HUE = 262.0
+REFERENCE_CHROMA = 0.173
+MIN_FACTOR = 0.45
+# Only clearly blue colours are rotated; whites, greys and other emblem colours stay.
+BLUE = (185.0, 255.0)
+MIN_SATURATION = 0.3
+# An accent this close to the reference blue leaves the folders as drawn.
+IDENTICAL_DEGREES = 6.0
+IDENTICAL_FACTOR = 0.8
+COLOUR = re.compile(r'#([0-9a-fA-F]{6})\b')
+
+
+def icons_home():
+    return Path(os.environ.get('XDG_DATA_HOME', Path.home() / '.local/share')) / 'icons'
+
+
+def accent_shift(accent):
+    """Hue rotation (degrees) and chroma factor that turn the reference blue into `accent`."""
+    value = accent.lstrip('#')
+    _, chroma, hue = oklch(*(int(value[i:i + 2], 16) / 255 for i in (0, 2, 4)))
+    factor = min(1.0, max(MIN_FACTOR, chroma / REFERENCE_CHROMA))
+    return (hue - REFERENCE_HUE + 180.0) % 360.0 - 180.0, factor
+
+
+def tint_svg(text, rotation, factor):
+    """Rotate every blue colour of an SVG by `rotation` degrees (OKLCH) and scale its chroma."""
+    if abs(rotation) < IDENTICAL_DEGREES and factor > IDENTICAL_FACTOR:
+        return text
+
+    def tint(match):
+        value = match.group(1)
+        red, green, blue = (int(value[i:i + 2], 16) / 255 for i in (0, 2, 4))
+        hue, _, saturation = colorsys.rgb_to_hls(red, green, blue)
+        if not (BLUE[0] <= hue * 360 <= BLUE[1]) or saturation < MIN_SATURATION:
+            return match.group(0)
+        lightness, chroma, hue = oklch(red, green, blue)
+        red, green, blue = from_oklch(lightness, chroma * factor, (hue + rotation) % 360.0)
+        return '#%02x%02x%02x' % (round(red * 255), round(green * 255), round(blue * 255))
+
+    return COLOUR.sub(tint, text)
+
+
+def stamp(base, accent):
+    return f'{base}|{accent.lower()}|{REVISION}'
+
+
+def read_stamp(theme):
+    try:
+        for line in (theme / 'index.theme').read_text().splitlines():
+            if line.startswith('X-Tint='):
+                return line[len('X-Tint='):]
+    except OSError:
+        pass
+    return None
+
+
+def tinted_folders(base, rotation, factor):
+    """The recoloured SVG of every folder name of `base` that has blue in it, plus its aliases."""
+    from icon_runtime import icon_map
+    files, links, done = {}, {}, {}
+    for name, uri in sorted(icon_map(base).items()):
+        if not (FAMILY.match(name) or FILE_MANAGERS.match(name)) or name.endswith('-symbolic'):
+            continue
+        path = Path(unquote(urlparse(uri).path))
+        if path.suffix != '.svg':
+            continue
+        if path in done:
+            if done[path]:
+                links[name] = done[path]
+            continue
+        original = path.read_text(errors='replace')
+        tinted = tint_svg(original, rotation, factor)
+        done[path] = name if tinted != original else None
+        if tinted != original:
+            files[name] = tinted
+    return files, links
+
+
+def directory(name):
+    """Where a recoloured icon lives in the generated theme: folders in places, file managers in apps."""
+    return 'places/scalable' if FAMILY.match(name) else 'apps/scalable'
+
+
+def write_theme(target, base, wanted, slot, files, links):
+    index = ('[Icon Theme]\nName=Nirvana Accent ' + slot + '\n'
+             'Comment=Nirvana folders and file managers recoloured to the accent colour; generated, do not edit\n'
+             'Inherits=' + base + '\nDirectories=places/scalable,apps/scalable\nHidden=true\nX-Tint=' + wanted + '\n\n'
+             '[places/scalable]\nSize=48\nContext=Places\nType=Scalable\nMinSize=12\nMaxSize=512\n\n'
+             '[apps/scalable]\nSize=48\nContext=Applications\nType=Scalable\nMinSize=12\nMaxSize=512\n')
+    target.parent.mkdir(parents=True, exist_ok=True)
+    staging = Path(tempfile.mkdtemp(prefix='.nirvana-accent-', dir=target.parent))
+    try:
+        for name, text in files.items():
+            (staging / directory(name)).mkdir(parents=True, exist_ok=True)
+            (staging / directory(name) / (name + '.svg')).write_text(text)
+        for alias, original in links.items():
+            (staging / directory(alias)).mkdir(parents=True, exist_ok=True)
+            link = staging / directory(alias) / (alias + '.svg')
+            link.symlink_to(os.path.relpath(staging / directory(original) / (original + '.svg'), link.parent))
+        (staging / 'index.theme').write_text(index)
+        (staging / MARKER).write_text('hypr-theme folder tint\n')
+        staging.chmod(0o755)
+        if target.exists():
+            shutil.rmtree(target)
+        os.replace(staging, target)
+    except BaseException:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+
+
+def ensure(base, accent, current=None, icons=None, before_write=None):
+    """Return the icon theme to select: the generated one for `base` and `accent`, or `base` itself.
+
+    `current` is the theme in use now; the new colours go to the other slot so apps see a new name.
+    `base` is returned when it has no blue folders or a folder of that name is not ours to replace.
+    `before_write` is called just before a theme is generated, for callers that report slow work.
+    """
+    icons = icons or icons_home()
+    wanted = stamp(base, accent)
+    for slot in SLOTS:
+        theme = icons / (PREFIX + slot)
+        if (theme / MARKER).is_file() and read_stamp(theme) == wanted:
+            return PREFIX + slot
+    rotation, factor = accent_shift(accent)
+    files, links = tinted_folders(base, rotation, factor)
+    if not files:
+        return base
+    slot = 'B' if current == PREFIX + 'A' else 'A'
+    target = icons / (PREFIX + slot)
+    if (target.exists() or target.is_symlink()) and not (target / MARKER).is_file():
+        return base
+    if before_write:
+        before_write()
+    write_theme(target, base, wanted, slot, files, links)
+    return PREFIX + slot

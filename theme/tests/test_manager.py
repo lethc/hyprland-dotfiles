@@ -272,8 +272,8 @@ class ThemeTests(unittest.TestCase):
         from unittest.mock import patch
         self.manager.change('set', 'deepin-dark')
         path = self.manager.config/'icon_runtime.py'
-        path.write_text(path.read_text().replace("return 'Nirvana-' + suffix",
-                                                "return 'Nirvana-Updated-' + suffix"))
+        path.write_text(path.read_text().replace("('Nirvana', 'Nirvana-Light', 'Nirvana-Dark')",
+                                                "('Nirvana', 'Nirvana-Updated-Light', 'Nirvana-Updated-Dark')"))
         with patch.object(self.manager, 'change') as stale_apply, \
                 patch.object(module.time, 'sleep', side_effect=StopIteration):
             with self.assertRaises(StopIteration):

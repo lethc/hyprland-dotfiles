@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import icon_runtime
 from icon_runtime import icon_map, selected_theme, managed_theme
 
 class IconRuntimeTests(unittest.TestCase):
@@ -23,6 +24,34 @@ class IconRuntimeTests(unittest.TestCase):
             self.assertEqual(selected_theme('i3', 'dark'), 'SeviDDE-dark')
             self.assertEqual(selected_theme('i3', 'light'), 'SeviDDE')
             self.assertTrue(managed_theme('Nirvana-Dark'))
+
+    def test_family_selection_per_style(self):
+        self.assertEqual(selected_theme('current', 'dark', 'sevi'), 'SeviDDE-dark')
+        self.assertEqual(selected_theme('i3', 'light', 'nirvana'), 'Nirvana-Light')
+        self.assertEqual(selected_theme('i3', 'light', 'whitesur'), 'WhiteSur-light')
+        self.assertEqual(selected_theme('kali', 'dark', 'unknown'), 'Flat-Remix-Blue-Dark')
+        self.assertEqual([icon_runtime.default_family(s) for s in ('current', 'bottom', 'deepin', 'kali', 'i3')],
+                         ['nirvana', 'nirvana', 'nirvana', 'flat-remix', 'sevi'])
+
+    def test_a_chosen_family_needs_both_variants_installed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ('Reversal', 'breeze', 'breeze-dark'):
+                (root/name).mkdir()
+                (root/name/'index.theme').write_text('[Icon Theme]\n')
+            with patch('icon_runtime.icon_roots', return_value=[root]):
+                self.assertEqual([f['id'] for f in icon_runtime.available_families()], ['breeze'])
+                self.assertEqual(icon_runtime.family_for('i3', {'iconSets': {'i3': 'breeze'}}), 'breeze')
+                self.assertEqual(icon_runtime.family_for('i3', {'iconSets': {'i3': 'reversal'}}), 'sevi')
+                self.assertEqual(icon_runtime.family_for('i3', {'iconSets': {'i3': 'nope'}}), 'sevi')
+                self.assertEqual(icon_runtime.family_for('i3', {'iconSets': 'bad'}), 'sevi')
+
+    def test_adaptive_folders_default_on_and_honour_both_switches(self):
+        self.assertTrue(icon_runtime.adaptive_folders('current', {}))
+        self.assertFalse(icon_runtime.adaptive_folders('current', {'folderColor': 'original'}))
+        self.assertFalse(icon_runtime.adaptive_folders('current', {'adaptiveFolders': {'current': False}}))
+        self.assertTrue(icon_runtime.adaptive_folders('current', {'adaptiveFolders': {'current': True}, 'folderColor': 'original'}))
+        self.assertTrue(icon_runtime.adaptive_folders('deepin', {'adaptiveFolders': {'current': False}}))
 
     def test_inheritance_child_override_size_priority_and_cycle(self):
         with tempfile.TemporaryDirectory() as directory:

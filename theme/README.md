@@ -53,6 +53,64 @@ habituales de Inicio. Conserva las propiedades anteriores en
 `$XDG_STATE_HOME/hypr-theme/dolphin-icons-backup.json`; las vistas previas se
 desactivan solo en la vista de Inicio para mostrar sus iconos de carpeta.
 
+### Carpetas con el color de acento
+
+En los estilos que usan Nirvana, las carpetas azules (`folder`, `folder-documents`,
+`user-home`, `inode-directory`…) y el icono del gestor de archivos (Dolphin, Archivos/Nautilus,
+Thunar…) siguen el acento de la paleta. `folder_tint.py` gira el
+matiz de los azules de esos SVG hasta el del acento en OKLCH (y baja el croma si el acento es
+apagado). Hacerlo en OKLCH mantiene el brillo *percibido*: girando en HSL un verde lima o un
+turquesa serían unas tres veces más luminosos que el azul original y las carpetas
+deslumbrarían. Blancos, grises y emblemas de otros colores no cambian. El resultado es un tema
+generado, `Nirvana-Accent-A` o `-B`, que hereda de `Nirvana-Light`/`Nirvana-Dark`, está
+oculto en los selectores y se guarda en `$XDG_DATA_HOME/icons`; los temas originales no se
+modifican. Como GTK y Dolphin solo recargan iconos cuando cambia el *nombre* del tema, cada
+acento nuevo se escribe en el nombre que no está en uso y se selecciona; el mismo acento
+conserva su nombre. Con el azul original de Deepin (`deepin-dark`, `deepin-light`) se usa
+el tema normal. Escritorio, GTK, Dolphin y los demás leen el nombre del tema seleccionado
+(`iconTheme`), así que no requieren ajustes propios.
+
+Solo cambia los iconos que Nirvana dibuja en azul: las carpetas amarillas de Sevi
+(`folder-open`, `folder-download`, `folder-home`, `folder-image`…) y los demás iconos
+conservan su color.
+
+### Iconos de cada estilo
+
+En **Ajustes → Personalización → Tema del escritorio**, el grupo «Iconos de …» elige el
+set del estilo activo y, si es Nirvana, activa o desactiva las carpetas con el color de
+acento. Cada estilo recuerda su elección en `dots/quickshell/state/appearance.json`:
+
+```json
+"iconSets": {"deepin": "sevi"},
+"adaptiveFolders": {"current": false}
+```
+
+Sin entrada se usa el valor por defecto: Nirvana en Skyline, Groundwork y Deepin, Flat
+Remix en Kali y SeviDDE en i3; las carpetas adaptativas están activas. Los sets son
+`nirvana`, `sevi`, `flat-remix`, `whitesur`, `reversal` y `breeze`, y solo se ofrecen los
+que tienen instaladas las variantes clara y oscura (el modo lo decide la paleta). Desde la
+terminal:
+
+```bash
+python3 ~/.config/hypr/theme/theme-manager.py icons i3 --set nirvana
+python3 ~/.config/hypr/theme/theme-manager.py icons current --adaptive off
+```
+
+Si el set elegido se desinstala, el estilo vuelve a su valor por defecto. El interruptor
+global anterior, `"folderColor": "original"`, sigue desactivando las carpetas adaptativas
+en los estilos que no tengan su propia entrada.
+
+### Cursor de carga
+
+Mientras se genera y aplica una paleta (cambio de fondo de pantalla, de paleta, de modo, de
+estilo o de iconos) el puntero muestra la animación de carga: `busy_cursor.py` cambia con
+`hyprctl setcursor` a un tema generado, `HyprBusy`, en el que todas las formas son la animación
+`progress` del cursor activo (`wait` o `left_ptr_watch` si no la tiene), y al terminar devuelve el
+cursor y el tamaño de `gsettings`. Los ciclos del servicio que no cambian nada no lo muestran. Un
+archivo `busy-cursor.json` en el estado guarda el cursor que hay que restaurar, de modo que si el
+gestor se interrumpe, el siguiente lo devuelve. Para desactivarlo, `"busyCursor": false` en
+`dots/quickshell/state/appearance.json`.
+
 Para instalar o actualizar Nirvana en otro equipo:
 
 ```bash
