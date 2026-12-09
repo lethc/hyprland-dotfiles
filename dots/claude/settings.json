@@ -1,0 +1,11 @@
+{
+  "modelSettings": {
+    "claude-sonnet-5-5": {
+      "autoCompactWindow": "auto"
+    }
+  },
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  }
+}

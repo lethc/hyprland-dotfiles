@@ -162,6 +162,38 @@ link_app_config() {
 }
 link_app_config quickshell shell.qml || exit 1
 
+# Claude Code reads its user settings from ~/.claude/settings.json. Only that file is linked:
+# the rest of ~/.claude (sessions, memory, caches) is local state and must stay out of the repository.
+link_claude_settings() {
+    local source="${XDG_CONFIG_HOME:-${HOME}/.config}/hypr/dots/claude/settings.json"
+    local target="${HOME}/.claude/settings.json"
+    local backup suffix=0
+    if [[ ! -f "$source" ]]; then
+        printf 'Falta la configuración de Claude Code: %s\n' "$source" >&2
+        return 1
+    fi
+    mkdir -p -- "${HOME}/.claude" || return 1
+    if [[ "$target" -ef "$source" ]]; then
+        printf 'Claude Code ya enlazado: %s\n' "$target"
+        return 0
+    fi
+    if [[ -e "$target" || -L "$target" ]]; then
+        backup="${target}.backup-$(date +%Y%m%d-%H%M%S)"
+        while [[ -e "$backup" || -L "$backup" ]]; do
+            suffix=$((suffix + 1))
+            backup="${target}.backup-$(date +%Y%m%d-%H%M%S)-${suffix}"
+        done
+        mv -- "$target" "$backup" || return 1
+        printf 'Configuración anterior conservada en: %s\n' "$backup"
+    fi
+    if ! ln -sT -- "$source" "$target"; then
+        [[ -n ${backup:-} ]] && mv -- "$backup" "$target"
+        return 1
+    fi
+    printf 'Claude Code enlazado: %s -> %s\n' "$target" "$source"
+}
+link_claude_settings || exit 1
+
 # SwayNC also ships a D-Bus activation entry. Merely disabling its unit does
 # not prevent it from claiming Notifications before Quickshell on login.
 notification_autostart_source=$(<"${HOME}/.config/hypr/config/autostart.lua")
