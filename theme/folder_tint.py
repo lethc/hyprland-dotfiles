@@ -23,7 +23,7 @@ from oklch import from_oklch, oklch
 PREFIX = 'Nirvana-Accent-'
 SLOTS = ('A', 'B')
 MARKER = '.hypr-theme-generated'
-REVISION = '5'
+REVISION = '7'
 # The folder family: folder, folder-open, folder-documents, inode-directory, user-home...
 FAMILY = re.compile(r'^(folder|inode-directory$|user-home$|user-desktop$)')
 # The monochrome symbols of the Places sidebar (Dolphin, GTK file choosers). The generated theme comes
@@ -32,7 +32,15 @@ FAMILY = re.compile(r'^(folder|inode-directory$|user-home$|user-desktop$)')
 SYMBOLIC_PLACES = tuple(name + '-symbolic' for name in (
     'user-home', 'user-desktop', 'user-trash', 'user-trash-full', 'folder-documents', 'folder-download',
     'folder-downloads', 'folder-music', 'folder-pictures', 'folder-videos', 'folder-network',
-    'folder-publicshare', 'folder-templates', 'network-workgroup', 'document-open-recent', 'folder-open-recent'))
+    'folder-publicshare', 'folder-templates', 'network-workgroup', 'document-open-recent', 'folder-open-recent',
+    # the Devices section
+    'drive-harddisk', 'drive-harddisk-solidstate', 'drive-removable-media', 'drive-removable-media-usb',
+    'drive-optical', 'media-flash'))
+# "Modified today/yesterday": mono calendar icons that the sidebar asks for by these plain names.
+PLAIN_SYMBOLS = ('go-jump-today', 'view-calendar-day')
+# Drives in the sidebar are asked for by plain names (drive-harddisk-root...) at these sizes.
+SMALL_SIZES = (16, 22, 24)
+DEVICES = re.compile(r'^(drive-|media-flash)')
 # Dolphin asks for the trash by its plain name, which Nirvana draws as a different, white bin: the
 # sidebar would show one odd icon, so those names get the same accent-painted symbols.
 PLAIN_ALIASES = {'user-trash': 'user-trash-symbolic', 'user-trash-full': 'user-trash-full-symbolic'}
@@ -103,7 +111,7 @@ def symbolic_places(base, accent):
     from icon_runtime import icon_map
     found = icon_map(base)
     files = {}
-    for name in SYMBOLIC_PLACES:
+    for name in SYMBOLIC_PLACES + PLAIN_SYMBOLS:
         uri = found.get(name)
         path = Path(unquote(urlparse(uri).path)) if uri else None
         if path and path.suffix == '.svg':
@@ -115,6 +123,52 @@ def symbolic_places(base, accent):
         if symbol in files:
             files[plain] = files[symbol]
     return files
+
+
+def theme_chain_of(base):
+    """The directories of `base` and everything it inherits from, nearest first."""
+    from icon_runtime import icon_roots
+    queue, seen = [base], []
+    while queue:
+        name = queue.pop(0)
+        if not name or '/' in name or name in ('.', '..') or name in seen:
+            continue
+        seen.append(name)
+        folder = next((root / name for root in icon_roots() if (root / name / 'index.theme').is_file()), None)
+        if folder is None:
+            continue
+        yield folder
+        for line in (folder / 'index.theme').read_text(errors='replace').splitlines():
+            if line.startswith('Inherits='):
+                queue.extend(part.strip() for part in line.split('=', 1)[1].split(','))
+
+
+def small_devices(base, accent):
+    """The sidebar-sized drive symbols painted in the accent, and the large artwork to keep.
+
+    Nirvana draws drives as mono symbols at 16-24 px and in full colour above that, under one name.
+    Returns {(size, name): svg} and {name: path of the large artwork}.
+    """
+    from icon_runtime import icon_map
+    small = {}
+    for theme in theme_chain_of(base):
+        for size in SMALL_SIZES:
+            for path in sorted((theme / 'devices' / str(size)).glob('*.svg')):
+                if (size, path.stem) in small or not DEVICES.match(path.stem):
+                    continue
+                try:
+                    text = path.read_text(errors='replace')
+                except OSError:
+                    continue
+                if 'current-color-scheme' in text:
+                    small[(size, path.stem)] = accent_symbolic(text, accent)
+    found, large = icon_map(base), {}
+    for name in {name for _, name in small}:
+        uri = found.get(name)
+        path = Path(unquote(urlparse(uri).path)) if uri else None
+        if path and path.parent.name not in map(str, SMALL_SIZES):
+            large[name] = path
+    return small, large
 
 
 def stamp(base, accent):
@@ -155,15 +209,25 @@ def tinted_folders(base, rotation, factor):
 
 def directory(name):
     """Where a recoloured icon lives in the generated theme: folders in places, file managers in apps."""
-    return 'places/scalable' if FAMILY.match(name) or name in SYMBOLIC_PLACES or name in PLAIN_ALIASES else 'apps/scalable'
+    return 'places/scalable' if FAMILY.match(name) or name in SYMBOLIC_PLACES + PLAIN_SYMBOLS or name in PLAIN_ALIASES else 'apps/scalable'
 
 
-def write_theme(target, base, wanted, slot, files, links):
+def write_theme(target, base, wanted, slot, files, links, small=None, large=None):
+    small, large = small or {}, large or {}
+    devices = [f'devices/{size}' for size in SMALL_SIZES if any(key[0] == size for key in small)]
+    if large:
+        devices.append('devices/scalable')
+    sections = ''.join(f'\n[devices/{size}]\nSize={size}\nContext=Devices\nType=Fixed\n'
+                       for size in SMALL_SIZES if f'devices/{size}' in devices)
+    if large:
+        sections += '\n[devices/scalable]\nSize=48\nContext=Devices\nType=Scalable\nMinSize=25\nMaxSize=512\n'
     index = ('[Icon Theme]\nName=Nirvana Accent ' + slot + '\n'
              'Comment=Nirvana folders and file managers recoloured to the accent colour; generated, do not edit\n'
-             'Inherits=' + base + '\nDirectories=places/scalable,apps/scalable\nHidden=true\nX-Tint=' + wanted + '\n\n'
+             'Inherits=' + base + '\nDirectories=' + ','.join(['places/scalable', 'apps/scalable', *devices])
+             + '\nHidden=true\nX-Tint=' + wanted + '\n\n'
              '[places/scalable]\nSize=48\nContext=Places\nType=Scalable\nMinSize=12\nMaxSize=512\n\n'
-             '[apps/scalable]\nSize=48\nContext=Applications\nType=Scalable\nMinSize=12\nMaxSize=512\n')
+             '[apps/scalable]\nSize=48\nContext=Applications\nType=Scalable\nMinSize=12\nMaxSize=512\n'
+             + sections)
     target.parent.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(prefix='.nirvana-accent-', dir=target.parent))
     try:
@@ -174,6 +238,12 @@ def write_theme(target, base, wanted, slot, files, links):
             (staging / directory(alias)).mkdir(parents=True, exist_ok=True)
             link = staging / directory(alias) / (alias + '.svg')
             link.symlink_to(os.path.relpath(staging / directory(original) / (original + '.svg'), link.parent))
+        for (size, name), text in small.items():
+            (staging / f'devices/{size}').mkdir(parents=True, exist_ok=True)
+            (staging / f'devices/{size}' / (name + '.svg')).write_text(text)
+        for name, path in large.items():
+            (staging / 'devices/scalable').mkdir(parents=True, exist_ok=True)
+            (staging / 'devices/scalable' / (name + path.suffix)).symlink_to(path)
         (staging / 'index.theme').write_text(index)
         (staging / MARKER).write_text('hypr-theme folder tint\n')
         staging.chmod(0o755)
@@ -209,5 +279,5 @@ def ensure(base, accent, current=None, icons=None, before_write=None):
         return base
     if before_write:
         before_write()
-    write_theme(target, base, wanted, slot, files, links)
+    write_theme(target, base, wanted, slot, files, links, *small_devices(base, accent))
     return PREFIX + slot

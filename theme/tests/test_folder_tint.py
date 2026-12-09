@@ -146,6 +146,42 @@ class GeneratedThemeTests(ThemeFixture, unittest.TestCase):
         self.assertEqual((self.icons / 'Base/places/scalable/user-home-symbolic.svg').read_text(), SYMBOL)
         self.assertIn(name + '/places/scalable/user-home-symbolic.svg', icon_map(name)['user-home-symbolic'])
 
+    def test_the_calendar_and_device_symbols_of_the_sidebar_take_the_accent_too(self):
+        scalable = self.icons / 'Base/places/scalable'
+        names = ('go-jump-today', 'view-calendar-day', 'drive-harddisk-symbolic')
+        for symbol in names:
+            (scalable / (symbol + '.svg')).write_text(SYMBOL)
+        (scalable / 'drive-harddisk.svg').write_text(svg('#d62d2d'))
+        name = folder_tint.ensure('Base', '#ff3b2f')
+        places = self.icons / name / 'places/scalable'
+        for symbol in names:
+            self.assertIn('#ff3b2f', (places / (symbol + '.svg')).read_text(), symbol)
+        # The full-colour drive artwork is not replaced.
+        self.assertFalse((places / 'drive-harddisk.svg').exists())
+
+    def test_small_drive_symbols_take_the_accent_and_large_artwork_stays(self):
+        base = self.icons / 'Base'
+        (base / 'devices/22').mkdir(parents=True)
+        (base / 'devices/scalable').mkdir(parents=True)
+        (base / 'devices/22/drive-harddisk-root.svg').write_text(SYMBOL)
+        (base / 'devices/22/drive-harddisk.svg').write_text(svg('#d62d2d'))  # not a symbol
+        (base / 'devices/scalable/drive-harddisk-root.svg').write_text(svg('#d62d2d'))
+        index = (base / 'index.theme').read_text().replace(
+            'apps/scalable\n\n', 'apps/scalable,devices/22,devices/scalable\n\n', 1)
+        (base / 'index.theme').write_text(
+            index + '[devices/22]\nSize=22\nContext=Devices\n[devices/scalable]\nSize=48\nContext=Devices\nType=Scalable\n')
+        name = folder_tint.ensure('Base', '#ff3b2f')
+        devices = self.icons / name / 'devices'
+        self.assertIn('#ff3b2f', (devices / '22/drive-harddisk-root.svg').read_text())
+        self.assertFalse((devices / '22/drive-harddisk.svg').exists())
+        self.assertEqual((devices / 'scalable/drive-harddisk-root.svg').resolve(),
+                         base / 'devices/scalable/drive-harddisk-root.svg')
+        generated = (self.icons / name / 'index.theme').read_text()
+        self.assertIn('devices/22,devices/scalable', generated)
+        self.assertIn('[devices/22]\nSize=22', generated)
+        # Large requests (this lookup prefers scalable) still get the original drawing.
+        self.assertIn('Base/devices/scalable/drive-harddisk-root.svg', icon_map(name)['drive-harddisk-root'])
+
     def test_the_file_managers_follow_the_accent_but_other_apps_do_not(self):
         name = folder_tint.ensure('Base', '#ff3b2f')
         apps = self.icons / name / 'apps/scalable'
