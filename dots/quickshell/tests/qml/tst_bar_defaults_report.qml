@@ -19,12 +19,13 @@ TestCase {
         compare(rows.clockShowSeconds.defaultValue, "No");
         compare(rows["control:clock"].defaultValue, "Solo en la barra");
         compare(rows["control:network"].defaultValue, "Barra y panel");
-        verify(!rows["control:bluetooth"], "controls never in the bar are left out");
+        compare(rows["control:bluetooth"].defaultValue, "Solo en la barra");
+        verify(!rows["control:power"], "controls never in the bar are left out");
     }
     function test_changes_name_the_current_option() {
         const groups = Report.report({
             appearance: {barMaterial: "clear", workspaceNameItalic: true, webSearchEngine: "y", clock24Hour: true},
-            controls: {controls: {vpn: {location: "gallery"}, bluetooth: {location: "bar"}}},
+            controls: {controls: {vpn: {location: "gallery"}, power: {location: "bar"}}},
             layout: {order: ["clock", "sunset"], leftOrder: []}
         }, true, [{value: "g", label: "Google"}, {value: "y", label: "YouTube"}]);
         const rows = rowsById(groups);
@@ -33,7 +34,7 @@ TestCase {
         compare(rows.webSearchEngine.defaultValue, "Google"); compare(rows.webSearchEngine.currentValue, "YouTube");
         verify(rows.clock24Hour.changed);
         verify(rows["control:vpn"].changed); compare(rows["control:vpn"].currentValue, "Hidden (gallery)");
-        verify(rows["control:bluetooth"].changed); compare(rows["control:bluetooth"].currentValue, "Bar only");
+        verify(rows["control:power"].changed); compare(rows["control:power"].currentValue, "Bar only");
         verify(rows["order:right"].changed); verify(!rows["order:left"].changed);
         compare(Report.changedCount(groups), 7);
     }

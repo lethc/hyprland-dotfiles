@@ -2,7 +2,7 @@
 
 var nativeBar = ["vpn","bluetooth","sunset","battery","ram","disk","cpu","network-speed","updates","theme","power","volume","network","settings","clock","presentation"];
 // Native slot identities remain stable when optional controls are added again.
-var barDefaults = ["sunset","vpn","ram","disk","cpu","network-speed","updates","volume","battery","network","settings","clock"];
+var barDefaults = ["sunset","vpn","ram","disk","cpu","network-speed","updates","volume","battery","bluetooth","network","settings","clock"];
 var panelDefaults = ["network","microphone","media","vpn","notifications","brightness","volume","theme","colour-mode","lock","language","system","presentation"];
 var defaultShapes = {system:"pill"};
 function barKey(id) { return nativeBar.includes(id) ? id : "cc:" + id; }

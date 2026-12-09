@@ -4,7 +4,7 @@ Barra de Hyprland de 24 px, con una instancia por pantalla, temas compartidos co
 
 ### Módulo de Bluetooth
 
-El control **Bluetooth** tiene un icono propio en la barra (actívalo en Ajustes → Controles, ubicación *Barra*). Muestra apagado, sin dispositivos, conectado y, en naranja, **conectado pero sin audio**: un dispositivo puede figurar como conectado solo por Bluetooth de bajo consumo (LE), que no transmite sonido, y entonces PipeWire no crea la tarjeta de audio y todo suena por los altavoces. Un clic abre el panel con cada dispositivo emparejado, su estado de audio, la batería y un botón **Reparar audio** (reconecta si falta el enlace de sonido, activa el perfil de música y usa el dispositivo como salida, moviendo lo que suena). También detecta el perfil apagado y el sonido en otra salida. Lo calcula `scripts/bluetooth-control.py`; ver `AGENTS.md`.
+El control **Bluetooth** tiene un icono propio en la barra (a la izquierda del Wi-Fi; se muestra por defecto y se oculta si no hay adaptador; su ubicación se cambia en Ajustes → Controles). Muestra apagado, sin dispositivos, conectado y, en naranja, **conectado pero sin audio**: un dispositivo puede figurar como conectado solo por Bluetooth de bajo consumo (LE), que no transmite sonido, y entonces PipeWire no crea la tarjeta de audio y todo suena por los altavoces. Un clic abre el panel con cada dispositivo emparejado, su estado de audio, la batería y un botón **Reparar audio** (reconecta si falta el enlace de sonido, activa el perfil de música y usa el dispositivo como salida, moviendo lo que suena). También detecta el perfil apagado y el sonido en otra salida. Lo calcula `scripts/bluetooth-control.py`; ver `AGENTS.md`.
 
 ## Ubicación e instalación
 
