@@ -7,7 +7,7 @@ replace files there.
 | Application | Native integration | Reload behavior |
 | --- | --- | --- |
 | Kitty | Final `include` for the generated palette | Documented SIGUSR1 config reload in existing processes |
-| Foot and Foot floating | Final `[main] include` with both color slots | New windows; SIGUSR1/2 only switch cached slots |
+| Foot and Foot floating | Final `[main] include` with both color slots | New windows read the config. Open windows get the palette through the xterm colour sequences (OSC 4/10/11/17/19, `terminal_colors.py`); SIGUSR1/2 only switch cached slots. Text already printed in 24-bit colour keeps its colour |
 | Ghostty | `config-file` for the generated palette | Reload config action or new windows |
 | Rofi | Existing `dark-colors.rasi` becomes a palette link | Next invocation |
 | Television | Custom `hypr-dynamic` theme | Next invocation |
