@@ -11,6 +11,13 @@ TestCase {
         const chat = Defaults.tray[0];
         compare(Defaults.right(["tray:new", chat]), [chat, "tray:new"].concat(["ticktick", "sunset", "vpn", "ram", "disk", "cpu", "network-speed", "updates", "volume", "battery", "bluetooth", "network", "settings", "presentation", "clock", "theme", "power"]));
     }
+    function test_blueberry_tray_icon_is_hidden() {
+        verify(Defaults.trayHidden({id: "BlueBerry"}));
+        verify(Defaults.trayHidden({id: "blueberry"}));
+        verify(!Defaults.trayHidden({id: "Fcitx"}));
+        verify(!Defaults.trayHidden({}));
+        verify(!Defaults.trayHidden(null));
+    }
     function test_new_metrics_join_existing_saved_order() {
         compare(Order.arrange(["battery", "ram", "theme"], ["battery", "ram", "disk", "cpu", "updates", "theme"]), ["battery", "ram", "disk", "cpu", "updates", "theme"]);
         compare(Order.arrange(["left:layout", "left:applications"], ["left:layout", "left:separator", "left:applications"]), ["left:layout", "left:separator", "left:applications"]);

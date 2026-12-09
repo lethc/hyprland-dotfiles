@@ -48,7 +48,7 @@ GridLayout {
     }
     readonly property var extraControls: ControlCenter.barIdsFor(barWindow.screen.name).filter(id => !Defaults.status.includes(id))
     readonly property var defaultKeys: {
-        const keys = Defaults.right(SystemTray.items.values.map((item, index) => trayKey(item, index)).filter(() => !compactDeepin)).filter(key => key === "ticktick" || key.startsWith("tray:") || status.showControl(key));
+        const keys = Defaults.right(SystemTray.items.values.map((item, index) => Defaults.trayHidden(item) ? "" : trayKey(item, index)).filter(key => key && !compactDeepin)).filter(key => key === "ticktick" || key.startsWith("tray:") || status.showControl(key));
         const extras = extraControls.map(id => ControlCenter.barKey(id));
         keys.splice(Math.max(0, keys.indexOf("clock")), 0, ...extras);
         return keys;
@@ -188,7 +188,7 @@ GridLayout {
             id: traySlot
             required property var modelData
             required property int index
-            visible:!status.compactDeepin
+            visible: !status.compactDeepin && !Defaults.trayHidden(modelData)
             reorderKey: status.trayKey(modelData, index)
             column: status.columnFor(reorderKey)
             reorderSurface: status

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import Quickshell.Services.SystemTray
 import QtQuick
 import "../../core"
+import "../../core/BarDefaults.js" as Defaults
 import "../../widgets"
 
 Rectangle {
@@ -31,6 +32,7 @@ Rectangle {
                 required property var modelData
 
                 height: Appearance.barControlHeight
+                visible: !Defaults.trayHidden(modelData)
                 width: 14
 
                 Image {

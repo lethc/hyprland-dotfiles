@@ -12,3 +12,10 @@ function right(trayKeys) {
         .concat(trayKeys.filter(key => !tray.includes(key)))
         .concat(status);
 }
+
+// Tray icons never shown: Blueberry's duplicates the Bluetooth tile of the bar. Compared with the
+// item's id (the application's own name), ignoring case.
+var hiddenTray = ["blueberry"];
+function trayHidden(item) {
+    return hiddenTray.includes(String(item?.id || "").toLowerCase());
+}
