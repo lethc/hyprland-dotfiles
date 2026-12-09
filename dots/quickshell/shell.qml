@@ -19,6 +19,7 @@ ShellRoot {
     signal toggleStartMenu()
     signal toggleLauncher
     signal toggleSettings
+    signal toggleBluetooth
     signal openSettings(string page)
     signal closeSettings
     signal toggleShortcuts
@@ -63,6 +64,9 @@ ShellRoot {
     }
     VpnState {
         id: vpnState
+    }
+    BluetoothState {
+        id: bluetoothState
     }
     NetworkState {
         id: networkState
@@ -131,6 +135,17 @@ ShellRoot {
         }
 
         target: "theme"
+    }
+    IpcHandler {
+        target: "bluetooth"
+        // The adapter, the paired devices and what is wrong with the sound of each audio device.
+        function status(): string {
+            return JSON.stringify({available: bluetoothState.available, powered: bluetoothState.powered, summary: bluetoothState.summary, problems: bluetoothState.problems, devices: bluetoothState.devices});
+        }
+        function refresh(): void { bluetoothState.refresh(); }
+        function toggle(): void { shell.toggleBluetooth(); }
+        // Reconnects an audio device and fixes its profile and default output.
+        function repair(mac: string): void { bluetoothState.repair(mac); }
     }
     IpcHandler {
         target: "language"
@@ -247,6 +262,7 @@ ShellRoot {
             ticktick: tickTick
             updates: updatesState
             vpn: vpnState
+            bluetooth: bluetoothState
         }
     }
     Variants {

@@ -1,6 +1,7 @@
 DesktopState 1.0 DesktopState.qml
 LauncherState 1.0 LauncherState.qml
 NetworkState 1.0 NetworkState.qml
+BluetoothState 1.0 BluetoothState.qml
 VpnState 1.0 VpnState.qml
 SunsetState 1.0 SunsetState.qml
 DockState 1.0 DockState.qml

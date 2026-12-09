@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import Quickshell.Services.SystemTray
 import "../../core"
 import "../../core/BarDefaults.js" as Defaults
+import "../../core/BluetoothLogic.js" as BluetoothLogic
 import "../../core/NetworkRate.js" as Rate
 import "../../widgets"
 
@@ -18,6 +19,7 @@ GridLayout {
     required property var updates
     required property var sunset
     required property var vpn
+    required property var bluetooth
     required property var controlProvider
     required property bool ticktickOpen
     signal ticktickRequested
@@ -33,6 +35,7 @@ GridLayout {
     signal trayRequested(var item, real positionX)
     signal wifiRequested
     signal vpnRequested
+    signal bluetoothRequested(var item)
     signal calendarRequested(var item)
     signal clockMenuRequested(var item)
 
@@ -243,6 +246,38 @@ GridLayout {
             interactive: true
 
             onClicked: status.vpnRequested()
+        }
+    }
+    BarReorderItem {
+        reorderKey: "bluetooth"
+        visible: status.showControl("bluetooth") && status.bluetooth.available
+        column: status.columnFor(reorderKey)
+        reorderSurface: status
+        onDropped: (key, positionX) => status.drop(key, positionX)
+        control: StatusTile {
+            id: bluetoothTile
+            readonly property bool problem: status.bluetooth.summary === "problem"
+            anchors.verticalCenter: parent.verticalCenter
+            busy: status.bluetooth.busy
+            icon: BluetoothLogic.icon(status.bluetooth.summary)
+            interactive: true
+            // A problem (connected without sound, no audio card...) is orange so it is seen at a glance.
+            emphasized: status.bluetooth.summary === "connected" || problem
+            ink: problem ? Theme.orange : status.bluetooth.summary === "off" ? Theme.muted : Theme.text
+            hoverInk: ink
+            fill: problem ? Qt.alpha(Theme.orange, .16) : "transparent"
+            hoverFill: problem ? Qt.alpha(Theme.orange, .26) : Appearance.hover
+            outline: problem ? Qt.alpha(Theme.orange, .45) : "transparent"
+            tooltipText: BluetoothLogic.tooltip(status.bluetooth, Language.tr)
+            Accessible.name: tooltipText
+            SequentialAnimation on opacity {
+                running: status.bluetooth.busy
+                loops: Animation.Infinite
+                onRunningChanged: if (!running) bluetoothTile.opacity = 1
+                NumberAnimation { to: 0.45; duration: 700; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine }
+            }
+            onClicked: status.bluetoothRequested(bluetoothTile)
         }
     }
     BarReorderItem {

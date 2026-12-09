@@ -37,6 +37,7 @@ PanelWindow {
         return (special !== DockConfig.minimizedWorkspace ? special : "") || monitor?.activeWorkspace?.name || monitor?.lastIpcObject?.activeWorkspace?.name || "";
     }
     required property var vpn
+    required property var bluetooth
     function openTasks() {
         if (taskPanel.item)
             taskPanel.item.open();
@@ -114,6 +115,7 @@ PanelWindow {
         launcherState: bar.launcherState
         updates: bar.updates
         vpn: bar.vpn
+        bluetooth: bar.bluetooth
     }
     NotificationToasts {
         barWindow: bar
@@ -274,6 +276,7 @@ PanelWindow {
         ticktickOpen: taskPanel.item?.opened ?? false
         updates: bar.updates
         vpn: bar.vpn
+        bluetooth: bar.bluetooth
 
         onControlRequested: (id, details) => popups.activateControl(id, details)
         onControlOptionsRequested: id => popups.customizeControl(id)
@@ -289,6 +292,7 @@ PanelWindow {
         onThemeRequested: item => popups.toggleTheme(item)
         onTrayRequested: (item, positionX) => popups.openTray(item, positionX)
         onVpnRequested: popups.openVpn()
+        onBluetoothRequested: item => popups.toggleBluetooth(item)
         onWifiRequested: popups.openWifi()
     }
 }

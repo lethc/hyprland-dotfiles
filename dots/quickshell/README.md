@@ -2,6 +2,10 @@
 
 Barra de Hyprland de 24 px, con una instancia por pantalla, temas compartidos con el escritorio, launcher, notificaciones y ajustes rápidos.
 
+### Módulo de Bluetooth
+
+El control **Bluetooth** tiene un icono propio en la barra (actívalo en Ajustes → Controles, ubicación *Barra*). Muestra apagado, sin dispositivos, conectado y, en naranja, **conectado pero sin audio**: un dispositivo puede figurar como conectado solo por Bluetooth de bajo consumo (LE), que no transmite sonido, y entonces PipeWire no crea la tarjeta de audio y todo suena por los altavoces. Un clic abre el panel con cada dispositivo emparejado, su estado de audio, la batería y un botón **Reparar audio** (reconecta si falta el enlace de sonido, activa el perfil de música y usa el dispositivo como salida, moviendo lo que suena). También detecta el perfil apagado y el sonido en otra salida. Lo calcula `scripts/bluetooth-control.py`; ver `AGENTS.md`.
+
 ## Ubicación e instalación
 
 Los archivos viven en `~/.config/hypr/dots/quickshell`, junto al resto de dotfiles.
@@ -395,6 +399,9 @@ qs ipc call launcher toggle
 qs ipc call launcher windows
 qs ipc call launcher launchpad
 qs ipc call settings toggle
+qs ipc call bluetooth status     # estado del adaptador y del audio de cada dispositivo
+qs ipc call bluetooth toggle     # abre o cierra el panel de Bluetooth (monitor enfocado)
+qs ipc call bluetooth repair AA:BB:CC:DD:EE:FF
 ```
 
 Para revisar sintaxis y formato, utiliza las herramientas de **Qt 6** instaladas en el sistema. En este equipo están en `/usr/lib/qt6/bin/`; los ejecutables sin esa ruta pueden pertenecer a otra versión de Qt.
