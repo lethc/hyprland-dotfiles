@@ -138,6 +138,10 @@ Scope {
     property var iconCache: ({})
     readonly property string iconThemeKey: Theme.iconTheme
     onIconThemeKeyChanged: iconCache = {}
+    // The icon map is reloaded from its own file, which can land after the theme name changes:
+    // a result cached in between would keep the previous theme's icon.
+    readonly property var iconMapKey: Theme.iconMap
+    onIconMapKeyChanged: iconCache = {}
     function resolveIcon(name) {
         if (!name)
             return "";

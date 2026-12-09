@@ -20,7 +20,12 @@ STUBS = {
  property color accent:"#1f6ee7";property color blue:"#4e89d6";property color purple:"#7655a9";property color border:"#555"
  readonly property color onAccent:Qt.rgba(1,1,1,1);property color pressed:"#1556af";property color accentHover:"#367cde"
  property bool busy:false;property string error:"";property color red:"red";property bool automatic:false;property string displayName:"Test palette"
- property var available:[{id:"day",name:"Day",mode:"light"},{id:"night",name:"Night",mode:"dark"},{id:"ocean",name:"Ocean",mode:"dark"}]
+ property var palettes:available;property var available:[{id:"day",name:"Day",mode:"light"},{id:"night",name:"Night",mode:"dark"},{id:"ocean",name:"Ocean",mode:"dark"}]
+ property bool adaptive:false;property int adaptiveVariant:0;property var adaptiveVariants:[];property var calls:[]
+ function toggleAdaptive(){calls=calls.concat([["adaptive"]]);adaptive=!adaptive;adaptiveVariants=adaptive?[{accent:"#6c6",background:"#121"},{accent:"#fc6",background:"#221"},{accent:"#c6f",background:"#212"}]:[]}
+ function setAdaptiveVariant(i){calls=calls.concat([["variant",i]]);adaptiveVariant=i} function setMode(m){calls=calls.concat([["mode",m]]);mode=m}
+ property string iconFamily:"nirvana";property string iconDefault:"nirvana";property bool adaptiveFolders:true
+ property var iconFamilies:[{id:"nirvana",label:"Nirvana"},{id:"sevi",label:"SeviDDE"}]
  property string themeId:"night";property string dayTheme:"day";property string nightTheme:"night";property string dayStart:"07:00";property string nightStart:"17:00"
  function setTheme(id){themeId=id} function toggleAutomatic(){automatic=!automatic} function setScheduledTheme(m,id){if(m==="light")dayTheme=id;else nightTheme=id}
  function alpha(c,a){return Qt.rgba(c.r,c.g,c.b,a)}''',
@@ -38,6 +43,8 @@ STUBS = {
  function setClockOption(k,v){snapshot=Object.assign({},snapshot,{[k]:v})}
  function setWebSearchEngine(v){webSearchEngine=v}
  function setDesktopPaletteMode(value){desktopPaletteMode=value}
+ function setDesktopIcons(value){if(ready && !Theme.busy)Theme.iconFamily=value}
+ function setAdaptiveFolders(value){if(ready && !Theme.busy)Theme.adaptiveFolders=value}
  function setDesktopStyle(value){if(ready && ["current","bottom","deepin","kali"].includes(value))desktopStyle=value}''',
     'DesktopStyle': 'readonly property bool kali:AppearanceSettings.desktopStyle==="kali";property bool deepin:AppearanceSettings.desktopStyle==="deepin"',
     'Language': '''property bool english:false;function tr(es,en){return english?en:es}
@@ -113,17 +120,48 @@ TestCase {
  function test_colors_are_built_in(){
   const colors=open("personalization/colors");verify(colors);
   const ocean=findChild(colors,"palette-ocean");verify(ocean.visible);verify(!ocean.selected);verify(findChild(colors,"palette-night").selected);
-  mouseClick(ocean);compare(Theme.themeId,"ocean");
-  const auto=findChild(colors,"palette-automatic");mouseClick(auto);verify(Theme.automatic);Theme.automatic=false;
+  ocean.clicked();compare(Theme.themeId,"ocean");
+  const auto=findChild(colors,"palette-automatic");auto.toggled();verify(Theme.automatic);Theme.automatic=false;
  }
  function test_theme_page_switches_styles(){
   const themePage=open("personalization/theme");
   const current=findChild(themePage,"desktop-style-current"),bottom=findChild(themePage,"desktop-style-bottom");
-  verify(current.selected);verify(current.width>200);verify(bottom.x>current.x);
+  verify(current.selected);verify(current.width>200);verify(current.width<=320);verify(bottom.x>current.x);
   mouseClick(bottom);compare(AppearanceSettings.desktopStyle,"bottom");
   AppearanceSettings.setDesktopStyle("kali");wait(20);waitForPolish(page);
   const palette=findChild(themePage,"desktop-palette-mode");verify(palette.visible);palette.picked("shared");compare(AppearanceSettings.desktopPaletteMode,"shared");
   AppearanceSettings.ready=false;mouseClick(findChild(themePage,"desktop-style-current"));compare(AppearanceSettings.desktopStyle,"kali");
+ }
+ function test_icons_follow_the_style_and_hide_the_folder_switch_for_other_sets(){
+  const themePage=open("personalization/theme");
+  const set=findChild(themePage,"desktop-icon-set"),row=findChild(themePage,"desktop-adaptive-folders-row"),toggle=findChild(themePage,"desktop-adaptive-folders");
+  verify(set.visible);compare(set.options[0].label,"Nirvana · predeterminado");compare(set.options[1].label,"SeviDDE");
+  verify(row.visible);verify(toggle.checked);
+  toggle.checked=false;toggle.toggled();compare(Theme.adaptiveFolders,false);
+  set.picked("sevi");compare(Theme.iconFamily,"sevi");wait(20);verify(!row.visible);
+  Theme.busy=true;set.picked("nirvana");compare(Theme.iconFamily,"sevi");Theme.busy=false;
+  const colors=open("personalization/colors");verify(!findChild(colors,"palette-folders-note").visible);
+  const again=findChild(open("personalization/theme"),"desktop-icon-set");again.picked("nirvana");
+  Theme.adaptiveFolders=true;wait(20);verify(findChild(open("personalization/colors"),"palette-folders-note").visible);
+ }
+ function test_adaptive_colours_live_in_the_colours_page(){
+  const colors=open("personalization/colors");
+  const variants=findChild(colors,"adaptive-variants"),sw=findChild(colors,"adaptive-switch"),dark=findChild(colors,"colour-mode-switch");
+  verify(!variants.visible);verify(!sw.checked);verify(dark.checked);
+  sw.toggled();compare(Theme.calls[0][0],"adaptive");wait(20);verify(sw.checked);verify(variants.visible);
+  verify(findChild(colors,"adaptive-variant-0").chosen);
+  mouseClick(findChild(colors,"adaptive-variant-2"));compare(Theme.calls[1][1],2);compare(Theme.adaptiveVariant,2);
+  dark.toggled();compare(Theme.calls[2][0],"mode");compare(Theme.calls[2][1],"light");wait(20);verify(!dark.checked);
+  Theme.busy=true;verify(!sw.enabled);verify(!dark.enabled);Theme.busy=false;
+ }
+ function test_style_previews_stay_small_in_a_wide_window(){
+  const themePage=open("personalization/theme");
+  const first=findChild(themePage,"desktop-style-current"),second=findChild(themePage,"desktop-style-bottom"),last=findChild(themePage,"desktop-style-i3");
+  verify(second.y>first.y||second.x>first.x);const narrow=first.width;
+  test.width=1900;wait(40);waitForPolish(page);
+  verify(first.width<=320);compare(first.y,last.y);verify(last.x>second.x);
+  compare(first.y,second.y);verify(first.width>=240);
+  test.width=500;wait(40);waitForPolish(page);compare(first.width<=320,true);verify(second.y>first.y);
  }
  function test_i3_bar_page_edits_privacy_and_modules(){
   // Opened from the floating button on the i3 card, not from the section list.
@@ -245,7 +283,7 @@ class SettingsWindowTests(unittest.TestCase):
                 'Quickshell': {'Quickshell': 'singleton', 'body': 'function env(n){return n==="HOME"?"/nonexistent":""} function shellPath(p){return "/nonexistent/"+p}'},
                 'Quickshell/Io': {'Process': 'property var command:[];property bool running:false;property var stdout:null',
                                   'StdioCollector': 'property string text:"";signal streamFinished()',
-                                  'FileView': 'property string path:"";property bool blockLoading:false;property bool printErrors:true;signal loaded();function text(){return ""}'},
+                                  'FileView': 'property string path:"";property bool blockLoading:false;property bool printErrors:true;property bool watchChanges:false;signal loaded();signal fileChanged();function reload(){}function text(){return ""}'},
                 'Quickshell/Hyprland': {'Hyprland': 'singleton', 'body': 'property var monitors:({values:[{name:"eDP-1"}]})'},
             }
             for folder, types in stubs.items():

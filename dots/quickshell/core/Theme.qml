@@ -31,6 +31,11 @@ Scope {
     property var kaliPreview: ({})
     property var iconMap: ({})
     readonly property string iconTheme: snapshot.iconTheme || ""
+    // The active desktop style's icon family, its default and the installed choices.
+    readonly property string iconFamily: snapshot.iconFamily || ""
+    readonly property string iconDefault: snapshot.iconDefault || ""
+    readonly property var iconFamilies: Array.isArray(snapshot.iconFamilies) ? snapshot.iconFamilies : []
+    readonly property bool adaptiveFolders: snapshot.adaptiveFolders !== false
     readonly property bool usesIconMap: iconTheme.startsWith("Flat-Remix-") || iconTheme.startsWith("Nirvana-")
     function themedIcon(name) {
         if (!usesIconMap || typeof name !== "string") return name;

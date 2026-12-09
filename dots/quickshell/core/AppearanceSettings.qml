@@ -37,6 +37,15 @@ Scope {
         ControlCenter.finishEditing();
         Theme.run(["desktop-style",style]);
     }
+    // The icon family and the accent-following folders belong to the active desktop style.
+    function setDesktopIcons(family) {
+        if (!ready || Theme.busy || !/^[a-z][a-z-]{0,23}$/.test(family)) return;
+        Theme.run(["icons",desktopStyle,"--set",family]);
+    }
+    function setAdaptiveFolders(enabled) {
+        if (!ready || Theme.busy || typeof enabled !== "boolean") return;
+        Theme.run(["icons",desktopStyle,"--adaptive",enabled?"on":"off"]);
+    }
     function setDesktopPaletteMode(mode) {
         if (!ready || Theme.busy || desktopStyle !== "kali" || !["original","shared"].includes(mode)) return;
         Theme.run(["desktop-style","kali","--palette",mode]);
