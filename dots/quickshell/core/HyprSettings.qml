@@ -42,13 +42,17 @@ Scope {
     // Title-bar buttons: the stock hyprbars shows every glyph while the pointer
     // is over any button; the patched copy shows only the hovered one.
     // theme/ensure-hyprbars-hover.py loads whichever copy the saved choice names.
+    // The glossy patch gives the buttons a shadow, gradient and ring.
     readonly property bool hyprbarIndividualHover: saved.hyprbarsIndividualHover === true
+    readonly property bool hyprbarGlossy: saved.hyprbarsGlossyButtons === true
     readonly property bool hyprbarBusy: hyprbarSwitcher.running
-    function setHyprbarIndividualHover(on) {
-        if (!stateReady || hyprbarBusy || on === hyprbarIndividualHover)
+    property string hyprbarPending: ""
+    function setHyprbarOption(key, on) {
+        if (!stateReady || hyprbarBusy || !["hyprbarsIndividualHover", "hyprbarsGlossyButtons"].includes(key) || on === (saved[key] === true))
             return;
         error = "";
-        write(Object.assign({}, saved, {hyprbarsIndividualHover: on}));
+        hyprbarPending = key;
+        write(Object.assign({}, saved, {[key]: on}));
         hyprbarSwitcher.running = true;
     }
 
@@ -183,7 +187,7 @@ Scope {
             if (exitCode === 0 && exitStatus === 0)
                 return;
             // Keep the saved choice equal to what is really loaded.
-            hypr.write(Object.assign({}, hypr.saved, {hyprbarsIndividualHover: !hypr.hyprbarIndividualHover}));
+            hypr.write(Object.assign({}, hypr.saved, {[hypr.hyprbarPending]: !(hypr.saved[hypr.hyprbarPending] === true)}));
             hypr.error = Language.tr("No se pudo cambiar el plugin de la barra de título.", "Could not switch the title-bar plugin.");
         }
     }
@@ -260,7 +264,8 @@ Scope {
                     monitors: data.monitors && typeof data.monitors === "object" ? data.monitors : {},
                     gestureActions: data.gestureActions && typeof data.gestureActions === "object" ? data.gestureActions : {},
                     workspaceLayout: typeof data.workspaceLayout === "string" ? data.workspaceLayout : "auto",
-                    hyprbarsIndividualHover: data.hyprbarsIndividualHover === true
+                    hyprbarsIndividualHover: data.hyprbarsIndividualHover === true,
+                    hyprbarsGlossyButtons: data.hyprbarsGlossyButtons === true
                 };
                 hypr.stateReady = true;
             } catch (e) {

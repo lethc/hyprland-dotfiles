@@ -1,0 +1,109 @@
+--- a/hyprbars/globals.hpp
++++ b/hyprbars/globals.hpp
+@@ -21,6 +21,10 @@
+     std::string          icon    = "";
+     SP<Render::ITexture> iconTex;
+     std::optional<float> m_fIconScale;
++    // Glossy face (shadow, gradient, ring) drawn instead of a flat circle.
++    SP<Render::ITexture> faceTex;
++    int                  faceDiameter = 0;
++    CHyprColor           faceColor    = CHyprColor(0, 0, 0, 0);
+ };
+ 
+ class CHyprBar;
+--- a/hyprbars/barDeco.cpp
++++ b/hyprbars/barDeco.cpp
+@@ -354,6 +354,74 @@
+     return count;
+ }
+ 
++// A macOS-style button: soft drop shadow, lit gradient body, thin darker ring
++// and a glossy highlight. Drawn once per size/colour and reused every frame.
++static SP<Render::ITexture> glossyFace(const CHyprColor& base, int diameter, int margin) {
++    const int    size = diameter + margin * 2;
++    const double c = size / 2.0, r = diameter / 2.0;
++    auto         surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, size, size);
++    auto         cr      = cairo_create(surface);
++
++    auto         lit  = [&](double t) { return CHyprColor(base.r + (1.0 - base.r) * t, base.g + (1.0 - base.g) * t, base.b + (1.0 - base.b) * t, 1.0); };
++    auto         dark = [&](double t) { return CHyprColor(base.r * (1.0 - t), base.g * (1.0 - t), base.b * (1.0 - t), 1.0); };
++
++    // drop shadow
++    {
++        auto shadow = cairo_pattern_create_radial(c, c + diameter * 0.10, r * 0.7, c, c + diameter * 0.10, r + margin * 0.7);
++        cairo_pattern_add_color_stop_rgba(shadow, 0.0, 0, 0, 0, 0.75);
++        cairo_pattern_add_color_stop_rgba(shadow, 1.0, 0, 0, 0, 0.0);
++        cairo_set_source(cr, shadow);
++        cairo_paint(cr);
++        cairo_pattern_destroy(shadow);
++    }
++
++    // body
++    {
++        auto body = cairo_pattern_create_radial(c, c - r * 0.30, 0, c, c, r * 1.15);
++        const auto top = lit(0.30), mid = base, low = dark(0.22);
++        cairo_pattern_add_color_stop_rgb(body, 0.0, top.r, top.g, top.b);
++        cairo_pattern_add_color_stop_rgb(body, 0.55, mid.r, mid.g, mid.b);
++        cairo_pattern_add_color_stop_rgb(body, 1.0, low.r, low.g, low.b);
++        cairo_arc(cr, c, c, r, 0, 2 * M_PI);
++        cairo_set_source(cr, body);
++        cairo_fill(cr);
++        cairo_pattern_destroy(body);
++    }
++
++    // ring
++    {
++        const double ring = std::max(1.0, diameter * 0.08);
++        const auto   edge = dark(0.55);
++        cairo_arc(cr, c, c, r - ring / 2.0, 0, 2 * M_PI);
++        cairo_set_line_width(cr, ring);
++        cairo_set_source_rgba(cr, edge.r, edge.g, edge.b, 0.9);
++        cairo_stroke(cr);
++    }
++
++    // gloss
++    {
++        cairo_save(cr);
++        cairo_arc(cr, c, c, r * 0.92, 0, 2 * M_PI);
++        cairo_clip(cr);
++        cairo_translate(cr, c, c - r * 0.48);
++        cairo_scale(cr, r * 0.72, r * 0.44);
++        auto gloss = cairo_pattern_create_linear(0, -1, 0, 1);
++        cairo_pattern_add_color_stop_rgba(gloss, 0.0, 1, 1, 1, 0.50);
++        cairo_pattern_add_color_stop_rgba(gloss, 1.0, 1, 1, 1, 0.0);
++        cairo_arc(cr, 0, 0, 1, 0, 2 * M_PI);
++        cairo_set_source(cr, gloss);
++        cairo_fill(cr);
++        cairo_pattern_destroy(gloss);
++        cairo_restore(cr);
++    }
++
++    cairo_surface_flush(surface);
++    auto texture = g_pHyprRenderer->createTexture(surface);
++    cairo_destroy(cr);
++    cairo_surface_destroy(surface);
++    return texture;
++}
++
+ void CHyprBar::renderBarButtons(Render::CRenderContext& ctx, CBox* barBox, const float scale, const float a) {
+     if (g_pGlobalState->config.buttonsOnHover->value() && !m_bBarHovered)
+         return;
+@@ -387,7 +455,17 @@
+                           scaledButtonSize};
+         buttonBox.round();
+ 
+-        g_pHyprOpenGL->renderRect(ctx, buttonBox, color, {.round = sc<int>(std::round(scaledButtonSize / 2.0)), .roundingPower = 2.F});
++        const int  diameter = std::max(2, sc<int>(std::round(buttonBox.w)));
++        const int  margin   = std::max(2, sc<int>(std::ceil(diameter * 0.4)));
++        const bool stale    = !button.faceTex || button.faceTex->m_texID == 0 || button.faceDiameter != diameter || button.faceColor.r != color.r || button.faceColor.g != color.g ||
++            button.faceColor.b != color.b;
++        if (stale) {
++            button.faceTex      = glossyFace(CHyprColor(color.r, color.g, color.b, 1.0), diameter, margin);
++            button.faceDiameter = diameter;
++            button.faceColor    = color;
++        }
++        CBox faceBox = {buttonBox.x - margin, buttonBox.y - margin, sc<double>(diameter + margin * 2), sc<double>(diameter + margin * 2)};
++        g_pHyprOpenGL->renderTexture(ctx, button.faceTex, faceBox, {.a = a});
+ 
+         offset += scaledButtonsPad + scaledButtonSize;
+     }

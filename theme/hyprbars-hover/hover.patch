@@ -55,14 +55,3 @@
 +    if (m_iButtonHoverState || VECINRECT(coords, 0, 0, box.w, box.h))
 +        damageEntire();
 +}
---- a/hyprbars/main.cpp
-+++ b/hyprbars/main.cpp
-@@ -233,7 +233,7 @@
- 
-     HyprlandAPI::reloadConfig();
- 
--    return {"hyprbars", "A plugin to add title bars to windows.", "Vaxry", "1.0"};
-+    return {"hyprbars", "A plugin to add title bars to windows.", "Vaxry", "1.0-hover.1"};
- }
- 
- APICALL EXPORT void PLUGIN_EXIT() {

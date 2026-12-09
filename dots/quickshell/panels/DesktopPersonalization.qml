@@ -370,7 +370,18 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         checked: HyprSettings.hyprbarIndividualHover
                         enabled: HyprSettings.stateReady && !HyprSettings.hyprbarBusy
-                        onToggled: HyprSettings.setHyprbarIndividualHover(checked)
+                        onToggled: HyprSettings.setHyprbarOption("hyprbarsIndividualHover", checked)
+                    }
+                }
+                SettingsRow {
+                    title: Language.tr("Botones con relieve", "Glossy buttons")
+                    detail: Language.tr("Dibuja los botones con sombra, degradado y brillo, como los de macOS. Activa un plugin parcheado.", "Draws the buttons with a shadow, gradient and gloss, like macOS. This loads a patched plugin.")
+                    DesktopSwitch {
+                        objectName: "hyprbar-glossy-buttons"
+                        anchors.verticalCenter: parent.verticalCenter
+                        checked: HyprSettings.hyprbarGlossy
+                        enabled: HyprSettings.stateReady && !HyprSettings.hyprbarBusy
+                        onToggled: HyprSettings.setHyprbarOption("hyprbarsGlossyButtons", checked)
                     }
                 }
             }

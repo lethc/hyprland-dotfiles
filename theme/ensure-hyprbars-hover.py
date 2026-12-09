@@ -1,9 +1,11 @@
-"""Load hyprbars with or without the individual-button hover patch.
+"""Load hyprbars stock, or patched with the title-bar options chosen in Settings.
 
-The Settings window stores the choice as `hyprbarsIndividualHover` in
-quickshell/state/hyprland.json. Off (the default) keeps the plugin hyprpm
-installed; on builds and loads the patched copy. Run it without arguments to
-make the loaded plugin match the saved choice.
+Settings stores each choice in quickshell/state/hyprland.json:
+  hyprbarsIndividualHover  hover.patch  only the pointed button shows its symbol
+  hyprbarsGlossyButtons    glossy.patch macOS-style buttons with shadow and gloss
+With none on (the default) the plugin hyprpm installed stays loaded; otherwise a
+copy with just the chosen patches is built and loaded. Run it without arguments
+to make the loaded plugin match the saved choices.
 """
 import fcntl
 import getpass
@@ -18,7 +20,19 @@ import tarfile
 import tempfile
 
 
-PATCHED_VERSION = '1.0-hover.1'
+STOCK_VERSION = '1.0'
+FEATURES = {
+    'hover': ('hyprbarsIndividualHover', 'hover.patch'),
+    'glossy': ('hyprbarsGlossyButtons', 'glossy.patch'),
+}
+
+
+def version_for(features):
+    return STOCK_VERSION + '-' + '+'.join(features)
+
+
+def is_patched(version):
+    return version != STOCK_VERSION and version.startswith(STOCK_VERSION + '-')
 
 
 def run(*args):
@@ -31,11 +45,12 @@ def state_path():
 
 
 def wanted(path=None):
-    """True only when the saved state explicitly asks for the per-button hover."""
+    """The patches the saved state explicitly asks for, in a fixed order."""
     try:
-        return json.loads(Path(path or state_path()).read_text()).get('hyprbarsIndividualHover') is True
+        state = json.loads(Path(path or state_path()).read_text())
+        return [name for name, (key, _) in FEATURES.items() if state.get(key) is True]
     except (OSError, ValueError, AttributeError):
-        return False
+        return []
 
 
 def loaded_hyprbars():
@@ -49,7 +64,7 @@ def stock_library():
 def restore_stock():
     """Swap the patched plugin back for the one hyprpm installed."""
     active = loaded_hyprbars()
-    if not active or active['version'] != PATCHED_VERSION:
+    if not active or not is_patched(active['version']):
         return
     cache = Path(os.environ.get('XDG_CACHE_HOME', Path.home()/'.cache'))/'hyprbars-hover'
     marker = cache/'loaded-path'
@@ -68,9 +83,11 @@ def restore_stock():
 
 
 def main():
-    if not wanted():
+    features = wanted()
+    if not features:
         restore_stock()
         return
+    target = version_for(features)
     source = Path(__file__).with_name('hyprbars-hover')
     cache = Path(os.environ.get('XDG_CACHE_HOME', Path.home()/'.cache'))/'hyprbars-hover'
     cache.mkdir(parents=True, exist_ok=True)
@@ -83,22 +100,29 @@ def main():
         if not runtime or not sdk or runtime[1] != sdk[1]:
             raise RuntimeError('Hyprland y los headers no coinciden; se conserva el plugin cargado.')
         flags = shlex.split(run('pkg-config', '--cflags', 'hyprland', 'pixman-1', 'libdrm', 'libinput', 'libudev', 'wayland-server', 'xkbcommon'))
-        fingerprint = hashlib.sha256((source/'source.tar.xz').read_bytes() + (source/'hover.patch').read_bytes() + version.encode() + repr(flags).encode()).hexdigest()[:16]
+        fingerprint = hashlib.sha256((source/'source.tar.xz').read_bytes() + b''.join((source/FEATURES[name][1]).read_bytes() for name in features) + target.encode() + version.encode() + repr(flags).encode()).hexdigest()[:16]
         library = cache/('hyprbars-'+fingerprint+'.so')
         if not library.exists():
             with tempfile.TemporaryDirectory(prefix='hyprbars-hover-') as temporary:
                 stage = Path(temporary)
                 with tarfile.open(source/'source.tar.xz') as package:
                     package.extractall(stage, filter='data')
-                run('patch', '-d', str(stage), '-p1', '-i', str(source/'hover.patch'))
+                for name in features:
+                    run('patch', '-d', str(stage), '-p1', '-i', str(source/FEATURES[name][1]))
+                main_source = stage/'hyprbars'/'main.cpp'
+                original = '"Vaxry", "' + STOCK_VERSION + '"}'
+                text = main_source.read_text()
+                if original not in text:
+                    raise RuntimeError('No se encontró la versión del plugin en main.cpp.')
+                main_source.write_text(text.replace(original, '"Vaxry", "' + target + '"}', 1))
                 run('g++', '-shared', '-fPIC', '-std=c++23', '-O2', '-fno-gnu-unique',
                     *flags, *(str(stage/'hyprbars'/name) for name in ('main.cpp', 'barDeco.cpp', 'BarPassElement.cpp')),
                     '-o', str(library.with_suffix('.new.so')))
                 library.with_suffix('.new.so').replace(library)
         active = loaded_hyprbars()
         marker = cache/'loaded-path'
-        previous = Path(marker.read_text()) if active and active['version']==PATCHED_VERSION and marker.exists() else stock_library()
-        if active and active['version']==PATCHED_VERSION and previous==library:
+        previous = Path(marker.read_text()) if active and is_patched(active['version']) and marker.exists() else stock_library()
+        if active and active['version'] == target and previous == library:
             return
         if active:
             result = run('hyprctl', 'plugin', 'unload', str(previous))
