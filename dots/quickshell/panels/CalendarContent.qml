@@ -9,6 +9,10 @@ Item {
     id: cal
     property bool compact: false
     property bool showClose: true
+    // Stretch the views to the height given, instead of keeping their own.
+    property bool fill: false
+    property string title: Language.t("Calendario")
+    readonly property string stamp: today.date.toLocaleDateString(interfaceLocale, "ddd d MMM") + " · " + today.date.toLocaleTimeString(interfaceLocale, AppearanceSettings.clock?.clock24Hour ? "HH:mm" : "h:mm AP")
     readonly property int inset: compact ? 16 : 20
     readonly property real contentWidth: width - inset * 2
     implicitWidth: 376
@@ -67,6 +71,7 @@ Item {
             y: cal.inset
 
             Row {
+                id: titleRow
                 spacing: 6
                 width: parent.width
                 height: cal.compact ? 28 : 32
@@ -74,7 +79,8 @@ Item {
                     font.bold: true
                     font.pixelSize: cal.compact ? 16 : 18
                     height: cal.compact ? 28 : 32
-                    text: Language.t("Calendario")
+                    text: cal.title
+                    elide: Text.ElideRight
                     verticalAlignment: Text.AlignVCenter
                     width: parent.width - (cal.showClose ? 88 : 54)
                 }
@@ -135,7 +141,10 @@ Item {
                 }
             }
             Item {
-                height: cal.compact ? 190 : 240
+                id: views
+                readonly property int natural: cal.compact ? 190 : 240
+                // Whatever the three rows above and the two below leave.
+                height: cal.fill ? Math.max(natural, cal.height - 2 * cal.inset - titleRow.height - 57 - note.height - 5 * parent.spacing) : natural
                 width: parent.width
 
                 Flickable {
@@ -188,10 +197,57 @@ Item {
                 MonthGrid {
                     cell: cal.contentWidth / 7
                     visible: cal.view === "Month"
+                    // Six weeks under the day names.
+                    rowHeight: cal.fill ? Math.floor((views.height - 22) / 6) : cal.compact ? 26 : 34
+                    dayWidth: cal.fill ? Math.min(46, cell - 6, rowHeight - 6) : cal.compact ? 25 : 32
+                }
+                // With the whole height to use, the week reads as a list.
+                Column {
+                    width: parent.width
+                    spacing: 6
+                    visible: cal.fill && cal.view === "Week"
+                    Repeater {
+                        model: 7
+                        Rectangle {
+                            id: weekRow
+                            required property int index
+                            readonly property date date: cal.dateAt(cal.weekStart(cal.selected).getFullYear(), cal.weekStart(cal.selected).getMonth(), cal.weekStart(cal.selected).getDate() + index)
+                            readonly property bool selected: cal.same(date, cal.selected)
+                            objectName: "week-row-" + index
+                            width: parent.width
+                            height: Math.floor((views.height - 36) / 7)
+                            radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 4 : 12)
+                            color: selected ? (DesktopStyle.kali ? Theme.accent : Appearance.selection) : rowHover.containsMouse ? Appearance.hover : Appearance.control
+                            Label {
+                                x: 16
+                                anchors.verticalCenter: parent.verticalCenter
+                                font.pixelSize: 20
+                                font.bold: true
+                                color: weekRow.selected && DesktopStyle.kali ? Appearance.menuAccentInk : cal.same(weekRow.date, today.date) ? Theme.accent : Theme.text
+                                text: weekRow.date.getDate()
+                            }
+                            Label {
+                                x: 60
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: weekRow.selected && DesktopStyle.kali ? Appearance.menuAccentInk : Theme.muted
+                                text: weekRow.date.toLocaleDateString(cal.interfaceLocale, "dddd")
+                            }
+                            MouseArea {
+                                id: rowHover
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    cal.selected = weekRow.date;
+                                    cal.view = "Day";
+                                }
+                            }
+                        }
+                    }
                 }
                 Column {
                     spacing: 16
-                    visible: cal.view === "Week"
+                    visible: !cal.fill && cal.view === "Week"
                     width: parent.width
 
                     Row {
@@ -282,6 +338,7 @@ Item {
                 width: parent.width
             }
             Label {
+                id: note
                 color: Theme.muted
                 font.pixelSize: 10
                 text: cal.view === "Year" ? Language.t("Desplázate para ver todos los meses") : Language.t("Sin calendarios conectados")
@@ -299,6 +356,8 @@ Item {
 
         property real cell: cal.contentWidth / 7
         property bool compact: false
+        property real rowHeight: compact ? 18 : cal.compact ? 26 : 34
+        property real dayWidth: compact ? 18 : cal.compact ? 25 : 32
         property int month: cal.selected.getMonth()
         property int year: cal.selected.getFullYear()
 
@@ -334,7 +393,7 @@ Item {
                     required property int index
                     readonly property bool selected: current && cal.same(date, cal.selected)
 
-                    height: grid.compact ? 18 : cal.compact ? 26 : 34
+                    height: grid.rowHeight
                     width: grid.cell
 
                     Rectangle {
@@ -342,12 +401,12 @@ Item {
                         color: day.selected ? (DesktopStyle.kali ? Theme.accent : Appearance.selection) : hover.containsMouse ? Appearance.hover : "transparent"
                         height: width
                         radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 3 : grid.compact ? 5 : 10)
-                        width: grid.compact ? 18 : cal.compact ? 25 : 32
+                        width: grid.dayWidth
 
                         Label {
                             anchors.centerIn: parent
                             color: day.selected ? (DesktopStyle.kali ? Appearance.menuAccentInk : Theme.accent) : !day.current ? Theme.alpha(Theme.text, 0.35) : cal.same(day.date, today.date) ? Theme.accent : Theme.text
-                            font.pixelSize: grid.compact ? 9 : 12
+                            font.pixelSize: grid.compact ? 9 : grid.dayWidth > 34 ? 15 : 12
                             font.weight: day.selected || cal.same(day.date, today.date) ? Font.DemiBold : Font.Normal
                             text: day.date.getDate()
                         }

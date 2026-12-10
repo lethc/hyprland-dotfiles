@@ -6,15 +6,18 @@ import "../../core"
 import "../../widgets"
 import "../../panels"
 
-// A transparent, full-height rail. Only the header and notification cards paint
-// a surface; the unused part of the screen stays visible and outside the mask.
+// A transparent, full-height rail with two tabs, notifications and calendar, each
+// using all of it. Only the header, cards and calendar paint a surface; the unused part of the screen stays visible and outside the mask.
 AnimatedPopup {
     id: center
 
     required property var barWindow
     property var expandedKeys: []
     required property var hub
-    readonly property int headerHeight: 76
+    // "notifications" or "calendar".
+    property string tab: "notifications"
+    readonly property bool listing: tab === "notifications"
+    readonly property int headerHeight: listing ? 86 : 50
     readonly property int sectionGap: 12
 
     function toggleGroup(key) {
@@ -30,13 +33,16 @@ AnimatedPopup {
     visible: false
     mask: Region {
         item: header
-        Region { item: notificationHit }
-        Region { item: calendar }
+        Region { item: center.listing ? notificationHit : null }
+        Region { item: center.listing ? dateBar : null }
+        Region { item: center.listing ? null : calendar }
     }
 
 
     onVisibleChanged: {
-        if (visible) {
+        if (!visible)
+            tab = "notifications";
+        else {
             hub.toastIds = [];
             hub.now = Date.now();
         }
@@ -61,16 +67,21 @@ AnimatedPopup {
         radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : 18)
         border.width: 0
 
-        Text {
-            x: 16
-            y: 12
-            width: parent.width - 68
-            text: Language.t("Notificaciones · ") + center.hub.history.length
-            color: Theme.text
-            font.family: Appearance.uiFont
-            font.pixelSize: 17
-            font.weight: Font.DemiBold
-            elide: Text.ElideRight
+        Row {
+            x: 12
+            y: 10
+            spacing: 6
+            Repeater {
+                model: ["notifications", "calendar"]
+                ChoiceChip {
+                    required property string modelData
+                    objectName: "date-center-tab-" + modelData
+                    width: (header.width - 24 - 28 - 12) / 2
+                    text: modelData === "notifications" ? Language.t("Notificaciones · ") + center.hub.history.length : Language.t("Calendario")
+                    chosen: center.tab === modelData
+                    onClicked: center.tab = modelData
+                }
+            }
         }
         ChoiceChip {
             anchors.right: parent.right
@@ -82,9 +93,10 @@ AnimatedPopup {
         }
         Row {
             x: 12
-            y: 40
+            y: 48
             width: parent.width - 24
             spacing: 8
+            visible: center.listing
             ChoiceChip {
                 width: (parent.width - parent.spacing) * 0.60
                 text: center.hub.quiet ? Language.t("No molestar: activado") : Language.t("No molestar: desactivado")
@@ -108,7 +120,8 @@ AnimatedPopup {
         x: 0
         y: center.headerHeight + center.sectionGap
         width: parent.width
-        height: Math.max(40, calendar.y - center.sectionGap - y)
+        height: Math.max(40, dateBar.y - center.sectionGap - y)
+        visible: center.listing
         clip: true
         spacing: 8
         model: center.hub.groups
@@ -174,7 +187,7 @@ AnimatedPopup {
         height: Math.min(80, notificationList.height)
         radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : 16)
         border.width: 0
-        visible: center.hub.history.length === 0
+        visible: center.listing && center.hub.history.length === 0
         Text {
             anchors.centerIn: parent
             text: Language.t("No hay notificaciones")
@@ -189,14 +202,60 @@ AnimatedPopup {
         width: center.width
         height: center.hub.history.length ? Math.min(notificationList.height, notificationList.contentHeight) : Math.min(80, notificationList.height)
     }
+    // Today at a glance below the list, and a second way into the calendar.
+    GlassSurface {
+        id: dateBar
+        objectName: "date-center-today"
+        visible: center.listing
+        width: parent.width
+        height: 40
+        y: parent.height - height
+        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : 16)
+        border.width: activeFocus ? 2 : 0
+        border.color: Theme.accent
+        activeFocusOnTab: true
+        Accessible.role: Accessible.Button
+        Accessible.name: Language.tr("Abrir el calendario", "Open the calendar")
+        Keys.onReturnPressed: center.tab = "calendar"
+        Keys.onSpacePressed: center.tab = "calendar"
+        Keys.onEscapePressed: center.visible = false
+        Text {
+            x: 16
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width - 60
+            elide: Text.ElideRight
+            text: calendar.stamp
+            color: dateMouse.containsMouse ? Theme.accent : Theme.text
+            font.family: Appearance.uiFont
+            font.pixelSize: 13
+        }
+        Text {
+            anchors.right: parent.right
+            anchors.rightMargin: 14
+            anchors.verticalCenter: parent.verticalCenter
+            text: "calendar_month"
+            color: dateMouse.containsMouse ? Theme.accent : Theme.muted
+            font.family: "Material Symbols Rounded"
+            font.pixelSize: 20
+        }
+        MouseArea {
+            id: dateMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: center.tab = "calendar"
+        }
+    }
     CalendarContent {
         id: calendar
         objectName: "date-center-calendar"
-        compact: center.barWindow.screen.height < 900
+        visible: !center.listing
+        fill: true
+        title: stamp
         showClose: false
+        y: center.headerHeight + center.sectionGap
         width: parent.width
-        height: implicitHeight
-        y: parent.height - height
+        height: parent.height - y
         onCloseRequested: center.visible = false
     }
 }

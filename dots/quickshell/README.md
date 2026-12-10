@@ -300,7 +300,7 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | --- | --- |
 | `modules/notifications/NotificationHub.qml` | Servidor único de notificaciones, historial y avisos temporales. |
 | `modules/notifications/NotificationToasts.qml` | Ventana de avisos temporales de cada pantalla, visible solo en la enfocada. |
-| `modules/notifications/NotificationCenter.qml` | Panel de fecha: historial desplazable arriba y calendario fijo abajo. |
+| `modules/notifications/NotificationCenter.qml` | Panel de fecha con dos pestañas, historial desplazable y calendario, cada una a toda la altura. |
 | `modules/notifications/NotificationGroup.qml` / `modules/notifications/NotificationGrouping.js` | Agrupación y expansión por aplicación/clase. |
 | `modules/notifications/NotificationCard.qml` | Tarjeta compartida por el historial y los avisos. |
 | `modules/notifications/NotificationSounds.qml` / `modules/notifications/NotificationSoundRules.js` | Reproducción y reglas de sonidos. |
@@ -354,7 +354,7 @@ Ejemplo con el calendario:
 BarClock.calendarRequested(item)
     → BarWindow conecta la señal
     → BarPopups.toggleCalendar(item)
-    → NotificationCenter muestra el historial y CalendarContent
+    → NotificationCenter muestra la pestaña de historial; la otra, CalendarContent
 ```
 
 Los datos de larga duración se crean una sola vez en `shell.qml`. Las ventanas y menús se crean una vez por pantalla. Un componente visual no necesita conocer los identificadores privados de los menús de otro archivo.

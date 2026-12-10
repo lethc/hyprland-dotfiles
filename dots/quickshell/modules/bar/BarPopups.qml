@@ -41,7 +41,7 @@ Scope {
     }
     DeepinCalendarPopup {
         id:deepinCalendar;barWindow:popups.barWindow
-        onFullViewRequested:notificationCenter.visible=true
+        onFullViewRequested:{notificationCenter.tab="notifications";notificationCenter.visible=true;}
     }
     function openDesktopSettings() {
         hidePanels([appLauncher,windowSwitcher,shortcutGuide,quickSettings,themePopup,trayMenu,notificationCenter,powerMenu,cpuPopup, ramPopup, diskPopup, networkPopup,batteryPopup, bluetoothPopup]);

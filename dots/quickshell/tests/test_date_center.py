@@ -11,7 +11,7 @@ RUNNER = Path('/usr/lib/qt6/bin/qmltestrunner')
 
 class DateCenterTests(unittest.TestCase):
     @unittest.skipUnless(RUNNER.exists(), 'Qt Quick Test is unavailable')
-    def test_calendar_stays_below_scrolling_notifications_on_both_monitor_sizes(self):
+    def test_notification_and_calendar_tabs_each_use_the_whole_height(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
             for folder in ['notifications','core','panels','widgets']:
@@ -46,9 +46,20 @@ QtObject { property Item item; default property list<QtObject> regions }''')
     }''','''QtObject { id: today; readonly property date date: new Date(2026,9,28,16,0) }''')
             self.assertNotIn('SystemClock',source)
             (root/'panels/CalendarContent.qml').write_text(source)
-            for widget in ['SurfaceEdge','GlassSurface','ChoiceChip','DesktopButton']:
+            for widget in ['SurfaceEdge','GlassSurface','ChoiceChip','DesktopButton','MenuSurface']:
                 (root/'widgets'/f'{widget}.qml').write_text((ROOT/'widgets'/f'{widget}.qml').read_text())
-            (root/'core/qmldir').write_text('singleton Theme 1.0 Theme.qml\nsingleton Appearance 1.0 Appearance.qml\nsingleton Language 1.0 Language.qml\nsingleton AppearanceSettings 1.0 AppearanceSettings.qml\n')
+            (root/'core/qmldir').write_text('singleton Theme 1.0 Theme.qml\nsingleton Appearance 1.0 Appearance.qml\nsingleton Language 1.0 Language.qml\nsingleton AppearanceSettings 1.0 AppearanceSettings.qml\nsingleton DesktopStyle 1.0 DesktopStyle.qml\n')
+            (root/'core/DesktopStyle.qml').write_text('''pragma Singleton
+import QtQuick
+QtObject {
+ property bool deepin: false; property bool kali: false; property bool i3: false; property bool bottom: false
+ property var i3Colors: ({})
+ function popupY(barHeight, height, gap) { return barHeight + gap; }
+}''')
+            # The animated surface and its reveal are native-window behaviour.
+            shutil.copyfile(root/'notifications/PopupWindow.qml', root/'widgets/AnimatedPopup.qml')
+            (root/'widgets/Anchor.qml').write_text((root/'notifications/Anchor.qml').read_text())
+            (root/'widgets/BarReveal.qml').write_text('import QtQuick\nItem { property bool shown; property Item target }')
             (root/'core/Theme.qml').write_text('''pragma Singleton
 import QtQuick
 QtObject {
@@ -123,31 +134,40 @@ TestCase {
  NotificationCenter { id: center; barWindow: bar; hub: hub }
  ClockMenu { id: clockMenu; barWindow: bar }
  function init() { AppearanceSettings.snapshot={webSearchEngine:"y"};hub.quiet=false;clockMenu.visible=false;center.visible=true;center.expandedKeys=[];waitForRendering(center); }
- function test_small_monitor_keeps_calendar_fixed_under_the_list() {
+ function test_notifications_reach_down_to_the_date_bar() {
   screenInfo.height=768; waitForRendering(center);
   const calendar=findChild(center,"date-center-calendar");
   const list=findChild(center,"notification-history-list");
-  verify(calendar!==null); verify(list!==null);
-  compare(calendar.height,356);
-  compare(calendar.y+calendar.height,center.height);
-  verify(list.y+list.height<=calendar.y-12);
-  const previousY=calendar.y;
+  const today=findChild(center,"date-center-today");
+  verify(calendar!==null); verify(list!==null); verify(today!==null);
+  compare(center.tab,"notifications");
+  verify(!calendar.visible);
+  compare(today.y+today.height,center.height);
+  compare(list.y+list.height,today.y-12);
+  verify(list.height>500);
   center.toggleGroup("notes"); waitForRendering(center);
-  compare(calendar.y,previousY);
-  verify(list.contentHeight>list.height);
-  list.contentY=Math.min(50,list.contentHeight-list.height);
-  compare(calendar.y,previousY);
-  center.expandedKeys=[];list.contentY=0;waitForRendering(center);
+  compare(list.y+list.height,today.y-12);
   grabImage(center).save("SMALL_IMAGE");
  }
- function test_large_monitor_uses_the_roomier_calendar() {
+ function test_calendar_tab_fills_the_panel_and_resets_on_close() {
   screenInfo.height=1080; waitForRendering(center);
   const calendar=findChild(center,"date-center-calendar");
   const list=findChild(center,"notification-history-list");
-  compare(calendar.height,452);
-  verify(list.height>400);
+  mouseClick(findChild(center,"date-center-today"));
+  compare(center.tab,"calendar");
+  verify(calendar.visible); verify(!list.visible);
   compare(calendar.y+calendar.height,center.height);
+  verify(calendar.height>900);
+  calendar.view="Week"; waitForRendering(center);
+  const last=findChild(calendar,"week-row-6");
+  const bottom=last.mapToItem(calendar,0,last.height).y;
+  verify(bottom>calendar.height-80); verify(bottom<calendar.height);
+  calendar.view="Month";
   grabImage(center).save("LARGE_IMAGE");
+  mouseClick(findChild(center,"date-center-tab-notifications"));
+  compare(center.tab,"notifications");
+  center.tab="calendar"; center.visible=false;
+  compare(center.tab,"notifications");
  }
  function test_escape_closes_center_after_using_header_controls() {
   mouseClick(center,70,54);
