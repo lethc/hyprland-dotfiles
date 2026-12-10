@@ -61,5 +61,19 @@ do
     if file then file:close(); dofile(gtk_session) end
 end
 
+-- GTK 3 title-bar buttons that show their symbols together, like Hyprbar (built
+-- by theme/gtk_window_buttons.py). GTK_USE_PORTAL makes GTK ignore the
+-- gtk-modules line of settings.ini, so the module goes in the environment.
+do
+    local data = os.getenv("XDG_DATA_HOME") or (os.getenv("HOME") .. "/.local/share")
+    local modules = {}
+    -- GTK 3 reads GTK3_MODULES instead of GTK_MODULES: keep what either had.
+    for entry in string.gmatch(os.getenv("GTK3_MODULES") or os.getenv("GTK_MODULES") or "", "[^:]+") do
+        if not entry:match("gtk3%-window%-buttons%.so$") then modules[#modules + 1] = entry end
+    end
+    modules[#modules + 1] = data .. "/hypr-theme/gtk3-window-buttons.so"
+    hl.env("GTK3_MODULES", table.concat(modules, ":"))
+end
+
 -- Shared Spanish / British English preference, including runtime changes.
 require("config.language").apply()

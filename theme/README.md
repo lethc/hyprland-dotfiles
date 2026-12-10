@@ -179,6 +179,24 @@ python3 ~/.config/hypr/theme/theme-manager.py schedule \
   --day-start 07:00 --night-start 17:00
 ```
 
+## Botones de las ventanas GTK
+
+Las apps GTK y GNOME dibujan sus propios botones y siguen la misma regla que
+Hyprbar: al señalar cualquiera aparecen los tres símbolos. Con **Ajustes →
+Efectos → Mostrar solo el símbolo del botón señalado**,
+`ensure-hyprbars-hover.py` también genera `gtk-N.0/window-buttons.css` (no
+versionado) para que aparezca solo el del botón bajo el cursor. Las apps leen
+el cambio al volver a abrirse (las que quedan en segundo plano, como Nautilus
+con `nautilus -q`).
+
+GTK 4 y libadwaita no necesitan nada más. GTK 3 solo marca el botón señalado,
+no su grupo, así que `gtk-window-buttons/module.c` es un módulo mínimo que
+añade la clase `window-buttons-hover`. `gtk_window_buttons.py` lo compila (hace
+falta `gcc` y las cabeceras de GTK 3) en
+`~/.local/share/hypr-theme/gtk3-window-buttons.so`, y `config/env.lua` lo añade
+a `GTK3_MODULES`. En un equipo nuevo hay que cerrar sesión una vez después del
+primer arranque para que las apps lo carguen.
+
 ## Paletas disponibles
 
 Rosa · medianoche (`rose-midnight`), Rosa · amanecer (`rose-dawn`), Océano ·

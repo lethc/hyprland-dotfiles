@@ -36,6 +36,7 @@ workspaces.conf
 __pycache__/
 *.py[cod]
 /dots/gtk/RoseMidnight/config/gtk-3.0/colors.css
+/dots/gtk/RoseMidnight/gtk-*/window-buttons.css
 
 # Keep generated-palette links for the shared Kvantum theme.
 !/dots/Kvantum/

@@ -5502,6 +5502,20 @@ windowcontrols > button.close:not(.suggested-action):not(.destructive-action):ac
   background-color: shade(@rm_window_close, 0.90);
 }
 
+/* Like Hyprbar: pointing at any button shows every symbol (window-buttons.css
+   narrows it to the pointed one when Settings asks for that). */
+windowcontrols:hover > button.minimize:not(.suggested-action):not(.destructive-action) > image {
+  color: @rm_window_minimize_ink;
+}
+
+windowcontrols:hover > button.maximize:not(.suggested-action):not(.destructive-action) > image {
+  color: @rm_window_maximize_ink;
+}
+
+windowcontrols:hover > button.close:not(.suggested-action):not(.destructive-action) > image {
+  color: @rm_window_close_ink;
+}
+
 /* $window-space: if($window_button == 'mac', $space-size * 1.5, $space-size); */
 windowcontrols {
   border-spacing: 12px;

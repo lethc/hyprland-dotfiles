@@ -5,7 +5,8 @@ Settings stores each choice in quickshell/state/hyprland.json:
   hyprbarsGlossyButtons    glossy.patch macOS-style buttons with shadow and gloss
 With none on (the default) the plugin hyprpm installed stays loaded; otherwise a
 copy with just the chosen patches is built and loaded. Run it without arguments
-to make the loaded plugin match the saved choices.
+to make the loaded plugin match the saved choices. The per-button hover choice
+also reaches GTK apps (gtk_window_buttons.py).
 """
 import fcntl
 import getpass
@@ -16,6 +17,7 @@ from pathlib import Path
 import re
 import shlex
 import subprocess
+import sys
 import tarfile
 import tempfile
 
@@ -140,5 +142,15 @@ def main():
         run('hyprctl', 'reload')
 
 
+def apply_to_gtk():
+    """A GTK problem must not undo the title-bar switch that already happened."""
+    try:
+        import gtk_window_buttons
+        gtk_window_buttons.apply('hover' in wanted())
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f'GTK window buttons: {error}', file=sys.stderr)
+
+
 if __name__ == '__main__':
     main()
+    apply_to_gtk()

@@ -4289,6 +4289,20 @@ button.close.titlebutton:not(.suggested-action):not(.destructive-action):active 
   background-color: shade(@rm_window_close, 0.90);
 }
 
+/* Like Hyprbar: pointing at any button shows every symbol. GTK3 does not mark
+   the box, so theme/gtk-window-buttons adds the class. */
+.window-buttons-hover > button.minimize.titlebutton:not(.suggested-action):not(.destructive-action) {
+  color: @rm_window_minimize_ink;
+}
+
+.window-buttons-hover > button.maximize.titlebutton:not(.suggested-action):not(.destructive-action) {
+  color: @rm_window_maximize_ink;
+}
+
+.window-buttons-hover > button.close.titlebutton:not(.suggested-action):not(.destructive-action) {
+  color: @rm_window_close_ink;
+}
+
 .monospace {
   font-family: monospace;
 }
