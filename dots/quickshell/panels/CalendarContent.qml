@@ -12,10 +12,21 @@ Item {
     property bool showClose: true
     // Stretch the views to the height given, instead of keeping their own.
     property bool fill: false
-    // The TickTick service; with it, month, week and day show its tasks.
+    // The TickTick service; with it, every view shows its tasks.
     property var store: null
     readonly property bool planning: fill && !!store
     readonly property var agenda: planning ? Agenda.byDay(store.scheduled) : ({})
+    readonly property var finished: planning ? Agenda.byDay(store.completed) : ({})
+    // Completed tasks are read a year at a time, for the year on screen, and
+    // only while someone is looking: the host sets `active`.
+    property bool active: false
+    readonly property int shownYear: selected.getFullYear()
+    onShownYearChanged: loadHistory()
+    onActiveChanged: loadHistory()
+    function loadHistory() {
+        if (active && planning)
+            store.loadYear(shownYear);
+    }
     property string title: Language.t("Calendario")
     readonly property string day: today.date.toLocaleDateString(interfaceLocale, "ddd d MMM")
     readonly property string stamp: day + " · " + today.date.toLocaleTimeString(interfaceLocale, AppearanceSettings.clock?.clock24Hour ? "HH:mm" : "h:mm AP")
@@ -56,6 +67,9 @@ Item {
     }
     function tasksOn(date) {
         return agenda[Agenda.key(date)] || [];
+    }
+    function doneOn(date) {
+        return finished[Agenda.key(date)] || [];
     }
     function overdueOn(date) {
         return planning && same(date, today.date) ? store.scheduled.filter(task => task.overdue) : [];
@@ -167,7 +181,7 @@ Item {
                     boundsBehavior: Flickable.StopAtBounds
                     clip: true
                     contentHeight: months.height
-                    visible: cal.view === "Year"
+                    visible: !cal.planning && cal.view === "Year"
                     ScrollBar.vertical: ScrollBar {
                         width: 4
                         policy: ScrollBar.AsNeeded
@@ -209,6 +223,23 @@ Item {
                         }
                     }
                 }
+                Loader {
+                    anchors.fill: parent
+                    active: cal.planning && cal.view === "Year"
+                    sourceComponent: CalendarYear {
+                        objectName: "calendar-year"
+                        year: cal.shownYear
+                        today: today.date
+                        selected: cal.selected
+                        locale: cal.interfaceLocale
+                        pending: cal.agenda
+                        done: cal.finished
+                        onPicked: day => {
+                            cal.selected = day;
+                            cal.view = "Month";
+                        }
+                    }
+                }
                 MonthGrid {
                     id: monthGrid
                     cell: cal.contentWidth / 7
@@ -230,6 +261,7 @@ Item {
                         day: cal.selected
                         tasks: cal.tasksOn(cal.selected)
                         overdue: cal.overdueOn(cal.selected)
+                        done: cal.doneOn(cal.selected)
                         heading: cal.selected.toLocaleDateString(cal.interfaceLocale, cal.view === "Day" ? "dddd d 'de' MMMM" : "dddd d")
                     }
                 }
@@ -419,9 +451,19 @@ Item {
                 elide: Text.ElideRight
                 width: parent.width
                 text: {
-                    if (cal.view === "Year")
-                        return Language.t("Desplázate para ver todos los meses");
                     const tick = cal.store;
+                    if (cal.view === "Year") {
+                        if (!cal.planning)
+                            return Language.t("Desplázate para ver todos los meses");
+                        if (tick.historyError)
+                            return tick.historyError;
+                        if (tick.loadingHistory && !tick.history[cal.shownYear])
+                            return Language.tr("Cargando las completadas…", "Loading completed tasks…");
+                        const within = day => day.startsWith(cal.shownYear + "-");
+                        const done = tick.completed.filter(task => within(task.date)).length;
+                        const waiting = tick.scheduled.filter(task => within(task.date)).length;
+                        return cal.shownYear + " · " + done + Language.tr(" completadas · ", " completed · ") + waiting + Language.tr(" pendientes", " pending");
+                    }
                     if (!tick)
                         return Language.t("Sin calendarios conectados");
                     if (tick.needsToken)

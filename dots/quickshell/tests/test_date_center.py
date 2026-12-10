@@ -46,7 +46,8 @@ QtObject { property Item item; default property list<QtObject> regions }''')
     }''','''QtObject { id: today; readonly property date date: new Date(2026,9,28,16,0) }''')
             self.assertNotIn('SystemClock',source)
             (root/'panels/CalendarContent.qml').write_text(source)
-            shutil.copyfile(ROOT/'panels/CalendarAgenda.qml', root/'panels/CalendarAgenda.qml')
+            for name in ['CalendarAgenda.qml','CalendarYear.qml']:
+                shutil.copyfile(ROOT/'panels'/name, root/'panels'/name)
             for folder in ['services','modules/tasks']:
                 (root/folder).mkdir(parents=True)
             shutil.copyfile(ROOT/'services/TickTickAgenda.js', root/'services/TickTickAgenda.js')
@@ -132,6 +133,13 @@ TestCase {
    {id:"timed",projectId:"p",projectName:"Casa",title:"Limpiar",priority:5,allDay:false,date:"2026-10-28",endDate:"2026-10-28",time:"15:00",until:"",overdue:false},
    {id:"span",projectId:"p",projectName:"Casa",title:"Viaje",priority:0,allDay:true,date:"2026-10-28",endDate:"2026-10-30",time:"",until:"",overdue:false},
    {id:"late",projectId:"p",projectName:"Casa",title:"Pagar",priority:0,allDay:true,date:"2026-10-20",endDate:"2026-10-20",time:"",until:"",overdue:true}]
+  property var completed: [
+   {id:"d1",projectName:"Casa",title:"Barrer",priority:0,allDay:false,date:"2026-03-10",time:"09:00"},
+   {id:"d2",projectName:"Casa",title:"Leer",priority:0,allDay:false,date:"2026-03-10",time:"18:30"}]
+  property var history: ({"2026":{}})
+  property bool loadingHistory: false; property string historyError: ""
+  property var years: []
+  function loadYear(year) { years = years.concat([year]) }
   function refresh() { refreshes += 1 }
   function mutate(action,payload) { calls = calls.concat([{action:action,payload:payload}]) }
  }
@@ -156,7 +164,7 @@ TestCase {
  }
  NotificationCenter { id: center; barWindow: bar; hub: hub }
  ClockMenu { id: clockMenu; barWindow: bar }
- function init() { AppearanceSettings.snapshot={webSearchEngine:"y"};hub.quiet=false;hub.dateTab="notifications";clockMenu.visible=false;bar.ticktick=null;tick.calls=[];center.visible=true;center.expandedKeys=[];waitForRendering(center); }
+ function init() { AppearanceSettings.snapshot={webSearchEngine:"y"};hub.quiet=false;hub.dateTab="notifications";clockMenu.visible=false;bar.ticktick=null;tick.calls=[];tick.years=[];center.visible=true;center.expandedKeys=[];waitForRendering(center); }
  function test_notifications_reach_from_the_top_to_the_bar() {
   screenInfo.height=768; waitForRendering(center);
   const calendar=findChild(center,"date-center-calendar");
@@ -227,6 +235,34 @@ TestCase {
   grabImage(center).save("TASKS_IMAGE");
   calendar.view="Month";
  }
+ function test_year_shows_how_busy_each_day_was_and_opens_it() {
+  screenInfo.height=1080; bar.ticktick=tick; waitForRendering(center);
+  compare(tick.years.length,0);
+  mouseClick(findChild(center,"date-center-tab-calendar"));
+  verify(tick.years.indexOf(new Date().getFullYear())>=0);
+  const calendar=findChild(center,"date-center-calendar");
+  calendar.selected=calendar.dateAt(2026,9,28); calendar.view="Year"; waitForRendering(center);
+  const year=findChild(calendar,"calendar-year");
+  const day=findChild(year,"year-day-2026-03-10");
+  compare(day.total,2); compare(day.finished,2); verify(!day.late);
+  verify(findChild(year,"year-day-2026-10-20").late);
+  compare(findChild(year,"year-day-2026-10-29").total,1);
+  const last=findChild(year,"year-day-2026-12-31");
+  verify(last.mapToItem(year,0,last.height).y<year.height);
+  mouseMove(day,day.width/2,day.height/2);
+  const tip=findChild(year,"year-tip");
+  tryCompare(tip,"visible",true); verify(tip.text.indexOf("2 completadas")>=0);
+  grabImage(center).save("YEAR_IMAGE");
+  mouseClick(day);
+  compare(calendar.view,"Month"); compare(calendar.selected.getMonth(),2);
+  const agenda=findChild(calendar,"calendar-agenda");
+  compare(agenda.done.length,2);
+  mouseClick(findChild(findChild(agenda,"agenda-done-0"),"agenda-complete"));
+  compare(tick.calls.length,0);
+  calendar.view="Year"; calendar.shift(-1);
+  compare(tick.years[tick.years.length-1],2025);
+  calendar.shift(1); calendar.view="Month";
+ }
  function test_bar_actions_and_escape() {
   const quiet=findChild(center,"date-center-quiet");
   mouseClick(quiet); compare(hub.quiet,true); verify(center.visible);
@@ -264,13 +300,13 @@ TestCase {
  }
 }
 '''
-            qml=qml.replace('SMALL_IMAGE',str(root/'small.png')).replace('LARGE_IMAGE',str(root/'large.png')).replace('MENU_IMAGE',str(root/'menu.png')).replace('TASKS_IMAGE',str(root/'tasks.png'))
+            qml=qml.replace('SMALL_IMAGE',str(root/'small.png')).replace('LARGE_IMAGE',str(root/'large.png')).replace('MENU_IMAGE',str(root/'menu.png')).replace('TASKS_IMAGE',str(root/'tasks.png')).replace('YEAR_IMAGE',str(root/'year.png'))
             (root/'tst_center.qml').write_text(qml)
             result=subprocess.run([str(RUNNER),'-input',str(root/'tst_center.qml')],capture_output=True,text=True,timeout=30,env=dict(os.environ,QT_QPA_PLATFORM='offscreen'))
             self.assertEqual(result.returncode,0,result.stdout+result.stderr)
             if output:=os.environ.get('QS_DATE_CENTER_QA_DIR'):
                 Path(output).mkdir(parents=True,exist_ok=True)
-                for name in ['small.png','large.png','menu.png','tasks.png']:
+                for name in ['small.png','large.png','menu.png','tasks.png','year.png']:
                     shutil.copyfile(root/name,Path(output)/name)
 
 if __name__=='__main__':unittest.main()

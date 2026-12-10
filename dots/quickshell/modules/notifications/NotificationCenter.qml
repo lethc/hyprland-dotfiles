@@ -260,6 +260,7 @@ AnimatedPopup {
         visible: !center.listing
         fill: true
         store: center.barWindow.ticktick ?? null
+        active: center.planning
         title: stamp
         showClose: false
         y: 0

@@ -3,6 +3,7 @@
 
 Usage:
     ticktick.py today
+    ticktick.py completed YYYY
     ticktick.py create   '{"title": "...", "projectId": "...", "date": "YYYY-MM-DD", "time": "HH:MM"}'
     ticktick.py update   '{"id": "...", "projectId": "...", "title": "...", "date": "...", "time": ""}'
     ticktick.py complete '{"id": "...", "projectId": "..."}'
@@ -42,6 +43,7 @@ SECRET = ["service", os.environ.get("OBSIDIAN_NVIM_SYNC_KEYRING_SERVICE") or "ob
 SECRET_LABEL = "TickTick (obsidian-nvim-sync)"
 TIMEOUT = 15
 MAX_BODY = 8 * 1024 * 1024
+COMPLETED_LIMIT = 200  # The most one /task/completed query returns.
 ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 CLOCK = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
@@ -412,6 +414,53 @@ def command_today(api: Api, local: str, now: datetime) -> dict:
     }
 
 
+def completed_between(api: Api, start: datetime, end: datetime) -> list[dict]:
+    """Tasks completed in [start, end); a full answer is asked again in halves."""
+    value = api.request("POST", "/task/completed", {
+        "startDate": format_stamp(start), "endDate": format_stamp(end - timedelta(seconds=1))})
+    items = [t for t in value if isinstance(t, dict)] if isinstance(value, list) else []
+    if len(items) < COMPLETED_LIMIT or end - start <= timedelta(days=1):
+        return items
+    middle = start + (end - start) / 2
+    return completed_between(api, start, middle) + completed_between(api, middle, end)
+
+
+def command_completed(api: Api, year: str, local: str) -> dict:
+    """What was finished in a calendar year, by the local day it was done."""
+    if not re.fullmatch(r"20\d\d", year):
+        raise Failure("Año no válido")
+    year = int(year)
+    here = zone(local, "UTC")
+    names = {p["id"]: p.get("name") or "" for p in api.projects()}
+    edges = [datetime(year, month, 1, tzinfo=here) for month in range(1, 13)]
+    edges.append(datetime(year + 1, 1, 1, tzinfo=here))
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        months = list(pool.map(lambda n: completed_between(api, edges[n], edges[n + 1]), range(12)))
+    completed, seen = [], set()
+    for item in (task for month in months for task in month):
+        moment = parse_stamp(item.get("completedTime"))
+        key = (item.get("id"), item.get("completedTime"))
+        if moment is None or key in seen:
+            continue
+        seen.add(key)
+        moment = moment.astimezone(here)
+        if moment.year != year:
+            continue
+        project = str(item.get("projectId") or "")
+        priority = item.get("priority", 0)
+        completed.append({
+            "id": str(item.get("id") or ""),
+            "title": item.get("title") or "",
+            "projectName": names.get(project) or ("Bandeja de entrada" if project.startswith("inbox") else ""),
+            "priority": priority if priority in PRIORITIES else 0,
+            "allDay": False,
+            "date": moment.date().isoformat(),
+            "time": moment.strftime("%H:%M"),
+        })
+    completed.sort(key=lambda t: (t["date"], t["time"]))
+    return {"year": year, "completed": completed}
+
+
 def command_create(api: Api, payload: dict, local: str, now: datetime) -> dict:
     body = {"title": text_field(payload, "title", 512, required=True)}
     content = text_field(payload, "content", 20000)
@@ -481,7 +530,7 @@ COMMANDS = {"create": command_create, "update": command_update,
 
 
 def run(argv: list[str], api: Api | None = None, now: datetime | None = None, stdin=None) -> dict:
-    if not argv or argv[0] not in ("today", "connect", *COMMANDS):
+    if not argv or argv[0] not in ("today", "completed", "connect", *COMMANDS):
         raise SystemExit(__doc__)
     local = local_zone_name()
     now = now or datetime.now(timezone.utc)
@@ -491,6 +540,8 @@ def run(argv: list[str], api: Api | None = None, now: datetime | None = None, st
         api = api or Api(read_token())
         if argv[0] == "today":
             result = command_today(api, local, now)
+        elif argv[0] == "completed":
+            result = command_completed(api, argv[1] if len(argv) > 1 else "", local)
         else:
             try:
                 payload = json.loads(argv[1]) if len(argv) > 1 else {}

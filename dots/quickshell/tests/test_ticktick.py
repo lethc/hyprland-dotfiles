@@ -132,6 +132,35 @@ class CommandTests(unittest.TestCase):
         self.assertEqual([p["id"] for p in result["projects"]], ["p1"])
         self.assertEqual(result["today"], "2026-11-10")
 
+    def test_completed_year_is_grouped_by_local_day_and_splits_full_answers(self):
+        queries = []
+
+        class History:
+            def projects(self):
+                return [{"id": "p1", "name": "Casa"}]
+
+            def request(self, method, path, body=None):
+                queries.append((method, path, body))
+                start = tt.parse_stamp(body["startDate"])
+                end = tt.parse_stamp(body["endDate"])
+                done = {"id": "a", "projectId": "p1", "title": "Barrer",
+                        "completedTime": "2026-03-10T12:00:00.000+0000"}
+                if not start <= tt.parse_stamp(done["completedTime"]) <= end:
+                    return []
+                # A whole month answers with the limit, so it is asked in halves.
+                if (end - start).days > 20:
+                    return [done] * tt.COMPLETED_LIMIT
+                return [done]
+
+        result = run(["completed", "2026"], History())
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(len(result["completed"]), 1)
+        self.assertEqual(result["completed"][0]["projectName"], "Casa")
+        self.assertEqual(result["completed"][0]["date"], "2026-03-10")
+        self.assertEqual(len(queries), 14)  # Twelve months and March again in two.
+        self.assertTrue(all(q[1] == "/task/completed" for q in queries))
+        self.assertFalse(run(["completed", "26x"], History())["ok"])
+
     def test_one_failing_list_is_reported_without_losing_the_rest(self):
         api = FakeApi(projects=[{"id": "p1", "name": "Trabajo"}, {"id": "p2", "name": "Rota"}],
                       tasks={"inbox": [], "p1": [{"id": "t1", "startDate": "2026-11-10T16:00:00+0000"}]})

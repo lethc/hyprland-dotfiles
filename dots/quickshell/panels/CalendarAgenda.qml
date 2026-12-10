@@ -5,7 +5,8 @@ import "../modules/tasks"
 import "../modules/tasks/TaskTime.js" as TaskTime
 
 // One day's TickTick tasks inside the calendar: complete them, or add one for
-// that date. Today also lists what is overdue.
+// that date. It also lists what was finished that day and, today, what is
+// overdue.
 Item {
     id: agenda
 
@@ -13,6 +14,7 @@ Item {
     property date day: new Date()
     property var tasks: []
     property var overdue: []
+    property var done: []
     property string heading: ""
     property var locale: Qt.locale()
 
@@ -61,7 +63,7 @@ Item {
                 TaskLine {}
             }
             Text {
-                visible: !agenda.tasks.length
+                visible: !agenda.tasks.length && !agenda.done.length
                 text: Language.tr("Sin tareas este día", "No tasks on this day")
                 color: Theme.muted
                 font.family: Appearance.uiFont
@@ -80,6 +82,21 @@ Item {
                 model: agenda.overdue
                 TaskLine {
                     late: true
+                }
+            }
+            Text {
+                visible: agenda.done.length > 0
+                topPadding: 6
+                text: Language.tr("Completadas · ", "Completed · ") + agenda.done.length
+                color: Theme.muted
+                font.family: Appearance.uiFont
+                font.pixelSize: 11
+                font.bold: true
+            }
+            Repeater {
+                model: agenda.done
+                TaskLine {
+                    finished: true
                 }
             }
         }
@@ -114,8 +131,9 @@ Item {
         required property var modelData
         required property int index
         property bool late: false
+        property bool finished: false
         readonly property color tint: modelData.priority === 5 ? Theme.red : modelData.priority === 3 ? Theme.orange : modelData.priority === 1 ? Theme.blue : Theme.muted
-        objectName: (late ? "agenda-overdue-" : "agenda-task-") + index
+        objectName: (late ? "agenda-overdue-" : finished ? "agenda-done-" : "agenda-task-") + index
         width: lines.width
         height: 40
         radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 4 : 10)
@@ -128,10 +146,11 @@ Item {
             width: 18
             height: 18
             radius: DesktopStyle.i3 ? 0 : 9
-            color: checkMouse.containsMouse ? Theme.alpha(line.tint, .25) : "transparent"
-            border.width: 2
+            color: line.finished ? Theme.alpha(Theme.muted, .35) : checkMouse.containsMouse ? Theme.alpha(line.tint, .25) : "transparent"
+            border.width: line.finished ? 0 : 2
             border.color: line.tint
-            activeFocusOnTab: true
+            enabled: !line.finished
+            activeFocusOnTab: !line.finished
             Accessible.role: Accessible.Button
             Accessible.name: Language.tr("Completar ", "Complete ") + line.modelData.title
             Keys.onSpacePressed: check.complete()
@@ -141,7 +160,7 @@ Item {
             }
             Text {
                 anchors.centerIn: parent
-                visible: checkMouse.containsMouse || check.activeFocus
+                visible: line.finished || checkMouse.containsMouse || check.activeFocus
                 text: "check"
                 color: Theme.text
                 font.family: "Material Symbols Rounded"
@@ -165,13 +184,14 @@ Item {
                 text: line.modelData.title
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
-                color: Theme.text
+                color: line.finished ? Theme.muted : Theme.text
                 font.family: Appearance.uiFont
                 font.pixelSize: 12
+                font.strikeout: line.finished
             }
             Text {
                 width: parent.width
-                text: line.late ? agenda.lateSince(line.modelData) + " · " + agenda.when(line.modelData) : agenda.when(line.modelData)
+                text: line.finished ? Language.tr("Completada ", "Completed ") + line.modelData.time + (line.modelData.projectName ? " · " + line.modelData.projectName : "") : line.late ? agenda.lateSince(line.modelData) + " · " + agenda.when(line.modelData) : agenda.when(line.modelData)
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
                 color: Theme.muted

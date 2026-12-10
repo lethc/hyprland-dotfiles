@@ -20,6 +20,12 @@ Scope {
     property var tasks: []
     // Every open task with a date, future ones included, for the calendar.
     property var scheduled: []
+    // Completed tasks of the years the calendar has shown.
+    property var history: ({})
+    readonly property var completed: Object.keys(history).reduce((items, year) => items.concat(history[year].items), [])
+    property var historyQueue: []
+    property string historyError: ""
+    readonly property bool loadingHistory: historian.running || historyQueue.length > 0
     property var projects: []
     property string today: ""
     property string error: ""
@@ -71,6 +77,32 @@ Scope {
         return Language.tr("En " + hours + " h", "In " + hours + " h") + (rest ? " " + rest + " min" : "");
     }
 
+    // Reads a year's completed tasks, unless read in the last refresh period.
+    function loadYear(year) {
+        const entry = history[year];
+        if (entry && Date.now() - entry.at < refreshMinutes * 60000)
+            return;
+        if (historyQueue.includes(year) || historian.running && historian.year === year)
+            return;
+        historyQueue = historyQueue.concat([year]);
+        readHistory();
+    }
+    function readHistory() {
+        if (historian.running || !historyQueue.length)
+            return;
+        historian.year = historyQueue[0];
+        historyQueue = historyQueue.slice(1);
+        historian.command = ["python3", Paths.script("ticktick.py"), "completed", String(historian.year)];
+        historian.running = true;
+    }
+    // A task just completed belongs in this year's history.
+    function expireHistory() {
+        const year = now.getFullYear(), entry = history[year];
+        if (!entry)
+            return;
+        history = Object.assign({}, history, {[year]: {items: entry.items, at: 0}});
+        loadYear(year);
+    }
     function refresh() {
         if (fetcher.running) {
             refreshPending = true;
@@ -279,6 +311,30 @@ Scope {
         }
     }
     Process {
+        id: historian
+        property int year: 0
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const result = JSON.parse(text);
+                    if (!result.ok) {
+                        tick.historyError = result.error;
+                        return;
+                    }
+                    tick.historyError = "";
+                    tick.history = Object.assign({}, tick.history, {[result.year]: {items: result.completed, at: Date.now()}});
+                } catch (e) {
+                    tick.historyError = Language.tr("No se pudo leer el historial de TickTick", "Could not read the TickTick history");
+                }
+            }
+        }
+        onExited: (code, status) => {
+            if (code !== 0 || status !== 0)
+                tick.historyError = Language.tr("No se pudo ejecutar el adaptador de TickTick", "Could not run the TickTick adapter");
+            Qt.callLater(tick.readHistory);
+        }
+    }
+    Process {
         id: connector
         stdinEnabled: true
         onStarted: {
@@ -328,6 +384,8 @@ Scope {
                         if (action === "create" && tick.current?.meta?.sticky && result.task?.id)
                             tick.setSticky(result.task.id, true);
                         tick.saved(action);
+                        if (action === "complete")
+                            tick.expireHistory();
                     }
                 } catch (e) {
                     tick.error = Language.tr("No se pudo guardar el cambio en TickTick", "Could not save the change to TickTick");
