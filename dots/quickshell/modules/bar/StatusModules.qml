@@ -224,16 +224,16 @@ GridLayout {
             id: vpnTile
             busy: status.vpn.busy
             anchors.verticalCenter: parent.verticalCenter
-            // Connected: a filled green shield on a green-tinted pill with a
+            // Connected: a filled shield on a pill in the theme accent with a
             // "VPN" label, so it reads at a glance; connecting pulses.
             icon: status.vpn.active ? "verified_user" : "shield"
             label: status.vpn.active ? "VPN" : ""
             emphasized: status.vpn.active
-            ink: status.vpn.active ? Theme.green : Theme.text
-            hoverInk: status.vpn.active ? Theme.green : Theme.text
-            fill: status.vpn.active ? Qt.alpha(Theme.green, .16) : "transparent"
-            hoverFill: status.vpn.active ? Qt.alpha(Theme.green, .26) : Appearance.hover
-            outline: status.vpn.active ? Qt.alpha(Theme.green, .45) : "transparent"
+            ink: status.vpn.active ? Theme.accent : Theme.text
+            hoverInk: status.vpn.active ? Theme.accent : Theme.text
+            fill: status.vpn.active ? Qt.alpha(Theme.accent, .16) : "transparent"
+            hoverFill: status.vpn.active ? Qt.alpha(Theme.accent, .26) : Appearance.hover
+            outline: status.vpn.active ? Qt.alpha(Theme.accent, .45) : "transparent"
             padding: status.vpn.active ? 8 : 5
             SequentialAnimation on opacity {
                 running: status.vpn.busy
