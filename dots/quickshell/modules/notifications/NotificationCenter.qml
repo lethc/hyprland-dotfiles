@@ -37,10 +37,16 @@ AnimatedPopup {
     }
 
 
+    // TickTick is read every few minutes; showing the calendar asks again.
+    readonly property bool planning: visible && !listing
+    onPlanningChanged: if (planning) barWindow.ticktick?.refresh()
+
     onVisibleChanged: {
         if (visible) {
             hub.toastIds = [];
             hub.now = Date.now();
+            // The calendar's day list opens on today, not on yesterday's choice.
+            calendar.selected = new Date();
         }
     }
 
@@ -253,6 +259,7 @@ AnimatedPopup {
         objectName: "date-center-calendar"
         visible: !center.listing
         fill: true
+        store: center.barWindow.ticktick ?? null
         title: stamp
         showClose: false
         y: 0

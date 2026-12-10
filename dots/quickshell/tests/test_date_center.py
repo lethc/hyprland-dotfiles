@@ -46,6 +46,12 @@ QtObject { property Item item; default property list<QtObject> regions }''')
     }''','''QtObject { id: today; readonly property date date: new Date(2026,9,28,16,0) }''')
             self.assertNotIn('SystemClock',source)
             (root/'panels/CalendarContent.qml').write_text(source)
+            shutil.copyfile(ROOT/'panels/CalendarAgenda.qml', root/'panels/CalendarAgenda.qml')
+            for folder in ['services','modules/tasks']:
+                (root/folder).mkdir(parents=True)
+            shutil.copyfile(ROOT/'services/TickTickAgenda.js', root/'services/TickTickAgenda.js')
+            for name in ['TaskField.qml','TaskTime.js']:
+                shutil.copyfile(ROOT/'modules/tasks'/name, root/'modules/tasks'/name)
             for widget in ['SurfaceEdge','GlassSurface','ChoiceChip','DesktopButton','MenuSurface','FooterChip','ControlToolTip']:
                 (root/'widgets'/f'{widget}.qml').write_text((ROOT/'widgets'/f'{widget}.qml').read_text())
             (root/'core/qmldir').write_text('singleton Theme 1.0 Theme.qml\nsingleton Appearance 1.0 Appearance.qml\nsingleton Language 1.0 Language.qml\nsingleton AppearanceSettings 1.0 AppearanceSettings.qml\nsingleton DesktopStyle 1.0 DesktopStyle.qml\n')
@@ -65,6 +71,7 @@ import QtQuick
 QtObject {
  property color text: "#eeeeee"; property color muted: "#aeb5c2"
  property color accent: "#78abff"; property color surface: "#26282e"
+ property color red: "#ff6478"; property color orange: "#ffb454"; property color blue: "#78abff"
  property color background: "#16171a"
  readonly property color onAccent: Qt.rgba(.07,.07,.07,1)
  property color accentHover: accent; property color pressed: "#3d4e64"
@@ -113,6 +120,20 @@ TestCase {
  QtObject {
   id: bar; property int height: 24; property int width: 1366
   property var screen: screenInfo
+  property var ticktick: null
+ }
+ QtObject {
+  id: tick
+  property bool needsToken: false; property string error: ""
+  property bool saving: false; property bool loading: false
+  property int refreshes: 0
+  property var calls: []
+  property var scheduled: [
+   {id:"timed",projectId:"p",projectName:"Casa",title:"Limpiar",priority:5,allDay:false,date:"2026-10-28",endDate:"2026-10-28",time:"15:00",until:"",overdue:false},
+   {id:"span",projectId:"p",projectName:"Casa",title:"Viaje",priority:0,allDay:true,date:"2026-10-28",endDate:"2026-10-30",time:"",until:"",overdue:false},
+   {id:"late",projectId:"p",projectName:"Casa",title:"Pagar",priority:0,allDay:true,date:"2026-10-20",endDate:"2026-10-20",time:"",until:"",overdue:true}]
+  function refresh() { refreshes += 1 }
+  function mutate(action,payload) { calls = calls.concat([{action:action,payload:payload}]) }
  }
  QtObject {
   id: hub
@@ -135,7 +156,7 @@ TestCase {
  }
  NotificationCenter { id: center; barWindow: bar; hub: hub }
  ClockMenu { id: clockMenu; barWindow: bar }
- function init() { AppearanceSettings.snapshot={webSearchEngine:"y"};hub.quiet=false;hub.dateTab="notifications";clockMenu.visible=false;center.visible=true;center.expandedKeys=[];waitForRendering(center); }
+ function init() { AppearanceSettings.snapshot={webSearchEngine:"y"};hub.quiet=false;hub.dateTab="notifications";clockMenu.visible=false;bar.ticktick=null;tick.calls=[];center.visible=true;center.expandedKeys=[];waitForRendering(center); }
  function test_notifications_reach_from_the_top_to_the_bar() {
   screenInfo.height=768; waitForRendering(center);
   const calendar=findChild(center,"date-center-calendar");
@@ -177,6 +198,35 @@ TestCase {
   compare(center.tab,"calendar");
   verify(calendar.visible);
  }
+ function test_calendar_shows_completes_and_creates_ticktick_tasks() {
+  screenInfo.height=1080; bar.ticktick=tick; waitForRendering(center);
+  const before=tick.refreshes;
+  mouseClick(findChild(center,"date-center-tab-calendar"));
+  compare(tick.refreshes,before+1);
+  const calendar=findChild(center,"date-center-calendar");
+  calendar.view="Month"; calendar.selected=calendar.dateAt(2026,9,28); waitForRendering(center);
+  verify(findChild(findChild(calendar,"calendar-day-2026-10-30"),"calendar-marks").visible);
+  verify(!findChild(findChild(calendar,"calendar-day-2026-10-31"),"calendar-marks").visible);
+  const agenda=findChild(calendar,"calendar-agenda");
+  verify(agenda!==null);
+  compare(agenda.tasks.map(t=>t.id).join(","),"span,timed");
+  compare(agenda.overdue.map(t=>t.id).join(","),"late");
+  mouseClick(findChild(findChild(agenda,"agenda-task-1"),"agenda-complete"));
+  compare(tick.calls[0].action,"complete"); compare(tick.calls[0].payload.id,"timed");
+  const title=findChild(agenda,"agenda-new-title"),time=findChild(agenda,"agenda-new-time");
+  title.text="Nueva"; time.text="99"; agenda.add();
+  compare(tick.calls.length,1); verify(time.invalid);
+  time.text="3pm"; agenda.add();
+  compare(tick.calls[1].action,"create");
+  compare(tick.calls[1].payload.date,"2026-10-28"); compare(tick.calls[1].payload.time,"15:00");
+  compare(title.text,"");
+  calendar.view="Week"; waitForRendering(center);
+  compare(findChild(calendar,"week-row-2").tasks.length,2);
+  calendar.view="Day"; calendar.selected=calendar.dateAt(2026,9,30); waitForRendering(center);
+  compare(findChild(calendar,"calendar-agenda").tasks.map(t=>t.id).join(","),"span");
+  grabImage(center).save("TASKS_IMAGE");
+  calendar.view="Month";
+ }
  function test_bar_actions_and_escape() {
   const quiet=findChild(center,"date-center-quiet");
   mouseClick(quiet); compare(hub.quiet,true); verify(center.visible);
@@ -214,13 +264,13 @@ TestCase {
  }
 }
 '''
-            qml=qml.replace('SMALL_IMAGE',str(root/'small.png')).replace('LARGE_IMAGE',str(root/'large.png')).replace('MENU_IMAGE',str(root/'menu.png'))
+            qml=qml.replace('SMALL_IMAGE',str(root/'small.png')).replace('LARGE_IMAGE',str(root/'large.png')).replace('MENU_IMAGE',str(root/'menu.png')).replace('TASKS_IMAGE',str(root/'tasks.png'))
             (root/'tst_center.qml').write_text(qml)
             result=subprocess.run([str(RUNNER),'-input',str(root/'tst_center.qml')],capture_output=True,text=True,timeout=30,env=dict(os.environ,QT_QPA_PLATFORM='offscreen'))
             self.assertEqual(result.returncode,0,result.stdout+result.stderr)
             if output:=os.environ.get('QS_DATE_CENTER_QA_DIR'):
                 Path(output).mkdir(parents=True,exist_ok=True)
-                for name in ['small.png','large.png','menu.png']:
+                for name in ['small.png','large.png','menu.png','tasks.png']:
                     shutil.copyfile(root/name,Path(output)/name)
 
 if __name__=='__main__':unittest.main()

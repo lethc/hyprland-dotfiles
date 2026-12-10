@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import "../core"
 import "../widgets"
+import "../services/TickTickAgenda.js" as Agenda
 
 Item {
     id: cal
@@ -11,6 +12,10 @@ Item {
     property bool showClose: true
     // Stretch the views to the height given, instead of keeping their own.
     property bool fill: false
+    // The TickTick service; with it, month, week and day show its tasks.
+    property var store: null
+    readonly property bool planning: fill && !!store
+    readonly property var agenda: planning ? Agenda.byDay(store.scheduled) : ({})
     property string title: Language.t("Calendario")
     readonly property string day: today.date.toLocaleDateString(interfaceLocale, "ddd d MMM")
     readonly property string stamp: day + " · " + today.date.toLocaleTimeString(interfaceLocale, AppearanceSettings.clock?.clock24Hour ? "HH:mm" : "h:mm AP")
@@ -48,6 +53,15 @@ Item {
                 Week: Language.t("Semana"),
                 Day: Language.t("Día")
             })[value] || value;
+    }
+    function tasksOn(date) {
+        return agenda[Agenda.key(date)] || [];
+    }
+    function overdueOn(date) {
+        return planning && same(date, today.date) ? store.scheduled.filter(task => task.overdue) : [];
+    }
+    function tint(task) {
+        return task.priority === 5 ? Theme.red : task.priority === 3 ? Theme.orange : task.priority === 1 ? Theme.blue : Theme.accent;
     }
     function weekStart(d) {
         return dateAt(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7);
@@ -196,11 +210,28 @@ Item {
                     }
                 }
                 MonthGrid {
+                    id: monthGrid
                     cell: cal.contentWidth / 7
                     visible: cal.view === "Month"
                     // Six weeks under the day names.
-                    rowHeight: cal.fill ? Math.floor((views.height - 22) / 6) : cal.compact ? 26 : 34
-                    dayWidth: cal.fill ? Math.min(46, cell - 6, rowHeight - 6) : cal.compact ? 25 : 32
+                    rowHeight: cal.planning ? Math.max(30, Math.min(48, Math.floor((views.height * 0.55 - 22) / 6))) : cal.fill ? Math.floor((views.height - 22) / 6) : cal.compact ? 26 : 34
+                    dayWidth: cal.fill ? Math.min(46, cell - 6, rowHeight - (cal.planning ? 2 : 6)) : cal.compact ? 25 : 32
+                    marks: cal.planning
+                }
+                Loader {
+                    active: cal.planning && (cal.view === "Month" || cal.view === "Day")
+                    y: cal.view === "Month" ? monthGrid.height + 10 : 0
+                    width: parent.width
+                    height: parent.height - y
+                    sourceComponent: CalendarAgenda {
+                        objectName: "calendar-agenda"
+                        store: cal.store
+                        locale: cal.interfaceLocale
+                        day: cal.selected
+                        tasks: cal.tasksOn(cal.selected)
+                        overdue: cal.overdueOn(cal.selected)
+                        heading: cal.selected.toLocaleDateString(cal.interfaceLocale, cal.view === "Day" ? "dddd d 'de' MMMM" : "dddd d")
+                    }
                 }
                 // With the whole height to use, the week reads as a list.
                 Column {
@@ -219,19 +250,62 @@ Item {
                             height: Math.floor((views.height - 36) / 7)
                             radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 4 : 12)
                             color: selected ? (DesktopStyle.kali ? Theme.accent : Appearance.selection) : rowHover.containsMouse ? Appearance.hover : Appearance.control
+                            readonly property var tasks: cal.tasksOn(date)
+                            readonly property int lines: Math.max(1, Math.floor((height - 8) / 16))
                             Label {
                                 x: 16
                                 anchors.verticalCenter: parent.verticalCenter
+                                anchors.verticalCenterOffset: cal.planning ? -8 : 0
                                 font.pixelSize: 20
                                 font.bold: true
                                 color: weekRow.selected && DesktopStyle.kali ? Appearance.menuAccentInk : cal.same(weekRow.date, today.date) ? Theme.accent : Theme.text
                                 text: weekRow.date.getDate()
                             }
                             Label {
-                                x: 60
+                                x: cal.planning ? 16 : 60
                                 anchors.verticalCenter: parent.verticalCenter
+                                anchors.verticalCenterOffset: cal.planning ? 13 : 0
                                 color: weekRow.selected && DesktopStyle.kali ? Appearance.menuAccentInk : Theme.muted
-                                text: weekRow.date.toLocaleDateString(cal.interfaceLocale, "dddd")
+                                font.pixelSize: cal.planning ? 10 : 12
+                                text: weekRow.date.toLocaleDateString(cal.interfaceLocale, cal.planning ? "ddd" : "dddd")
+                            }
+                            Column {
+                                visible: cal.planning
+                                x: 62
+                                width: parent.width - x - 10
+                                anchors.verticalCenter: parent.verticalCenter
+                                Repeater {
+                                    // The last line counts what does not fit.
+                                    model: !cal.planning ? [] : weekRow.tasks.length > weekRow.lines ? weekRow.tasks.slice(0, weekRow.lines - 1) : weekRow.tasks
+                                    Row {
+                                        id: weekTask
+                                        required property var modelData
+                                        height: 16
+                                        spacing: 6
+                                        Rectangle {
+                                            width: 6
+                                            height: 6
+                                            radius: 3
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            color: cal.tint(weekTask.modelData)
+                                        }
+                                        Label {
+                                            width: weekRow.width - 90
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            elide: Text.ElideRight
+                                            textFormat: Text.PlainText
+                                            font.pixelSize: 11
+                                            text: (weekTask.modelData.allDay ? "" : weekTask.modelData.time + "  ") + weekTask.modelData.title
+                                        }
+                                    }
+                                }
+                                Label {
+                                    visible: weekRow.tasks.length > weekRow.lines
+                                    height: 16
+                                    color: Theme.muted
+                                    font.pixelSize: 10
+                                    text: "+" + (weekRow.tasks.length - weekRow.lines + 1) + Language.tr(" más", " more")
+                                }
                             }
                             MouseArea {
                                 id: rowHover
@@ -308,7 +382,7 @@ Item {
                 Column {
                     anchors.centerIn: parent
                     spacing: 8
-                    visible: cal.view === "Day"
+                    visible: !cal.planning && cal.view === "Day"
 
                     Label {
                         anchors.horizontalCenter: parent.horizontalCenter
@@ -342,7 +416,24 @@ Item {
                 id: note
                 color: Theme.muted
                 font.pixelSize: 10
-                text: cal.view === "Year" ? Language.t("Desplázate para ver todos los meses") : Language.t("Sin calendarios conectados")
+                elide: Text.ElideRight
+                width: parent.width
+                text: {
+                    if (cal.view === "Year")
+                        return Language.t("Desplázate para ver todos los meses");
+                    const tick = cal.store;
+                    if (!tick)
+                        return Language.t("Sin calendarios conectados");
+                    if (tick.needsToken)
+                        return Language.tr("Conecta TickTick desde su panel, en la barra", "Connect TickTick from its panel in the bar");
+                    if (tick.error)
+                        return tick.error;
+                    if (tick.saving)
+                        return Language.tr("Guardando en TickTick…", "Saving to TickTick…");
+                    if (tick.loading && !tick.scheduled.length)
+                        return Language.tr("Cargando TickTick…", "Loading TickTick…");
+                    return "TickTick · " + tick.scheduled.length + Language.tr(" tareas con fecha", " dated tasks");
+                }
             }
         }
     }
@@ -359,6 +450,7 @@ Item {
         property bool compact: false
         property real rowHeight: compact ? 18 : cal.compact ? 26 : 34
         property real dayWidth: compact ? 18 : cal.compact ? 25 : 32
+        property bool marks: false
         property int month: cal.selected.getMonth()
         property int year: cal.selected.getFullYear()
 
@@ -393,7 +485,9 @@ Item {
                     readonly property date date: cal.dateAt(grid.year, grid.month, 1 - (cal.dateAt(grid.year, grid.month, 1).getDay() + 6) % 7 + index)
                     required property int index
                     readonly property bool selected: current && cal.same(date, cal.selected)
+                    readonly property var tasks: grid.marks ? cal.tasksOn(date) : []
 
+                    objectName: grid.marks ? "calendar-day-" + Agenda.key(date) : ""
                     height: grid.rowHeight
                     width: grid.cell
 
@@ -404,8 +498,28 @@ Item {
                         radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 3 : grid.compact ? 5 : 10)
                         width: grid.dayWidth
 
+                        Row {
+                            objectName: "calendar-marks"
+                            visible: day.tasks.length > 0
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: 3
+                            spacing: 2
+                            opacity: day.current ? 1 : .45
+                            Repeater {
+                                model: day.tasks.slice(0, 3)
+                                Rectangle {
+                                    required property var modelData
+                                    width: 4
+                                    height: 4
+                                    radius: 2
+                                    color: cal.tint(modelData)
+                                }
+                            }
+                        }
                         Label {
                             anchors.centerIn: parent
+                            anchors.verticalCenterOffset: day.tasks.length ? -3 : 0
                             color: day.selected ? (DesktopStyle.kali ? Appearance.menuAccentInk : Theme.accent) : !day.current ? Theme.alpha(Theme.text, 0.35) : cal.same(day.date, today.date) ? Theme.accent : Theme.text
                             font.pixelSize: grid.compact ? 9 : grid.dayWidth > 34 ? 15 : 12
                             font.weight: day.selected || cal.same(day.date, today.date) ? Font.DemiBold : Font.Normal

@@ -124,6 +124,11 @@ class CommandTests(unittest.TestCase):
         self.assertTrue(result["ok"], result)
         self.assertEqual([t["id"] for t in result["tasks"]], ["t4", "t1", "i1"])
         self.assertEqual(result["tasks"][2]["projectName"], "Bandeja de entrada")
+        # The calendar also gets what comes after today.
+        later = [t for t in result["scheduled"] if t["date"] > result["today"]]
+        self.assertTrue(later)
+        self.assertEqual(len(result["scheduled"]), len(result["tasks"]) + len(later))
+        self.assertTrue(all(t["endDate"] >= t["date"] for t in result["scheduled"]))
         self.assertEqual([p["id"] for p in result["projects"]], ["p1"])
         self.assertEqual(result["today"], "2026-11-10")
 

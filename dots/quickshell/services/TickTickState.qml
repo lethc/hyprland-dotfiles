@@ -18,6 +18,8 @@ Scope {
     property int refreshMinutes: 5
 
     property var tasks: []
+    // Every open task with a date, future ones included, for the calendar.
+    property var scheduled: []
     property var projects: []
     property string today: ""
     property string error: ""
@@ -90,6 +92,7 @@ Scope {
         queue = queue.concat([{action, payload: JSON.stringify(payload), meta}]);
         if (action === "complete" || action === "delete") {
             tasks = tasks.filter(t => t.id !== payload.id);  // optimistic
+            scheduled = scheduled.filter(t => t.id !== payload.id);
             setSticky(payload.id, false);
         }
         drain();
@@ -259,6 +262,7 @@ Scope {
                         .filter(item => item.action === "complete" || item.action === "delete")
                         .map(item => JSON.parse(item.payload).id);
                     tick.tasks = result.tasks.filter(t => !pending.includes(t.id));
+                    tick.scheduled = (result.scheduled || result.tasks).filter(t => !pending.includes(t.id));
                     tick.projects = result.projects;
                     tick.today = result.today;
                     tick.fetchedAt = result.fetchedAt;

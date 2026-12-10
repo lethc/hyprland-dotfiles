@@ -181,6 +181,7 @@ def normalize(task: dict, project_name: str, local: str, today: date) -> dict | 
         "priority": priority if priority in PRIORITIES else 0,
         "allDay": all_day,
         "date": day.isoformat(),
+        "endDate": max(day, last).isoformat(),
         "time": clock,
         "until": until,
         "startsAt": milliseconds(begin),
@@ -387,19 +388,21 @@ def command_today(api: Api, local: str, now: datetime) -> dict:
                 errors.append(f"{name or project}: {error}")
             return name, []
 
-    tasks, seen = [], set()
+    scheduled, seen = [], set()
     with ThreadPoolExecutor(max_workers=6) as pool:
         for name, items in pool.map(fetch, sources):
             for item in items:
                 if item.get("status", 0) != 0 or item.get("id") in seen:
                     continue
                 task = normalize(item, name, local, today)
-                if task and task["date"] <= today.isoformat():
+                if task:
                     seen.add(task["id"])
-                    tasks.append(task)
-    tasks.sort(key=sort_key)
+                    scheduled.append(task)
+    scheduled.sort(key=sort_key)
     return {
-        "tasks": tasks,
+        # "tasks" is today's work; "scheduled" feeds the calendar, future included.
+        "tasks": [task for task in scheduled if task["date"] <= today.isoformat()],
+        "scheduled": scheduled,
         "projects": [{"id": p["id"], "name": p.get("name") or "", "color": p.get("color") or ""}
                      for p in projects if p.get("permission", "write") not in ("read", "comment")],
         "today": today.isoformat(),
