@@ -197,6 +197,10 @@ falta `gcc` y las cabeceras de GTK 3) en
 a `GTK3_MODULES`. En un equipo nuevo hay que cerrar sesión una vez después del
 primer arranque para que las apps lo carguen.
 
+La misma variable lleva `colorreload-gtk-module` (de `kde-gtk-config`) si está
+instalado, para que las ventanas GTK 3 abiertas tomen los colores al cambiar de
+tema: GTK 3 ignora `GTK_MODULES` y `gtk-modules` cuando existe `GTK3_MODULES`.
+
 ## Paletas disponibles
 
 Rosa · medianoche (`rose-midnight`), Rosa · amanecer (`rose-dawn`), Océano ·

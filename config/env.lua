@@ -72,6 +72,14 @@ do
         if not entry:match("gtk3%-window%-buttons%.so$") then modules[#modules + 1] = entry end
     end
     modules[#modules + 1] = data .. "/hypr-theme/gtk3-window-buttons.so"
+    -- Open GTK 3 windows follow theme colour changes (colors.css).
+    local reload = io.open("/usr/lib/gtk-3.0/modules/libcolorreload-gtk-module.so", "rb")
+    if reload then
+        reload:close()
+        if not table.concat(modules, ":"):find("colorreload-gtk-module", 1, true) then
+            modules[#modules + 1] = "colorreload-gtk-module"
+        end
+    end
     hl.env("GTK3_MODULES", table.concat(modules, ":"))
 end
 
