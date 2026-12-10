@@ -11,7 +11,13 @@ source = @THEME_INCLUDE@
 # you can get started by copying this config to ~/.config/hypr/hyprlock.conf
 #
 
-$font = RZpix
+# Written by lock/lock.py just before locking: the current wallpaper and avatar.
+source = ~/.local/state/hypr-lock/lock.conf
+
+$font = Google Sans Flex
+$icons = Material Symbols Rounded
+$white = rgb(ffffff)
+$glass = rgba(255, 255, 255, 0.20)
 
 general {
     hide_cursor = false
@@ -35,25 +41,94 @@ animations {
     animation = inputFieldDots, 1, 2, linear
 }
 
+# Background: wallpaper (from lock.conf), then a shade in the theme colour.
 background {
     monitor =
-    path = screenshot
-    blur_passes = 3
+    color = $HYPR_THEME_BASE
+    zindex = -4
+}
+
+shape {
+    monitor =
+    size = 100%, 100%
+    color = $HYPR_THEME_TINT
+    rounding = 0
+    zindex = -2
+    position = 0, 0
+    halign = center
+    valign = center
+}
+
+# Time and date.
+label {
+    monitor =
+    text = $TIME12
+    font_size = 28
+    font_family = $font
+    color = $white
+    position = 0, -36
+    halign = center
+    valign = top
+}
+
+label {
+    monitor =
+    text = $HYPR_LANG_LOCK_DATE
+    font_size = 11
+    font_family = $font
+    color = $white
+    position = 0, -88
+    halign = center
+    valign = top
+}
+
+# Account card: avatar over its top edge, name and password.
+shape {
+    monitor =
+    size = 260, 146
+    color = $glass
+    rounding = 14
+    zindex = -1
+    position = 0, 0
+    halign = center
+    valign = center
+}
+
+image {
+    monitor =
+    path = $HYPR_LOCK_AVATAR
+    size = 90
+    rounding = -1
+    border_size = 0
+    position = 0, 73
+    halign = center
+    valign = center
+}
+
+label {
+    monitor =
+    text = $USER
+    font_size = 17
+    font_family = $font
+    color = $white
+    position = 0, -2
+    halign = center
+    valign = center
 }
 
 input-field {
     monitor =
-    size = 20%, 8%
-    outline_thickness = 3
-    inner_color = $HYPR_THEME_BACKGROUND
+    size = 236, 32
+    outline_thickness = 2
+    inner_color = $glass
 
-    outer_color = $HYPR_THEME_BORDER
+    outer_color = $HYPR_THEME_ACCENT
     check_color = $HYPR_THEME_SUCCESS
     fail_color = $HYPR_THEME_ERROR
 
-    font_color = $HYPR_THEME_TEXT
+    font_color = $white
     fade_on_empty = false
-    rounding = 5
+    rounding = 7
 
     font_family = $font
     # placeholder_text = ENTER PASSWORD
@@ -69,33 +144,100 @@ input-field {
     # uncomment to use an input indicator that does not show the password length (similar to swaylock's input indicator)
     hide_input = true
 
-    position = 0, -20
+    position = 0, -48
     halign = center
     valign = center
 }
 
-# TIME
-label {
+# Padlock under the card (Enter submits the password).
+shape {
     monitor =
-    text = $TIME # ref. https://wiki.hyprland.org/Hypr-Ecosystem/hyprlock/#variable-substitution
-    font_size = 90
-    font_family = $font
-    color = $HYPR_THEME_TEXT
-
+    size = 42, 42
+    color = $HYPR_THEME_ACCENT
+    rounding = -1
     position = 0, -100
     halign = center
-    valign = top
+    valign = center
 }
 
-# DATE
 label {
     monitor =
-    text = $HYPR_LANG_LOCK_DATE
-    font_size = 25
-    font_family = $font
-    color = $HYPR_THEME_TEXT
-
-    position = 0, -250
+    text = lock
+    font_size = 14
+    font_family = $icons
+    color = $HYPR_THEME_ON_ACCENT
+    zindex = 1
+    position = 0, -100
     halign = center
-    valign = top
+    valign = center
+}
+
+# Distribution, bottom left.
+label {
+    monitor =
+    text = 󰣇  Arch Linux
+    font_size = 13
+    font_family = $font
+    color = rgba(255, 255, 255, 0.55)
+    position = 34, 28
+    halign = left
+    valign = bottom
+}
+
+# Suspend and power off, bottom right. Powering off takes two clicks.
+shape {
+    monitor =
+    size = 42, 42
+    color = $glass
+    rounding = -1
+    onclick = systemctl suspend
+    position = -92, 22
+    halign = right
+    valign = bottom
+}
+
+label {
+    monitor =
+    text = bedtime
+    font_size = 14
+    font_family = $icons
+    color = $white
+    zindex = 1
+    position = -103, 32
+    halign = right
+    valign = bottom
+}
+
+shape {
+    monitor =
+    size = 42, 42
+    color = $glass
+    rounding = -1
+    onclick = python3 ~/.config/hypr/lock/lock.py power
+    position = -38, 22
+    halign = right
+    valign = bottom
+}
+
+label {
+    monitor =
+    text = power_settings_new
+    font_size = 14
+    font_family = $icons
+    color = $white
+    zindex = 1
+    position = -49, 32
+    halign = right
+    valign = bottom
+}
+
+label {
+    monitor =
+    text = cmd[update:500] python3 ~/.config/hypr/lock/lock.py power-hint
+    font_size = 10
+    font_family = $font
+    color = $white
+    position = -38, 76
+    halign = right
+    valign = bottom
 }

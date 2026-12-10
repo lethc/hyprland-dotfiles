@@ -49,8 +49,9 @@ CATALOG = {
     'battery.full': ('Carga completa', 'Fully charged'),
     'battery.low': ('Batería baja', 'Battery low'),
     'battery.level': ('Nivel: {0}%', 'Level: {0}%'),
-    'lock.password': ('INTRODUZCA LA CONTRASEÑA', 'ENTER PASSWORD'),
-    'lock.denied': ('ACCESO DENEGADO', 'ACCESS DENIED'),
+    'lock.password': ('Contraseña', 'Password'),
+    'lock.power_confirm': ('Pulsa otra vez para apagar', 'Click again to power off'),
+    'lock.denied': ('Acceso denegado', 'Access denied'),
     'lock.fingerprint_ready': ('ESCANEE LA HUELLA PARA DESBLOQUEAR', 'SCAN FINGERPRINT TO UNLOCK'),
     'lock.fingerprint_present': ('ESCANEANDO…', 'SCANNING…'),
 }

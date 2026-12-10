@@ -320,6 +320,11 @@ def render(profile: dict, template_dir: str | Path | None = None) -> dict[str, s
         "BACKGROUND": f"rgba({c['background'][1:]}d9)", "BORDER": f"rgb({c['border'][1:]})",
         "TEXT": f"rgb({c['text'][1:]})", "SUCCESS": f"rgb({c['green'][1:]})",
         "ERROR": f"rgb({c['red'][1:]})",
+        # Lock screen: the wallpaper is dimmed with a dark shade of the accent in
+        # light and dark palettes alike, so its text stays white.
+        "ACCENT": f"rgb({c['accent'][1:]})", "ON_ACCENT": f"rgb({c['onAccent'][1:]})",
+        "TINT": f"rgba({blend(c['accent'], '#000000', 0.72)[1:]}c4)",
+        "BASE": f"rgb({blend(c['accent'], '#000000', 0.82)[1:]})",
     }.items()) + "\n"
     alacritty = ["[colors.primary]", f'foreground = "{c["text"]}"', f'background = "{c["background"]}"',
                  "\n[colors.cursor]", f'text = "{c["background"]}"', f'cursor = "{c["accent"]}"',

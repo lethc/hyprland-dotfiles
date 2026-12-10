@@ -292,7 +292,8 @@ local system = "07 Sistema, apariencia y ayuda"
 -- Also leave editing when only the bar is active; preserve Escape for apps.
 run(system, "Escape", "Terminar edición de controles", ipc .. "controls finishEditing", { non_consuming = true })
 run(system, "CTRL + ALT + Delete", "Abrir opciones de sesión y energía", ipc .. "power toggle")
-run(system, "SUPER + ALT + L", "Bloquear sesión (Lock)", "hyprlock")
+run(system, "SUPER + ALT + L", "Bloquear sesión (Lock)",
+	"pidof hyprlock || python3 ~/.config/hypr/lock/lock.py || hyprlock")
 run(system, "SUPER + CTRL + SPACE", "Abrir ajustes rápidos", ipc .. "settings toggle")
 run(system, super .. " + F1", "Mostrar todos los atajos de Hyprland", ipc .. "shortcuts toggle")
 run(system, shift .. " + B", "Reiniciar Quickshell de forma segura", config.hypr_scripts .. "restartBar quickshell")

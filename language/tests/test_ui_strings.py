@@ -62,7 +62,7 @@ class DesktopStringTests(unittest.TestCase):
         migrated = manager.hyprlock_preferences(original, include)
         again = manager.hyprlock_preferences(migrated, include)
         self.assertEqual(migrated, again)
-        for critical in ['enabled = true', 'retry_delay = 250', 'hide_input = true', 'size = 20%, 8%', 'inner_color = $HYPR_THEME_BACKGROUND', 'position = 0, -20']:
+        for critical in ['enabled = true', 'retry_delay = 250', 'hide_input = true', 'size = 236, 32', 'outer_color = $HYPR_THEME_ACCENT', 'position = 0, -48']:
             self.assertIn(critical, migrated)
         self.assertIn('placeholder_text = $HYPR_LANG_LOCK_PASSWORD', migrated)
         self.assertIn('fail_text = $HYPR_LANG_LOCK_DENIED', migrated)
@@ -75,7 +75,7 @@ class DesktopStringTests(unittest.TestCase):
         current.write_text('{"code":"en_GB"}')
         self.m.render()
         self.assertEqual(json.loads(current.read_text()), {'code': 'en_GB'})
-        for code, wanted in [('es', 'INTRODUZCA LA CONTRASEÑA'), ('en_GB', 'ENTER PASSWORD')]:
+        for code, wanted in [('es', 'Contraseña'), ('en_GB', 'Password')]:
             self.m.set(code)
             include = self.m.state / 'generated/hyprlock.conf'
             self.assertIn(wanted, include.read_text())

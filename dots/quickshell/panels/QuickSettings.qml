@@ -338,7 +338,7 @@ PanelWindow {
             break;
         case "lock":
             shown = false;
-            run(["hyprlock"]);
+            run(["sh", "-c", "pidof hyprlock || python3 \"$HOME/.config/hypr/lock/lock.py\" || hyprlock"]);
             break;
         case "power":
             shown = false;
