@@ -12,7 +12,8 @@ Item {
     // Stretch the views to the height given, instead of keeping their own.
     property bool fill: false
     property string title: Language.t("Calendario")
-    readonly property string stamp: today.date.toLocaleDateString(interfaceLocale, "ddd d MMM") + " · " + today.date.toLocaleTimeString(interfaceLocale, AppearanceSettings.clock?.clock24Hour ? "HH:mm" : "h:mm AP")
+    readonly property string day: today.date.toLocaleDateString(interfaceLocale, "ddd d MMM")
+    readonly property string stamp: day + " · " + today.date.toLocaleTimeString(interfaceLocale, AppearanceSettings.clock?.clock24Hour ? "HH:mm" : "h:mm AP")
     readonly property int inset: compact ? 16 : 20
     readonly property real contentWidth: width - inset * 2
     implicitWidth: 376

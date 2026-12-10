@@ -46,7 +46,7 @@ QtObject { property Item item; default property list<QtObject> regions }''')
     }''','''QtObject { id: today; readonly property date date: new Date(2026,9,28,16,0) }''')
             self.assertNotIn('SystemClock',source)
             (root/'panels/CalendarContent.qml').write_text(source)
-            for widget in ['SurfaceEdge','GlassSurface','ChoiceChip','DesktopButton','MenuSurface']:
+            for widget in ['SurfaceEdge','GlassSurface','ChoiceChip','DesktopButton','MenuSurface','FooterChip','ControlToolTip']:
                 (root/'widgets'/f'{widget}.qml').write_text((ROOT/'widgets'/f'{widget}.qml').read_text())
             (root/'core/qmldir').write_text('singleton Theme 1.0 Theme.qml\nsingleton Appearance 1.0 Appearance.qml\nsingleton Language 1.0 Language.qml\nsingleton AppearanceSettings 1.0 AppearanceSettings.qml\nsingleton DesktopStyle 1.0 DesktopStyle.qml\n')
             (root/'core/DesktopStyle.qml').write_text('''pragma Singleton
@@ -129,34 +129,39 @@ TestCase {
   readonly property var history: groups.reduce((items,g)=>items.concat(g.items),[])
   function dismissRecord(record) {}
   function dismissGroup(records) {}
-  function clear() {}
+  property int cleared: 0
+  function clear() { cleared += 1 }
  }
  NotificationCenter { id: center; barWindow: bar; hub: hub }
  ClockMenu { id: clockMenu; barWindow: bar }
  function init() { AppearanceSettings.snapshot={webSearchEngine:"y"};hub.quiet=false;clockMenu.visible=false;center.visible=true;center.expandedKeys=[];waitForRendering(center); }
- function test_notifications_reach_down_to_the_date_bar() {
+ function test_notifications_reach_from_the_top_to_the_bar() {
   screenInfo.height=768; waitForRendering(center);
   const calendar=findChild(center,"date-center-calendar");
   const list=findChild(center,"notification-history-list");
-  const today=findChild(center,"date-center-today");
-  verify(calendar!==null); verify(list!==null); verify(today!==null);
+  const bar=findChild(center,"date-center-bar");
+  verify(calendar!==null); verify(list!==null); verify(bar!==null);
   compare(center.tab,"notifications");
   verify(!calendar.visible);
-  compare(today.y+today.height,center.height);
-  compare(list.y+list.height,today.y-12);
-  verify(list.height>500);
+  compare(bar.y+bar.height,center.height);
+  compare(list.y,0);
+  compare(list.height,bar.y-12);
+  const badge=findChild(center,"date-center-count");
+  verify(badge.visible); compare(badge.children[0].text,"4");
   center.toggleGroup("notes"); waitForRendering(center);
-  compare(list.y+list.height,today.y-12);
+  compare(list.height,bar.y-12);
   grabImage(center).save("SMALL_IMAGE");
  }
  function test_calendar_tab_fills_the_panel_and_resets_on_close() {
   screenInfo.height=1080; waitForRendering(center);
   const calendar=findChild(center,"date-center-calendar");
   const list=findChild(center,"notification-history-list");
-  mouseClick(findChild(center,"date-center-today"));
+  const bar=findChild(center,"date-center-bar");
+  mouseClick(findChild(center,"date-center-tab-calendar"));
   compare(center.tab,"calendar");
-  verify(calendar.visible); verify(!list.visible);
-  compare(calendar.y+calendar.height,center.height);
+  verify(calendar.visible); verify(!list.visible); verify(bar.visible);
+  compare(calendar.y,0);
+  compare(calendar.height,bar.y-12);
   verify(calendar.height>900);
   calendar.view="Week"; waitForRendering(center);
   const last=findChild(calendar,"week-row-6");
@@ -169,8 +174,12 @@ TestCase {
   center.tab="calendar"; center.visible=false;
   compare(center.tab,"notifications");
  }
- function test_escape_closes_center_after_using_header_controls() {
-  mouseClick(center,70,54);
+ function test_bar_actions_and_escape() {
+  const quiet=findChild(center,"date-center-quiet");
+  mouseClick(quiet); compare(hub.quiet,true); verify(center.visible);
+  mouseClick(quiet); compare(hub.quiet,false);
+  mouseClick(findChild(center,"date-center-clear"));
+  tryCompare(hub,"cleared",1);
   keyClick(Qt.Key_Escape);
   compare(center.visible,false);
  }

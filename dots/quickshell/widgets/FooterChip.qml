@@ -2,11 +2,13 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "../core"
 
-// A button below the quick settings, with the same glass as the controls: round
+// A button of a panel's bottom bar, with the same glass as the controls: round
 // with only a symbol, a pill when it has a label too.
 ChoiceChip {
     id: chip
     property string symbol: ""
+    property color fill: Appearance.panel
+    readonly property color ink: !chosen ? Theme.text : DesktopStyle.kali ? Appearance.menuAccentInk : Theme.accent
     width: text ? face.implicitWidth + 28 : 36
     height: 36
     implicitHeight: 36
@@ -19,7 +21,7 @@ ChoiceChip {
                 visible: chip.symbol !== ""
                 anchors.verticalCenter: parent.verticalCenter
                 text: chip.symbol
-                color: Theme.text
+                color: chip.ink
                 font.family: "Material Symbols Rounded"
                 font.pixelSize: 18
             }
@@ -27,7 +29,7 @@ ChoiceChip {
                 visible: chip.text !== ""
                 anchors.verticalCenter: parent.verticalCenter
                 text: chip.text
-                color: Theme.text
+                color: chip.ink
                 font.family: Appearance.uiFont
                 font.pixelSize: 12
             }
@@ -40,7 +42,7 @@ ChoiceChip {
     topPadding: 0
     background: Rectangle {
         radius: DesktopStyle.i3 ? 0 : 18
-        color: Appearance.panel
+        color: !chip.chosen ? chip.fill : DesktopStyle.kali ? Theme.accent : Appearance.selection
         border.width: chip.visualFocus ? 2 : 0
         border.color: Theme.accent
         SurfaceEdge {

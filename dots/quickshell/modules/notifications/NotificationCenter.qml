@@ -7,7 +7,7 @@ import "../../widgets"
 import "../../panels"
 
 // A transparent, full-height rail with two tabs, notifications and calendar, each
-// using all of it. Only the header, cards and calendar paint a surface; the unused part of the screen stays visible and outside the mask.
+// using all of it. Only the cards, calendar and bottom bar paint a surface; the unused part of the screen stays visible and outside the mask.
 AnimatedPopup {
     id: center
 
@@ -17,7 +17,7 @@ AnimatedPopup {
     // "notifications" or "calendar".
     property string tab: "notifications"
     readonly property bool listing: tab === "notifications"
-    readonly property int headerHeight: listing ? 86 : 50
+    readonly property int barHeight: 48
     readonly property int sectionGap: 12
 
     function toggleGroup(key) {
@@ -32,9 +32,8 @@ AnimatedPopup {
     implicitWidth: Math.min(420, barWindow.screen.width - 24)
     visible: false
     mask: Region {
-        item: header
+        item: bar
         Region { item: center.listing ? notificationHit : null }
-        Region { item: center.listing ? dateBar : null }
         Region { item: center.listing ? null : calendar }
     }
 
@@ -59,68 +58,18 @@ AnimatedPopup {
         shown: center.visible
         target: center.contentItem
     }
-    GlassSurface {
-        id: header
-        Keys.onEscapePressed: center.visible = false
-        width: parent.width
-        height: center.headerHeight
-        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : 18)
-        border.width: 0
-
-        Row {
-            x: 12
-            y: 10
-            spacing: 6
-            Repeater {
-                model: ["notifications", "calendar"]
-                ChoiceChip {
-                    required property string modelData
-                    objectName: "date-center-tab-" + modelData
-                    width: (header.width - 24 - 28 - 12) / 2
-                    text: modelData === "notifications" ? Language.t("Notificaciones · ") + center.hub.history.length : Language.t("Calendario")
-                    chosen: center.tab === modelData
-                    onClicked: center.tab = modelData
-                }
-            }
-        }
-        ChoiceChip {
-            anchors.right: parent.right
-            anchors.rightMargin: 12
-            y: 10
-            width: 28
-            text: "×"
-            onClicked: center.visible = false
-        }
-        Row {
-            x: 12
-            y: 48
-            width: parent.width - 24
-            spacing: 8
-            visible: center.listing
-            ChoiceChip {
-                width: (parent.width - parent.spacing) * 0.60
-                text: center.hub.quiet ? Language.t("No molestar: activado") : Language.t("No molestar: desactivado")
-                chosen: center.hub.quiet
-                onClicked: {
-                    center.hub.quiet = !center.hub.quiet;
-                    if (center.hub.quiet) center.hub.toastIds = [];
-                }
-            }
-            ChoiceChip {
-                width: (parent.width - parent.spacing) * 0.40
-                text: Language.t("Borrar todo")
-                enabled: center.hub.history.length > 0
-                onClicked: clearAll.start()
-            }
-        }
+    Shortcut {
+        sequence: "Escape"
+        enabled: center.visible
+        onActivated: center.visible = false
     }
     ListView {
         id: notificationList
         objectName: "notification-history-list"
         x: 0
-        y: center.headerHeight + center.sectionGap
+        y: 0
         width: parent.width
-        height: Math.max(40, dateBar.y - center.sectionGap - y)
+        height: Math.max(40, bar.y - center.sectionGap - y)
         visible: center.listing
         clip: true
         spacing: 8
@@ -182,7 +131,7 @@ AnimatedPopup {
     }
     GlassSurface {
         x: 0
-        y: center.headerHeight + center.sectionGap
+        y: 0
         width: parent.width
         height: Math.min(80, notificationList.height)
         radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : 16)
@@ -202,48 +151,104 @@ AnimatedPopup {
         width: center.width
         height: center.hub.history.length ? Math.min(notificationList.height, notificationList.contentHeight) : Math.min(80, notificationList.height)
     }
-    // Today at a glance below the list, and a second way into the calendar.
+    // The two tabs, today's date doubling as the way into the calendar, and the
+    // actions on the history kept apart at the far end.
     GlassSurface {
-        id: dateBar
-        objectName: "date-center-today"
-        visible: center.listing
+        id: bar
+        objectName: "date-center-bar"
         width: parent.width
-        height: 40
+        height: center.barHeight
         y: parent.height - height
-        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : 16)
-        border.width: activeFocus ? 2 : 0
-        border.color: Theme.accent
-        activeFocusOnTab: true
-        Accessible.role: Accessible.Button
-        Accessible.name: Language.tr("Abrir el calendario", "Open the calendar")
-        Keys.onReturnPressed: center.tab = "calendar"
-        Keys.onSpacePressed: center.tab = "calendar"
-        Keys.onEscapePressed: center.visible = false
-        Text {
-            x: 16
-            anchors.verticalCenter: parent.verticalCenter
-            width: parent.width - 60
-            elide: Text.ElideRight
-            text: calendar.stamp
-            color: dateMouse.containsMouse ? Theme.accent : Theme.text
-            font.family: Appearance.uiFont
-            font.pixelSize: 13
-        }
-        Text {
-            anchors.right: parent.right
-            anchors.rightMargin: 14
-            anchors.verticalCenter: parent.verticalCenter
-            text: "calendar_month"
-            color: dateMouse.containsMouse ? Theme.accent : Theme.muted
-            font.family: "Material Symbols Rounded"
-            font.pixelSize: 20
-        }
+        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : height / 2)
+        border.width: 0
         MouseArea {
-            id: dateMouse
             anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: center.tab = "calendar"
+        }
+        Row {
+            x: 6
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 14
+            FooterChip {
+                id: listTab
+                objectName: "date-center-tab-notifications"
+                fill: Appearance.control
+                symbol: "notifications"
+                chosen: center.listing
+                Accessible.name: Language.t("Notificaciones · ") + center.hub.history.length
+                onClicked: center.tab = "notifications"
+                Rectangle {
+                    objectName: "date-center-count"
+                    visible: center.hub.history.length > 0
+                    x: parent.width - width / 2 - 5
+                    y: -4
+                    width: Math.max(height, count.implicitWidth + 8)
+                    height: 16
+                    radius: DesktopStyle.i3 ? 0 : height / 2
+                    color: Theme.accent
+                    Text {
+                        id: count
+                        anchors.centerIn: parent
+                        text: center.hub.history.length > 999 ? "999+" : center.hub.history.length
+                        color: Theme.onAccent
+                        font.family: Appearance.uiFont
+                        font.pixelSize: 10
+                        font.bold: true
+                    }
+                }
+            }
+            FooterChip {
+                objectName: "date-center-tab-calendar"
+                fill: Appearance.control
+                symbol: "calendar_month"
+                text: calendar.day
+                chosen: !center.listing
+                Accessible.name: Language.t("Calendario")
+                onClicked: center.tab = "calendar"
+            }
+        }
+        Row {
+            anchors.right: parent.right
+            anchors.rightMargin: 6
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 6
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 1
+                height: 24
+                color: Appearance.divider
+            }
+            FooterChip {
+                id: quietButton
+                objectName: "date-center-quiet"
+                property string hint: center.hub.quiet ? Language.t("No molestar: activado") : Language.t("No molestar: desactivado")
+                fill: Appearance.control
+                symbol: "bedtime"
+                chosen: center.hub.quiet
+                Accessible.name: hint
+                onClicked: {
+                    center.hub.quiet = !center.hub.quiet;
+                    if (center.hub.quiet) center.hub.toastIds = [];
+                }
+                ControlToolTip {
+                    parent: quietButton
+                    text: quietButton.hint
+                    visible: quietButton.hovered
+                }
+            }
+            FooterChip {
+                id: clearButton
+                objectName: "date-center-clear"
+                fill: Appearance.control
+                symbol: "delete"
+                enabled: center.hub.history.length > 0
+                Accessible.name: Language.t("Borrar todo")
+                onClicked: clearAll.start()
+                ControlToolTip {
+                    parent: clearButton
+                    text: Language.t("Borrar todo")
+                    visible: clearButton.hovered
+                }
+            }
         }
     }
     CalendarContent {
@@ -253,9 +258,9 @@ AnimatedPopup {
         fill: true
         title: stamp
         showClose: false
-        y: center.headerHeight + center.sectionGap
+        y: 0
         width: parent.width
-        height: parent.height - y
+        height: bar.y - center.sectionGap
         onCloseRequested: center.visible = false
     }
 }
