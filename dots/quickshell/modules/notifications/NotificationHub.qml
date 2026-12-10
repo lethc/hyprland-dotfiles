@@ -33,6 +33,9 @@ Scope {
     property bool loadFinished: false
     readonly property var notifications: server.trackedNotifications.values.slice().reverse()
     property bool quiet: false
+    // The date panel's last tab, "notifications" or "calendar". Kept here so
+    // that it holds after closing and is the same on every monitor.
+    property string dateTab: "notifications"
     readonly property bool silenced: quiet || PresentationMode.active
     property bool ready: false
     property var records: []

@@ -117,6 +117,7 @@ TestCase {
  QtObject {
   id: hub
   property bool quiet: false; property var toastIds: []
+  property string dateTab: "notifications"
   property real now: Date.now()
   readonly property var groups: [
    {key:"notes",name:"Notas",items:[
@@ -134,7 +135,7 @@ TestCase {
  }
  NotificationCenter { id: center; barWindow: bar; hub: hub }
  ClockMenu { id: clockMenu; barWindow: bar }
- function init() { AppearanceSettings.snapshot={webSearchEngine:"y"};hub.quiet=false;clockMenu.visible=false;center.visible=true;center.expandedKeys=[];waitForRendering(center); }
+ function init() { AppearanceSettings.snapshot={webSearchEngine:"y"};hub.quiet=false;hub.dateTab="notifications";clockMenu.visible=false;center.visible=true;center.expandedKeys=[];waitForRendering(center); }
  function test_notifications_reach_from_the_top_to_the_bar() {
   screenInfo.height=768; waitForRendering(center);
   const calendar=findChild(center,"date-center-calendar");
@@ -152,7 +153,7 @@ TestCase {
   compare(list.height,bar.y-12);
   grabImage(center).save("SMALL_IMAGE");
  }
- function test_calendar_tab_fills_the_panel_and_resets_on_close() {
+ function test_calendar_tab_fills_the_panel_and_is_remembered() {
   screenInfo.height=1080; waitForRendering(center);
   const calendar=findChild(center,"date-center-calendar");
   const list=findChild(center,"notification-history-list");
@@ -171,8 +172,10 @@ TestCase {
   grabImage(center).save("LARGE_IMAGE");
   mouseClick(findChild(center,"date-center-tab-notifications"));
   compare(center.tab,"notifications");
-  center.tab="calendar"; center.visible=false;
-  compare(center.tab,"notifications");
+  mouseClick(findChild(center,"date-center-tab-calendar"));
+  center.visible=false; center.visible=true; waitForRendering(center);
+  compare(center.tab,"calendar");
+  verify(calendar.visible);
  }
  function test_bar_actions_and_escape() {
   const quiet=findChild(center,"date-center-quiet");

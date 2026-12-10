@@ -41,7 +41,7 @@ Scope {
     }
     DeepinCalendarPopup {
         id:deepinCalendar;barWindow:popups.barWindow
-        onFullViewRequested:{notificationCenter.tab="notifications";notificationCenter.visible=true;}
+        onFullViewRequested:{popups.hub.dateTab="notifications";notificationCenter.visible=true;}
     }
     function openDesktopSettings() {
         hidePanels([appLauncher,windowSwitcher,shortcutGuide,quickSettings,themePopup,trayMenu,notificationCenter,powerMenu,cpuPopup, ramPopup, diskPopup, networkPopup,batteryPopup, bluetoothPopup]);
@@ -239,6 +239,8 @@ Scope {
     function toggleNotifications() {
         const wasVisible = notificationCenter.visible;
         hidePanels([quickSettings, powerMenu, notificationCenter]);
+        if (!wasVisible)
+            popups.hub.dateTab = "notifications";
         notificationCenter.visible = !wasVisible;
     }
     function togglePower() {

@@ -14,8 +14,7 @@ AnimatedPopup {
     required property var barWindow
     property var expandedKeys: []
     required property var hub
-    // "notifications" or "calendar".
-    property string tab: "notifications"
+    readonly property string tab: hub.dateTab
     readonly property bool listing: tab === "notifications"
     readonly property int barHeight: 48
     readonly property int sectionGap: 12
@@ -39,9 +38,7 @@ AnimatedPopup {
 
 
     onVisibleChanged: {
-        if (!visible)
-            tab = "notifications";
-        else {
+        if (visible) {
             hub.toastIds = [];
             hub.now = Date.now();
         }
@@ -175,7 +172,7 @@ AnimatedPopup {
                 symbol: "notifications"
                 chosen: center.listing
                 Accessible.name: Language.t("Notificaciones · ") + center.hub.history.length
-                onClicked: center.tab = "notifications"
+                onClicked: center.hub.dateTab = "notifications"
                 Rectangle {
                     objectName: "date-center-count"
                     visible: center.hub.history.length > 0
@@ -203,7 +200,7 @@ AnimatedPopup {
                 text: calendar.day
                 chosen: !center.listing
                 Accessible.name: Language.t("Calendario")
-                onClicked: center.tab = "calendar"
+                onClicked: center.hub.dateTab = "calendar"
             }
         }
         Row {
