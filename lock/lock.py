@@ -6,6 +6,7 @@ ignored and hyprlock starts anyway.
 """
 import os
 from pathlib import Path
+import pwd
 import re
 import subprocess
 import sys
@@ -13,6 +14,8 @@ import time
 
 HERE = Path(__file__).resolve().parent
 CONFIRM_SECONDS = 4
+ACCOUNT_ICONS = Path('/var/lib/AccountsService/icons')
+SDDM_FACES = Path('/usr/share/sddm/faces')
 
 
 def state_dir() -> Path:
@@ -30,10 +33,39 @@ def wallpapers() -> dict[str, Path]:
     return {monitor: Path(image.strip()) for monitor, image in found if Path(image.strip()).is_file()}
 
 
-def avatar() -> Path:
-    for path in (Path.home() / '.face', Path.home() / '.face.icon'):
-        if path.is_file():
-            return path
+def profile_pictures() -> list[Path]:
+    """Where desktops and display managers keep the user's profile picture."""
+    user = os.environ.get('USER') or pwd.getpwuid(os.getuid()).pw_name
+    return [Path.home() / '.face', Path.home() / '.face.icon',
+            ACCOUNT_ICONS / user, SDDM_FACES / f'{user}.face.icon']
+
+
+def square(source: Path, directory: Path) -> Path:
+    """A square PNG copy: the round frame would stretch a wide photo into a pill,
+    and names such as ~/.face say nothing about the format."""
+    from PIL import Image, ImageOps
+
+    stamp = f'{source}\n{source.stat().st_mtime_ns}'
+    copy, record = directory / 'avatar.png', directory / 'avatar.source'
+    if copy.is_file() and record.is_file() and record.read_text() == stamp:
+        return copy
+    with Image.open(source) as image:
+        fitted = ImageOps.fit(ImageOps.exif_transpose(image).convert('RGBA'), (256, 256))
+    temporary = directory / f'.avatar.{os.getpid()}.png'
+    fitted.save(temporary)
+    temporary.replace(copy)
+    record.write_text(stamp)
+    return copy
+
+
+def avatar(directory: Path) -> Path:
+    """The first picture that can be read, or the bundled one."""
+    for source in profile_pictures():
+        try:
+            if source.is_file():
+                return square(source, directory)
+        except Exception as error:  # noqa: BLE001 - try the next one
+            print(f'profile picture {source} skipped: {error}', file=sys.stderr)
     return HERE / 'avatar.png'
 
 
@@ -49,11 +81,7 @@ def link(directory: Path, name: str, target: Path) -> Path:
 def prepare() -> Path:
     directory = state_dir()
     directory.mkdir(parents=True, exist_ok=True)
-    # ~/.face has no suffix; hyprlock picks the decoder by extension or content.
-    picture = avatar()
-    if not picture.suffix:
-        picture = link(directory, 'avatar', picture)
-    lines = [f'$HYPR_LOCK_AVATAR = {picture}']
+    lines = [f'$HYPR_LOCK_AVATAR = {avatar(directory)}']
     for monitor, image in wallpapers().items():
         shown = link(directory, f'wallpaper-{monitor}', image)
         lines += ['background {', f'    monitor = {monitor}', f'    path = {shown}',
