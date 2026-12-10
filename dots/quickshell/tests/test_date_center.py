@@ -46,14 +46,15 @@ QtObject { property Item item; default property list<QtObject> regions }''')
     }''','''QtObject { id: today; readonly property date date: new Date(2026,9,28,16,0) }''')
             self.assertNotIn('SystemClock',source)
             (root/'panels/CalendarContent.qml').write_text(source)
-            for name in ['CalendarAgenda.qml','CalendarHabit.qml','CalendarYear.qml']:
+            for name in ['CalendarAgenda.qml','CalendarHabit.qml','CalendarNewTask.qml','CalendarYear.qml']:
                 shutil.copyfile(ROOT/'panels'/name, root/'panels'/name)
             for folder in ['services','modules/tasks']:
                 (root/folder).mkdir(parents=True)
             shutil.copyfile(ROOT/'services/TickTickAgenda.js', root/'services/TickTickAgenda.js')
-            for name in ['TaskField.qml','TaskTime.js']:
+            shutil.copyfile(ROOT/'services/TickTickReminders.js', root/'services/TickTickReminders.js')
+            for name in ['TaskField.qml','TaskTime.js','ReminderPicker.qml']:
                 shutil.copyfile(ROOT/'modules/tasks'/name, root/'modules/tasks'/name)
-            for widget in ['SurfaceEdge','GlassSurface','ChoiceChip','DesktopButton','MenuSurface','FooterChip','ControlToolTip']:
+            for widget in ['SurfaceEdge','GlassSurface','ChoiceChip','DesktopButton','MenuSurface','FooterChip','ControlToolTip','DesktopSwitch']:
                 (root/'widgets'/f'{widget}.qml').write_text((ROOT/'widgets'/f'{widget}.qml').read_text())
             (root/'core/qmldir').write_text('singleton Theme 1.0 Theme.qml\nsingleton Appearance 1.0 Appearance.qml\nsingleton Language 1.0 Language.qml\nsingleton AppearanceSettings 1.0 AppearanceSettings.qml\nsingleton DesktopStyle 1.0 DesktopStyle.qml\n')
             (root/'core/DesktopStyle.qml').write_text('''pragma Singleton
@@ -129,6 +130,7 @@ TestCase {
   property bool saving: false; property bool loading: false
   property int refreshes: 0
   property var calls: []
+  property var projects: [{id:"p",name:"Casa"}]
   property var scheduled: [
    {id:"timed",projectId:"p",projectName:"Casa",title:"Limpiar",priority:5,allDay:false,date:"2026-10-28",endDate:"2026-10-28",time:"15:00",until:"",overdue:false},
    {id:"span",projectId:"p",projectName:"Casa",title:"Viaje",priority:0,allDay:true,date:"2026-10-28",endDate:"2026-10-30",time:"",until:"",overdue:false},
@@ -144,7 +146,7 @@ TestCase {
   property var years: []
   function loadYear(year) { years = years.concat([year]) }
   function refresh() { refreshes += 1 }
-  function mutate(action,payload) { calls = calls.concat([{action:action,payload:payload}]) }
+  function mutate(action,payload,meta) { calls = calls.concat([{action:action,payload:payload,meta:meta}]) }
  }
  QtObject {
   id: hub
@@ -224,22 +226,19 @@ TestCase {
   compare(agenda.overdue.map(t=>t.id).join(","),"late");
   mouseClick(findChild(findChild(agenda,"agenda-task-1"),"agenda-complete"));
   compare(tick.calls[0].action,"complete"); compare(tick.calls[0].payload.id,"timed");
-  const title=findChild(agenda,"agenda-new-title"),time=findChild(agenda,"agenda-new-time");
-  title.text="Nueva"; time.text="99"; agenda.add();
-  compare(tick.calls.length,1); verify(time.invalid);
-  time.text="3pm"; agenda.add();
-  compare(tick.calls[1].action,"create");
-  compare(tick.calls[1].payload.date,"2026-10-28"); compare(tick.calls[1].payload.time,"15:00");
-  compare(title.text,"");
+  verify(findChild(agenda,"agenda-overdue-0")===null);
+  mouseClick(findChild(agenda,"agenda-overdue-toggle"));
+  verify(findChild(agenda,"agenda-overdue-0")!==null);
+  mouseClick(findChild(agenda,"agenda-overdue-toggle"));
   compare(agenda.habits.length,1); compare(agenda.habits[0].streak,1); verify(!agenda.habits[0].done);
   mouseClick(findChild(findChild(agenda,"agenda-habit-0"),"agenda-checkin"));
-  compare(tick.calls[2].action,"checkin");
-  compare(tick.calls[2].payload.habitId,"h"); compare(tick.calls[2].payload.date,"2026-10-28");
-  compare(tick.calls[2].payload.value,1);
+  compare(tick.calls[1].action,"checkin");
+  compare(tick.calls[1].payload.habitId,"h"); compare(tick.calls[1].payload.date,"2026-10-28");
+  compare(tick.calls[1].payload.value,1);
   calendar.selected=calendar.dateAt(2026,9,29); waitForRendering(center);
   verify(agenda.future);
   mouseClick(findChild(findChild(agenda,"agenda-habit-0"),"agenda-checkin"));
-  compare(tick.calls.length,3);
+  compare(tick.calls.length,2);
   calendar.selected=calendar.dateAt(2026,9,28);
   calendar.view="Week"; waitForRendering(center);
   compare(findChild(calendar,"week-row-2").tasks.length,2);
@@ -278,6 +277,59 @@ TestCase {
   compare(tick.years[tick.years.length-1],2025);
   calendar.shift(1); calendar.view="Month";
  }
+ function test_new_task_sheet_by_keyboard() {
+  screenInfo.height=1080; bar.ticktick=tick; waitForRendering(center);
+  center.compose();
+  compare(hub.dateTab,"calendar"); verify(center.composing);
+  const calendar=findChild(center,"date-center-calendar");
+  const sheet=findChild(calendar,"calendar-new-task-sheet");
+  const title=findChild(sheet,"new-task-title"),time=findChild(sheet,"new-task-time");
+  tryCompare(title.input,"activeFocus",true);
+  // Compose opens for the real today; the test pins its own date.
+  sheet.day=calendar.dateAt(2026,9,28);
+  keyClick(Qt.Key_N); keyClick(Qt.Key_Tab);
+  const date=findChild(sheet,"new-task-date"); verify(date.activeFocus);
+  keyClick(Qt.Key_Right); compare(sheet.day.getDate(),29);
+  keyClick(Qt.Key_Down); compare(sheet.day.getDate(),5);
+  keyClick(Qt.Key_Up); keyClick(Qt.Key_Left); compare(sheet.day.getDate(),28);
+  keyClick(Qt.Key_Space); verify(sheet.dateOpen); waitForRendering(center);
+  mouseClick(findChild(sheet,"new-task-day-2026-10-30")); compare(sheet.day.getDate(),30);
+  verify(!sheet.dateOpen);
+  date.forceActiveFocus(); keyClick(Qt.Key_Tab); verify(time.input.activeFocus);
+  keyClick(Qt.Key_8); keyClick(Qt.Key_P); keyClick(Qt.Key_M);
+  keyClick(Qt.Key_Tab); verify(findChild(sheet,"new-task-create").activeFocus);
+  keyClick(Qt.Key_Tab); verify(findChild(sheet,"new-task-list").activeFocus);
+  keyClick(Qt.Key_Down); compare(sheet.projectId,"p");
+  keyClick(Qt.Key_Tab); verify(findChild(sheet,"new-task-reminder").activeFocus);
+  verify(sheet.remindersOpen);
+  keyClick(Qt.Key_Down); keyClick(Qt.Key_Space);
+  compare(sheet.reminders.join(","),"0,-5");
+  keyClick(Qt.Key_Tab); verify(findChild(sheet,"new-task-priority").activeFocus);
+  keyClick(Qt.Key_Right); keyClick(Qt.Key_Right); compare(sheet.priority,3);
+  keyClick(Qt.Key_Return);
+  compare(tick.calls.length,1);
+  const sent=tick.calls[0].payload;
+  compare(sent.title,"n"); compare(sent.date,"2026-10-30"); compare(sent.time,"20:00");
+  compare(sent.priority,3); compare(sent.projectId,"p"); compare(sent.reminders.join(","),"0,-5");
+  compare(title.text,""); compare(sheet.priority,0); verify(sheet.opened);
+  compare(calendar.selected.getDate(),30);
+  // Past the form, Tab walks the day's rows; past the rows, back to the title.
+  calendar.selected=calendar.dateAt(2026,9,28); waitForRendering(center);
+  findChild(sheet,"new-task-priority").forceActiveFocus(); keyClick(Qt.Key_Tab);
+  const agenda=findChild(calendar,"calendar-agenda");
+  verify(!sheet.opened); verify(agenda.listFocused);
+  keyClick(Qt.Key_Space);
+  compare(tick.calls[1].action,"complete"); compare(tick.calls[1].payload.id,"span");
+  keyClick(Qt.Key_Down); keyClick(Qt.Key_Down); keyClick(Qt.Key_Space);
+  compare(tick.calls[2].action,"checkin");
+  keyClick(Qt.Key_Down); keyClick(Qt.Key_Space); verify(agenda.overdueOpen);
+  keyClick(Qt.Key_Down); keyClick(Qt.Key_Space); compare(tick.calls[3].payload.id,"late");
+  keyClick(Qt.Key_Tab); verify(sheet.opened); tryCompare(title.input,"activeFocus",true);
+  grabImage(center).save("SHEET_IMAGE");
+  keyClick(Qt.Key_Escape); verify(!sheet.opened); verify(center.visible);
+  keyClick(Qt.Key_Escape); verify(!center.visible);
+  agenda.overdueOpen=false;
+ }
  function test_bar_actions_and_escape() {
   const quiet=findChild(center,"date-center-quiet");
   mouseClick(quiet); compare(hub.quiet,true); verify(center.visible);
@@ -315,13 +367,13 @@ TestCase {
  }
 }
 '''
-            qml=qml.replace('SMALL_IMAGE',str(root/'small.png')).replace('LARGE_IMAGE',str(root/'large.png')).replace('MENU_IMAGE',str(root/'menu.png')).replace('TASKS_IMAGE',str(root/'tasks.png')).replace('YEAR_IMAGE',str(root/'year.png'))
+            qml=qml.replace('SMALL_IMAGE',str(root/'small.png')).replace('LARGE_IMAGE',str(root/'large.png')).replace('MENU_IMAGE',str(root/'menu.png')).replace('TASKS_IMAGE',str(root/'tasks.png')).replace('YEAR_IMAGE',str(root/'year.png')).replace('SHEET_IMAGE',str(root/'sheet.png'))
             (root/'tst_center.qml').write_text(qml)
             result=subprocess.run([str(RUNNER),'-input',str(root/'tst_center.qml')],capture_output=True,text=True,timeout=30,env=dict(os.environ,QT_QPA_PLATFORM='offscreen'))
             self.assertEqual(result.returncode,0,result.stdout+result.stderr)
             if output:=os.environ.get('QS_DATE_CENTER_QA_DIR'):
                 Path(output).mkdir(parents=True,exist_ok=True)
-                for name in ['small.png','large.png','menu.png','tasks.png','year.png']:
+                for name in ['small.png','large.png','menu.png','tasks.png','year.png','sheet.png']:
                     shutil.copyfile(root/name,Path(output)/name)
 
 if __name__=='__main__':unittest.main()

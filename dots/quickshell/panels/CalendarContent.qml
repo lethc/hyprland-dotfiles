@@ -87,6 +87,34 @@ Item {
     function tint(task) {
         return task.priority === 5 ? Theme.red : task.priority === 3 ? Theme.orange : task.priority === 1 ? Theme.blue : Theme.accent;
     }
+    // The new-task sheet over the views.
+    readonly property bool composing: !!newTask.item && newTask.item.opened
+    // For the date shown, or the one given (the keybind asks for today).
+    function compose(date) {
+        if (!newTask.item)
+            return;
+        newTask.item.day = date || selected;
+        newTask.item.opened = true;
+        Qt.callLater(() => newTask.item.focusTitle());
+    }
+    // Escape: one step back. False when there was nothing to close.
+    function dismiss() {
+        if (!composing)
+            return false;
+        newTask.item.back();
+        return true;
+    }
+    function closeSheet() {
+        if (newTask.item)
+            newTask.item.opened = false;
+    }
+    function reopenSheet(last) {
+        newTask.item.opened = true;
+        if (last)
+            newTask.item.focusLast();
+        else
+            newTask.item.focusTitle();
+    }
     function weekStart(d) {
         return dateAt(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7);
     }
@@ -101,7 +129,7 @@ Item {
         radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : 20)
         border.width: 0
         focus: true
-        Keys.onEscapePressed: cal.closeRequested()
+        Keys.onEscapePressed: if (!cal.dismiss()) cal.closeRequested()
 
         Column {
             spacing: cal.compact ? 8 : 14
@@ -121,13 +149,23 @@ Item {
                     text: cal.title
                     elide: Text.ElideRight
                     verticalAlignment: Text.AlignVCenter
-                    width: parent.width - (cal.showClose ? 88 : 54)
+                    width: parent.width - (cal.showClose ? 88 : 54) - (cal.planning ? 38 : 0)
                 }
                 ChoiceChip {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 48
                     text: Language.t("Hoy")
                     onClicked: cal.selected = new Date()
+                }
+                ChoiceChip {
+                    objectName: "calendar-new-task"
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 32
+                    visible: cal.planning
+                    chosen: cal.composing
+                    text: cal.composing ? "×" : "+"
+                    Accessible.name: cal.composing ? Language.tr("Cerrar la nueva tarea", "Close the new task") : Language.tr("Nueva tarea", "New task")
+                    onClicked: cal.composing ? cal.closeSheet() : cal.compose()
                 }
                 ChoiceChip {
                     anchors.verticalCenter: parent.verticalCenter
@@ -182,8 +220,8 @@ Item {
             Item {
                 id: views
                 readonly property int natural: cal.compact ? 190 : 240
-                // Whatever the three rows above and the two below leave.
-                height: cal.fill ? Math.max(natural, cal.height - 2 * cal.inset - titleRow.height - 57 - note.height - 5 * parent.spacing) : natural
+                // Whatever the three rows above and the footer, when shown, leave.
+                height: cal.fill ? Math.max(natural, cal.height - 2 * cal.inset - titleRow.height - 56 - 3 * parent.spacing - (note.text !== "" ? 1 + note.height + 2 * parent.spacing : 0)) : natural
                 width: parent.width
 
                 Flickable {
@@ -264,8 +302,11 @@ Item {
                     y: cal.view === "Month" ? monthGrid.height + 10 : 0
                     width: parent.width
                     height: parent.height - y
+                    id: agendaLoader
                     sourceComponent: CalendarAgenda {
                         objectName: "calendar-agenda"
+                        onTabbed: cal.reopenSheet(false)
+                        onBacktabbed: cal.reopenSheet(true)
                         store: cal.store
                         locale: cal.interfaceLocale
                         day: cal.selected
@@ -477,12 +518,14 @@ Item {
                 }
             }
             Rectangle {
+                visible: note.text !== ""
                 color: Appearance.divider
                 height: 1
                 width: parent.width
             }
             Label {
                 id: note
+                visible: text !== ""
                 color: Theme.muted
                 font.pixelSize: 10
                 elide: Text.ElideRight
@@ -511,7 +554,44 @@ Item {
                         return Language.tr("Guardando en TickTick…", "Saving to TickTick…");
                     if (tick.loading && !tick.scheduled.length)
                         return Language.tr("Cargando TickTick…", "Loading TickTick…");
-                    return "TickTick · " + tick.scheduled.length + Language.tr(" tareas con fecha", " dated tasks");
+                    return "";
+                }
+            }
+        }
+        // Dims the view under the new-task sheet; a click there closes it.
+        Rectangle {
+            visible: cal.composing
+            x: cal.inset - 6
+            y: newTask.y
+            width: cal.contentWidth + 12
+            height: parent.height - y - 6
+            radius: DesktopStyle.i3 ? 0 : 14
+            color: Theme.alpha(Theme.background, .6)
+            MouseArea {
+                anchors.fill: parent
+                hoverEnabled: true
+                onClicked: cal.closeSheet()
+                onWheel: wheel => wheel.accepted = true
+            }
+        }
+        Loader {
+            id: newTask
+            active: cal.planning
+            x: cal.inset - 6
+            y: cal.inset + titleRow.height + (cal.compact ? 8 : 14)
+            width: cal.contentWidth + 12
+            sourceComponent: CalendarNewTask {
+                objectName: "calendar-new-task-sheet"
+                store: cal.store
+                today: today.date
+                locale: cal.interfaceLocale
+                hasList: !!agendaLoader.item && agendaLoader.item.rows > 0
+                onCreated: day => cal.selected = day
+                onListRequested: {
+                    if (agendaLoader.item && agendaLoader.item.focusList())
+                        opened = false;
+                    else
+                        focusTitle();
                 }
             }
         }

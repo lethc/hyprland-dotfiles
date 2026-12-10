@@ -259,6 +259,17 @@ PanelWindow {
             if (output ? output === bar.screen.name : bar.isFocused)
                 bar.toggleTasks();
         }
+        function onCreateRequested() {
+            if (!bar.isFocused)
+                return;
+            // Without a token the TickTick panel has the form to give one.
+            if (bar.ticktick.needsToken) {
+                bar.toggleTasks();
+                return;
+            }
+            taskPanel.item?.close();
+            popups.toggleNewTask();
+        }
     }
     StatusModules {
         id: status

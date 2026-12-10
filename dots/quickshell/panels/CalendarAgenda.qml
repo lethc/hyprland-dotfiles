@@ -1,12 +1,10 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import "../core"
-import "../modules/tasks"
-import "../modules/tasks/TaskTime.js" as TaskTime
 
-// One day's TickTick tasks inside the calendar: complete them, or add one for
-// that date. It also lists the day's habits to check in, what was finished
-// that day and, today, what is overdue.
+// One day's TickTick tasks inside the calendar, to complete them. It also lists
+// the day's habits to check in, what was finished that day and, today, what is
+// overdue. New tasks come from CalendarNewTask.
 Item {
     id: agenda
 
@@ -45,17 +43,73 @@ Item {
         parts.push(Language.tr(habit.total + (habit.total === 1 ? " vez en total" : " veces en total"), habit.total + " in total"));
         return parts.join(" · ");
     }
-    function add() {
-        const title = titleField.text.trim();
-        const time = TaskTime.parse(timeField.text);
-        timeField.invalid = time === null;
-        if (!title || time === null)
+    // Overdue tasks stay folded into one line until asked for.
+    property bool overdueOpen: false
+    // Arrow keys walk the day's rows: tasks, habits, the overdue line and,
+    // unfolded, its tasks. Tab and Shift+Tab hand focus back to the host.
+    property int cursor: 0
+    readonly property bool listFocused: keys.activeFocus
+    readonly property int overdueSlot: tasks.length + habits.length
+    readonly property int rows: overdueSlot + (overdue.length ? 1 + (overdueOpen ? overdue.length : 0) : 0)
+    onRowsChanged: cursor = Math.max(0, Math.min(cursor, rows - 1))
+    signal tabbed
+    signal backtabbed
+
+    function focusList() {
+        if (!rows)
+            return false;
+        cursor = 0;
+        flick.contentY = 0;
+        keys.forceActiveFocus();
+        return true;
+    }
+    function reveal(item) {
+        if (!listFocused)
             return;
-        store.mutate("create", {title: title, date: Qt.formatDate(day, "yyyy-MM-dd"), time: time});
-        titleField.text = "";
-        timeField.text = "";
+        const top = item.mapToItem(lines, 0, 0).y;
+        if (top < flick.contentY)
+            flick.contentY = top;
+        else if (top + item.height > flick.contentY + flick.height)
+            flick.contentY = top + item.height - flick.height;
+    }
+    function activate() {
+        if (cursor < tasks.length)
+            complete(tasks[cursor]);
+        else if (cursor < overdueSlot)
+            check(habits[cursor - tasks.length]);
+        else if (cursor === overdueSlot)
+            overdueOpen = !overdueOpen;
+        else
+            complete(overdue[cursor - overdueSlot - 1]);
+    }
+    function complete(task) {
+        store.mutate("complete", {id: task.id, projectId: task.projectId});
+    }
+    // A key held down must not run through the list completing tasks.
+    function keyPressed(event) {
+        if (event.key === Qt.Key_Down)
+            cursor = Math.min(rows - 1, cursor + 1);
+        else if (event.key === Qt.Key_Up)
+            cursor = Math.max(0, cursor - 1);
+        else if (event.key === Qt.Key_Home)
+            cursor = 0;
+        else if (event.key === Qt.Key_End)
+            cursor = rows - 1;
+        else if (event.key === Qt.Key_Space && !event.isAutoRepeat)
+            activate();
+        else if (event.key === Qt.Key_Tab)
+            tabbed();
+        else if (event.key === Qt.Key_Backtab)
+            backtabbed();
+        else
+            return;
+        event.accepted = true;
     }
 
+    Item {
+        id: keys
+        Keys.onPressed: event => agenda.keyPressed(event)
+    }
     Text {
         id: title
         width: parent.width
@@ -67,9 +121,10 @@ Item {
         font.bold: true
     }
     Flickable {
+        id: flick
         y: title.height + 8
         width: parent.width
-        height: addRow.y - y - 8
+        height: parent.height - y
         contentHeight: lines.height
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -105,22 +160,58 @@ Item {
                     objectName: "agenda-habit-" + index
                     width: lines.width
                     habit: modelData
+                    highlighted: agenda.listFocused && agenda.cursor === agenda.tasks.length + index
+                    onHighlightedChanged: if (highlighted) agenda.reveal(this)
                     detail: agenda.progress(modelData)
                     future: agenda.future
                     onToggled: agenda.check(modelData)
                 }
             }
-            Text {
+            Rectangle {
+                id: overdueLine
+                objectName: "agenda-overdue-toggle"
+                readonly property bool highlighted: agenda.listFocused && agenda.cursor === agenda.overdueSlot
+                onHighlightedChanged: if (highlighted) agenda.reveal(this)
                 visible: agenda.overdue.length > 0
-                topPadding: 6
-                text: Language.tr("Atrasadas · ", "Overdue · ") + agenda.overdue.length
-                color: Theme.red
-                font.family: Appearance.uiFont
-                font.pixelSize: 11
-                font.bold: true
+                width: parent.width
+                height: 28
+                radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 4 : 8)
+                color: overdueMouse.containsMouse ? Appearance.hover : "transparent"
+                border.width: highlighted ? 2 : 0
+                border.color: Theme.text
+                Accessible.role: Accessible.Button
+                Accessible.name: overdueText.text
+                Row {
+                    x: 4
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 4
+                    Text {
+                        id: overdueText
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: Language.tr("Atrasadas · ", "Overdue · ") + agenda.overdue.length
+                        color: Theme.red
+                        font.family: Appearance.uiFont
+                        font.pixelSize: 11
+                        font.bold: true
+                    }
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: agenda.overdueOpen ? "expand_less" : "expand_more"
+                        color: Theme.red
+                        font.family: "Material Symbols Rounded"
+                        font.pixelSize: 14
+                    }
+                }
+                MouseArea {
+                    id: overdueMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: agenda.overdueOpen = !agenda.overdueOpen
+                }
             }
             Repeater {
-                model: agenda.overdue
+                model: agenda.overdueOpen ? agenda.overdue : []
                 TaskLine {
                     late: true
                 }
@@ -142,37 +233,17 @@ Item {
             }
         }
     }
-    Row {
-        id: addRow
-        y: parent.height - height
-        width: parent.width
-        spacing: 6
-        TaskField {
-            id: titleField
-            objectName: "agenda-new-title"
-            width: parent.width - timeField.width - parent.spacing
-            pixelSize: 12
-            placeholder: Language.tr("Nueva tarea para el ", "New task for ") + agenda.day.toLocaleDateString(agenda.locale, "d MMM")
-            nextItem: timeField.input
-            onAccepted: agenda.add()
-        }
-        TaskField {
-            id: timeField
-            objectName: "agenda-new-time"
-            width: 66
-            pixelSize: 12
-            placeholder: Language.tr("Hora", "Time")
-            previousItem: titleField.input
-            onAccepted: agenda.add()
-        }
-    }
-
     component TaskLine: Rectangle {
         id: line
         required property var modelData
         required property int index
         property bool late: false
         property bool finished: false
+        readonly property int slot: finished ? -1 : late ? agenda.overdueSlot + 1 + index : index
+        readonly property bool highlighted: agenda.listFocused && agenda.cursor === slot
+        onHighlightedChanged: if (highlighted) agenda.reveal(this)
+        border.width: highlighted ? 2 : 0
+        border.color: Theme.text
         readonly property color tint: modelData.priority === 5 ? Theme.red : modelData.priority === 3 ? Theme.orange : modelData.priority === 1 ? Theme.blue : Theme.muted
         objectName: (late ? "agenda-overdue-" : finished ? "agenda-done-" : "agenda-task-") + index
         width: lines.width
@@ -191,17 +262,11 @@ Item {
             border.width: line.finished ? 0 : 2
             border.color: line.tint
             enabled: !line.finished
-            activeFocusOnTab: !line.finished
             Accessible.role: Accessible.Button
             Accessible.name: Language.tr("Completar ", "Complete ") + line.modelData.title
-            Keys.onSpacePressed: check.complete()
-            Keys.onReturnPressed: check.complete()
-            function complete() {
-                agenda.store.mutate("complete", {id: line.modelData.id, projectId: line.modelData.projectId});
-            }
             Text {
                 anchors.centerIn: parent
-                visible: line.finished || checkMouse.containsMouse || check.activeFocus
+                visible: line.finished || checkMouse.containsMouse
                 text: "check"
                 color: Theme.text
                 font.family: "Material Symbols Rounded"
@@ -213,7 +278,7 @@ Item {
                 anchors.margins: -6
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: check.complete()
+                onClicked: agenda.complete(line.modelData)
             }
         }
         Column {

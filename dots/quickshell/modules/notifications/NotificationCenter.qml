@@ -19,6 +19,16 @@ AnimatedPopup {
     readonly property int barHeight: 48
     readonly property int sectionGap: 12
 
+    // The keybind's way in: the calendar with a new task for today.
+    readonly property bool composing: visible && !listing && calendar.composing
+    function compose() {
+        hub.dateTab = "calendar";
+        visible = true;
+        calendar.selected = new Date();
+        calendar.compose(new Date());
+    }
+    onListingChanged: if (listing) calendar.closeSheet()
+
     function toggleGroup(key) {
         expandedKeys = expandedKeys.includes(key) ? expandedKeys.filter(value => value !== key) : expandedKeys.concat([key]);
     }
@@ -47,6 +57,8 @@ AnimatedPopup {
             hub.now = Date.now();
             // The calendar's day list opens on today, not on yesterday's choice.
             calendar.selected = new Date();
+        } else {
+            calendar.closeSheet();
         }
     }
 
@@ -64,7 +76,8 @@ AnimatedPopup {
     Shortcut {
         sequence: "Escape"
         enabled: center.visible
-        onActivated: center.visible = false
+        // Escape steps out of the new-task sheet before closing the panel.
+        onActivated: if (center.listing || !calendar.dismiss()) center.visible = false
     }
     ListView {
         id: notificationList

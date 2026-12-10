@@ -66,6 +66,8 @@ Scope {
     readonly property var next: upcoming.length ? upcoming[0] : null
 
     signal panelRequested(string output)
+    // The keybind: a new task in the calendar of the focused bar.
+    signal createRequested
     signal saved(string action)
 
     function minutesUntil(task) {
@@ -443,7 +445,7 @@ Scope {
     }
     IpcHandler {
         target: "ticktick"
-        function toggle(): void { tick.panelRequested(""); }
+        function toggle(): void { tick.createRequested(); }
         function refresh(): void { tick.refresh(); }
         // Shows the chip and sends the notification for the next timed task now.
         function remind(): void {

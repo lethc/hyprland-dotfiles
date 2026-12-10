@@ -236,6 +236,14 @@ Scope {
         archLogoMenu.positionX = item.mapToItem(barWindow.contentItem, 0, 0).x;
         archLogoMenu.visible = !wasVisible;
     }
+    function toggleNewTask() {
+        const open = notificationCenter.composing;
+        hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, bluetoothPopup, powerMenu, taskMenu]);
+        if (open)
+            notificationCenter.visible = false;
+        else
+            notificationCenter.compose();
+    }
     function toggleNotifications() {
         const wasVisible = notificationCenter.visible;
         hidePanels([quickSettings, powerMenu, notificationCenter]);

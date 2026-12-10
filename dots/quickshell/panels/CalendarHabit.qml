@@ -9,11 +9,15 @@ Rectangle {
     required property var habit
     property string detail: ""
     property bool future: false
+    // The row the list's arrow keys are on.
+    property bool highlighted: false
     signal toggled
 
     height: 40
     radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 4 : 10)
     color: Appearance.control
+    border.width: highlighted ? 2 : 0
+    border.color: Theme.text
 
     Rectangle {
         id: mark
@@ -27,15 +31,12 @@ Rectangle {
         border.width: line.habit.done ? 0 : 2
         border.color: Theme.accent
         opacity: line.future ? .35 : 1
-        activeFocusOnTab: !line.future
         Accessible.role: Accessible.CheckBox
         Accessible.name: line.habit.name
         Accessible.checked: line.habit.done
-        Keys.onSpacePressed: line.toggled()
-        Keys.onReturnPressed: line.toggled()
         Text {
             anchors.centerIn: parent
-            visible: line.habit.done || mark.activeFocus || markMouse.containsMouse
+            visible: line.habit.done || markMouse.containsMouse
             text: line.habit.numeric && !line.habit.done ? "add" : "check"
             color: line.habit.done ? Theme.onAccent : Theme.text
             font.family: "Material Symbols Rounded"
