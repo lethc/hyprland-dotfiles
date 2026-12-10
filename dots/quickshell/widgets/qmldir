@@ -48,3 +48,4 @@ MetricChartCard 1.0 MetricChartCard.qml
 MetricTitle 1.0 MetricTitle.qml
 ProcessRow 1.0 ProcessRow.qml
 VolumeCard 1.0 VolumeCard.qml
+UserAvatar 1.0 UserAvatar.qml

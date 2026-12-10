@@ -78,12 +78,38 @@ PanelWindow {
                 x: 24; y: 24
                 width: parent.width - 48
                 spacing: 20
-                Text {
-                    text: Language.tr("Sesión y energía", "Session and power")
-                    color: Theme.text
-                    font.family: Appearance.uiFont
-                    font.pixelSize: 22
-                    font.bold: true
+                // Which account is about to log out or power off.
+                Row {
+                    width: parent.width
+                    spacing: 14
+                    UserAvatar {
+                        id: account
+                        width: 48
+                        height: 48
+                        current: menu.shown
+                    }
+                    Column {
+                        width: parent.width - account.width - 14
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
+                        Text {
+                            width: parent.width
+                            text: Language.tr("Sesión y energía", "Session and power")
+                            elide: Text.ElideRight
+                            color: Theme.text
+                            font.family: Appearance.uiFont
+                            font.pixelSize: 22
+                            font.bold: true
+                        }
+                        Text {
+                            width: parent.width
+                            text: account.userName
+                            elide: Text.ElideRight
+                            color: Theme.muted
+                            font.family: Appearance.uiFont
+                            font.pixelSize: 12
+                        }
+                    }
                 }
                 Text {
                     width: parent.width

@@ -23,7 +23,8 @@ def face() -> Path:
 
 def status(error: str = '') -> dict:
     current = next((path for path in lock.profile_pictures() if path.is_file()), None)
-    return {'path': str(current or lock.HERE / 'avatar.png'), 'custom': current is not None,
+    shown = current or lock.HERE / 'avatar.png'
+    return {'path': str(shown), 'stamp': str(shown.stat().st_mtime_ns), 'custom': current is not None,
             'removable': face().is_file(), 'error': error}
 
 

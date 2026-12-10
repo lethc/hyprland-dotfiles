@@ -28,6 +28,7 @@ class PowerKeyboardTests(unittest.TestCase):
             (root/'core/qmldir').write_text('\n'.join(f'singleton {n} 1.0 {n}.qml' for n in definitions))
             (root/'widgets/GlassSurface.qml').write_text('import QtQuick\nRectangle{}')
             (root/'widgets/SurfaceEdge.qml').write_text('import QtQuick\nItem{property real radius:0}')
+            (root/'widgets/UserAvatar.qml').write_text('import QtQuick\nItem{property bool current:false;property string userName:"user"}')
             (root/'widgets/BarReveal.qml').write_text('import QtQuick\nItem{required property bool shown}')
             (root/'tst_power_keyboard.qml').write_text('''pragma ComponentBehavior: Bound
 import QtQuick

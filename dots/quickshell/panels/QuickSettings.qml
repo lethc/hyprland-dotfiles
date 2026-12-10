@@ -551,16 +551,51 @@ PanelWindow {
                 MouseArea {
                     anchors.fill: parent
                 }
-                Text {
-                    x: 14
+                // Whose settings these are; opens the account page.
+                Rectangle {
+                    id: accountButton
+                    objectName: "quick-settings-account"
+                    x: 8
                     anchors.verticalCenter: parent.verticalCenter
-                    text: Language.t("Ajustes rápidos")
-                    color: Theme.text
-                    font.family: Appearance.uiFont
-                    font.pixelSize: 16
-                    font.bold: true
+                    width: Math.min(accountName.implicitWidth + 48, headerActions.x - x - 8)
+                    height: 34
+                    radius: DesktopStyle.i3 ? 0 : 17
+                    color: accountMouse.containsMouse || activeFocus ? Appearance.hover : "transparent"
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: Language.tr("Tu cuenta", "Your account")
+                    Keys.onReturnPressed: panel.systemRequested("account")
+                    Keys.onSpacePressed: panel.systemRequested("account")
+                    UserAvatar {
+                        id: accountAvatar
+                        x: 3
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 28
+                        height: 28
+                        current: panel.shown
+                    }
+                    Text {
+                        id: accountName
+                        x: 39
+                        width: parent.width - x - 9
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: accountAvatar.userName
+                        elide: Text.ElideRight
+                        color: Theme.text
+                        font.family: Appearance.uiFont
+                        font.pixelSize: 14
+                        font.bold: true
+                    }
+                    MouseArea {
+                        id: accountMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: panel.systemRequested("account")
+                    }
                 }
                 Row {
+                    id: headerActions
                     anchors.right: parent.right
                     anchors.rightMargin: 8
                     anchors.verticalCenter: parent.verticalCenter

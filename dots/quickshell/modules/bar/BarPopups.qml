@@ -582,6 +582,7 @@ Scope {
 
         onSystemRequested: id => {
             if(id==="search"){popups.openUniversal();return;}
+            if(id==="account"){desktopSettings.page="system/account";popups.openDesktopSettings();return;}
             if(id==="clipboard"){
                 popups.hidePanels([quickSettings,notificationCenter,powerMenu]);
                 appLauncher.requestedMode="clipboard";appLauncher.opened=true;return;
