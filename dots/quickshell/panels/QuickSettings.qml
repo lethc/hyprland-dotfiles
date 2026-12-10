@@ -148,7 +148,9 @@ PanelWindow {
             d.active = true;
             d.current = shown;
             d.name = Quickshell.env("USER") || meta.name;
-            d.subtitle = Language.tr("Tu cuenta", "Your account");
+            const seconds = status.uptime || 0;
+            const awake = seconds < 3600 ? Math.floor(seconds / 60) + " min" : Math.floor(seconds / 3600) + " h";
+            d.subtitle = seconds ? Language.tr("Encendido hace ", "Up for ") + awake : Language.tr("Tu cuenta", "Your account");
             break;
         case "record":
             d.enabled=launcherState.apps.some(app=>/obsproject|^obs(?:$|[.-])/i.test(app.id));
@@ -564,13 +566,14 @@ PanelWindow {
                     }
                 }
             }
-            Row {
+            Item {
                 id: footer
                 objectName: "quick-settings-footer"
-                anchors.horizontalCenter: parent.horizontalCenter
+                x: panel.contentInset
+                width: parent.width - 2 * panel.contentInset
+                height: 36
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: panel.footerInset
-                spacing: 10
                 FooterChip {
                     id: editControlsButton
                     property string hint: ControlCenter.editing ? Language.tr("Terminar edición", "Finish editing") : Language.tr("Editar controles", "Edit controls")
@@ -581,7 +584,8 @@ PanelWindow {
                         visible: editControlsButton.hovered
                     }
 
-                    text: ControlCenter.editing ? "✓" : "✎"
+                    symbol: ControlCenter.editing ? "check" : "edit"
+                    text: ControlCenter.editing ? Language.tr("Listo", "Done") : Language.tr("Editar", "Edit")
                     onClicked: {
                         ControlCenter.editing = !ControlCenter.editing;
                         if (!ControlCenter.editing)
@@ -590,6 +594,7 @@ PanelWindow {
                 }
                 FooterChip {
                     id: addControlsButton
+                    x: editControlsButton.width + 8
                     property string hint: Language.tr("Añadir controles", "Add controls")
                     Accessible.name: hint
                     ControlToolTip {
@@ -598,7 +603,8 @@ PanelWindow {
                         visible: addControlsButton.hovered
                     }
 
-                    text: "+"
+                    symbol: "add"
+                    text: Language.tr("Añadir", "Add")
                     onClicked: {
                         panel.galleryOpen = !panel.galleryOpen;
                         ControlCenter.editing = panel.galleryOpen;
@@ -606,6 +612,8 @@ PanelWindow {
                 }
                 FooterChip {
                     id: closeSettingsButton
+                    anchors.right: parent.right
+                    symbol: "close"
                     property string hint: Language.tr("Cerrar ajustes rápidos", "Close quick settings")
                     Accessible.name: hint
                     ControlToolTip {
@@ -614,7 +622,6 @@ PanelWindow {
                         visible: closeSettingsButton.hovered
                     }
 
-                    text: "×"
                     onClicked: panel.shown = false
                 }
             }

@@ -29,7 +29,7 @@ TestCase {
         compare(Controls.order(saved,ids,"panel"),["account","network","media"]);
         const moved=Controls.move(saved,"account","panel","media");
         compare(Controls.order(moved,ids,"panel"),["network","account","media"]);
-        compare(Controls.shape({},"account",Catalog.base(false).find(c=>c.id==="account")),"square");
+        compare(Controls.shape({},"account",Catalog.base(false).find(c=>c.id==="account")),"wide");
     }
     function test_moves_are_exclusive_and_keep_other_preferences() {
         let old={version:1,controls:{volume:{shape:"wide",location:"both"}},custom:"preserved"};
