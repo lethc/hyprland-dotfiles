@@ -93,8 +93,8 @@ Item {
     function compose(date) {
         if (!newTask.item)
             return;
+        newTask.item.startNew();
         newTask.item.day = date || selected;
-        newTask.item.opened = true;
         Qt.callLater(() => newTask.item.focusTitle());
     }
     // Escape: one step back. False when there was nothing to close.
@@ -107,6 +107,14 @@ Item {
     function closeSheet() {
         if (newTask.item)
             newTask.item.opened = false;
+    }
+    // The list row an edit started on by keyboard, to go back to; -1 by mouse.
+    property int editedRow: -1
+    function editTask(task, byKeyboard) {
+        if (!newTask.item)
+            return;
+        editedRow = byKeyboard && agendaLoader.item ? agendaLoader.item.cursor : -1;
+        newTask.item.edit(task);
     }
     function reopenSheet(last) {
         newTask.item.opened = true;
@@ -164,7 +172,7 @@ Item {
                     visible: cal.planning
                     chosen: cal.composing
                     text: cal.composing ? "×" : "+"
-                    Accessible.name: cal.composing ? Language.tr("Cerrar la nueva tarea", "Close the new task") : Language.tr("Nueva tarea", "New task")
+                    Accessible.name: cal.composing ? Language.tr("Cerrar la hoja de tarea", "Close the task sheet") : Language.tr("Nueva tarea", "New task")
                     onClicked: cal.composing ? cal.closeSheet() : cal.compose()
                 }
                 ChoiceChip {
@@ -307,6 +315,7 @@ Item {
                         objectName: "calendar-agenda"
                         onTabbed: cal.reopenSheet(false)
                         onBacktabbed: cal.reopenSheet(true)
+                        onEditRequested: (task, byKeyboard) => cal.editTask(task, byKeyboard)
                         store: cal.store
                         locale: cal.interfaceLocale
                         day: cal.selected
@@ -580,13 +589,18 @@ Item {
             x: cal.inset - 6
             y: cal.inset + titleRow.height + (cal.compact ? 8 : 14)
             width: cal.contentWidth + 12
-            sourceComponent: CalendarNewTask {
-                objectName: "calendar-new-task-sheet"
+            sourceComponent: CalendarTaskSheet {
+                objectName: "calendar-task-sheet"
                 store: cal.store
                 today: today.date
                 locale: cal.interfaceLocale
                 hasList: !!agendaLoader.item && agendaLoader.item.rows > 0
                 onCreated: day => cal.selected = day
+                onEditEnded: {
+                    if (cal.editedRow >= 0 && agendaLoader.item)
+                        agendaLoader.item.focusList(cal.editedRow);
+                    cal.editedRow = -1;
+                }
                 onListRequested: {
                     if (agendaLoader.item && agendaLoader.item.focusList())
                         opened = false;

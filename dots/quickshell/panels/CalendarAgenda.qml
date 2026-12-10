@@ -2,9 +2,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "../core"
 
-// One day's TickTick tasks inside the calendar, to complete them. It also lists
-// the day's habits to check in, what was finished that day and, today, what is
-// overdue. New tasks come from CalendarNewTask.
+// One day's TickTick tasks inside the calendar, to complete, edit or delete. It
+// also lists the day's habits to check in, what was finished that day and,
+// today, what is overdue. The editing itself is CalendarTaskSheet's.
 Item {
     id: agenda
 
@@ -54,14 +54,23 @@ Item {
     onRowsChanged: cursor = Math.max(0, Math.min(cursor, rows - 1))
     signal tabbed
     signal backtabbed
+    signal editRequested(var task, bool byKeyboard)
+    // The task Delete has been pressed on once.
+    property string armedId: ""
+    onCursorChanged: armedId = ""
+    onListFocusedChanged: if (!listFocused) armedId = ""
 
-    function focusList() {
+    function focusList(at) {
         if (!rows)
             return false;
-        cursor = 0;
-        flick.contentY = 0;
+        cursor = Math.max(0, Math.min(rows - 1, at || 0));
+        if (!cursor)
+            flick.contentY = 0;
         keys.forceActiveFocus();
         return true;
+    }
+    function taskAt(slot) {
+        return slot < tasks.length ? tasks[slot] : slot > overdueSlot ? overdue[slot - overdueSlot - 1] : null;
     }
     function reveal(item) {
         if (!listFocused)
@@ -97,6 +106,19 @@ Item {
             cursor = rows - 1;
         else if (event.key === Qt.Key_Space && !event.isAutoRepeat)
             activate();
+        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            if (!event.isAutoRepeat && taskAt(cursor))
+                editRequested(taskAt(cursor), true);
+            else if (!event.isAutoRepeat && cursor === overdueSlot)
+                activate();
+        } else if (event.key === Qt.Key_Delete) {
+            const task = taskAt(cursor);
+            if (task && !event.isAutoRepeat) {
+                if (armedId === task.id)
+                    store.mutate("delete", {id: task.id, projectId: task.projectId});
+                armedId = armedId === task.id ? "" : task.id;
+            }
+        }
         else if (event.key === Qt.Key_Tab)
             tabbed();
         else if (event.key === Qt.Key_Backtab)
@@ -242,14 +264,24 @@ Item {
         readonly property int slot: finished ? -1 : late ? agenda.overdueSlot + 1 + index : index
         readonly property bool highlighted: agenda.listFocused && agenda.cursor === slot
         onHighlightedChanged: if (highlighted) agenda.reveal(this)
-        border.width: highlighted ? 2 : 0
-        border.color: Theme.text
+        readonly property bool armed: !finished && agenda.armedId === modelData.id
+        border.width: highlighted || armed ? 2 : 0
+        border.color: armed ? Theme.red : Theme.text
         readonly property color tint: modelData.priority === 5 ? Theme.red : modelData.priority === 3 ? Theme.orange : modelData.priority === 1 ? Theme.blue : Theme.muted
         objectName: (late ? "agenda-overdue-" : finished ? "agenda-done-" : "agenda-task-") + index
         width: lines.width
         height: 40
         radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 4 : 10)
-        color: Appearance.control
+        color: !finished && rowMouse.containsMouse ? Appearance.hover : Appearance.control
+        // Under the check circle, so that one keeps its own click.
+        MouseArea {
+            id: rowMouse
+            anchors.fill: parent
+            enabled: !line.finished
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: agenda.editRequested(line.modelData, false)
+        }
         Rectangle {
             id: check
             objectName: "agenda-complete"
@@ -297,10 +329,10 @@ Item {
             }
             Text {
                 width: parent.width
-                text: line.finished ? Language.tr("Completada ", "Completed ") + line.modelData.time + (line.modelData.projectName ? " · " + line.modelData.projectName : "") : line.late ? agenda.lateSince(line.modelData) + " · " + agenda.when(line.modelData) : agenda.when(line.modelData)
+                text: line.armed ? Language.tr("Pulsa Supr otra vez para borrar", "Press Del again to delete") : line.finished ? Language.tr("Completada ", "Completed ") + line.modelData.time + (line.modelData.projectName ? " · " + line.modelData.projectName : "") : line.late ? agenda.lateSince(line.modelData) + " · " + agenda.when(line.modelData) : agenda.when(line.modelData)
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
-                color: Theme.muted
+                color: line.armed ? Theme.red : Theme.muted
                 font.family: Appearance.uiFont
                 font.pixelSize: 10
             }

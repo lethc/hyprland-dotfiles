@@ -6,10 +6,11 @@ import "../widgets"
 import "../modules/tasks"
 import "../modules/tasks/TaskTime.js" as TaskTime
 
-// The calendar's "new task" sheet: every option of the TickTick panel plus the
-// date and priority. Tab goes title, date, time, create, list, reminder,
-// priority, then the day's list when there is one. It keeps its draft while
-// closed.
+// The calendar's task sheet. For a new task: every option of the TickTick panel
+// plus the date and priority; Tab goes title, date, time, create, list,
+// reminder, priority, then the day's list when there is one, and the draft is
+// kept while closed. For an existing task (`task`): the same fields plus notes
+// and delete; Tab stays inside, and the new task's draft comes back after.
 Rectangle {
     id: sheet
 
@@ -20,6 +21,11 @@ Rectangle {
     // Whether the view under the sheet has a list Tab can move into.
     property bool hasList: false
     property var locale: Qt.locale()
+    // The task being edited; null for a new one.
+    property var task: null
+    readonly property bool editing: !!task
+    property bool armedDelete: false
+    property var draft: null
 
     property string projectId: ""
     property int priority: 0
@@ -41,6 +47,89 @@ Rectangle {
     signal created(date day)
     // Focus leaving the form for the list below it.
     signal listRequested
+    // An edit ended, saved or not.
+    signal editEnded
+
+    function startNew() {
+        endEdit();
+        opened = true;
+    }
+    function edit(item) {
+        if (!editing)
+            draft = {title: titleField.text, time: timeField.text, day: day, priority: priority,
+                touched: remindersTouched, offsets: reminderPicker.offsets, sticky: reminderPicker.sticky};
+        closePickers();
+        task = item;
+        const parts = item.date.split("-").map(Number);
+        day = new Date(parts[0], parts[1] - 1, parts[2], 12);
+        titleField.text = item.title;
+        notes.text = item.content || "";
+        timeField.text = item.time;  // Before the offsets: all-day resets them.
+        priority = item.priority;
+        remindersTouched = true;
+        reminderPicker.offsets = (item.reminders || []).slice();
+        reminderPicker.sticky = store.isSticky(item.id);
+        titleField.invalid = timeField.invalid = false;
+        armedDelete = false;
+        opened = true;
+        Qt.callLater(focusTitle);
+    }
+    function endEdit() {
+        if (!editing)
+            return;
+        task = null;
+        armedDelete = false;
+        closePickers();
+        notes.text = "";
+        titleField.text = draft.title;
+        day = draft.day;
+        timeField.text = draft.time;
+        priority = draft.priority;
+        remindersTouched = draft.touched;
+        reminderPicker.offsets = draft.offsets;
+        reminderPicker.sticky = draft.sticky;
+        titleField.invalid = timeField.invalid = false;
+    }
+    function submit() {
+        if (editing)
+            save();
+        else
+            create();
+    }
+    // Only what changed is sent, as the TickTick panel's editor does.
+    function save() {
+        const title = titleField.text.trim(), time = TaskTime.parse(timeField.text);
+        titleField.invalid = !title;
+        timeField.invalid = time === null;
+        if (!title || time === null || store.needsToken)
+            return;
+        const payload = {id: task.id, projectId: task.projectId};
+        const date = Qt.formatDate(day, "yyyy-MM-dd");
+        const sorted = list => JSON.stringify(list.slice().sort((a, b) => a - b));
+        if (title !== task.title) payload.title = title;
+        if (notes.text !== (task.content || "")) payload.content = notes.text;
+        if (priority !== task.priority) payload.priority = priority;
+        if (date !== task.date) payload.date = date;
+        if (time !== task.time) payload.time = time;
+        if (sorted(reminderPicker.offsets) !== sorted(task.reminders || [])) payload.reminders = reminderPicker.offsets;
+        const sticky = reminderPicker.sticky;
+        if (Object.keys(payload).length > 2)
+            store.mutate("update", payload, sticky !== store.isSticky(task.id) ? {sticky: sticky} : {});
+        else if (sticky !== store.isSticky(task.id))
+            store.setSticky(task.id, sticky);
+        if (payload.date)
+            created(day);
+        opened = false;
+    }
+    // The first press arms it, like the panel and the power menu.
+    function remove() {
+        if (!armedDelete) {
+            armedDelete = true;
+            return;
+        }
+        store.mutate("delete", {id: task.id, projectId: task.projectId});
+        opened = false;
+    }
 
     function focusTitle() {
         titleField.forceActiveFocus();
@@ -59,6 +148,12 @@ Rectangle {
             closePickers();
         else
             opened = false;
+    }
+    function previousFromTitle() {
+        if (editing)
+            deleteButton.forceActiveFocus();
+        else
+            previous();
     }
     function next() {
         if (hasList)
@@ -132,7 +227,15 @@ Rectangle {
         focusTitle();
     }
 
-    onOpenedChanged: if (!opened) closePickers()
+    onOpenedChanged: {
+        if (opened)
+            return;
+        closePickers();
+        if (editing) {
+            endEdit();
+            editEnded();
+        }
+    }
 
     visible: opened
     implicitHeight: form.implicitHeight + 20
@@ -153,16 +256,79 @@ Rectangle {
         width: parent.width - 20
         spacing: 8
 
+        Text {
+            visible: sheet.editing
+            text: Language.tr("Editar tarea", "Edit task")
+            color: Theme.muted
+            font.family: Appearance.uiFont
+            font.pixelSize: 11
+            font.bold: true
+        }
         TaskField {
             id: titleField
             objectName: "new-task-title"
             Layout.fillWidth: true
-            placeholder: Language.tr("Nueva tarea…", "New task…")
-            nextItem: dateChip
-            onAccepted: sheet.create()
+            placeholder: sheet.editing ? Language.tr("Título", "Title") : Language.tr("Nueva tarea…", "New task…")
+            nextItem: sheet.editing ? notes : dateChip
+            onAccepted: sheet.submit()
             onTextChanged: invalid = false
-            onDownPressed: if (sheet.hasList) sheet.listRequested()
-            Keys.onBacktabPressed: sheet.previous()
+            onDownPressed: if (sheet.hasList && !sheet.editing) sheet.listRequested()
+            Keys.onBacktabPressed: sheet.previousFromTitle()
+        }
+        // Notes can run to several lines: Shift+Enter breaks one, Enter saves.
+        Rectangle {
+            visible: sheet.editing
+            Layout.fillWidth: true
+            implicitHeight: Math.min(96, Math.max(30, notes.contentHeight + 14))
+            radius: Appearance.controlRadius
+            color: Appearance.control
+            border.width: 1
+            border.color: notes.activeFocus ? Theme.accent : "transparent"
+            Flickable {
+                id: notesScroll
+                anchors.fill: parent
+                anchors.margins: 7
+                anchors.leftMargin: 10
+                anchors.rightMargin: 10
+                contentHeight: notes.contentHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                TextEdit {
+                    id: notes
+                    objectName: "task-notes"
+                    width: notesScroll.width
+                    wrapMode: TextEdit.Wrap
+                    textFormat: TextEdit.PlainText
+                    selectByMouse: true
+                    color: Theme.text
+                    selectionColor: Appearance.selection
+                    selectedTextColor: Theme.text
+                    font.family: Appearance.uiFont
+                    font.pixelSize: 12
+                    onCursorRectangleChanged: {
+                        if (cursorRectangle.y < notesScroll.contentY)
+                            notesScroll.contentY = cursorRectangle.y;
+                        else if (cursorRectangle.y + cursorRectangle.height > notesScroll.contentY + notesScroll.height)
+                            notesScroll.contentY = cursorRectangle.y + cursorRectangle.height - notesScroll.height;
+                    }
+                    Keys.onTabPressed: dateChip.forceActiveFocus()
+                    Keys.onBacktabPressed: titleField.forceActiveFocus()
+                    Keys.onPressed: event => {
+                        if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && !(event.modifiers & Qt.ShiftModifier)) {
+                            event.accepted = true;
+                            sheet.save();
+                        }
+                    }
+                }
+            }
+            Text {
+                x: 10
+                y: 7
+                visible: !notes.text && !notes.preeditText
+                text: Language.tr("Notas", "Notes")
+                color: Theme.muted
+                font: notes.font
+            }
         }
         RowLayout {
             Layout.fillWidth: true
@@ -175,7 +341,7 @@ Rectangle {
                 open: sheet.dateOpen
                 Accessible.name: Language.tr("Fecha: ", "Date: ") + text
                 KeyNavigation.tab: timeField.input
-                KeyNavigation.backtab: titleField.input
+                KeyNavigation.backtab: sheet.editing ? notes : titleField.input
                 // Arrows change the day without opening the month.
                 Keys.onLeftPressed: sheet.moveDay(-1)
                 Keys.onRightPressed: sheet.moveDay(1)
@@ -195,21 +361,21 @@ Rectangle {
                 placeholder: Language.tr("Hora (8pm)", "Time (8pm)")
                 nextItem: createButton
                 previousItem: dateChip
-                onAccepted: sheet.create()
+                onAccepted: sheet.submit()
                 onTextChanged: invalid = false
             }
             DesktopButton {
                 id: createButton
                 objectName: "new-task-create"
-                text: Language.tr("Crear", "Create")
+                text: sheet.editing ? Language.tr("Guardar", "Save") : Language.tr("Crear", "Create")
                 primary: true
                 implicitHeight: 30
                 focusPolicy: Qt.StrongFocus
-                KeyNavigation.tab: listChip
+                KeyNavigation.tab: sheet.editing ? reminderChip : listChip
                 KeyNavigation.backtab: timeField.input
-                Keys.onReturnPressed: sheet.create()
-                Keys.onEnterPressed: sheet.create()
-                onClicked: sheet.create()
+                Keys.onReturnPressed: sheet.submit()
+                Keys.onEnterPressed: sheet.submit()
+                onClicked: sheet.submit()
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: -3
@@ -295,7 +461,9 @@ Rectangle {
                 id: listChip
                 objectName: "new-task-list"
                 icon: "list"
-                text: sheet.projectName
+                text: sheet.editing ? sheet.task.projectName || Language.tr("Bandeja de entrada", "Inbox") : sheet.projectName
+                enabled: !sheet.editing
+                opacity: sheet.editing ? .6 : 1
                 open: sheet.projectsOpen
                 Layout.maximumWidth: form.width / 2 - 3
                 Accessible.name: Language.tr("Lista: ", "List: ") + text
@@ -317,7 +485,7 @@ Rectangle {
                 Layout.maximumWidth: form.width / 2 - 3
                 Accessible.name: Language.tr("Recordatorio: ", "Reminder: ") + text
                 KeyNavigation.tab: priorityRow
-                KeyNavigation.backtab: listChip
+                KeyNavigation.backtab: sheet.editing ? createButton : listChip
                 // Focus opens the picker; Up/Down move, Space/Enter check.
                 Keys.onUpPressed: reminderPicker.move(-1)
                 Keys.onDownPressed: reminderPicker.move(1)
@@ -401,10 +569,10 @@ Rectangle {
             Keys.onRightPressed: sheet.stepPriority(1)
             Keys.onUpPressed: sheet.stepPriority(1)
             Keys.onDownPressed: sheet.stepPriority(-1)
-            Keys.onTabPressed: sheet.next()
+            Keys.onTabPressed: sheet.editing ? deleteButton.forceActiveFocus() : sheet.next()
             Keys.onBacktabPressed: reminderChip.forceActiveFocus()
-            Keys.onReturnPressed: sheet.create()
-            Keys.onEnterPressed: sheet.create()
+            Keys.onReturnPressed: sheet.submit()
+            Keys.onEnterPressed: sheet.submit()
             RowLayout {
                 anchors.fill: parent
                 spacing: 4
@@ -450,6 +618,57 @@ Rectangle {
                         }
                     }
                 }
+            }
+        }
+        RowLayout {
+            visible: sheet.editing
+            Layout.fillWidth: true
+            DesktopButton {
+                id: deleteButton
+                objectName: "task-delete"
+                flat: true
+                focusPolicy: Qt.StrongFocus
+                text: sheet.armedDelete ? Language.tr("Confirmar borrado", "Confirm delete") : Language.tr("Borrar", "Delete")
+                contentItem: Text {
+                    text: deleteButton.text
+                    color: Theme.red
+                    font.family: Appearance.uiFont
+                    font.pixelSize: 12
+                    font.bold: sheet.armedDelete
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+                // A key held down must not confirm its own first press.
+                Keys.onPressed: event => {
+                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                        event.accepted = true;
+                        if (!event.isAutoRepeat)
+                            sheet.remove();
+                    }
+                }
+                Keys.onReleased: event => event.accepted = event.key === Qt.Key_Space
+                Keys.onTabPressed: sheet.focusTitle()
+                Keys.onBacktabPressed: priorityRow.forceActiveFocus()
+                onClicked: sheet.remove()
+                onActiveFocusChanged: if (!activeFocus) sheet.armedDelete = false
+                Rectangle {
+                    anchors.fill: parent
+                    radius: Appearance.controlRadius
+                    color: "transparent"
+                    border.width: 2
+                    border.color: Theme.red
+                    visible: deleteButton.activeFocus
+                }
+            }
+            Item {
+                Layout.fillWidth: true
+            }
+            DesktopButton {
+                objectName: "task-cancel"
+                flat: true
+                focusPolicy: Qt.NoFocus
+                text: Language.tr("Cancelar", "Cancel")
+                onClicked: sheet.opened = false
             }
         }
         Text {

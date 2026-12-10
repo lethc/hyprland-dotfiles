@@ -46,7 +46,7 @@ QtObject { property Item item; default property list<QtObject> regions }''')
     }''','''QtObject { id: today; readonly property date date: new Date(2026,9,28,16,0) }''')
             self.assertNotIn('SystemClock',source)
             (root/'panels/CalendarContent.qml').write_text(source)
-            for name in ['CalendarAgenda.qml','CalendarHabit.qml','CalendarNewTask.qml','CalendarYear.qml']:
+            for name in ['CalendarAgenda.qml','CalendarHabit.qml','CalendarTaskSheet.qml','CalendarYear.qml']:
                 shutil.copyfile(ROOT/'panels'/name, root/'panels'/name)
             for folder in ['services','modules/tasks']:
                 (root/folder).mkdir(parents=True)
@@ -131,6 +131,8 @@ TestCase {
   property int refreshes: 0
   property var calls: []
   property var projects: [{id:"p",name:"Casa"}]
+  function isSticky(id) { return false }
+  function setSticky(id,value) {}
   property var scheduled: [
    {id:"timed",projectId:"p",projectName:"Casa",title:"Limpiar",priority:5,allDay:false,date:"2026-10-28",endDate:"2026-10-28",time:"15:00",until:"",overdue:false},
    {id:"span",projectId:"p",projectName:"Casa",title:"Viaje",priority:0,allDay:true,date:"2026-10-28",endDate:"2026-10-30",time:"",until:"",overdue:false},
@@ -282,7 +284,7 @@ TestCase {
   center.compose();
   compare(hub.dateTab,"calendar"); verify(center.composing);
   const calendar=findChild(center,"date-center-calendar");
-  const sheet=findChild(calendar,"calendar-new-task-sheet");
+  const sheet=findChild(calendar,"calendar-task-sheet");
   const title=findChild(sheet,"new-task-title"),time=findChild(sheet,"new-task-time");
   tryCompare(title.input,"activeFocus",true);
   // Compose opens for the real today; the test pins its own date.
@@ -330,6 +332,52 @@ TestCase {
   keyClick(Qt.Key_Escape); verify(!center.visible);
   agenda.overdueOpen=false;
  }
+ function test_edit_and_delete_from_the_day_list() {
+  screenInfo.height=1080; bar.ticktick=tick; waitForRendering(center);
+  center.compose();
+  const calendar=findChild(center,"date-center-calendar");
+  const sheet=findChild(calendar,"calendar-task-sheet");
+  const title=findChild(sheet,"new-task-title"),notes=findChild(sheet,"task-notes");
+  calendar.selected=calendar.dateAt(2026,9,28); waitForRendering(center);
+  tryCompare(title.input,"activeFocus",true);
+  // A draft in progress survives editing another task.
+  keyClick(Qt.Key_X); keyClick(Qt.Key_Down);
+  const agenda=findChild(calendar,"calendar-agenda"); verify(agenda.listFocused);
+  keyClick(Qt.Key_Down); keyClick(Qt.Key_Return);
+  verify(sheet.editing); verify(sheet.opened); compare(sheet.task.id,"timed");
+  compare(title.text,"Limpiar"); compare(sheet.priority,5);
+  tryCompare(title.input,"activeFocus",true);
+  // Saving without changes sends nothing.
+  keyClick(Qt.Key_Return);
+  verify(!sheet.opened); verify(!sheet.editing); compare(tick.calls.length,0);
+  verify(agenda.listFocused); compare(agenda.cursor,1);
+  keyClick(Qt.Key_Return);
+  keyClick(Qt.Key_Tab); verify(notes.activeFocus);
+  keyClick(Qt.Key_A); keyClick(Qt.Key_Return,Qt.ShiftModifier); keyClick(Qt.Key_B);
+  title.text="Limpiar todo";
+  keyClick(Qt.Key_Return);
+  compare(tick.calls[0].action,"update");
+  const sent=tick.calls[0].payload;
+  compare(Object.keys(sent).sort().join(","),"content,id,projectId,title");
+  compare(sent.content,"a\nb"); compare(sent.title,"Limpiar todo");
+  // Delete takes two presses, and moving away disarms it.
+  keyClick(Qt.Key_Delete); keyClick(Qt.Key_Up); keyClick(Qt.Key_Down); keyClick(Qt.Key_Delete);
+  compare(tick.calls.length,1);
+  keyClick(Qt.Key_Delete);
+  compare(tick.calls[1].action,"delete"); compare(tick.calls[1].payload.id,"timed");
+  // By mouse: a click on the row edits it, the button deletes on the second click.
+  mouseClick(findChild(agenda,"agenda-task-0"));
+  verify(sheet.editing); compare(sheet.task.id,"span"); waitForRendering(center);
+  grabImage(center).save("EDIT_IMAGE");
+  const remove=findChild(sheet,"task-delete");
+  mouseClick(remove); compare(tick.calls.length,2); verify(sheet.armedDelete);
+  mouseClick(remove); compare(tick.calls[2].action,"delete"); compare(tick.calls[2].payload.id,"span");
+  verify(!sheet.opened);
+  mouseClick(findChild(calendar,"calendar-new-task"));
+  verify(!sheet.editing); compare(title.text,"x"); compare(sheet.priority,0);
+  title.text="";
+  center.visible=false;
+ }
  function test_bar_actions_and_escape() {
   const quiet=findChild(center,"date-center-quiet");
   mouseClick(quiet); compare(hub.quiet,true); verify(center.visible);
@@ -367,13 +415,13 @@ TestCase {
  }
 }
 '''
-            qml=qml.replace('SMALL_IMAGE',str(root/'small.png')).replace('LARGE_IMAGE',str(root/'large.png')).replace('MENU_IMAGE',str(root/'menu.png')).replace('TASKS_IMAGE',str(root/'tasks.png')).replace('YEAR_IMAGE',str(root/'year.png')).replace('SHEET_IMAGE',str(root/'sheet.png'))
+            qml=qml.replace('SMALL_IMAGE',str(root/'small.png')).replace('LARGE_IMAGE',str(root/'large.png')).replace('MENU_IMAGE',str(root/'menu.png')).replace('TASKS_IMAGE',str(root/'tasks.png')).replace('YEAR_IMAGE',str(root/'year.png')).replace('SHEET_IMAGE',str(root/'sheet.png')).replace('EDIT_IMAGE',str(root/'edit.png'))
             (root/'tst_center.qml').write_text(qml)
             result=subprocess.run([str(RUNNER),'-input',str(root/'tst_center.qml')],capture_output=True,text=True,timeout=30,env=dict(os.environ,QT_QPA_PLATFORM='offscreen'))
             self.assertEqual(result.returncode,0,result.stdout+result.stderr)
             if output:=os.environ.get('QS_DATE_CENTER_QA_DIR'):
                 Path(output).mkdir(parents=True,exist_ok=True)
-                for name in ['small.png','large.png','menu.png','tasks.png','year.png','sheet.png']:
+                for name in ['small.png','large.png','menu.png','tasks.png','year.png','sheet.png','edit.png']:
                     shutil.copyfile(root/name,Path(output)/name)
 
 if __name__=='__main__':unittest.main()
