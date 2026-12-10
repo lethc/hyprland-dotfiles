@@ -108,15 +108,15 @@ PanelWindow {
                             required property var modelData
                             required property int index
                             activeFocusOnTab: true
-                            KeyNavigation.tab: index < 2 ? actions.itemAt(index + 1) : cancelButton
-                            KeyNavigation.backtab: index > 0 ? actions.itemAt(index - 1) : cancelButton
                             Accessible.role: Accessible.Button
                             Accessible.name: modelData.text
                             onActiveFocusChanged: if (activeFocus) menu.armed = ""
                             Keys.onPressed: event => {
-                                if (event.key === Qt.Key_Tab && (event.modifiers & Qt.ShiftModifier)) {
+                                if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+                                    // Tab cycles through the actions only, in both directions.
                                     event.accepted = true;
-                                    action.KeyNavigation.backtab.forceActiveFocus(Qt.BacktabFocusReason);
+                                    const back = event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier);
+                                    actions.itemAt((action.index + (back ? actions.count - 1 : 1)) % actions.count).forceActiveFocus(back ? Qt.BacktabFocusReason : Qt.TabFocusReason);
                                 } else if ([Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space].includes(event.key)) {
                                     event.accepted = true;
                                     if (!event.isAutoRepeat)
@@ -163,32 +163,14 @@ PanelWindow {
                         }
                     }
                 }
-                ChoiceChip {
-                    id: cancelButton
-                    activeFocusOnTab: true
-                    KeyNavigation.tab: actions.itemAt(0)
-                    KeyNavigation.backtab: actions.itemAt(2)
-                    onActiveFocusChanged: if (activeFocus) menu.armed = ""
-                    Keys.onPressed: event => {
-                        if (event.key === Qt.Key_Tab && (event.modifiers & Qt.ShiftModifier)) {
-                            event.accepted = true;
-                            actions.itemAt(2).forceActiveFocus(Qt.BacktabFocusReason);
-                        } else if ([Qt.Key_Return, Qt.Key_Enter].includes(event.key)) {
-                            event.accepted = true;
-                            menu.shown = false;
-                        }
-                    }
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: Appearance.controlRadius
-                        color: "transparent"
-                        border.width: 2
-                        border.color: Theme.accent
-                        visible: cancelButton.activeFocus
-                    }
+                Text {
                     width: parent.width
-                    text: Language.tr("Cancelar · Esc", "Cancel · Esc")
-                    onClicked: menu.shown = false
+                    text: Language.tr("Presiona Esc para cancelar.", "Press Esc to cancel.")
+                    color: Theme.muted
+                    font.family: Appearance.uiFont
+                    font.pixelSize: 12
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.Wrap
                 }
             }
         }

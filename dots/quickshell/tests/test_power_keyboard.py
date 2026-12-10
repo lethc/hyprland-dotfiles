@@ -28,7 +28,6 @@ class PowerKeyboardTests(unittest.TestCase):
             (root/'core/qmldir').write_text('\n'.join(f'singleton {n} 1.0 {n}.qml' for n in definitions))
             (root/'widgets/GlassSurface.qml').write_text('import QtQuick\nRectangle{}')
             (root/'widgets/SurfaceEdge.qml').write_text('import QtQuick\nItem{property real radius:0}')
-            (root/'widgets/ChoiceChip.qml').write_text('import QtQuick.Controls\nButton{}')
             (root/'widgets/BarReveal.qml').write_text('import QtQuick\nItem{required property bool shown}')
             (root/'tst_power_keyboard.qml').write_text('''pragma ComponentBehavior: Bound
 import QtQuick
@@ -43,10 +42,10 @@ TestCase {
  function cleanup(){panel.shown=false;}
  function test_tab_and_backtab_wrap(){
   for(const name of ["--reboot","--shutdown"]){keyClick(Qt.Key_Tab);compare(focused().modelData.option,name);}
-  keyClick(Qt.Key_Tab);verify(!focused().modelData);
   keyClick(Qt.Key_Tab);compare(focused().modelData.option,"--logout");
-  keyClick(Qt.Key_Tab,Qt.ShiftModifier);verify(!focused().modelData);
-  keyClick(Qt.Key_Backtab);compare(focused().modelData.option,"--shutdown");
+  keyClick(Qt.Key_Tab,Qt.ShiftModifier);compare(focused().modelData.option,"--shutdown");
+  keyClick(Qt.Key_Backtab);compare(focused().modelData.option,"--reboot");
+  keyClick(Qt.Key_Backtab);compare(focused().modelData.option,"--logout");
   compare(Language.commands,[]);
  }
  function test_enter_space_confirmation(){
@@ -58,7 +57,6 @@ TestCase {
   keyClick(Qt.Key_Return);compare(panel.armed,"--reboot");compare(Language.commands,[]);
   keyClick(Qt.Key_Escape);verify(!panel.shown);compare(Language.commands,[]);
  }
- function test_cancel_from_keyboard(){keyClick(Qt.Key_Backtab);keyClick(Qt.Key_Space);verify(!panel.shown);compare(Language.commands,[]);}
 }
 ''')
             result=subprocess.run([str(RUNNER),'-input',str(root/'tst_power_keyboard.qml')],env={**os.environ,'QT_QPA_PLATFORM':'offscreen','QT_QUICK_BACKEND':'software'},text=True,capture_output=True,timeout=30)
