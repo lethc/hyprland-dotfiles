@@ -316,6 +316,7 @@ Item {
                         language: languagePage,
                         datetime: dateTimePage,
                         about: aboutPage,
+                        account: accountPage,
                         theme: themePage,
                         colors: colorsPage,
                         desktop: desktopPage,
@@ -343,6 +344,7 @@ Item {
     Component { id: languagePage; LanguagePage {} }
     Component { id: dateTimePage; DateTimePage {} }
     Component { id: aboutPage; AboutPage {} }
+    Component { id: accountPage; AccountPage {} }
     Component { id: themePage; ThemePage { onI3OptionsRequested: page.open("personalization/i3bar") } }
     Component { id: colorsPage; ColorsPage {} }
     Component { id: desktopPage; DesktopPage { desktopFiles: page.desktopFiles } }

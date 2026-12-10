@@ -234,7 +234,7 @@ TestCase {
   mouseClick(findChild(page,"desktop-settings-close"));compare(closed.count,1);
  }
  function test_every_page_renders_in_light_dark_and_narrow(){
-  for(const path of ["system/display","system/language","system/datetime","personalization/theme","personalization/colors","personalization/dock","personalization/desktop","windows/effects","windows/layout","devices/keyboard","devices/mouse","devices/gestures","search/sources"]){
+  for(const path of ["system/account","system/display","system/language","system/datetime","personalization/theme","personalization/colors","personalization/dock","personalization/desktop","windows/effects","windows/layout","devices/keyboard","devices/mouse","devices/gestures","search/sources"]){
    const item=open(path);verify(item,path);verify(item.contentItem.children.length>0,path);
   }
   for(const mode of ["light","dark"]){Theme.mode=mode;waitForPolish(page);verify(grabImage(page).width===940);}
@@ -299,6 +299,11 @@ class SettingsWindowTests(unittest.TestCase):
                         (target / f'{name}.qml').write_text('import QtQuick\nQtObject{default property list<QtObject> data;' + body + '}')
                         lines.append(f'{name} 1.0 {name}.qml')
                 (target / 'qmldir').write_text('\n'.join(lines) + '\n')
+            # A visual type, so it cannot be the plain QtObject used above.
+            widgets = modules / 'Quickshell/Widgets'
+            widgets.mkdir(parents=True)
+            (widgets / 'ClippingRectangle.qml').write_text('import QtQuick\nRectangle{clip:true}')
+            (widgets / 'qmldir').write_text('module Quickshell.Widgets\nClippingRectangle 1.0 ClippingRectangle.qml\n')
             (root / 'services').mkdir()
             (root / 'services/I3StatusState.qml').write_text(I3_STUB)
             (root / 'services/qmldir').write_text('singleton I3StatusState 1.0 I3StatusState.qml\n')

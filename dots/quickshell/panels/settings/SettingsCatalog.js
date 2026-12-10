@@ -5,6 +5,7 @@
 // is opened from that page (not listed in its section) and goes back to it.
 var sections = [
     {id: "system", icon: "computer", title: ["Sistema", "System"], pages: [
+        {id: "account", icon: "account_circle", title: ["Tu cuenta", "Your account"], detail: ["Foto de perfil", "Profile picture"], words: "cuenta account usuario user perfil profile foto photo imagen picture avatar bloqueo lock"},
         {id: "display", icon: "monitor", title: ["Pantalla", "Display"], detail: ["Resolución, frecuencia, escala y luz nocturna", "Resolution, refresh rate, scaling and night light"], words: "monitor resolucion resolution hz refresco escala scale rotacion rotation brillo night sunset"},
         {id: "profiles", icon: "monitor_weight", title: ["Perfiles de escritorio", "Desktop profiles"], detail: ["Distribución de pantallas y espacios de trabajo", "Display and workspace arrangements"], words: "monitor hdmi pantallas workspaces salida portátil laptop docked perfil profiles"},
         {id: "language", icon: "translate", title: ["Idioma", "Language"], detail: ["Idioma de la interfaz y de la terminal", "Interface and terminal language"], words: "idioma language español english terminal region"},
