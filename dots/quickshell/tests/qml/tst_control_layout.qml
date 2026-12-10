@@ -15,8 +15,8 @@ TestCase {
     function test_reference_bar_and_quick_settings_defaults() {
         const ids=Catalog.base(false).map(c=>c.id);
         compare(Controls.order({},ids,"bar"),["sunset","vpn","ram","disk","cpu","network-speed","updates","volume","battery","bluetooth","network","settings","clock"]);
-        compare(Controls.order({},ids,"panel"),["account","network","microphone","media","vpn","notifications","brightness","volume","theme","colour-mode","lock","language","system","presentation"]);
-        compare(Controls.location({},"power"),"gallery");compare(Controls.location({},"theme"),"panel");
+        compare(Controls.order({},ids,"panel"),["account","power","network","microphone","media","vpn","notifications","brightness","volume","theme","colour-mode","lock","language","system","presentation"]);
+        compare(Controls.location({},"power"),"panel");compare(Controls.location({},"theme"),"panel");
         compare(Controls.location({},"bluetooth"),"bar");
         compare(Controls.shape({},"system",Catalog.base(false).find(c=>c.id==="system")),"pill");
         const custom={controls:{power:{location:"bar"},theme:{location:"both"},system:{shape:"circle"}}};
@@ -29,7 +29,8 @@ TestCase {
         compare(Controls.order(saved,ids,"panel"),["account","network","media"]);
         const moved=Controls.move(saved,"account","panel","media");
         compare(Controls.order(moved,ids,"panel"),["network","account","media"]);
-        compare(Controls.shape({},"account",Catalog.base(false).find(c=>c.id==="account")),"wide");
+        compare(Controls.shape({},"account",Catalog.base(false).find(c=>c.id==="account")),"triple");
+        compare(Controls.order(saved,["network","power","account"],"panel"),["account","power","network"]);
     }
     function test_moves_are_exclusive_and_keep_other_preferences() {
         let old={version:1,controls:{volume:{shape:"wide",location:"both"}},custom:"preserved"};
@@ -39,7 +40,7 @@ TestCase {
         verify(Controls.inPlace(moved,"volume","bar"));verify(!Controls.inPlace(moved,"volume","panel"));
         compare(JSON.stringify(old),before);
         moved=Controls.move(moved,"volume","gallery","");verify(!Controls.inPlace(moved,"volume","bar"));
-        moved=Controls.move(moved,"volume","panel","network");compare(JSON.stringify(moved.order.slice(0,3)),JSON.stringify(["account","volume","network"]));
+        moved=Controls.move(moved,"volume","panel","network");compare(JSON.stringify(moved.order.slice(0,4)),JSON.stringify(["account","power","volume","network"]));
     }
     function test_persistence_round_trip_retains_offline_apps() {
         const meta={id:"audio:app:player",name:"Player",icon:"audio-x-generic",kind:"audio",category:"Audio"};
@@ -99,7 +100,8 @@ TestCase {
     }
     function test_resize_gesture_and_bilingual_registry() {
         compare(Controls.resizeShape(80,80,80),"circle");compare(Controls.resizeShape(168,168,80),"square");
-        compare(Controls.resizeShape(168,80,80),"pill");compare(Controls.resizeShape(344,80,80),"wide");
+        compare(Controls.resizeShape(168,80,80),"pill");compare(Controls.resizeShape(256,80,80),"triple");
+        compare(Controls.pack([{id:"a",shape:"triple"},{id:"p",shape:"circle"}],344).boxes[1].y,0);compare(Controls.resizeShape(344,80,80),"wide");
         compare(Catalog.base(false).find(c=>c.id==="volume").name,"Volumen");
         compare(Catalog.base(true).find(c=>c.id==="volume").name,"Volume");
         compare(new Set(Catalog.base(true).map(c=>c.id)).size,Catalog.base(true).length);

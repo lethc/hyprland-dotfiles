@@ -408,7 +408,7 @@ Item {
             if (!pressed)
                 return;
             const p = mapToItem(null, event.x, event.y);
-            const unit = tile.shape === "circle" ? tile.width : tile.shape === "wide" ? (tile.width - 24) / 4 : (tile.width - 8) / 2;
+            const unit = tile.shape === "circle" ? tile.width : tile.shape === "wide" ? (tile.width - 24) / 4 : tile.shape === "triple" ? (tile.width - 16) / 3 : (tile.width - 8) / 2;
             pending = Layout.resizeShape(tile.width + p.x - start.x, tile.height + p.y - start.y, unit);
         }
         onReleased: {
@@ -441,6 +441,7 @@ Item {
                     circle: Language.tr("Círculo", "Circle"),
                     square: Language.tr("Cuadrado", "Square"),
                     pill: Language.tr("Pastilla", "Pill"),
+                    triple: Language.tr("Pastilla de tres", "Three-wide pill"),
                     wide: Language.tr("Pastilla ancha", "Wide pill")
                 })[resizer.pending] || ""
         }

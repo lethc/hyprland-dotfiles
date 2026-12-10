@@ -3,8 +3,10 @@
 var nativeBar = ["vpn","bluetooth","sunset","battery","ram","disk","cpu","network-speed","updates","theme","power","volume","network","settings","clock","presentation"];
 // Native slot identities remain stable when optional controls are added again.
 var barDefaults = ["sunset","vpn","ram","disk","cpu","network-speed","updates","volume","battery","bluetooth","network","settings","clock"];
-var panelDefaults = ["account","network","microphone","media","vpn","notifications","brightness","volume","theme","colour-mode","lock","language","system","presentation"];
+var panelDefaults = ["account","power","network","microphone","media","vpn","notifications","brightness","volume","theme","colour-mode","lock","language","system","presentation"];
 var defaultShapes = {system:"pill"};
+// Widths of 1, 2 (pill and square), 3 and 4 of the four panel columns.
+var shapes = ["circle","square","pill","triple","wide"];
 function barKey(id) { return nativeBar.includes(id) ? id : "cc:" + id; }
 function controlId(key) { return key.startsWith("cc:") ? key.slice(3) : key; }
 function location(snapshot,id) {
@@ -15,13 +17,14 @@ function location(snapshot,id) {
 function inPlace(snapshot,id,place) { const l=location(snapshot,id);return l===place || l==="both"; }
 function shape(snapshot,id,meta) {
     const value=snapshot.controls?.[id]?.shape || defaultShapes[id] || meta?.shape || (["app","player"].includes(meta?.kind) ? "square" : meta?.kind === "audio" ? "wide" : "circle");
-    return ["circle","square","pill","wide"].includes(value) ? value : "circle";
+    return shapes.includes(value) ? value : "circle";
 }
-// The account tile arrived after orders had been saved: it leads until moved.
+// The account tile arrived after orders had been saved: it leads, with power
+// beside it, until either is moved.
 function seeded(snapshot,place) {
     if(place!=="panel")return snapshot.barOrder || barDefaults;
     const saved=snapshot.order || panelDefaults;
-    return saved.includes("account") ? saved : ["account"].concat(saved);
+    return saved.includes("account") ? saved : ["account","power"].concat(saved.filter(id=>id!=="power"));
 }
 function order(snapshot,ids,place) {
     const saved=seeded(snapshot,place);
@@ -31,7 +34,7 @@ function configure(snapshot,id,patch,meta) {
     const old=snapshot.controls?.[id] || {};
     const next=Object.assign({},old,patch);
     if (!["panel","bar","both","gallery"].includes(next.location || location(snapshot,id))) return null;
-    if (next.shape && !["circle","square","pill","wide"].includes(next.shape)) return null;
+    if (next.shape && !shapes.includes(next.shape)) return null;
     const controls=Object.assign({},snapshot.controls,{[id]:next});
     const remembered=Object.assign({},snapshot.remembered);
     if (meta) remembered[id]={id,name:meta.name,icon:meta.icon,category:meta.category,kind:meta.kind,shape:meta.shape || shape(snapshot,id,meta)};
@@ -50,7 +53,7 @@ function move(snapshot,id,place,before,meta) {
 function pack(items,width) {
     const gap=8, columns=4, cell=(width-gap*3)/columns, occupied=[], boxes=[];
     for (const item of items) {
-        const w=item.shape==="wide" ? 4 : ["square","pill"].includes(item.shape) ? 2 : 1;
+        const w=item.shape==="wide" ? 4 : item.shape==="triple" ? 3 : ["square","pill"].includes(item.shape) ? 2 : 1;
         const h=item.shape==="square" ? 2 : 1;
         let row=0,col=0,found=false;
         while (!found) {
@@ -80,12 +83,12 @@ function nearest(boxes,x,y,ignore) {
 function resizeShape(width,height,unit) {
     const columns=Math.max(1,Math.round((width+8)/(unit+8)));
     const rows=Math.max(1,Math.round((height+8)/(unit+8)));
-    return rows>=2&&columns>=2 ? "square" : columns>=3 ? "wide" : columns>=2 ? "pill" : "circle";
+    return rows>=2&&columns>=2 ? "square" : columns>=4 ? "wide" : columns>=3 ? "triple" : columns>=2 ? "pill" : "circle";
 }
 function valid(snapshot) {
     if(!snapshot || snapshot.version!==1 || !snapshot.controls || typeof snapshot.controls!=="object" || Array.isArray(snapshot.controls))return false;
     if(["order","barOrder"].some(key=>snapshot[key]!==undefined&&(!Array.isArray(snapshot[key])||!snapshot[key].every(id=>typeof id==="string"))))return false;
-    if(Object.values(snapshot.controls).some(c=>!c || typeof c!=="object" || c.location!==undefined&&!["panel","bar","both","gallery"].includes(c.location) || c.shape!==undefined&&!["circle","square","pill","wide"].includes(c.shape)))return false;
+    if(Object.values(snapshot.controls).some(c=>!c || typeof c!=="object" || c.location!==undefined&&!["panel","bar","both","gallery"].includes(c.location) || c.shape!==undefined&&!shapes.includes(c.shape)))return false;
     if(snapshot.remembered!==undefined && (!snapshot.remembered || typeof snapshot.remembered!=="object" || Array.isArray(snapshot.remembered)))return false;
     if(snapshot.monitorBars!==undefined && (!snapshot.monitorBars || typeof snapshot.monitorBars!=="object" || Array.isArray(snapshot.monitorBars)
         || Object.entries(snapshot.monitorBars).some(([output,ids])=>!output || !Array.isArray(ids) || ids.some(id=>typeof id!=="string" || !id) || new Set(ids).size!==ids.length)))return false;

@@ -890,6 +890,10 @@ PanelWindow {
                             label: Language.tr("Pastilla", "Pill")
                         },
                         {
+                            id: "triple",
+                            label: Language.tr("Pastilla de tres", "Three-wide pill")
+                        },
+                        {
                             id: "wide",
                             label: Language.tr("Pastilla ancha", "Wide pill")
                         }
