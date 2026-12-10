@@ -46,7 +46,7 @@ QtObject { property Item item; default property list<QtObject> regions }''')
     }''','''QtObject { id: today; readonly property date date: new Date(2026,9,28,16,0) }''')
             self.assertNotIn('SystemClock',source)
             (root/'panels/CalendarContent.qml').write_text(source)
-            for name in ['CalendarAgenda.qml','CalendarYear.qml']:
+            for name in ['CalendarAgenda.qml','CalendarHabit.qml','CalendarYear.qml']:
                 shutil.copyfile(ROOT/'panels'/name, root/'panels'/name)
             for folder in ['services','modules/tasks']:
                 (root/folder).mkdir(parents=True)
@@ -137,6 +137,9 @@ TestCase {
    {id:"d1",projectName:"Casa",title:"Barrer",priority:0,allDay:false,date:"2026-03-10",time:"09:00"},
    {id:"d2",projectName:"Casa",title:"Leer",priority:0,allDay:false,date:"2026-03-10",time:"18:30"}]
   property var history: ({"2026":{}})
+  property var habitData: ({"2026":{items:[{id:"h",name:"Leer",numeric:false,goal:1,step:1,unit:"Count",total:1,
+   start:"2026-01-01",skip:[],weekdays:[],interval:1,timesPerWeek:0,checkins:{"2026-10-27":{value:1,done:true}}}]}})
+  property string habitError: ""
   property bool loadingHistory: false; property string historyError: ""
   property var years: []
   function loadYear(year) { years = years.concat([year]) }
@@ -228,8 +231,20 @@ TestCase {
   compare(tick.calls[1].action,"create");
   compare(tick.calls[1].payload.date,"2026-10-28"); compare(tick.calls[1].payload.time,"15:00");
   compare(title.text,"");
+  compare(agenda.habits.length,1); compare(agenda.habits[0].streak,1); verify(!agenda.habits[0].done);
+  mouseClick(findChild(findChild(agenda,"agenda-habit-0"),"agenda-checkin"));
+  compare(tick.calls[2].action,"checkin");
+  compare(tick.calls[2].payload.habitId,"h"); compare(tick.calls[2].payload.date,"2026-10-28");
+  compare(tick.calls[2].payload.value,1);
+  calendar.selected=calendar.dateAt(2026,9,29); waitForRendering(center);
+  verify(agenda.future);
+  mouseClick(findChild(findChild(agenda,"agenda-habit-0"),"agenda-checkin"));
+  compare(tick.calls.length,3);
+  calendar.selected=calendar.dateAt(2026,9,28);
   calendar.view="Week"; waitForRendering(center);
   compare(findChild(calendar,"week-row-2").tasks.length,2);
+  compare(findChild(calendar,"week-row-1").reached,1);
+  compare(findChild(calendar,"week-row-3").habits.length,0);
   calendar.view="Day"; calendar.selected=calendar.dateAt(2026,9,30); waitForRendering(center);
   compare(findChild(calendar,"calendar-agenda").tasks.map(t=>t.id).join(","),"span");
   grabImage(center).save("TASKS_IMAGE");

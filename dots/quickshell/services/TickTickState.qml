@@ -20,11 +20,15 @@ Scope {
     property var tasks: []
     // Every open task with a date, future ones included, for the calendar.
     property var scheduled: []
-    // Completed tasks of the years the calendar has shown.
+    // Completed tasks and habits of the years the calendar has shown, read one
+    // request at a time.
     property var history: ({})
     readonly property var completed: Object.keys(history).reduce((items, year) => items.concat(history[year].items), [])
+    // year -> habits with the check-ins of that year and the one before.
+    property var habitData: ({})
     property var historyQueue: []
     property string historyError: ""
+    property string habitError: ""
     readonly property bool loadingHistory: historian.running || historyQueue.length > 0
     property var projects: []
     property string today: ""
@@ -77,31 +81,51 @@ Scope {
         return Language.tr("En " + hours + " h", "In " + hours + " h") + (rest ? " " + rest + " min" : "");
     }
 
-    // Reads a year's completed tasks, unless read in the last refresh period.
+    // Reads a year's completed tasks and habits, unless read in the last
+    // refresh period.
     function loadYear(year) {
-        const entry = history[year];
-        if (entry && Date.now() - entry.at < refreshMinutes * 60000)
-            return;
-        if (historyQueue.includes(year) || historian.running && historian.year === year)
-            return;
-        historyQueue = historyQueue.concat([year]);
+        for (const kind of ["completed", "habits"]) {
+            const entry = (kind === "habits" ? habitData : history)[year];
+            if (entry && Date.now() - entry.at < refreshMinutes * 60000)
+                continue;
+            if (!(historian.running && historian.year === year && historian.kind === kind))
+                enqueueYear(kind, year);
+        }
+    }
+    function enqueueYear(kind, year) {
+        if (!historyQueue.some(item => item.kind === kind && item.year === year))
+            historyQueue = historyQueue.concat([{kind, year}]);
         readHistory();
     }
     function readHistory() {
         if (historian.running || !historyQueue.length)
             return;
-        historian.year = historyQueue[0];
+        historian.kind = historyQueue[0].kind;
+        historian.year = historyQueue[0].year;
         historyQueue = historyQueue.slice(1);
-        historian.command = ["python3", Paths.script("ticktick.py"), "completed", String(historian.year)];
+        historian.command = ["python3", Paths.script("ticktick.py"), historian.kind, String(historian.year)];
         historian.running = true;
     }
     // A task just completed belongs in this year's history.
     function expireHistory() {
-        const year = now.getFullYear(), entry = history[year];
-        if (!entry)
-            return;
-        history = Object.assign({}, history, {[year]: {items: entry.items, at: 0}});
-        loadYear(year);
+        const year = now.getFullYear();
+        if (history[year])
+            enqueueYear("completed", year);
+    }
+    // Shows a check-in at once; the next read replaces it with TickTick's.
+    function applyCheckin(payload) {
+        const next = Object.assign({}, habitData);
+        for (const year in next) {
+            const items = next[year].items.map(habit => {
+                if (habit.id !== payload.habitId)
+                    return habit;
+                const checkins = Object.assign({}, habit.checkins);
+                checkins[payload.date] = {value: payload.value, done: payload.value >= payload.goal};
+                return Object.assign({}, habit, {checkins});
+            });
+            next[year] = {items, at: next[year].at};
+        }
+        habitData = next;
     }
     function refresh() {
         if (fetcher.running) {
@@ -112,11 +136,11 @@ Scope {
         fetcher.command = ["python3", Paths.script("ticktick.py"), "today"];
         fetcher.running = true;
     }
-    // action: create | update | complete | delete. Payload is passed as one
+    // action: create | update | complete | delete | checkin. Payload is passed as one
     // literal argv value, never through a shell.
     // meta.sticky (optional) sets the constant-reminder preference.
     function mutate(action, payload, meta) {
-        if (!["create", "update", "complete", "delete"].includes(action))
+        if (!["create", "update", "complete", "delete", "checkin"].includes(action))
             return;
         meta = meta || {};
         if (action === "update" && meta.sticky !== undefined)
@@ -127,6 +151,8 @@ Scope {
             scheduled = scheduled.filter(t => t.id !== payload.id);
             setSticky(payload.id, false);
         }
+        if (action === "checkin")
+            applyCheckin(payload);
         drain();
     }
     function drain() {
@@ -312,20 +338,28 @@ Scope {
     }
     Process {
         id: historian
+        property string kind: ""
         property int year: 0
         stdout: StdioCollector {
             onStreamFinished: {
+                const habits = historian.kind === "habits";
+                let error = "";
                 try {
                     const result = JSON.parse(text);
-                    if (!result.ok) {
-                        tick.historyError = result.error;
-                        return;
-                    }
-                    tick.historyError = "";
-                    tick.history = Object.assign({}, tick.history, {[result.year]: {items: result.completed, at: Date.now()}});
+                    const entry = {[result.year]: {items: habits ? result.habits : result.completed, at: Date.now()}};
+                    if (!result.ok)
+                        error = result.error;
+                    else if (habits)
+                        tick.habitData = Object.assign({}, tick.habitData, entry);
+                    else
+                        tick.history = Object.assign({}, tick.history, entry);
                 } catch (e) {
-                    tick.historyError = Language.tr("No se pudo leer el historial de TickTick", "Could not read the TickTick history");
+                    error = Language.tr("No se pudo leer el historial de TickTick", "Could not read the TickTick history");
                 }
+                if (habits)
+                    tick.habitError = error;
+                else
+                    tick.historyError = error;
             }
         }
         onExited: (code, status) => {
@@ -395,6 +429,11 @@ Scope {
         onExited: (code, status) => {
             if (code !== 0 || status !== 0)
                 tick.error = Language.tr("No se pudo ejecutar el adaptador de TickTick", "Could not run the TickTick adapter");
+            // Read the habits back once no other check-in is waiting, whether
+            // TickTick took this one or not.
+            if (tick.current?.action === "checkin" && !tick.queue.some(item => item.action === "checkin"))
+                for (const year in tick.habitData)
+                    tick.enqueueYear("habits", Number(year));
             tick.current = null;
             if (tick.queue.length)
                 tick.drain();

@@ -71,6 +71,16 @@ Item {
     function doneOn(date) {
         return finished[Agenda.key(date)] || [];
     }
+    function habitsOn(date) {
+        if (!planning)
+            return [];
+        // A year's data also holds the check-ins of the year before.
+        const year = date.getFullYear(), entry = store.habitData[year] || store.habitData[year + 1];
+        return entry ? Agenda.habitsOn(entry.items, date, today.date) : [];
+    }
+    function future(date) {
+        return Agenda.key(date) > Agenda.key(today.date);
+    }
     function overdueOn(date) {
         return planning && same(date, today.date) ? store.scheduled.filter(task => task.overdue) : [];
     }
@@ -262,6 +272,8 @@ Item {
                         tasks: cal.tasksOn(cal.selected)
                         overdue: cal.overdueOn(cal.selected)
                         done: cal.doneOn(cal.selected)
+                        habits: cal.habitsOn(cal.selected)
+                        future: cal.future(cal.selected)
                         heading: cal.selected.toLocaleDateString(cal.interfaceLocale, cal.view === "Day" ? "dddd d 'de' MMMM" : "dddd d")
                     }
                 }
@@ -283,6 +295,9 @@ Item {
                             radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 4 : 12)
                             color: selected ? (DesktopStyle.kali ? Theme.accent : Appearance.selection) : rowHover.containsMouse ? Appearance.hover : Appearance.control
                             readonly property var tasks: cal.tasksOn(date)
+                            // Habits reached out of the day's; none counted ahead of time.
+                            readonly property var habits: cal.future(date) ? [] : cal.habitsOn(date)
+                            readonly property int reached: habits.filter(habit => habit.done).length
                             readonly property int lines: Math.max(1, Math.floor((height - 8) / 16))
                             Label {
                                 x: 16
@@ -301,10 +316,32 @@ Item {
                                 font.pixelSize: cal.planning ? 10 : 12
                                 text: weekRow.date.toLocaleDateString(cal.interfaceLocale, cal.planning ? "ddd" : "dddd")
                             }
+                            Row {
+                                objectName: "week-habits"
+                                visible: weekRow.habits.length > 0
+                                anchors.right: parent.right
+                                anchors.rightMargin: 10
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 3
+                                readonly property color tint: weekRow.reached === weekRow.habits.length ? Theme.accent : Theme.muted
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: weekRow.reached === weekRow.habits.length ? "check_circle" : "radio_button_unchecked"
+                                    color: parent.tint
+                                    font.family: "Material Symbols Rounded"
+                                    font.pixelSize: 12
+                                }
+                                Label {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    color: parent.tint
+                                    font.pixelSize: 10
+                                    text: weekRow.reached + "/" + weekRow.habits.length
+                                }
+                            }
                             Column {
                                 visible: cal.planning
                                 x: 62
-                                width: parent.width - x - 10
+                                width: parent.width - x - (weekRow.habits.length ? 48 : 10)
                                 anchors.verticalCenter: parent.verticalCenter
                                 Repeater {
                                     // The last line counts what does not fit.
@@ -322,7 +359,7 @@ Item {
                                             color: cal.tint(weekTask.modelData)
                                         }
                                         Label {
-                                            width: weekRow.width - 90
+                                            width: weekRow.width - (weekRow.habits.length ? 128 : 90)
                                             anchors.verticalCenter: parent.verticalCenter
                                             elide: Text.ElideRight
                                             textFormat: Text.PlainText
@@ -468,8 +505,8 @@ Item {
                         return Language.t("Sin calendarios conectados");
                     if (tick.needsToken)
                         return Language.tr("Conecta TickTick desde su panel, en la barra", "Connect TickTick from its panel in the bar");
-                    if (tick.error)
-                        return tick.error;
+                    if (tick.error || tick.habitError)
+                        return tick.error || tick.habitError;
                     if (tick.saving)
                         return Language.tr("Guardando en TickTick…", "Saving to TickTick…");
                     if (tick.loading && !tick.scheduled.length)

@@ -33,3 +33,57 @@ function byDay(tasks) {
         days[day].sort(compare);
     return days;
 }
+
+// ------------------------------------------------------------------ habits
+// Habits come from `ticktick.py habits`: their schedule and, by day,
+// {value, done} check-ins.
+
+function noon(day) {
+    const parts = day.split("-").map(Number);
+    return new Date(parts[0], parts[1] - 1, parts[2], 12);
+}
+
+function due(habit, date) {
+    const day = key(date);
+    if (habit.start && day < habit.start || habit.skip.indexOf(day) >= 0)
+        return false;
+    if (habit.weekdays.length)
+        return habit.weekdays.indexOf(date.getDay()) >= 0;
+    if (habit.interval > 1 && habit.start)
+        return Math.round((noon(day) - noon(habit.start)) / 86400000) % habit.interval === 0;
+    return true;
+}
+
+// Done due days in a row up to `date`. Today still pending does not break it;
+// an "N times a week" habit has no daily streak.
+function streak(habit, date, today) {
+    if (habit.timesPerWeek)
+        return 0;
+    const now = key(today);
+    const cursor = noon(key(date) > now ? now : key(date));
+    let count = 0;
+    for (let n = 0; n < 800; n++) {
+        const day = key(cursor);
+        if (habit.checkins[day] && habit.checkins[day].done)
+            count++;
+        else if (due(habit, cursor) && day !== now)
+            break;
+        cursor.setDate(cursor.getDate() - 1);
+    }
+    return count;
+}
+
+// The habits of one day: the ones due, and any other with a record on it.
+function habitsOn(habits, date, today) {
+    const day = key(date);
+    const result = [];
+    for (const habit of habits || []) {
+        const entry = habit.checkins[day] || {value: 0, done: false};
+        if (!entry.value && !entry.done && !due(habit, date))
+            continue;
+        result.push({id: habit.id, name: habit.name, numeric: habit.numeric, goal: habit.goal,
+            step: habit.step, unit: habit.unit, total: habit.total, value: entry.value,
+            done: entry.done, streak: streak(habit, date, today)});
+    }
+    return result;
+}

@@ -57,3 +57,4 @@ NetworkPopup 1.0 NetworkPopup.qml
 EmojiPane 1.0 EmojiPane.qml
 CalendarAgenda 1.0 CalendarAgenda.qml
 CalendarYear 1.0 CalendarYear.qml
+CalendarHabit 1.0 CalendarHabit.qml

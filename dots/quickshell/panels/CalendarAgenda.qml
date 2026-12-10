@@ -5,8 +5,8 @@ import "../modules/tasks"
 import "../modules/tasks/TaskTime.js" as TaskTime
 
 // One day's TickTick tasks inside the calendar: complete them, or add one for
-// that date. It also lists what was finished that day and, today, what is
-// overdue.
+// that date. It also lists the day's habits to check in, what was finished
+// that day and, today, what is overdue.
 Item {
     id: agenda
 
@@ -15,6 +15,9 @@ Item {
     property var tasks: []
     property var overdue: []
     property var done: []
+    property var habits: []
+    // Days after today cannot be checked in.
+    property bool future: false
     property string heading: ""
     property var locale: Qt.locale()
 
@@ -25,6 +28,22 @@ Item {
     function lateSince(task) {
         const parts = task.date.split("-").map(Number);
         return new Date(parts[0], parts[1] - 1, parts[2], 12).toLocaleDateString(agenda.locale, "d MMM");
+    }
+    // A click adds one step towards the goal; on a reached goal it clears it.
+    function check(habit) {
+        if (future)
+            return;
+        const value = habit.done ? 0 : habit.numeric ? Math.min(habit.goal, habit.value + habit.step) : habit.goal;
+        store.mutate("checkin", {habitId: habit.id, date: Qt.formatDate(day, "yyyy-MM-dd"), value: value, goal: habit.goal});
+    }
+    function progress(habit) {
+        const parts = [];
+        if (habit.numeric)
+            parts.push(habit.value + " / " + habit.goal + " " + (habit.unit === "Count" ? Language.tr("veces", "times") : habit.unit));
+        if (habit.streak)
+            parts.push(Language.tr("Racha de " + habit.streak + (habit.streak === 1 ? " día" : " días"), habit.streak + (habit.streak === 1 ? " day" : " days") + " in a row"));
+        parts.push(Language.tr(habit.total + (habit.total === 1 ? " vez en total" : " veces en total"), habit.total + " in total"));
+        return parts.join(" · ");
     }
     function add() {
         const title = titleField.text.trim();
@@ -68,6 +87,28 @@ Item {
                 color: Theme.muted
                 font.family: Appearance.uiFont
                 font.pixelSize: 12
+            }
+            Text {
+                visible: agenda.habits.length > 0
+                topPadding: 6
+                text: Language.tr("Hábitos · ", "Habits · ") + agenda.habits.filter(habit => habit.done).length + "/" + agenda.habits.length
+                color: Theme.muted
+                font.family: Appearance.uiFont
+                font.pixelSize: 11
+                font.bold: true
+            }
+            Repeater {
+                model: agenda.habits
+                CalendarHabit {
+                    required property var modelData
+                    required property int index
+                    objectName: "agenda-habit-" + index
+                    width: lines.width
+                    habit: modelData
+                    detail: agenda.progress(modelData)
+                    future: agenda.future
+                    onToggled: agenda.check(modelData)
+                }
             }
             Text {
                 visible: agenda.overdue.length > 0

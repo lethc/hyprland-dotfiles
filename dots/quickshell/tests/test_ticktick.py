@@ -1,4 +1,5 @@
 import importlib.util
+import json
 from datetime import datetime, timezone
 from pathlib import Path
 import unittest
@@ -160,6 +161,51 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(len(queries), 14)  # Twelve months and March again in two.
         self.assertTrue(all(q[1] == "/task/completed" for q in queries))
         self.assertFalse(run(["completed", "26x"], History())["ok"])
+
+    def test_habits_come_with_their_schedule_and_check_ins(self):
+        queries = []
+
+        class Habits:
+            def request(self, method, path, body=None):
+                queries.append(path)
+                if path == "/habit":
+                    return [{"id": "h1", "name": "Leer", "type": "Boolean", "goal": 1.0, "status": 0,
+                             "repeatRule": "RRULE:FREQ=WEEKLY;BYDAY=MO,SU", "targetStartDate": 20260301,
+                             "exDates": ["20260309"]},
+                            {"id": "old", "name": "Archivado", "status": 1}]
+                return [{"habitId": "h1", "checkins": [
+                    {"stamp": 20260302, "value": 1.0, "goal": 1.0, "status": 2},
+                    {"stamp": 20260308, "value": 1.0, "goal": 1.0, "status": 1}]}]
+
+        result = run(["habits", "2026"], Habits())
+        self.assertTrue(result["ok"], result)
+        habit, = result["habits"]
+        self.assertEqual((habit["weekdays"], habit["start"], habit["skip"]), ([0, 1], "2026-03-01", ["2026-03-09"]))
+        self.assertTrue(habit["checkins"]["2026-03-02"]["done"])
+        self.assertFalse(habit["checkins"]["2026-03-08"]["done"])  # Marked as failed.
+        self.assertEqual(queries[1], "/habit/checkins?habitIds=h1&from=20250101&to=20261231")
+        self.assertEqual(tt.habit_schedule("RRULE:FREQ=WEEKLY;TT_TIMES=3")["timesPerWeek"], 3)
+        self.assertEqual(tt.habit_schedule("RRULE:FREQ=DAILY;INTERVAL=2")["interval"], 2)
+
+    def test_check_in_posts_the_day_and_refuses_the_future(self):
+        posts = []
+
+        class Habits:
+            def request(self, method, path, body=None):
+                posts.append((method, path, body))
+
+        def check(**change):
+            payload = {"habitId": "h1", "date": "2026-01-05", "value": 1, "goal": 1, **change}
+            return run(["checkin", json.dumps(payload)], Habits())
+
+        self.assertTrue(check()["ok"])
+        self.assertTrue(check(value=0)["ok"])
+        self.assertEqual(posts[0], ("POST", "/habit/h1/checkin",
+                                    {"stamp": 20260105, "value": 1.0, "goal": 1.0, "status": 2}))
+        self.assertEqual(posts[1][2]["status"], 0)
+        for bad in ({"date": "2999-01-01"}, {"habitId": "../x"}, {"value": -1}, {"goal": 0}, {"date": "ayer"}):
+            self.assertFalse(check(**bad)["ok"], bad)
+        self.assertEqual(len(posts), 2)
 
     def test_one_failing_list_is_reported_without_losing_the_rest(self):
         api = FakeApi(projects=[{"id": "p1", "name": "Trabajo"}, {"id": "p2", "name": "Rota"}],

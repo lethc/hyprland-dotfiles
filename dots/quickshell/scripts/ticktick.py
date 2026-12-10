@@ -4,6 +4,8 @@
 Usage:
     ticktick.py today
     ticktick.py completed YYYY
+    ticktick.py habits YYYY
+    ticktick.py checkin JSON    {"habitId", "date", "value", "goal"}
     ticktick.py create   '{"title": "...", "projectId": "...", "date": "YYYY-MM-DD", "time": "HH:MM"}'
     ticktick.py update   '{"id": "...", "projectId": "...", "title": "...", "date": "...", "time": ""}'
     ticktick.py complete '{"id": "...", "projectId": "..."}'
@@ -461,6 +463,98 @@ def command_completed(api: Api, year: str, local: str) -> dict:
     return {"year": year, "completed": completed}
 
 
+WEEKDAYS = ("SU", "MO", "TU", "WE", "TH", "FR", "SA")  # JavaScript's getDay order.
+CHECKED = 2  # Check-in status TickTick writes for a reached goal; 1 is "failed".
+
+
+def number(value, fallback: float = 0) -> float:
+    try:
+        result = float(value)
+    except (TypeError, ValueError):
+        return fallback
+    return result if 0 <= result < 1e9 else fallback
+
+
+def stamp_day(value) -> str:
+    """YYYYMMDD (number or text) -> "YYYY-MM-DD", or "" if it is not a day."""
+    digits = re.sub(r"\D", "", str(value or ""))[:8]
+    try:
+        return datetime.strptime(digits, "%Y%m%d").date().isoformat() if len(digits) == 8 else ""
+    except ValueError:
+        return ""
+
+
+def habit_schedule(rule: str) -> dict:
+    """The parts of a habit's RRULE that decide which days it is due."""
+    parts = dict(p.split("=", 1) for p in str(rule or "").removeprefix("RRULE:").split(";") if "=" in p)
+    times = int(number(parts.get("TT_TIMES"))) if parts.get("FREQ") == "WEEKLY" else 0
+    days = [] if times else sorted({WEEKDAYS.index(d) for d in parts.get("BYDAY", "").split(",") if d in WEEKDAYS})
+    every = int(number(parts.get("INTERVAL"), 1)) if parts.get("FREQ") == "DAILY" else 1
+    return {"weekdays": days, "interval": max(1, every), "timesPerWeek": times}
+
+
+def command_habits(api: Api, year: str, local: str) -> dict:
+    """Active habits with their check-ins of a year and the one before, so a
+    streak does not stop on January 1st."""
+    if not re.fullmatch(r"20\d\d", year):
+        raise Failure("Año no válido")
+    year = int(year)
+    value = api.request("GET", "/habit")
+    habits = [h for h in value if isinstance(h, dict) and ID.match(str(h.get("id", "")))
+              and not h.get("status") and not h.get("archivedTime")] if isinstance(value, list) else []
+    habits.sort(key=lambda h: number(h.get("sortOrder")))
+    checkins: dict[str, dict] = {h["id"]: {} for h in habits}
+    if habits:
+        found = api.request("GET", f"/habit/checkins?habitIds={','.join(checkins)}"
+                                   f"&from={year - 1}0101&to={year}1231")
+        for document in found if isinstance(found, list) else []:
+            days = checkins.get(document.get("habitId"))
+            if days is None:
+                continue
+            for entry in document.get("checkins") or []:
+                day, done, goal = stamp_day(entry.get("stamp")), number(entry.get("value")), number(entry.get("goal"), 1)
+                if day:
+                    status = entry.get("status")
+                    days[day] = {"value": done, "done": status == CHECKED or status != 1 and goal > 0 and done >= goal}
+    here = zone(local, "UTC")
+    result = []
+    for habit in habits:
+        created = parse_stamp(habit.get("createdTime"))
+        start = stamp_day(habit.get("targetStartDate")) or (created.astimezone(here).date().isoformat() if created else "")
+        numeric = habit.get("type") not in (None, "Boolean")
+        result.append({
+            "id": habit["id"],
+            "name": habit.get("name") or "",
+            "numeric": numeric,
+            "goal": number(habit.get("goal"), 1) or 1,
+            "step": number(habit.get("step")) or 1,
+            "unit": habit.get("unit") or "",
+            "total": int(number(habit.get("totalCheckIns"))),
+            "start": start,
+            "skip": [d for d in map(stamp_day, habit.get("exDates") or []) if d],
+            "checkins": checkins[habit["id"]],
+            **habit_schedule(habit.get("repeatRule")),
+        })
+    return {"year": year, "habits": result}
+
+
+def command_checkin(api: Api, payload: dict, local: str, now: datetime) -> dict:
+    habit = require_id(payload.get("habitId"), "hábito")
+    try:
+        day = date.fromisoformat(str(payload.get("date")))
+    except ValueError:
+        raise Failure("Fecha no válida")
+    if day > local_today(local, now):
+        raise Failure("No se puede marcar un día futuro")
+    value, goal = number(payload.get("value"), -1), number(payload.get("goal"))
+    if value < 0 or goal <= 0:
+        raise Failure("Registro de hábito no válido")
+    api.request("POST", f"/habit/{habit}/checkin", {
+        "stamp": int(day.strftime("%Y%m%d")), "value": value, "goal": goal,
+        "status": CHECKED if value >= goal else 0})
+    return {"habitId": habit, "date": day.isoformat()}
+
+
 def command_create(api: Api, payload: dict, local: str, now: datetime) -> dict:
     body = {"title": text_field(payload, "title", 512, required=True)}
     content = text_field(payload, "content", 20000)
@@ -526,11 +620,12 @@ def command_delete(api: Api, payload: dict, *_):
 
 
 COMMANDS = {"create": command_create, "update": command_update,
-            "complete": command_complete, "delete": command_delete}
+            "complete": command_complete, "delete": command_delete,
+            "checkin": command_checkin}
 
 
 def run(argv: list[str], api: Api | None = None, now: datetime | None = None, stdin=None) -> dict:
-    if not argv or argv[0] not in ("today", "completed", "connect", *COMMANDS):
+    if not argv or argv[0] not in ("today", "completed", "habits", "connect", *COMMANDS):
         raise SystemExit(__doc__)
     local = local_zone_name()
     now = now or datetime.now(timezone.utc)
@@ -542,6 +637,8 @@ def run(argv: list[str], api: Api | None = None, now: datetime | None = None, st
             result = command_today(api, local, now)
         elif argv[0] == "completed":
             result = command_completed(api, argv[1] if len(argv) > 1 else "", local)
+        elif argv[0] == "habits":
+            result = command_habits(api, argv[1] if len(argv) > 1 else "", local)
         else:
             try:
                 payload = json.loads(argv[1]) if len(argv) > 1 else {}
