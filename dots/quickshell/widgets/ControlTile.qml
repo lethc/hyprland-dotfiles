@@ -12,7 +12,7 @@ Item {
     property bool editing: false
     property bool dragEnabled: true
     property bool previewOnly: false
-    readonly property bool deepinFace: DesktopStyle.deepin && !editing && !previewOnly && !ghost
+    readonly property bool deepinFace: DesktopStyle.deepin && !editing && !previewOnly && !ghost && !info.avatar
     property bool ghost: false
     property bool geometryReady: false
     readonly property bool animateGeometry: geometryReady && visible && !previewOnly && !ghost
@@ -105,6 +105,16 @@ Item {
                     tile.triggered();
             }
         }
+        Loader {
+            anchors.fill: parent
+            active: !!tile.info.avatar
+            // By URL: the picture needs Quickshell, which other controls do not.
+            source: active ? "AccountFace.qml" : ""
+            onLoaded: {
+                item.info = Qt.binding(() => tile.info);
+                item.shape = Qt.binding(() => tile.shape);
+            }
+        }
         Image {
             id: appIcon
             objectName: "control-app-icon"
@@ -142,7 +152,7 @@ Item {
         Text {
             x: tile.circle || tile.previewOnly ? (parent.width - width) / 2 : 12
             y: tile.previewOnly && tile.info.slider ? 8 : tile.circle || tile.previewOnly ? (parent.height - height) / 2 : 12
-            visible: !appIcon.visible
+            visible: !appIcon.visible && !tile.info.avatar
             Behavior on x {
                 enabled: tile.animateGeometry
                 NumberAnimation {
@@ -168,7 +178,7 @@ Item {
             y: tile.appSquare ? Math.max(0, parent.height - 36) : 11
             height: tile.appSquare ? 28 : 18
             width: parent.width - x - (tile.info.details && !tile.appSquare ? 37 : 10)
-            opacity: !tile.circle && !tile.previewOnly ? 1 : 0
+            opacity: !tile.circle && !tile.previewOnly && !tile.info.avatar ? 1 : 0
             visible: opacity > 0
             Behavior on opacity {
                 enabled: tile.animateGeometry
@@ -193,7 +203,7 @@ Item {
             y: tile.shape === "square" ? 53 : 30
             width: parent.width - x - 12
             height: tile.shape === "square" ? 48 : 18
-            opacity: !tile.circle && !tile.appSquare && !tile.info.slider && !tile.previewOnly ? 1 : 0
+            opacity: !tile.circle && !tile.appSquare && !tile.info.slider && !tile.previewOnly && !tile.info.avatar ? 1 : 0
             visible: opacity > 0
             Behavior on opacity {
                 enabled: tile.animateGeometry

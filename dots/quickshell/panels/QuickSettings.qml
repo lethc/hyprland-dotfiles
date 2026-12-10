@@ -64,8 +64,10 @@ PanelWindow {
             }))
     readonly property var arrangement: controlGrid.arrangement
     readonly property int contentInset:DesktopStyle.deepin?12:0
-    readonly property int controlsTop:DesktopStyle.deepin && !ControlCenter.editing?124:56
-    readonly property int controlsBottom:12
+    readonly property int controlsTop:DesktopStyle.deepin && !ControlCenter.editing?68:0
+    // Room for the edit, add and close buttons under everything else.
+    readonly property int footerInset:DesktopStyle.deepin?10:0
+    readonly property int controlsBottom:footerInset+48
     signal powerRequested
     signal systemRequested(string id)
     function handleEscape() {
@@ -141,6 +143,13 @@ PanelWindow {
             return d;
         }
         switch (id) {
+        case "account":
+            d.avatar = true;
+            d.active = true;
+            d.current = shown;
+            d.name = Quickshell.env("USER") || meta.name;
+            d.subtitle = Language.tr("Tu cuenta", "Your account");
+            break;
         case "record":
             d.enabled=launcherState.apps.some(app=>/obsproject|^obs(?:$|[.-])/i.test(app.id));
             d.subtitle=d.enabled?"OBS Studio":Language.tr("Grabador no disponible", "Recorder unavailable");
@@ -542,117 +551,8 @@ PanelWindow {
                 visible:DesktopStyle.deepin
                 MouseArea{anchors.fill:parent}
             }
-            GlassSurface {
-                id: header
-                embedded:DesktopStyle.deepin
-                width: parent.width
-                height: 44
-                radius:DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : DesktopStyle.deepin ? 12 : 18)
-                MouseArea {
-                    anchors.fill: parent
-                }
-                // Whose settings these are; opens the account page.
-                Rectangle {
-                    id: accountButton
-                    objectName: "quick-settings-account"
-                    x: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: Math.min(accountName.implicitWidth + 48, headerActions.x - x - 8)
-                    height: 34
-                    radius: DesktopStyle.i3 ? 0 : 17
-                    color: accountMouse.containsMouse || activeFocus ? Appearance.hover : "transparent"
-                    activeFocusOnTab: true
-                    Accessible.role: Accessible.Button
-                    Accessible.name: Language.tr("Tu cuenta", "Your account")
-                    Keys.onReturnPressed: panel.systemRequested("account")
-                    Keys.onSpacePressed: panel.systemRequested("account")
-                    UserAvatar {
-                        id: accountAvatar
-                        x: 3
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: 28
-                        height: 28
-                        current: panel.shown
-                    }
-                    Text {
-                        id: accountName
-                        x: 39
-                        width: parent.width - x - 9
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: accountAvatar.userName
-                        elide: Text.ElideRight
-                        color: Theme.text
-                        font.family: Appearance.uiFont
-                        font.pixelSize: 14
-                        font.bold: true
-                    }
-                    MouseArea {
-                        id: accountMouse
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: panel.systemRequested("account")
-                    }
-                }
-                Row {
-                    id: headerActions
-                    anchors.right: parent.right
-                    anchors.rightMargin: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 4
-                    ChoiceChip {
-                        id: editControlsButton
-                        property string hint: ControlCenter.editing ? Language.tr("Terminar edición", "Finish editing") : Language.tr("Editar controles", "Edit controls")
-                        Accessible.name: hint
-                        ControlToolTip {
-                            parent: editControlsButton
-                            text: editControlsButton.hint
-                            visible: editControlsButton.hovered
-                        }
-
-                        width: 28
-                        text: ControlCenter.editing ? "✓" : "✎"
-                        onClicked: {
-                            ControlCenter.editing = !ControlCenter.editing;
-                            if (!ControlCenter.editing)
-                                panel.galleryOpen = false;
-                        }
-                    }
-                    ChoiceChip {
-                        id: addControlsButton
-                        property string hint: Language.tr("Añadir controles", "Add controls")
-                        Accessible.name: hint
-                        ControlToolTip {
-                            parent: addControlsButton
-                            text: addControlsButton.hint
-                            visible: addControlsButton.hovered
-                        }
-
-                        width: 28
-                        text: "+"
-                        onClicked: {
-                            panel.galleryOpen = !panel.galleryOpen;
-                            ControlCenter.editing = panel.galleryOpen;
-                        }
-                    }
-                    ChoiceChip {
-                        id: closeSettingsButton
-                        property string hint: Language.tr("Cerrar ajustes rápidos", "Close quick settings")
-                        Accessible.name: hint
-                        ControlToolTip {
-                            parent: closeSettingsButton
-                            text: closeSettingsButton.hint
-                            visible: closeSettingsButton.hovered
-                        }
-
-                        width: 28
-                        text: "×"
-                        onClicked: panel.shown = false
-                    }
-                }
-            }
             Row {
-                x:panel.contentInset;y:56;width:parent.width-2*panel.contentInset;height:60;spacing:6
+                x:panel.contentInset;y:0;width:parent.width-2*panel.contentInset;height:60;spacing:6
                 visible:DesktopStyle.deepin && !panel.detailOpen && !ControlCenter.editing
                 Repeater {
                     model:["screenshot","record","clipboard","system"]
@@ -662,6 +562,60 @@ PanelWindow {
                         enabled:info.enabled!==false;opacity:enabled?1:.45
                         onTriggered:panel.trigger(modelData)
                     }
+                }
+            }
+            Row {
+                id: footer
+                objectName: "quick-settings-footer"
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: panel.footerInset
+                spacing: 10
+                FooterChip {
+                    id: editControlsButton
+                    property string hint: ControlCenter.editing ? Language.tr("Terminar edición", "Finish editing") : Language.tr("Editar controles", "Edit controls")
+                    Accessible.name: hint
+                    ControlToolTip {
+                        parent: editControlsButton
+                        text: editControlsButton.hint
+                        visible: editControlsButton.hovered
+                    }
+
+                    text: ControlCenter.editing ? "✓" : "✎"
+                    onClicked: {
+                        ControlCenter.editing = !ControlCenter.editing;
+                        if (!ControlCenter.editing)
+                            panel.galleryOpen = false;
+                    }
+                }
+                FooterChip {
+                    id: addControlsButton
+                    property string hint: Language.tr("Añadir controles", "Add controls")
+                    Accessible.name: hint
+                    ControlToolTip {
+                        parent: addControlsButton
+                        text: addControlsButton.hint
+                        visible: addControlsButton.hovered
+                    }
+
+                    text: "+"
+                    onClicked: {
+                        panel.galleryOpen = !panel.galleryOpen;
+                        ControlCenter.editing = panel.galleryOpen;
+                    }
+                }
+                FooterChip {
+                    id: closeSettingsButton
+                    property string hint: Language.tr("Cerrar ajustes rápidos", "Close quick settings")
+                    Accessible.name: hint
+                    ControlToolTip {
+                        parent: closeSettingsButton
+                        text: closeSettingsButton.hint
+                        visible: closeSettingsButton.hovered
+                    }
+
+                    text: "×"
+                    onClicked: panel.shown = false
                 }
             }
             ViewSlide {
@@ -709,9 +663,9 @@ PanelWindow {
 
             GlassSurface {
                 x: panel.contentInset
-                y: 56
+                y: 0
                 width: parent.width-2*panel.contentInset
-                height: parent.height-y-panel.contentInset
+                height: parent.height-panel.controlsBottom
                 visible: panel.detailOpen
                 embedded:DesktopStyle.deepin
                 radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : DesktopStyle.deepin?8:20)

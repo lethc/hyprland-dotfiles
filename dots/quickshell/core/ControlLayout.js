@@ -3,7 +3,7 @@
 var nativeBar = ["vpn","bluetooth","sunset","battery","ram","disk","cpu","network-speed","updates","theme","power","volume","network","settings","clock","presentation"];
 // Native slot identities remain stable when optional controls are added again.
 var barDefaults = ["sunset","vpn","ram","disk","cpu","network-speed","updates","volume","battery","bluetooth","network","settings","clock"];
-var panelDefaults = ["network","microphone","media","vpn","notifications","brightness","volume","theme","colour-mode","lock","language","system","presentation"];
+var panelDefaults = ["account","network","microphone","media","vpn","notifications","brightness","volume","theme","colour-mode","lock","language","system","presentation"];
 var defaultShapes = {system:"pill"};
 function barKey(id) { return nativeBar.includes(id) ? id : "cc:" + id; }
 function controlId(key) { return key.startsWith("cc:") ? key.slice(3) : key; }
@@ -17,8 +17,14 @@ function shape(snapshot,id,meta) {
     const value=snapshot.controls?.[id]?.shape || defaultShapes[id] || meta?.shape || (["app","player"].includes(meta?.kind) ? "square" : meta?.kind === "audio" ? "wide" : "circle");
     return ["circle","square","pill","wide"].includes(value) ? value : "circle";
 }
+// The account tile arrived after orders had been saved: it leads until moved.
+function seeded(snapshot,place) {
+    if(place!=="panel")return snapshot.barOrder || barDefaults;
+    const saved=snapshot.order || panelDefaults;
+    return saved.includes("account") ? saved : ["account"].concat(saved);
+}
 function order(snapshot,ids,place) {
-    const saved=place==="panel" ? snapshot.order || panelDefaults : snapshot.barOrder || barDefaults;
+    const saved=seeded(snapshot,place);
     return [...new Set(saved.concat(ids))].filter(id=>ids.includes(id) && inPlace(snapshot,id,place));
 }
 function configure(snapshot,id,patch,meta) {
@@ -35,8 +41,7 @@ function move(snapshot,id,place,before,meta) {
     let next=configure(snapshot,id,{location:place},meta);
     if (!next) return null;
     const field=place==="panel" ? "order" : "barOrder";
-    const seed=place==="panel" ? panelDefaults : barDefaults;
-    const values=[...new Set((next[field] || seed).concat([id]))].filter(value=>value!==id);
+    const values=[...new Set(seeded(next,place).concat([id]))].filter(value=>value!==id);
     const index=before ? values.indexOf(before) : -1;
     values.splice(index<0 ? values.length : index,0,id);
     next[field]=values;

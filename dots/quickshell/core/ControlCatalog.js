@@ -1,6 +1,7 @@
 .pragma library
 function base(english) {
     const rows=[
+      ["account","Tu cuenta","Your account","account_circle","Sesión","square"],
       ["network","Wi-Fi","Wi-Fi","wifi","Conectividad","pill"],
       ["bluetooth","Bluetooth","Bluetooth","bluetooth","Conectividad","circle"],
       ["vpn","VPN","VPN","shield","Conectividad","circle"],
