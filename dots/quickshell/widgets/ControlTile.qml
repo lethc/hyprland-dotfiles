@@ -38,6 +38,8 @@ Item {
     signal valueCommitted(real value)
     signal mediaCommand(string command)
     signal resizeRequested(string shape)
+    // The shape the corner drag would give now; "" once the drag ends.
+    signal resizePreview(string shape)
     signal removed
     signal dragBegin(var item, real x, real y)
     signal dragMove(var item, real x, real y)
@@ -403,6 +405,7 @@ Item {
         onPressed: event => {
             start = mapToItem(null, event.x, event.y);
             pending = tile.shape;
+            tile.resizePreview(pending);
         }
         onPositionChanged: event => {
             if (!pressed)
@@ -410,12 +413,17 @@ Item {
             const p = mapToItem(null, event.x, event.y);
             const unit = tile.shape === "circle" ? tile.width : tile.shape === "wide" ? (tile.width - 24) / 4 : tile.shape === "triple" ? (tile.width - 16) / 3 : (tile.width - 8) / 2;
             pending = Layout.resizeShape(tile.width + p.x - start.x, tile.height + p.y - start.y, unit);
+            tile.resizePreview(pending);
         }
         onReleased: {
             const next = pending;
+            tile.resizePreview("");
             Qt.callLater(() => tile.resizeRequested(next));
         }
-        onCanceled: pending = ""
+        onCanceled: {
+            pending = "";
+            tile.resizePreview("");
+        }
         Rectangle {
             objectName: "control-resize-material"
             anchors.fill: parent
@@ -433,17 +441,6 @@ Item {
             font.family: "Material Symbols Rounded"
             font.pixelSize: 14
             color: Theme.text
-        }
-        ControlToolTip {
-            parent: resizer
-            visible: resizer.pressed
-            text: ({
-                    circle: Language.tr("Círculo", "Circle"),
-                    square: Language.tr("Cuadrado", "Square"),
-                    pill: Language.tr("Pastilla", "Pill"),
-                    triple: Language.tr("Pastilla de tres", "Three-wide pill"),
-                    wide: Language.tr("Pastilla ancha", "Wide pill")
-                })[resizer.pending] || ""
         }
     }
     ControlHandle {
