@@ -60,6 +60,9 @@ Scope {
         grabFocus: false
         color: "transparent"
         visible: popup.visible || hold.running
+        HoverHandler {
+            id: pointer
+        }
     }
     Timer {
         id: hold
@@ -69,6 +72,13 @@ Scope {
         id: grab
         windows: [win]
         onCleared: {
+            // The dock's transparent overlay surface lies over the bottom of
+            // the screen: a click there reaches this popup but counts as
+            // outside. With the pointer on the popup, it is not.
+            if (pointer.hovered && popup.visible) {
+                Qt.callLater(() => grab.active = popup.visible);
+                return;
+            }
             popup.dismissedAt = Date.now();
             popup.visible = false;
         }
