@@ -686,7 +686,7 @@ Rectangle {
             Layout.fillWidth: true
             visible: text !== ""
             wrapMode: Text.Wrap
-            text: sheet.store.needsToken ? Language.tr("Conecta TickTick desde su panel, en la barra", "Connect TickTick from its panel in the bar")
+            text: sheet.store.needsToken ? Language.tr("Conecta TickTick con el botón del calendario", "Connect TickTick with the calendar's button")
                 : sheet.store.error ? sheet.store.error
                 : sheet.store.saving ? Language.tr("Guardando en TickTick…", "Saving to TickTick…") : ""
             color: sheet.store.error || sheet.store.needsToken ? Theme.red : Theme.muted

@@ -27,6 +27,14 @@ AnimatedPopup {
         calendar.selected = new Date();
         calendar.compose(new Date());
     }
+    // The reminders' way in: the calendar on a view with today's list.
+    function showTasks() {
+        hub.dateTab = "calendar";
+        visible = true;
+        calendar.selected = new Date();
+        if (calendar.view !== "Month")
+            calendar.view = "Day";
+    }
     onListingChanged: if (listing) calendar.closeSheet()
 
     function toggleGroup(key) {

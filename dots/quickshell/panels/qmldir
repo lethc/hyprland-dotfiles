@@ -59,3 +59,4 @@ CalendarAgenda 1.0 CalendarAgenda.qml
 CalendarYear 1.0 CalendarYear.qml
 CalendarHabit 1.0 CalendarHabit.qml
 CalendarTaskSheet 1.0 CalendarTaskSheet.qml
+CalendarToken 1.0 CalendarToken.qml

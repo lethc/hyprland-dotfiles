@@ -87,10 +87,24 @@ Item {
     function tint(task) {
         return task.priority === 5 ? Theme.red : task.priority === 3 ? Theme.orange : task.priority === 1 ? Theme.blue : Theme.accent;
     }
-    // The new-task sheet over the views.
-    readonly property bool composing: !!newTask.item && newTask.item.opened
+    // First run or a rejected token: there is nothing to show until connected.
+    readonly property bool disconnected: planning && !!store.needsToken
+    readonly property bool tokenOpen: !!tokenForm.item && tokenForm.item.opened
+    // The task sheet or the token form over the views.
+    readonly property bool composing: tokenOpen || !!newTask.item && newTask.item.opened
+    function openToken() {
+        if (!tokenForm.item)
+            return;
+        closeSheet();
+        tokenForm.item.opened = true;
+        Qt.callLater(() => tokenForm.item.focusField());
+    }
     // For the date shown, or the one given (the keybind asks for today).
     function compose(date) {
+        if (disconnected) {
+            openToken();
+            return;
+        }
         if (!newTask.item)
             return;
         newTask.item.startNew();
@@ -101,12 +115,17 @@ Item {
     function dismiss() {
         if (!composing)
             return false;
-        newTask.item.back();
+        if (tokenOpen)
+            tokenForm.item.opened = false;
+        else
+            newTask.item.back();
         return true;
     }
     function closeSheet() {
         if (newTask.item)
             newTask.item.opened = false;
+        if (tokenForm.item)
+            tokenForm.item.opened = false;
     }
     // The list row an edit started on by keyboard, to go back to; -1 by mouse.
     property int editedRow: -1
@@ -127,6 +146,13 @@ Item {
         return dateAt(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7);
     }
 
+    Connections {
+        target: cal.planning ? cal.store : null
+        ignoreUnknownSignals: true
+        function onReconnected() {
+            cal.loadHistory();
+        }
+    }
     SystemClock {
         id: today
 
@@ -157,7 +183,7 @@ Item {
                     text: cal.title
                     elide: Text.ElideRight
                     verticalAlignment: Text.AlignVCenter
-                    width: parent.width - (cal.showClose ? 88 : 54) - (cal.planning ? 38 : 0)
+                    width: parent.width - (cal.showClose ? 88 : 54) - (cal.planning && !cal.disconnected ? 72 : 0)
                 }
                 ChoiceChip {
                     anchors.verticalCenter: parent.verticalCenter
@@ -166,10 +192,25 @@ Item {
                     onClicked: cal.selected = new Date()
                 }
                 ChoiceChip {
+                    objectName: "calendar-token"
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 28
+                    visible: cal.planning && !cal.disconnected
+                    chosen: cal.tokenOpen
+                    text: "key"
+                    font.family: "Material Symbols Rounded"
+                    font.pixelSize: 15
+                    // The button's own padding would elide the icon away.
+                    leftPadding: 0
+                    rightPadding: 0
+                    Accessible.name: Language.tr("Cambiar el token de TickTick", "Change the TickTick token")
+                    onClicked: cal.tokenOpen ? cal.closeSheet() : cal.openToken()
+                }
+                ChoiceChip {
                     objectName: "calendar-new-task"
                     anchors.verticalCenter: parent.verticalCenter
                     width: 32
-                    visible: cal.planning
+                    visible: cal.planning && !cal.disconnected
                     chosen: cal.composing
                     text: cal.composing ? "×" : "+"
                     Accessible.name: cal.composing ? Language.tr("Cerrar la hoja de tarea", "Close the task sheet") : Language.tr("Nueva tarea", "New task")
@@ -182,6 +223,16 @@ Item {
                     text: "×"
                     onClicked: cal.closeRequested()
                 }
+            }
+            DesktopButton {
+                id: connect
+                objectName: "calendar-connect"
+                visible: cal.disconnected
+                width: parent.width
+                height: 34
+                primary: true
+                text: Language.tr("Conectar TickTick", "Connect TickTick")
+                onClicked: cal.openToken()
             }
             Row {
                 width: parent.width
@@ -229,7 +280,7 @@ Item {
                 id: views
                 readonly property int natural: cal.compact ? 190 : 240
                 // Whatever the three rows above and the footer, when shown, leave.
-                height: cal.fill ? Math.max(natural, cal.height - 2 * cal.inset - titleRow.height - 56 - 3 * parent.spacing - (note.text !== "" ? 1 + note.height + 2 * parent.spacing : 0)) : natural
+                height: cal.fill ? Math.max(natural, cal.height - 2 * cal.inset - titleRow.height - 56 - 3 * parent.spacing - (note.text !== "" ? 1 + note.height + 2 * parent.spacing : 0) - (cal.disconnected ? connect.height + parent.spacing : 0)) : natural
                 width: parent.width
 
                 Flickable {
@@ -555,8 +606,9 @@ Item {
                     }
                     if (!tick)
                         return Language.t("Sin calendarios conectados");
+                    // The connect button above says it.
                     if (tick.needsToken)
-                        return Language.tr("Conecta TickTick desde su panel, en la barra", "Connect TickTick from its panel in the bar");
+                        return "";
                     if (tick.error || tick.habitError)
                         return tick.error || tick.habitError;
                     if (tick.saving)
@@ -581,6 +633,17 @@ Item {
                 hoverEnabled: true
                 onClicked: cal.closeSheet()
                 onWheel: wheel => wheel.accepted = true
+            }
+        }
+        Loader {
+            id: tokenForm
+            active: cal.planning
+            x: newTask.x
+            y: newTask.y
+            width: newTask.width
+            sourceComponent: CalendarToken {
+                objectName: "calendar-token-form"
+                store: cal.store
             }
         }
         Loader {

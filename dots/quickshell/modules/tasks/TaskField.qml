@@ -2,7 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "../../core"
 
-// Single-line themed input used by the task panel.
+// Single-line themed input used by the calendar's task forms.
 Rectangle {
     id: field
     property alias text: input.text

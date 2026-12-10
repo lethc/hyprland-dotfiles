@@ -21,7 +21,7 @@ SettingsPage {
         ["search", "Buscador universal", "Universal search"],
         ["clipboard", "Portapapeles", "Clipboard"],
         ["settings", "Ajustes rápidos", "Quick settings"],
-        ["ticktick", "Tareas de hoy", "Today's tasks"],
+        ["ticktick", "Nueva tarea", "New task"],
         ["snap", "Snap Completa", "Full Snap"],
         ["minimize", "Minimizar al dock", "Minimise to dock"],
         ["center", "Centrar al 80 %", "Centre at 80%"],

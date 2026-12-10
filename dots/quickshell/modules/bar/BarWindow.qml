@@ -38,20 +38,6 @@ PanelWindow {
     }
     required property var vpn
     required property var bluetooth
-    function openTasks() {
-        if (taskPanel.item)
-            taskPanel.item.open();
-        else
-            taskPanel.active = true;
-    }
-
-    function toggleTasks() {
-        if (taskPanel.item?.opened)
-            taskPanel.item.close();
-        else
-            openTasks();
-    }
-
     function registerControlBar() {
         const origin = monitor?.lastIpcObject || {
             x: 0,
@@ -221,7 +207,7 @@ PanelWindow {
         tooltipText:status.deepinExpanded?Language.tr("Contraer bandeja", "Collapse tray"):Language.tr("Expandir bandeja", "Expand tray")
         onClicked:status.deepinExpanded=!status.deepinExpanded
     }
-    // A timed reminder can also open the same TickTick panel.
+    // A timed reminder opens the calendar's list for today.
     ReminderChip {
         id: reminder
         enabled: !DesktopStyle.i3
@@ -230,45 +216,18 @@ PanelWindow {
         anchors.rightMargin: visible ? Appearance.barControlSpacing : 0
         anchors.verticalCenter: parent.verticalCenter
         store: bar.ticktick
-        onOpenRequested: bar.openTasks()
-    }
-    Loader {
-        id: taskPanel
-        active: false
-        property var draft: null
-
-        onLoaded: {
-            item.restoreDraft(draft);
-            item.open();
-        }
-        sourceComponent: TaskPanel {
-            barWindow: bar
-            store: bar.ticktick
-            onRetainedChanged: if (!retained)
-                Qt.callLater(() => {
-                    if (taskPanel.item && !taskPanel.item.retained) {
-                        taskPanel.draft = taskPanel.item.draft();
-                        taskPanel.active = false;
-                    }
-                })
-        }
+        onOpenRequested: popups.showTasks()
     }
     Connections {
         target: bar.ticktick
+        // "Ver tareas" on a reminder's notification.
         function onPanelRequested(output) {
             if (output ? output === bar.screen.name : bar.isFocused)
-                bar.toggleTasks();
+                popups.showTasks();
         }
         function onCreateRequested() {
-            if (!bar.isFocused)
-                return;
-            // Without a token the TickTick panel has the form to give one.
-            if (bar.ticktick.needsToken) {
-                bar.toggleTasks();
-                return;
-            }
-            taskPanel.item?.close();
-            popups.toggleNewTask();
+            if (bar.isFocused)
+                popups.toggleNewTask();
         }
     }
     StatusModules {
@@ -284,7 +243,6 @@ PanelWindow {
         hub: bar.hub
         network: bar.network
         sunset: bar.sunset
-        ticktickOpen: taskPanel.item?.opened ?? false
         updates: bar.updates
         vpn: bar.vpn
         bluetooth: bar.bluetooth
@@ -297,7 +255,6 @@ PanelWindow {
         onDetailsRequested: (battery, item) => popups.showDetails(battery, item)
         onPowerRequested: popups.togglePower()
         onSettingsRequested: popups.toggleSettingsPanel()
-        onTicktickRequested: bar.toggleTasks()
         onUpdatesRequested: item => popups.toggleUpdates(item)
         onUpdatesMenuRequested: item => popups.toggleUpdatesMenu(item)
         onThemeRequested: item => popups.toggleTheme(item)

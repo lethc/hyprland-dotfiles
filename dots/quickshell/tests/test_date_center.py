@@ -46,7 +46,7 @@ QtObject { property Item item; default property list<QtObject> regions }''')
     }''','''QtObject { id: today; readonly property date date: new Date(2026,9,28,16,0) }''')
             self.assertNotIn('SystemClock',source)
             (root/'panels/CalendarContent.qml').write_text(source)
-            for name in ['CalendarAgenda.qml','CalendarHabit.qml','CalendarTaskSheet.qml','CalendarYear.qml']:
+            for name in ['CalendarAgenda.qml','CalendarHabit.qml','CalendarTaskSheet.qml','CalendarToken.qml','CalendarYear.qml']:
                 shutil.copyfile(ROOT/'panels'/name, root/'panels'/name)
             for folder in ['services','modules/tasks']:
                 (root/folder).mkdir(parents=True)
@@ -131,6 +131,10 @@ TestCase {
   property int refreshes: 0
   property var calls: []
   property var projects: [{id:"p",name:"Casa"}]
+  property bool connecting: false; property string connectError: ""
+  property var tokens: []
+  signal reconnected
+  function connect(token) { tokens = tokens.concat([token]); connecting = true }
   function isSticky(id) { return false }
   function setSticky(id,value) {}
   property var scheduled: [
@@ -378,6 +382,45 @@ TestCase {
   title.text="";
   center.visible=false;
  }
+ function test_first_run_connects_from_the_calendar() {
+  screenInfo.height=1080; bar.ticktick=tick; tick.needsToken=true; waitForRendering(center);
+  center.compose();
+  const calendar=findChild(center,"date-center-calendar");
+  const form=findChild(calendar,"calendar-token-form");
+  const field=findChild(form,"token-field");
+  // The keybind lands on the token form; there is no task to create yet.
+  verify(form.opened); verify(center.composing); tryCompare(field.input,"activeFocus",true);
+  verify(!findChild(calendar,"calendar-new-task").visible);
+  verify(!findChild(calendar,"calendar-token").visible);
+  keyClick(Qt.Key_Escape); verify(!form.opened); verify(center.visible);
+  const connect=findChild(calendar,"calendar-connect");
+  verify(connect.visible); waitForRendering(center);
+  mouseClick(connect); verify(form.opened); waitForRendering(center);
+  grabImage(center).save("TOKEN_IMAGE");
+  keyClick(Qt.Key_Return); compare(tick.tokens.length,0); verify(field.invalid);
+  field.text="fake-token"; keyClick(Qt.Key_Return);
+  compare(tick.tokens.join(","),"fake-token"); compare(field.text,"");
+  // A rejected token leaves the form open with the reason.
+  tick.connecting=false; verify(form.opened); tick.connectError="rechazado"; verify(form.opened);
+  tick.connectError=""; field.text="fake-token"; form.submit();
+  tick.needsToken=false; tick.connecting=false; tick.reconnected(); verify(!form.opened);
+  verify(!connect.visible); verify(findChild(calendar,"calendar-new-task").visible);
+  // Once connected the key button changes it.
+  const key=findChild(calendar,"calendar-token");
+  waitForRendering(center); mouseClick(key); verify(form.opened);
+  mouseClick(findChild(form,"token-cancel")); verify(!form.opened);
+  center.visible=false;
+ }
+ function test_reminders_open_todays_list() {
+  screenInfo.height=1080; bar.ticktick=tick; waitForRendering(center);
+  const calendar=findChild(center,"date-center-calendar");
+  center.visible=false; calendar.view="Year"; calendar.selected=new Date(2026,0,1);
+  center.showTasks();
+  verify(center.visible); verify(center.planning); compare(calendar.view,"Day");
+  compare(calendar.selected.toDateString(),new Date().toDateString());
+  calendar.view="Month"; center.showTasks(); compare(calendar.view,"Month");
+  center.visible=false;
+ }
  function test_bar_actions_and_escape() {
   const quiet=findChild(center,"date-center-quiet");
   mouseClick(quiet); compare(hub.quiet,true); verify(center.visible);
@@ -415,13 +458,13 @@ TestCase {
  }
 }
 '''
-            qml=qml.replace('SMALL_IMAGE',str(root/'small.png')).replace('LARGE_IMAGE',str(root/'large.png')).replace('MENU_IMAGE',str(root/'menu.png')).replace('TASKS_IMAGE',str(root/'tasks.png')).replace('YEAR_IMAGE',str(root/'year.png')).replace('SHEET_IMAGE',str(root/'sheet.png')).replace('EDIT_IMAGE',str(root/'edit.png'))
+            qml=qml.replace('SMALL_IMAGE',str(root/'small.png')).replace('LARGE_IMAGE',str(root/'large.png')).replace('MENU_IMAGE',str(root/'menu.png')).replace('TASKS_IMAGE',str(root/'tasks.png')).replace('YEAR_IMAGE',str(root/'year.png')).replace('SHEET_IMAGE',str(root/'sheet.png')).replace('EDIT_IMAGE',str(root/'edit.png')).replace('TOKEN_IMAGE',str(root/'token.png'))
             (root/'tst_center.qml').write_text(qml)
             result=subprocess.run([str(RUNNER),'-input',str(root/'tst_center.qml')],capture_output=True,text=True,timeout=30,env=dict(os.environ,QT_QPA_PLATFORM='offscreen'))
             self.assertEqual(result.returncode,0,result.stdout+result.stderr)
             if output:=os.environ.get('QS_DATE_CENTER_QA_DIR'):
                 Path(output).mkdir(parents=True,exist_ok=True)
-                for name in ['small.png','large.png','menu.png','tasks.png','year.png','sheet.png','edit.png']:
+                for name in ['small.png','large.png','menu.png','tasks.png','year.png','sheet.png','edit.png','token.png']:
                     shutil.copyfile(root/name,Path(output)/name)
 
 if __name__=='__main__':unittest.main()

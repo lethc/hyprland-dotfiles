@@ -15,7 +15,7 @@ ColumnLayout {
     property bool sticky: false
     signal done
     // Keyboard: rows are the options, then the constant-reminder switch.
-    // The focused chip forwards Up/Down/Space/Enter here (see TaskPanel).
+    // The focused chip forwards Up/Down/Space/Enter here (see CalendarTaskSheet).
     property bool keyboardActive: false
     readonly property bool editingCustom: custom.input.activeFocus
     property int currentIndex: 0

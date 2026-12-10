@@ -68,6 +68,8 @@ Scope {
     signal panelRequested(string output)
     // The keybind: a new task in the calendar of the focused bar.
     signal createRequested
+    // A token was just accepted.
+    signal reconnected
     signal saved(string action)
 
     function minutesUntil(task) {
@@ -389,6 +391,12 @@ Scope {
                     tick.needsToken = false;
                     tick.connected = true;
                     tick.error = "";
+                    // It may be another account: forget what the last one had.
+                    tick.history = ({});
+                    tick.habitData = ({});
+                    tick.historyError = "";
+                    tick.habitError = "";
+                    tick.reconnected();
                     tick.refresh();
                 } catch (e) {
                     tick.connectError = Language.tr("No se pudo guardar el token", "Could not save the token");
