@@ -411,7 +411,8 @@ yay -S --noconfirm --answerclean All --answerdiff None rust-analyzer
 
 # ASKN
 yay -S --noconfirm --answerclean All --answerdiff None wget github-cli lsix firefox-tridactyl ncdu dust duf baobab iftop yazi
-yay -S --noconfirm --answerclean All --answerdiff None ueberzugpp xournalpp obsidian kooha resources tgpt
+yay -S --noconfirm --answerclean All --answerdiff None ueberzugpp xournalpp obsidian kooha resources tgpt-git
+
 
 # ASK
 yay -S --noconfirm --answerclean All --answerdiff None nodejs-readability-cli firefox-tridactyl-native-bin
