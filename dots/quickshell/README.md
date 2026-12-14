@@ -229,7 +229,9 @@ Pruebas: `python -m unittest tests.test_desktop_files tests.test_desktop_layout 
 
 ## Dock
 
-El dock inferior muestra, en orden, aplicaciones fijadas, recientes, Descargas, miniaturas de ventanas minimizadas y Papelera. Cada miniatura lleva el icono de su aplicación en la esquina inferior derecha. Acerca el cursor al borde inferior para mostrarlo; clic derecho abre sus acciones y los iconos fijados se pueden arrastrar para reordenarlos.
+El dock inferior muestra, en orden, aplicaciones fijadas, recientes, la pila de una carpeta (Descargas), miniaturas de ventanas minimizadas y Papelera. Cada miniatura lleva el icono de su aplicación en la esquina inferior derecha. Acerca el cursor al borde inferior para mostrarlo; clic derecho abre sus acciones y los iconos fijados se pueden arrastrar para reordenarlos.
+
+Clic en la pila despliega los archivos recientes en abanico, cuadrícula o lista; su clic derecho elige carpeta, orden y vista.
 
 Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento, ampliación y posición. Los separadores tienen una zona de clic más amplia. Las preferencias personales se guardan en `state/dock-config.json`, ignorado por Git; `config/dock.json` contiene solo los valores predeterminados. Puedes personalizar posición (`bottom`, `left`, `right`), pantalla, tamaño, ampliación y ocultamiento. La [guía del dock](modules/dock/README.md) documenta todos los controles, la minimización mediante un workspace especial y los comandos IPC.
 

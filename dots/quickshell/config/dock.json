@@ -16,5 +16,9 @@
   "recentLimit": 5,
   "maxMinimized": 8,
   "separatorWidth": 28,
-  "magnificationEnabled": true
+  "magnificationEnabled": true,
+  "stackFolder": "downloads",
+  "stackSort": "added",
+  "stackDisplay": "stack",
+  "stackView": "fan"
 }

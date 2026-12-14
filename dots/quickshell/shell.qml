@@ -54,6 +54,9 @@ ShellRoot {
     LauncherState {
         id: launcherStore
     }
+    DockStackState {
+        id: dockStack
+    }
     DockState {
         id: dockStore
 
@@ -284,6 +287,7 @@ ShellRoot {
 
             desktop: desktopState
             screen: modelData
+            stack: dockStack
             state: dockStore
         }
     }

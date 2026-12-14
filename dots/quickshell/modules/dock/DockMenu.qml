@@ -86,24 +86,6 @@ PopupWindow {
                     run: () => state.restoreAddress(item.address)
                 });
             }
-        } else if (entry.kind === "downloads") {
-            const folders = [
-                { kind: "downloads", name: Language.t("Abrir Descargas"), icon: "download" },
-                { kind: "home", name: Language.t("Carpeta personal"), icon: "home" },
-                { kind: "desktop", name: Language.t("Escritorio"), icon: "desktop_windows" },
-                { kind: "documents", name: Language.t("Documentos"), icon: "description" },
-                { kind: "pictures", name: Language.t("Imágenes"), icon: "image" },
-                { kind: "music", name: Language.t("Música"), icon: "music_note" },
-                { kind: "videos", name: Language.t("Vídeos"), icon: "movie" },
-                { kind: "templates", name: "Plantillas", icon: "file_copy" },
-                { kind: "public", name: Language.t("Público"), icon: "folder_shared" }
-            ];
-            for (const folder of folders)
-                result.push({
-                    name: folder.name,
-                    icon: folder.icon,
-                    run: () => state.openFolder(folder.kind)
-                });
         } else {
             result.push({
                 name: Language.t("Abrir Papelera"),

@@ -11,7 +11,7 @@ Dock integrado con la paleta del escritorio, disponible por defecto en ambas pan
 1. **Launchpad:** acceso fijo al buscador universal en modo Apps, con búsqueda y navegación por teclado. No altera las fijadas.
 2. **Fijadas:** al iniciarse por primera vez copia las aplicaciones fijadas del launcher. Después conserva su propia lista y orden.
 3. **Recientes:** aplicaciones usadas o abiertas, excluyendo las fijadas. El punto indica que siguen ejecutándose; las aplicaciones recientes cerradas pueden abrirse de nuevo.
-4. **Descargas, ventanas minimizadas y Papelera:** Descargas inicia esta sección; cada ventana minimizada muestra una captura estática con el icono de su aplicación en la esquina inferior derecha. Papelera siempre queda al final.
+4. **Pila de carpeta, ventanas minimizadas y Papelera:** la pila (Descargas por defecto) inicia esta sección; cada ventana minimizada muestra una captura estática con el icono de su aplicación en la esquina inferior derecha. Papelera siempre queda al final.
 
 | Acción | Resultado |
 | --- | --- |
@@ -22,7 +22,10 @@ Dock integrado con la paleta del escritorio, disponible por defecto en ambas pan
 | Clic central en una aplicación abierta | Minimiza su ventana activa o una de sus ventanas visibles. |
 | Arrastrar una aplicación fijada sobre otra | La coloca antes de la aplicación de destino y guarda el orden. |
 | Clic en una ventana minimizada | La restaura a su workspace de origen, la enfoca y la trae al frente si es flotante. |
-| Clic en Descargas/Papelera | Abre esa ubicación en el gestor de archivos. No elimina archivos. |
+| Clic en la pila de Descargas | Despliega o recoge sus archivos recientes. Clic en un archivo lo abre. |
+| Clic central en la pila | Abre la carpeta en el gestor de archivos. |
+| Clic derecho en la pila | Carpeta mostrada, orden, aspecto del icono y vista. |
+| Clic en Papelera | La abre en el gestor de archivos. No elimina archivos. |
 
 Las aplicaciones sin entrada `.desktop` también aparecen mientras están abiertas, con un icono genérico cuando no se puede resolver otro. Para fijarlas o lanzarlas de nuevo necesitan una entrada de escritorio.
 
@@ -31,6 +34,47 @@ El orden de recientes depende del uso y no se arrastra. Clic derecho → **Exclu
 Al abrir una aplicación desde el dock, el salto del icono mantiene el dock visible
 unos 900 ms. Si el cursor ya salió, se oculta al terminar ese efecto sin sumar
 el retraso normal de ocultamiento. Si sigues sobre el dock, conserva su interacción.
+
+## Pila de carpeta
+
+Funciona como las pilas del Dock de macOS. Al desplegarla, el icono se convierte
+en una flecha y un clic fuera, Escape o un cambio de espacio de trabajo la
+recogen. Nada se mueve ni se borra desde ella.
+
+- **Abanico:** los archivos suben desde el icono, el primero abajo, hasta los que
+  caben (10 como máximo). La fila superior abre la carpeta e indica cuántos quedan.
+  Solo con el dock abajo; a los lados se usa la cuadrícula.
+- **Cuadrícula** y **Lista:** panel con desplazamiento de hasta 240 elementos y el
+  botón **Abrir carpeta**.
+- **Automático:** abanico si todo cabe en él; si no, cuadrícula.
+
+Clic derecho sobre el icono:
+
+| Opción | Valores (predeterminado en negrita) |
+| --- | --- |
+| Ordenar por | Nombre, **Fecha de incorporación**, Fecha de modificación, Fecha de creación, Tipo |
+| Mostrar como | Carpeta (icono de la carpeta), **Pila** (los tres primeros archivos apilados) |
+| Ver contenido como | **Abanico**, Cuadrícula, Lista, Automático |
+| Carpeta | **Descargas**, Carpeta personal, Escritorio, Documentos, Imágenes, Música, Vídeos, Plantillas, Público |
+
+Elegir otra carpeta sustituye la de la pila (icono, nombre y contenido) y la
+despliega. Solo aparecen las que existen. Las rutas salen de `xdg-user-dir`; si
+una apunta a la carpeta personal (la forma XDG de desactivarla) se usa la
+convencional, como `~/Documents`. No se crean ni mueven directorios.
+
+Linux no guarda la fecha en que un archivo llegó a una carpeta: «Fecha de
+incorporación» usa la hora de cambio (`ctime`), que se actualiza al guardarlo o
+moverlo allí, y también al renombrarlo o cambiar sus permisos.
+
+Los archivos ocultos no se muestran. Las imágenes son su propia vista previa; para
+vídeos y PDF se generan con `ffmpeg` y `pdftoppm` en la misma caché que los iconos
+del escritorio. Un lanzador `.desktop` nunca se ejecuta desde la pila: se señala
+en Dolphin. La lista se actualiza cuando aparecen o desaparecen elementos.
+
+```bash
+qs ipc call stack toggle
+qs ipc call stack status
+```
 
 ## Personalización
 
@@ -61,7 +105,11 @@ La configuración completa admite estas opciones:
   "hideDelay": 650,
   "animationDuration": 180,
   "recentLimit": 5,
-  "maxMinimized": 8
+  "maxMinimized": 8,
+  "stackFolder": "downloads",
+  "stackSort": "added",
+  "stackDisplay": "stack",
+  "stackView": "fan"
 }
 ```
 
@@ -77,6 +125,10 @@ La configuración completa admite estas opciones:
 - `showDelay`, `hideDelay`, `animationDuration`: milisegundos de espera y animación.
 - `recentLimit`: máximo de aplicaciones recientes, entre 0 y 12.
 - `maxMinimized`: número de ventanas minimizadas mostradas individualmente, entre 1 y 20.
+- `stackFolder`: `downloads`, `home`, `desktop`, `documents`, `pictures`, `music`, `videos`, `templates` o `public`.
+- `stackSort`: `name`, `added`, `modified`, `created` o `kind`.
+- `stackDisplay`: `folder` o `stack`.
+- `stackView`: `fan`, `grid`, `list` o `auto`.
 
 Evita listas fijadas excesivamente largas, especialmente en pantallas pequeñas con orientación vertical. Reduce tamaño, separación o número de iconos para ese caso.
 
@@ -146,6 +198,11 @@ La creación del dock no modifica tus atajos existentes.
 | `modules/dock/DockItem.qml` | Icono o miniatura, ampliación, indicador, tooltip y arrastre. |
 | `modules/dock/DockThumbnail.qml` | Captura estática de la ventana y distintivo de su aplicación; se crea únicamente para elementos minimizados. |
 | `modules/dock/DockMenu.qml` | Menús de aplicaciones y ventanas. |
+| `services/DockStackState.qml` | Contenido de la carpeta de la pila, compartido entre pantallas, e IPC `stack`. |
+| `modules/dock/DockStack.qml` | Abanico, cuadrícula y lista desplegados sobre una pantalla. |
+| `modules/dock/DockStackMenu.qml` | Menú de clic derecho de la pila. |
+| `modules/dock/DockStackIcon.qml`, `DockStackThumb.qml` | Icono del dock y vista previa de cada archivo. |
+| `scripts/dock-stack.py` | Lista y ordena la carpeta, genera vistas previas y abre un elemento. |
 | `modules/dock/DockSettingsMenu.qml` | Ajustes del dock y submenú de posición, abiertos desde el fondo o separadores. |
 | `scripts/dock-window.py` | Operaciones verificadas sobre una ventana de Hyprland mediante JSON. |
 | `scripts/dock-system.py` | Ubicación real de Descargas, estado de la papelera del usuario y apertura de carpetas. |
@@ -171,8 +228,6 @@ También se comprobaron con una instancia temporal: borde y ocultamiento, amplia
 Referencias de API: [máscaras de entrada de Quickshell](https://quickshell.org/docs/v0.3.2/types/Quickshell/QsWindow/), [Hyprland en Quickshell](https://quickshell.org/docs/v0.3.2/types/Quickshell.Hyprland/Hyprland/), [dispatchers Lua de Hyprland](https://wiki.hypr.land/configuring/core/dispatchers/) y [arrastre interno de Qt Quick](https://doc.qt.io/qt-6/qml-qtquick-drag.html).
 
 La reserva usa el cuerpo del dock en reposo, su margen y 6 px de separación; no incluye el área transparente adicional de ampliación y tooltips. Una capa independiente con `exclusiveZone` permite mantener el dock visual en el borde sin desplazarlo por su propia reserva. Fullscreen libera esa franja y desactiva tanto el sensor como la región de interacción, sin cambiar la preferencia guardada. Las ventanas flotantes mantienen su colocación libre, como el resto de las capas del escritorio.
-
-El menú de clic derecho de Descargas incluye accesos a la carpeta personal, Escritorio, Documentos, Imágenes, Música, Vídeos, Plantillas y Público. Resuelve cada carpeta con `xdg-user-dir`, respetando las rutas y los nombres configurados por el usuario; no crea ni mueve directorios.
 
 El menú de una aplicación termina con **Cerrar ventana**. Si hay varias, muestra una acción **Cerrar · título** por ventana al final de la lista, incluidas las minimizadas. Usa la petición normal de cierre y las comprobaciones de dirección/PID existentes; no termina a la fuerza todos los procesos de la aplicación.
 

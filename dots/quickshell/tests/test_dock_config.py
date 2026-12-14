@@ -70,6 +70,15 @@ TestCase {
   compare(saved.custom,"keep");compare(saved.position,"left");compare(saved.magnification,1.7);
   compare(saved.autoHide,false);compare(DockConfig.magnification,1.7);compare(defaultsFile.writes,0);
  }
+ function test_stack_choices_are_validated_and_saved_as_overrides(){
+  compare(DockConfig.stackFolder,"downloads");compare(DockConfig.stackSort,"added");
+  compare(DockConfig.stackDisplay,"stack");compare(DockConfig.stackView,"fan");
+  DockConfig.setStack("folder","pictures");DockConfig.setStack("view","grid");
+  compare(DockConfig.stackFolder,"pictures");compare(DockConfig.stackView,"grid");
+  compare(JSON.parse(personal.written),{stackFolder:"pictures",stackView:"grid"});
+  personal.payload='{"stackFolder":"/etc","stackSort":"size","stackView":7}';personal.reload();
+  compare(DockConfig.stackFolder,"downloads");compare(DockConfig.stackSort,"added");compare(DockConfig.stackView,"fan");
+ }
  function test_new_defaults_apply_to_options_without_an_override(){
   DockConfig.setPosition("left");
   defaultsFile.payload='{"iconSize":56,"position":"right"}';defaultsFile.reload();

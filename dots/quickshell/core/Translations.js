@@ -260,7 +260,6 @@ var english = {
     "Silenciar": "Mute",
     "Menú de la aplicación": "Application menu",
     "Sistema de notificación de fallos": "Crash notification system",
-    "Abrir Descargas": "Open Downloads",
     "Abrir Papelera": "Open Wastebin",
     "Mover a la papelera": "Move to Wastebin",
     "Imágenes": "Pictures",

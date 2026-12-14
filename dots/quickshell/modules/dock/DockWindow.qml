@@ -56,7 +56,9 @@ PanelWindow {
     readonly property bool isFocused: Hyprland.focusedMonitor?.name === screen.name
     readonly property int iconCount: entries.filter(item => item.kind !== "separator").length
     readonly property real iconSize: Math.max(16, Math.min(DockConfig.iconSize, Math.floor((availableAlong - DockConfig.padding * 2 - DockConfig.separatorWidth * 2) / Math.max(1, iconCount)) - DockConfig.spacing))
-    readonly property bool menuOpen: dockMenu.visible || settingsMenu.visible
+    readonly property bool menuOpen: dockMenu.visible || settingsMenu.visible || stackMenu.visible || stackOpen
+    required property var stack
+    readonly property bool stackOpen: folderStack.shown
     readonly property var modelEntries: {
         const minimized = DockAnimation.visibleThumbnails(state.minimizedItems, pendingThumbnail, DockConfig.maxMinimized);
         const total = state.minimizedItems.length + (pendingThumbnail && !state.minimizedItems.some(item => item.id === pendingThumbnail.id) ? 1 : 0);
@@ -80,10 +82,12 @@ PanelWindow {
             }
         ], [
             {
+                // Keeps its id when the folder changes: restore effects and
+                // the minimized section are placed relative to it.
                 kind: "downloads",
                 id: "downloads",
-                name: Language.t("Descargas"),
-                icon: "folder-downloads"
+                name: stack.current.name,
+                icon: stack.current.icon
             }
         ], minimized, extra > 0 ? [
             {
@@ -150,6 +154,8 @@ PanelWindow {
     function closeMenusForMinimize() {
         dockMenu.visible = false;
         settingsMenu.visible = false;
+        stackMenu.visible = false;
+        folderStack.close();
         tooltipText = "";
     }
     DockMinimizeEffect {
@@ -177,6 +183,8 @@ PanelWindow {
             });
         else if (entry.kind === "more")
             openAppMenu(entry, source);
+        else if (entry.kind === "downloads")
+            toggleStack();
         else
             state.openFolder(entry.kind);
     }
@@ -188,10 +196,36 @@ PanelWindow {
     }
     function openAppMenu(entry, source) {
         settingsMenu.visible = false;
-        dockMenu.open(entry, source);
+        folderStack.close();
+        if (entry.kind === "downloads") {
+            dockMenu.visible = false;
+            clearTooltip(source);
+            stackMenu.open(source);
+        } else {
+            stackMenu.visible = false;
+            dockMenu.open(entry, source);
+        }
+    }
+    function openStack() {
+        if (fullscreenOnScreen || !visible)
+            return;
+        const slot = slots.itemAt(entries.findIndex(entry => entry.kind === "downloads"));
+        if (!slot)
+            return;
+        closeMenusForMinimize();
+        tooltipSource = null;
+        folderStack.open(slot);
+    }
+    function toggleStack() {
+        if (stackOpen)
+            folderStack.close();
+        else
+            openStack();
     }
     function openSettings(source, x, y) {
         dockMenu.visible = false;
+        stackMenu.visible = false;
+        folderStack.close();
         tooltipText = "";
         tooltipSource = null;
         settingsMenu.open(source, x, y);
@@ -234,6 +268,8 @@ PanelWindow {
             previewTimer.stop();
             dockMenu.visible = false;
             settingsMenu.visible = false;
+            stackMenu.visible = false;
+            folderStack.close();
             tooltipText = "";
             tooltipSource = null;
         }
@@ -266,6 +302,8 @@ PanelWindow {
         function onHideRequested() {
             dockMenu.visible = false;
             settingsMenu.visible = false;
+            stackMenu.visible = false;
+            folderStack.close();
             dock.preview = false;
             dock.launchPreview = false;
             previewTimer.stop();
@@ -282,6 +320,14 @@ PanelWindow {
         }
 
         target: dock.state
+    }
+    Connections {
+        function onToggleRequested() {
+            if (dock.isFocused)
+                dock.toggleStack();
+        }
+
+        target: dock.stack
     }
     Timer {
         id: launchFeedback
@@ -463,6 +509,8 @@ PanelWindow {
                             onClicked: modifiers => dock.activate(slot.modelData, modifiers, dockIcon)
                             onMenuRequested: source => dock.openAppMenu(slot.modelData, source)
                             onMiddleClicked: {
+                                if (slot.modelData.kind === "downloads")
+                                    dock.state.openFolder(DockConfig.stackFolder);
                                 if (!["app", "minimized"].includes(slot.modelData.kind))
                                     return;
                                 const matches = dock.state.windowsFor(slot.modelData.appId || "").filter(w => !dock.state.isMinimized(w));
@@ -509,6 +557,16 @@ PanelWindow {
     }
     DockSettingsMenu {
         id: settingsMenu
+
+        dockWindow: dock
+    }
+    DockStack {
+        id: folderStack
+
+        dockWindow: dock
+    }
+    DockStackMenu {
+        id: stackMenu
 
         dockWindow: dock
     }

@@ -157,6 +157,41 @@ def freedesktop_thumbnail(path, mtime):
     return ''
 
 
+def thumbnail_path(path, mtime, directory):
+    """Where the rendered preview of this version of the file lives."""
+    digest = hashlib.sha256(f'{path}\0{mtime}'.encode()).hexdigest()
+    return directory / (digest + '.png')
+
+
+def render_thumbnail(path, mtime, directory):
+    """Render a video or PDF preview into the cache; return its URI or ''."""
+    try:
+        directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+        image = thumbnail_path(path, mtime, directory)
+        if not image.exists():
+            if path.suffix.lower() == '.pdf':
+                command = ['pdftoppm', '-f', '1', '-singlefile', '-scale-to', '256', '-png',
+                           str(path), str(image.with_suffix(''))]
+            else:
+                command = ['ffmpeg', '-nostdin', '-loglevel', 'error', '-ss', '1', '-i', str(path),
+                           '-frames:v', '1', '-vf', 'scale=256:-1', '-y', str(image)]
+            subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, timeout=8)
+        return image.as_uri() if image.exists() else ''
+    except (OSError, subprocess.SubprocessError):
+        return ''
+
+
+def prune_thumbnails(directory):
+    # Bound disposable cache growth; source files are never touched.
+    try:
+        files = sorted(directory.glob('*.png'), key=lambda p: p.stat().st_mtime)
+        for old in files[:-400]:
+            old.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
 class Worker:
     def __init__(self, config):
         self.config = {**DEFAULTS, **{k: v for k, v in config.items() if k in DEFAULTS}}
@@ -252,31 +287,11 @@ class Worker:
                 path, mtime = self.pending_thumbs.get(timeout=.5)
             except queue.Empty:
                 continue
-            try:
-                self.thumb_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
-                digest = hashlib.sha256(f'{path}\0{mtime}'.encode()).hexdigest()
-                image = self.thumb_dir / (digest + '.png')
-                if not image.exists():
-                    if path.suffix.lower() == '.pdf':
-                        command = ['pdftoppm', '-f', '1', '-singlefile', '-scale-to', '256', '-png',
-                                   str(path), str(image.with_suffix(''))]
-                    else:
-                        command = ['ffmpeg', '-nostdin', '-loglevel', 'error', '-ss', '1', '-i', str(path),
-                                   '-frames:v', '1', '-vf', 'scale=256:-1', '-y', str(image)]
-                    subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                   stderr=subprocess.DEVNULL, timeout=8)
-                if image.exists():
-                    self.thumbs[str(path)] = image.as_uri()
-                    self.emit('thumb', path=str(path), thumb=image.as_uri())
-            except (OSError, subprocess.SubprocessError):
-                pass
-            # Bound disposable cache growth; source files are never touched.
-            try:
-                files = sorted(self.thumb_dir.glob('*.png'), key=lambda p: p.stat().st_mtime)
-                for old in files[:-400]:
-                    old.unlink(missing_ok=True)
-            except OSError:
-                pass
+            thumb = render_thumbnail(path, mtime, self.thumb_dir)
+            if thumb:
+                self.thumbs[str(path)] = thumb
+                self.emit('thumb', path=str(path), thumb=thumb)
+            prune_thumbnails(self.thumb_dir)
 
     # ---------------------------------------------------------------- watch
     def watch_loop(self):

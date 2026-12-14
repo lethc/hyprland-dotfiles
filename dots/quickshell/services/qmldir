@@ -5,6 +5,7 @@ BluetoothState 1.0 BluetoothState.qml
 VpnState 1.0 VpnState.qml
 SunsetState 1.0 SunsetState.qml
 DockState 1.0 DockState.qml
+DockStackState 1.0 DockStackState.qml
 GlobalMenuState 1.0 GlobalMenuState.qml
 HyprlandStartup 1.0 HyprlandStartup.qml
 SnapState 1.0 SnapState.qml

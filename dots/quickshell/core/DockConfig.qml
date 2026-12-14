@@ -34,10 +34,24 @@ Scope {
     readonly property int separatorWidth: number("separatorWidth", 28, 16, 64)
     readonly property int showDelay: number("showDelay", 100, 0, 2000)
     readonly property int spacing: number("spacing", 12, 6, 24)
+    // The folder stack next to the Trash (macOS "Stacks").
+    readonly property string stackDisplay: choice("stackDisplay", ["folder", "stack"], "stack")
+    readonly property string stackFolder: choice("stackFolder", ["downloads", "home", "desktop", "documents", "pictures", "music", "videos", "templates", "public"], "downloads")
+    readonly property string stackSort: choice("stackSort", ["name", "added", "modified", "created", "kind"], "added")
+    readonly property string stackView: choice("stackView", ["fan", "grid", "list", "auto"], "fan")
     property var defaults: ({})
     property var preferences: ({})
     readonly property var values: Object.assign({}, defaults, preferences)
 
+    function choice(key, allowed, fallback) {
+        return allowed.includes(values[key]) ? values[key] : fallback;
+    }
+    // key: "display", "folder", "sort" or "view".
+    function setStack(key, value) {
+        const patch = {};
+        patch["stack" + key.charAt(0).toUpperCase() + key.slice(1)] = value;
+        update(patch);
+    }
     function number(key, fallback, minimum, maximum) {
         const value = values[key];
         return typeof value === "number" && Number.isFinite(value) ? Math.max(minimum, Math.min(maximum, value)) : fallback;

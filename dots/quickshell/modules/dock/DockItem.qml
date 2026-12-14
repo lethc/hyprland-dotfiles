@@ -78,7 +78,17 @@ Item {
         AppIcon {
             anchors.fill: parent
             iconSource: tile.dockWindow.desktop.appIcon(tile.entry.icon || "application-x-executable")
-            visible: !["minimized", "launchpad"].includes(tile.entry.kind)
+            visible: !["minimized", "launchpad", "downloads"].includes(tile.entry.kind)
+        }
+        Loader {
+            anchors.fill: parent
+            active: tile.entry.kind === "downloads"
+            sourceComponent: Component {
+                DockStackIcon {
+                    dockWindow: tile.dockWindow
+                    folderIcon: tile.entry.icon || "folder-downloads"
+                }
+            }
         }
         LaunchpadIcon {
             anchors.fill: parent
