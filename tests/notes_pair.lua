@@ -71,11 +71,19 @@ local second=appearAll()
 searchKey() check('SUPER + SHIFT + C hides its search',not visible)
 searchKey() check('and shows it',visible and alive(second.search))
 
--- SUPER + C hides what SUPER + SHIFT + C opened, then replaces it when shown.
+-- SUPER + C only hides and shows what SUPER + SHIFT + C opened.
 notesKey()
-check('SUPER + C hides the search',not visible and alive(second.search) and #launched==0)
+check('SUPER + C hides the search',not visible)
 notesKey()
-check('the next one swaps in the file picker',visible and not alive(second.search) and table.concat(launched,',')=='tv')
+check('and shows that same search',visible and alive(second.search) and #launched==0)
+notesKey() notesKey()
+check('as often as wanted',visible and alive(second.search) and #launched==0)
+
+-- Once the search has been quit, SUPER + C starts the file picker.
+windows[second.search.address]=nil
+notesKey() check('hides what is left',not visible and #launched==0)
+notesKey()
+check('then starts the file picker',visible and table.concat(launched,',')=='tv')
 local third=appearAll()
 
 -- A terminal editing a note is put aside, never closed, and comes back.
@@ -85,8 +93,16 @@ searchKey()
 check('the editor survives',alive(third.tv) and third.tv.workspace.name==parked)
 local fourth=appearAll()
 notesKey() notesKey()
-check('the editor returns',third.tv.workspace.name==pair and #launched==0)
-check('the idle search made way for it',not alive(fourth.search))
+check('SUPER + C keeps the search meanwhile',alive(fourth.search) and third.tv.workspace.name==parked)
+windows[fourth.search.address]=nil
+notesKey() notesKey()
+check('the editor returns once the search is gone',third.tv.workspace.name==pair and #launched==0)
+
+-- Hidden again while the search is still starting.
+windows={};visible=false;launched={}
+notes=dofile('config/notes_pair.lua')
+searchKey() notesKey() notesKey()
+check('the starting search is kept',table.concat(launched,',')=='search,obsidian')
 
 -- The other shortcut pressed before the first terminal appeared.
 windows={};visible=false;launched={}
@@ -96,9 +112,11 @@ local late=appearAll()
 check('the unwanted picker closes on arrival',not alive(late.tv) and alive(late.search))
 
 -- Without process information a terminal is kept.
-searchKey() searchKey()
-processes[late.search.pid]=nil
-searchKey() searchKey()
-notesKey() notesKey()
-check('unknown state is never closed',alive(late.search) and late.search.workspace.name==parked)
+windows={};visible=false;launched={}
+notes=dofile('config/notes_pair.lua')
+notesKey()
+local unknown=appearAll()
+processes[unknown.tv.pid]=nil
+searchKey()
+check('unknown state is never closed',alive(unknown.tv) and unknown.tv.workspace.name==parked)
 print('PASS: notes pair shortcuts, replacement, editor safety and late windows')

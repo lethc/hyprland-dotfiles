@@ -108,6 +108,15 @@ local function pair_visible()
     return active and active.name == pair_space
 end
 
+-- The search already in the pair, or still on its way there.
+local function occupant()
+    for _, app in ipairs({ "search", "television" }) do
+        local window = find_app(app)
+        if window and window.workspace.name == pair_space then return app end
+    end
+    if selected and launching[selected] then return selected end
+end
+
 local function set_split()
     if not pair_visible() then return end
     local terminal = find_app(selected)
@@ -137,15 +146,18 @@ end)
 
 function notes_pair.open(mode)
     if mode ~= "television" and mode ~= "search" then return end
+    -- SUPER + C shows and hides whichever search is there; it only starts the
+    -- file picker when there is none. SUPER + SHIFT + C brings in the text
+    -- search, or hides it when it is already showing.
+    local toggle_only = mode == "television"
     if pair_visible() then
-        -- SUPER + C hides the pair whatever it shows; SUPER + SHIFT + C only
-        -- hides its own search, and otherwise swaps it in.
-        if mode == "television" or selected == mode then
+        if toggle_only or selected == mode then
             hl.dispatch(hl.dsp.workspace.toggle_special(config.special_notes_pair))
             return
         end
     else
         hl.dispatch(hl.dsp.workspace.toggle_special(config.special_notes_pair))
+        if toggle_only then mode = occupant() or mode end
     end
     selected = mode
 
