@@ -27,7 +27,9 @@ def user_directory(action):
                                 text=True, timeout=2, check=True)
         value = result.stdout.strip()
         path = Path(value).expanduser()
-        if value and path.is_absolute():
+        # Pointing a directory at $HOME is how XDG disables it; prefer the
+        # conventional folder over showing the whole home under its name.
+        if value and path.is_absolute() and path != Path.home():
             return str(path)
     except (OSError, subprocess.SubprocessError):
         pass

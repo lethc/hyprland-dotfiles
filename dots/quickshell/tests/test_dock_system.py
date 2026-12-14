@@ -39,6 +39,10 @@ class DockFolderTests(unittest.TestCase):
             with self.subTest(value=value), patch.object(dock.subprocess, 'run', return_value=SimpleNamespace(stdout=value)), patch.object(dock.Path, 'home', return_value=Path('/home/user')):
                 self.assertEqual(dock.user_directory('documents'), '/home/user/Documents')
 
+    def test_directory_disabled_by_pointing_at_home_uses_the_conventional_folder(self):
+        with patch.object(dock.subprocess, 'run', return_value=SimpleNamespace(stdout='/home/user/\n')), patch.object(dock.Path, 'home', return_value=Path('/home/user')):
+            self.assertEqual(dock.user_directory('pictures'), '/home/user/Pictures')
+
     def test_home_does_not_call_xdg_resolver(self):
         with patch.object(dock.Path, 'home', return_value=Path('/home/user')), patch.object(dock.subprocess, 'run') as resolve, patch.object(dock.subprocess, 'Popen') as launch:
             dock.open_folder('home')
