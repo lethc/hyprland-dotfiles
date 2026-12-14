@@ -51,6 +51,46 @@ local function find_app(app)
     return existing
 end
 
+-- Whether Neovim runs under a terminal. When unsure, say yes: closing it then
+-- would lose unsaved changes.
+local function editing(pid)
+    local function read(path)
+        local file = io.open(path, "r")
+        if not file then return end
+        local text = file:read("*a")
+        file:close()
+        return text
+    end
+    local function search(parent)
+        local children = read(("/proc/%d/task/%d/children"):format(parent, parent))
+        for child in (children or ""):gmatch("%d+") do
+            if read("/proc/" .. child .. "/comm") == "nvim\n" or search(tonumber(child)) then return true end
+        end
+        return false
+    end
+    if not pid or not read(("/proc/%d/task/%d/children"):format(pid, pid)) then return true end
+    return search(pid)
+end
+
+-- Both searches share one place. A picker holds nothing, so the other one
+-- replaces it; a terminal already editing a note is only put aside.
+local function retire(window)
+    if editing(window.pid) then
+        arrange(window, parked_space)
+    else
+        hl.dispatch(hl.dsp.window.close({ window = "address:" .. window.address }))
+    end
+end
+
+local function retire_app(app)
+    for _, window in ipairs(hl.get_windows({ mapped = true })) do
+        local space = window.workspace and window.workspace.name
+        if app_for(window) == app and (space == pair_space or space == parked_space) then
+            retire(window)
+        end
+    end
+end
+
 local function open_app(app)
     local window = find_app(app)
     if window then
@@ -87,14 +127,20 @@ hl.on("window.open", function(window)
     if not app or not launching[app] or not window.workspace or geometry.auxiliary(window) then return end
     launching[app]:set_enabled(false)
     launching[app] = nil
-    arrange(window, (app == "obsidian" or app == selected) and pair_space or parked_space)
+    if app == "obsidian" or app == selected then
+        arrange(window, pair_space)
+    else
+        retire(window) -- The other shortcut was pressed while this one started.
+    end
     set_split()
 end)
 
 function notes_pair.open(mode)
     if mode ~= "television" and mode ~= "search" then return end
     if pair_visible() then
-        if selected == mode then
+        -- SUPER + C hides the pair whatever it shows; SUPER + SHIFT + C only
+        -- hides its own search, and otherwise swaps it in.
+        if mode == "television" or selected == mode then
             hl.dispatch(hl.dsp.workspace.toggle_special(config.special_notes_pair))
             return
         end
@@ -103,11 +149,7 @@ function notes_pair.open(mode)
     end
     selected = mode
 
-    -- Keep the idle terminal available without occupying a third tile.
-    local other = find_app(mode == "television" and "search" or "television")
-    if other and other.workspace.name == pair_space then
-        arrange(other, parked_space)
-    end
+    retire_app(mode == "television" and "search" or "television")
     open_app(mode)
     open_app("obsidian")
     set_split()
