@@ -79,7 +79,7 @@ git clone https://aur.archlinux.org/yay-bin.git ~/Downloads/Git/yay-bin/
 cd  ~/Downloads/Git/yay-bin
 makepkg -si --noconfirm
 
-yay -S --noconfirm --answerclean All --answerdiff None zsh-syntax-highlighting zsh-autosuggestions zsh-completions zsh-sudo-git darkly-bin ttf-material-symbols-variable-git
+yay -S --noconfirm --answerclean All --answerdiff None zsh-syntax-highlighting zsh-autosuggestions zsh-completions zsh-sudo-git darkly-bin ttf-material-symbols-variable-git ttf-wps-fonts
 
 # Alternative installation to ttf-google-sans-flex-variable in AUR (Failing to install right now)
 # Install the text font directly from Google Fonts. Pin the revision and hashes
