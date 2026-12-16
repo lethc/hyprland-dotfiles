@@ -1,7 +1,10 @@
 """Which monitors show a window that fills the screen with rounded corners (scripts/screen-corners.py)."""
 import importlib.util
+import io
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 spec = importlib.util.spec_from_file_location('screen_corners', Path(__file__).parents[1] / 'scripts/screen-corners.py')
 corners = importlib.util.module_from_spec(spec)
@@ -62,6 +65,18 @@ class CoveredTests(unittest.TestCase):
 
     def test_starred_tags_from_hyprland_are_understood(self):
         self.assertTrue(corners.covered([client([FULL + '*', 'geometry-snap-flush*'])], MONITORS)['HDMI-A-1'])
+
+
+class ParentTests(unittest.TestCase):
+    def test_leaves_once_quickshell_is_gone(self):
+        parents = iter([100, 100, 100, 1])
+        out = io.StringIO()
+        with mock.patch.object(corners.os, 'getppid', lambda: next(parents)), \
+                mock.patch.object(corners, 'event_socket', side_effect=OSError), \
+                mock.patch.object(corners, 'look', return_value={'HDMI-A-1': False}), \
+                mock.patch.object(corners.time, 'sleep'), redirect_stdout(out):
+            corners.main()
+        self.assertEqual(out.getvalue().strip(), '{"HDMI-A-1": false}')
 
 
 if __name__ == '__main__':

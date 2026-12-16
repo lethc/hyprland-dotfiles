@@ -10,6 +10,7 @@ scales the image to cover the output and centres it, so the strip is the part of
 that lands in the top STRIP pixels. Colour wallpapers need no image.
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -118,7 +119,10 @@ class Backdrops:
 def main():
     backdrops = Backdrops()
     last = None
-    while True:
+    parent = os.getppid()
+    # Quickshell closes our pipe on a reload or restart, but we only write when the wallpaper
+    # changes: without this check we would idle on, forever, as an orphan.
+    while os.getppid() == parent:
         try:
             query = subprocess.run(['awww', 'query'], capture_output=True, text=True, timeout=3).stdout
         except (OSError, subprocess.SubprocessError):

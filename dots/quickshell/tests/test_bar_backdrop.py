@@ -1,8 +1,11 @@
 """Measuring the wallpaper under a bar: awww's report, the strip of the image, its mean and spread."""
 import importlib.util
+import io
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 from PIL import Image
 
@@ -13,6 +16,18 @@ spec.loader.exec_module(backdrop)
 QUERY = (': eDP-1: 1366x768, scale: 1, currently displaying: image: /home/u/Pictures/a, b.jpg\n'
          ': HDMI-A-1: 1920x1080, scale: 1, currently displaying: color: 202020\n'
          'not a monitor line\n')
+
+
+class ParentTests(unittest.TestCase):
+    def test_leaves_once_quickshell_is_gone(self):
+        # The parent is 100 for two looks, then init adopts us: the loop must end by itself.
+        parents = iter([100, 100, 100, 1])
+        out = io.StringIO()
+        with mock.patch.object(backdrop.os, 'getppid', lambda: next(parents)), \
+                mock.patch.object(backdrop.subprocess, 'run', side_effect=OSError), \
+                mock.patch.object(backdrop.time, 'sleep'), redirect_stdout(out):
+            backdrop.main()
+        self.assertEqual(out.getvalue().count('\n'), 1)  # one answer, the unchanged ones are not repeated
 
 
 class QueryTests(unittest.TestCase):

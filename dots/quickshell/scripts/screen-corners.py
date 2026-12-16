@@ -95,7 +95,10 @@ def main():
         events = None  # no event socket: the poll alone keeps it right, a little later
     buffer = b''
     due = [0.0]   # the first look happens at once
-    while True:
+    parent = os.getppid()
+    # Quickshell closes our pipe on a reload or restart, but we only write when the answer
+    # changes: without this check we would idle on, forever, as an orphan.
+    while os.getppid() == parent:
         now = time.monotonic()
         while due and due[0] <= now:
             due.pop(0)
