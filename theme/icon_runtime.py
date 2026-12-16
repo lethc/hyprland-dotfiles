@@ -4,8 +4,9 @@ import os
 from pathlib import Path
 
 
-# Desktop styles drawn with the Nirvana icons; Kali has Flat Remix and i3 has Sevi.
-NIRVANA_STYLES = ('current', 'bottom', 'deepin')
+# Desktop styles drawn with the Nirvana icons; only Kali keeps Flat Remix. Sevi stays
+# selectable for any style in Settings.
+NIRVANA_STYLES = ('current', 'bottom', 'deepin', 'i3')
 STYLES = ('current', 'bottom', 'deepin', 'kali', 'i3')
 
 # Icon families offered in Settings: id -> (label, light theme, dark theme).

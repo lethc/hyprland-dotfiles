@@ -18,10 +18,11 @@ Hay dos clases de iconos:
 | Groundwork (`bottom`) | `Nirvana-Light` / `Nirvana-Dark` | inferior | no | barra (`BottomTasks`) | `AppLauncher` |
 | Deepin / UOS (`deepin`) | `Nirvana-Light` / `Nirvana-Dark` | inferior (`DeepinBar`) | no | barra (`BottomTasks`) | `DeepinLauncher` |
 | Kali Linux (`kali`) | `Flat-Remix-Blue-Light` / `-Dark` | superior compacta | sí | barra (`Taskbar`) y dock | `AppLauncher` |
-| i3 (`i3`) | `SeviDDE` / `SeviDDE-dark` | inferior (`I3Bar`, `I3Tabs`) | no | ninguno (solo texto) | `AppLauncher` |
+| i3 (`i3`) | `Nirvana-Light` / `Nirvana-Dark` | inferior (`I3Bar`, `I3Tabs`) | no | ninguno (solo texto) | `AppLauncher` |
 
-`theme/icon_runtime.selected_theme` elige el tema: `current`, `bottom` y `deepin` → `Nirvana-<modo>`, `kali` → `Flat-Remix-Blue-<modo>`
-e `i3` → `SeviDDE` (claro) o `SeviDDE-dark` (oscuro). El modo es el de la paleta activa.
+`theme/icon_runtime.selected_theme` elige el tema: `current`, `bottom`, `deepin` e `i3` → `Nirvana-<modo>` y `kali` →
+`Flat-Remix-Blue-<modo>`. El modo es el de la paleta activa. Es el valor por defecto de cada estilo: en
+Ajustes → Tema del escritorio → «Iconos de …» se puede elegir otro set (SeviDDE, WhiteSur…) y el estilo lo recuerda.
 
 Para Nirvana y Flat-Remix, Quickshell resuelve los nombres con el mapa `icon-map.json`
 (`icon_runtime.icon_map`); con SeviDDE y SeviDDE-dark usa `Quickshell.iconPath`, o sea el tema de iconos de Qt.
@@ -53,9 +54,9 @@ Kali, en el dock. Cuántas resuelve cada tema:
 
 | Estilo | Tema | Aplicaciones con icono | Sin icono |
 |---|---|---|---|
-| Skyline, Groundwork, Deepin / UOS | Nirvana-Light / Dark | 138 / 142 | Zellij, Wacom Tablet finder, MongoDB Compass, Welcome Center |
+| Skyline, Groundwork, Deepin / UOS, i3 | Nirvana-Light / Dark | 138 / 142 | Zellij, Wacom Tablet finder, MongoDB Compass, Welcome Center |
 | Kali Linux | Flat-Remix-Blue-Light / Dark | 126 / 142 | 16 (lista en [icons-by-theme.md](icons-by-theme.md)) |
-| i3 | SeviDDE / SeviDDE-dark | 124 / 142 | 18 (lista en [icons-by-theme.md](icons-by-theme.md)) |
+| Cualquiera, si se elige SeviDDE | SeviDDE / SeviDDE-dark | 124 / 142 | 18 (lista en [icons-by-theme.md](icons-by-theme.md)) |
 
 En i3 la barra no dibuja iconos de aplicaciones; sí aparecen en el lanzador y en el selector de ventanas.
 

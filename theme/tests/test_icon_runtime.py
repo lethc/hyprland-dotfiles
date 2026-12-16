@@ -21,17 +21,17 @@ class IconRuntimeTests(unittest.TestCase):
             self.assertEqual(selected_theme('deepin', 'dark'), 'Nirvana-Dark')
             self.assertEqual(selected_theme('bottom', 'light'), 'Nirvana-Light')
             self.assertEqual(selected_theme('bottom', 'dark'), 'Nirvana-Dark')
-            self.assertEqual(selected_theme('i3', 'dark'), 'SeviDDE-dark')
-            self.assertEqual(selected_theme('i3', 'light'), 'SeviDDE')
+            self.assertEqual(selected_theme('i3', 'dark'), 'Nirvana-Dark')
+            self.assertEqual(selected_theme('i3', 'light'), 'Nirvana-Light')
             self.assertTrue(managed_theme('Nirvana-Dark'))
 
     def test_family_selection_per_style(self):
         self.assertEqual(selected_theme('current', 'dark', 'sevi'), 'SeviDDE-dark')
-        self.assertEqual(selected_theme('i3', 'light', 'nirvana'), 'Nirvana-Light')
+        self.assertEqual(selected_theme('i3', 'light', 'sevi'), 'SeviDDE')
         self.assertEqual(selected_theme('i3', 'light', 'whitesur'), 'WhiteSur-light')
         self.assertEqual(selected_theme('kali', 'dark', 'unknown'), 'Flat-Remix-Blue-Dark')
         self.assertEqual([icon_runtime.default_family(s) for s in ('current', 'bottom', 'deepin', 'kali', 'i3')],
-                         ['nirvana', 'nirvana', 'nirvana', 'flat-remix', 'sevi'])
+                         ['nirvana', 'nirvana', 'nirvana', 'flat-remix', 'nirvana'])
 
     def test_a_chosen_family_needs_both_variants_installed(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -42,9 +42,9 @@ class IconRuntimeTests(unittest.TestCase):
             with patch('icon_runtime.icon_roots', return_value=[root]):
                 self.assertEqual([f['id'] for f in icon_runtime.available_families()], ['breeze'])
                 self.assertEqual(icon_runtime.family_for('i3', {'iconSets': {'i3': 'breeze'}}), 'breeze')
-                self.assertEqual(icon_runtime.family_for('i3', {'iconSets': {'i3': 'reversal'}}), 'sevi')
-                self.assertEqual(icon_runtime.family_for('i3', {'iconSets': {'i3': 'nope'}}), 'sevi')
-                self.assertEqual(icon_runtime.family_for('i3', {'iconSets': 'bad'}), 'sevi')
+                self.assertEqual(icon_runtime.family_for('i3', {'iconSets': {'i3': 'reversal'}}), 'nirvana')
+                self.assertEqual(icon_runtime.family_for('i3', {'iconSets': {'i3': 'nope'}}), 'nirvana')
+                self.assertEqual(icon_runtime.family_for('i3', {'iconSets': 'bad'}), 'nirvana')
 
     def test_adaptive_folders_default_on_and_honour_both_switches(self):
         self.assertTrue(icon_runtime.adaptive_folders('current', {}))

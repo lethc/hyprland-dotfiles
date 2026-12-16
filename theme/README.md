@@ -35,8 +35,8 @@ a ejecutar el instalador.
 ## Uso
 
 El escritorio principal tipo macOS utiliza **Nirvana-Light/Nirvana-Dark** según
-el modo de la paleta. Groundwork y Deepin / UOS usan también Nirvana. El estilo Kali conserva Flat Remix;
-i3 usa SeviDDE en modo claro y SeviDDE-dark en modo oscuro. El dock, el buscador y las
+el modo de la paleta. Groundwork, Deepin / UOS e i3 usan también Nirvana. El estilo Kali conserva Flat Remix;
+SeviDDE sigue disponible en cualquier estilo desde Ajustes. El dock, el buscador y las
 notificaciones consultan el mapa de iconos heredados del tema activo.
 Los identificadores de Dolphin (`org.kde.dolphin` y `dolphin`) usan el dibujo
 original `dde-file-manager`, también al reinstalar el tema.
@@ -81,18 +81,18 @@ set del estilo activo y, si es Nirvana, activa o desactiva las carpetas con el c
 acento. Cada estilo recuerda su elección en `dots/quickshell/state/appearance.json`:
 
 ```json
-"iconSets": {"deepin": "sevi"},
+"iconSets": {"i3": "sevi"},
 "adaptiveFolders": {"current": false}
 ```
 
-Sin entrada se usa el valor por defecto: Nirvana en Skyline, Groundwork y Deepin, Flat
-Remix en Kali y SeviDDE en i3; las carpetas adaptativas están activas. Los sets son
+Sin entrada se usa el valor por defecto: Nirvana en Skyline, Groundwork, Deepin e i3, y Flat
+Remix en Kali; las carpetas adaptativas están activas. Los sets son
 `nirvana`, `sevi`, `flat-remix`, `whitesur`, `reversal` y `breeze`, y solo se ofrecen los
 que tienen instaladas las variantes clara y oscura (el modo lo decide la paleta). Desde la
 terminal:
 
 ```bash
-python3 ~/.config/hypr/theme/theme-manager.py icons i3 --set nirvana
+python3 ~/.config/hypr/theme/theme-manager.py icons i3 --set sevi
 python3 ~/.config/hypr/theme/theme-manager.py icons current --adaptive off
 ```
 
