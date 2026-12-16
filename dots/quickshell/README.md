@@ -473,7 +473,7 @@ Al comprobar un cambio de estructura, revisa ambas pantallas, los atajos de laun
 
 ## Menú global de aplicaciones
 
-El menú de la ventana activa aparece junto a los iconos de aplicaciones del workspace, en la pantalla enfocada. Usa la paleta del escritorio y muestra «…» cuando faltan píxeles antes del reloj. Con una ventana enfocada, solo aparece cuando la aplicación exporta un menú real compatible mediante D-Bus. Sin ninguna ventana enfocada, se muestran los menús Escritorio, Archivo, Editar, Ver, Ir, Ventana y Ayuda, con acciones nativas de Arch/Hyprland. Las operaciones que requieren selección o ventana permanecen deshabilitadas.
+El menú de la ventana activa aparece junto a los iconos de aplicaciones del workspace, en la pantalla enfocada. Usa la paleta del escritorio y muestra «…» cuando faltan píxeles antes del reloj. Con una ventana enfocada, solo aparece cuando la aplicación exporta un menú real compatible mediante D-Bus. Sin ninguna ventana enfocada, se muestran los menús Escritorio, Archivo, Editar, Ver, Ir, Ventana y Ayuda, con acciones nativas de Arch/Hyprland. Las operaciones que requieren selección o ventana permanecen deshabilitadas. Los iconos de cada entrada son los del tema Nirvana activo: las acciones de Dolphin (`edit-copy`, `tab-new`, `view-filter`…) son los iconos redondeados y de dos tonos de `nirvana-icons/tools/nirvana_actions.py`, claros u oscuros según el modo, no los trazos rectos de Sevi.
 
 `services/GlobalMenuState.qml` administra un único puente `scripts/global-menu.py`; `modules/bar/GlobalMenuBar.qml` y `GlobalMenuPopup.qml` presentan sus categorías y acciones. El puente no modifica el entorno; la activación general GTK 3 usa `GTK3_MODULES` desde el fragmento de sesión y `environment.d`, conservando los portales.
 
