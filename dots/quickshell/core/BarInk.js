@@ -37,7 +37,7 @@ function flipped(color) {
 // There is no line where it ends. Its opacity at a distance y from the top edge, for a fade
 // that ends at `total` px, is top * (1 - y / total) ^ fadePower.
 var fadeBase = 0.5;   // opacity at the top edge when the wallpaper asks for nothing more
-var fadeReach = 40;   // px the fade goes on below the bar
+var fadeReach = 96;   // px the fade goes on below the bar (about four bars, as the macOS menu bar casts)
 var fadePower = 1.4;  // 1 would be a straight ramp; more keeps it dark longer, then lets go sooner
 var typicalBar = 24;  // the bar's height, for estimates that have no real one at hand
 
@@ -58,7 +58,7 @@ function fadeTop(scrim, height) {
 // The glass bar: a light tint of the theme's background over the blurred wallpaper, on a soft
 // shadow of its own: the opacity of the tint, and of the shadow at the bar's lower edge.
 var glassTint = 0.3;
-var glassShadow = 0.28;
+var glassShadow = 0.3;
 
 // How much of the theme's background tints the bar behind its text: none without material.
 function tintAlpha(material) {

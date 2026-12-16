@@ -132,7 +132,7 @@ La barra de Skyline es de **cristal** por defecto (véase más abajo) o, si se p
 El degradado es el fondo del tema, más oscuro en el borde superior de la pantalla, que se va desvaneciendo hacia abajo —sigue por debajo de la barra hasta dejar el
 wallpaper limpio— sin ninguna línea ni borde de blur donde acabe. `widgets/BarSurface.qml` dibuja
 su primer tramo (`widgets/BarFadeFill.qml`; opacidad `top · (1 − y/total)^1,4`, con `fadeBase`
-0,5 y 40 px más allá de la barra, todo en `core/BarInk.js`), y `modules/bar/BarFadeTail.qml` el resto: una
+0,5 y 96 px más allá de la barra, todo en `core/BarInk.js`), y `modules/bar/BarFadeTail.qml` el resto: una
 franja en la capa inferior, bajo las ventanas, con el espacio de nombres `quickshell-bar-fade`. La
 franja también rellena el hueco de wallpaper que queda entre la barra y las esquinas redondeadas
 de una ventana a pantalla completa. Ni la barra ni la franja piden blur al compositor.
@@ -147,7 +147,7 @@ ventana para refractarlo (`widgets/BarGlassLayers.qml`): el compositor desenfoca
 barra, encima va un tinte ligero del fondo del tema (`glassTint` 0,3), un brillo suave sobre la mitad
 superior y hacia los extremos, y bordes con grosor: una línea clara arriba, otra clara en el borde
 inferior y una oscura justo debajo. La sombra que proyecta sobre el wallpaper es la misma franja de
-`BarFadeTail`, que arranca en `glassShadow` (0,28) y se apaga en 40 px. Es la única variante que pide
+`BarFadeTail`, que arranca en `glassShadow` (0,3) y se apaga en 96 px. Es la única variante que pide
 blur: `BarMaterialState` activa `quickshell-bar-glass` (corte alfa 0,1, porque el tinte queda por
 debajo del general) y desactiva `quickshell-bar-no-blur`. Las mismas reglas de texto legible valen
 para él: el tinte sube hasta la opacidad que pida el wallpaper. La elección
