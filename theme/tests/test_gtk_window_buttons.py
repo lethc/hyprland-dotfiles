@@ -1,7 +1,8 @@
-"""GTK title-bar buttons follow the same hover choice as Hyprbar."""
+"""GTK title-bar buttons follow the same size, hover and glossy choices as Hyprbar."""
 import importlib.util
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -26,6 +27,38 @@ class StylesheetTests(unittest.TestCase):
             self.assertEqual(css.count(':not(:hover)'), 3)
             self.assertIn('color: transparent', css)
 
+    def test_glossy_buttons_get_hyprbars_face_in_every_state(self):
+        for version in (3, 4):
+            css = buttons.stylesheet(version, False, True)
+            self.assertTrue(css.startswith(buttons.HEADER))
+            # three buttons x normal/hover/pressed, each a lit gradient plus a thin ring
+            self.assertEqual(css.count('radial-gradient'), 9)
+            self.assertEqual(css.count('inset 0 0 0 1px'), 9)
+            self.assertEqual(css.count(':hover'), 3)
+            self.assertEqual(css.count(':active'), 3)
+            self.assertNotIn('transparent', css)
+            self.assertEqual(buttons.stylesheet(version, False, False), buttons.HEADER)
+
+    def test_glossy_and_individual_hover_combine(self):
+        css = buttons.stylesheet(4, True, True)
+        self.assertEqual(css.count('radial-gradient'), 9)
+        self.assertIn('color: transparent', css)
+
+    def test_the_theme_sizes_the_buttons_like_hyprbar(self):
+        lua = (THEME_DIR.parent / 'config/plugin/bar.lua').read_text()
+        sizes = set(re.findall(r'^\s+size = (\d+),', lua, re.M))
+        self.assertEqual(len(sizes), 1)  # all three buttons share one size
+        size = sizes.pop()
+        padding = re.search(r'^\s+bar_button_padding = (\d+)', lua, re.M)[1]
+        for version in (3, 4):
+            css = (buttons.THEME / f'gtk-{version}.0/widgets.css').read_text()
+            block = css[css.index("Match Hyprbar's buttons"):][:600]
+            self.assertIn(f'min-width: {size}px;', block)
+            self.assertIn(f'{size}px circles, {padding}px apart', block)
+        gtk4 = (buttons.THEME / 'gtk-4.0/widgets.css').read_text()
+        self.assertIn(f'border-spacing: {padding}px;', gtk4)
+        self.assertIn(f'-gtk-icon-size: {int(size) - 2}px;', gtk4)  # plus 1px of padding on each side
+
     def test_the_theme_shows_the_group_and_loads_the_override_last(self):
         for version, group in ((3, '.window-buttons-hover > button.close'), (4, 'windowcontrols:hover > button.close')):
             folder = buttons.THEME / f'gtk-{version}.0'
@@ -45,6 +78,8 @@ class ApplyTests(unittest.TestCase):
                 self.assertIn('transparent', (root / 'gtk-4.0/window-buttons.css').read_text())
                 buttons.apply(False, root)
                 self.assertEqual((root / 'gtk-3.0/window-buttons.css').read_text(), buttons.HEADER)
+                buttons.apply(False, root, glossy=True)
+                self.assertIn('radial-gradient', (root / 'gtk-3.0/window-buttons.css').read_text())
             build.assert_called_with(root / 'data/hypr-theme' / buttons.MODULE)
 
     def test_the_module_compiles_once(self):

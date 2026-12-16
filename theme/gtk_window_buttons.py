@@ -1,10 +1,12 @@
-"""Make GTK title-bar buttons show their symbols the way Hyprbar's do.
+"""Make GTK title-bar buttons behave and look the way Hyprbar's do.
 
 The RoseMidnight theme shows every symbol while the pointer is over any button.
 With "only the pointed button" chosen in Settings, window-buttons.css (generated
-next to each theme's gtk.css) hides the other two again. GTK reads it when an
-app starts. GTK3 also needs a small module (gtk-window-buttons/module.c) to know
-that the pointer is over the group; config/env.lua loads it.
+next to each theme's gtk.css) hides the other two again; with the glossy buttons
+chosen it also gives them the same lit gradient and thin ring Hyprbar draws. GTK
+reads it when an app starts. GTK3 also needs a small module
+(gtk-window-buttons/module.c) to know that the pointer is over the group;
+config/env.lua loads it.
 """
 from __future__ import annotations
 
@@ -23,15 +25,36 @@ SYMBOLS = ('minimize', 'maximize', 'close')
 PLAIN = ':not(.suggested-action):not(.destructive-action)'
 
 
-def stylesheet(version: int, individual: bool) -> str:
+# Shade of the face for each state, the way the theme tints hover and pressed.
+STATES = (('', 1.0), (':hover', 1.08), (':active', 0.9))
+
+
+def glossy_rules(version: int) -> str:
+    """Hyprbar's glossy face (hyprbars-hover/glossy.patch): lit top, darker rim, thin ring."""
+    rules = []
+    for name in SYMBOLS:
+        for state, shade in STATES:
+            base = f'shade(@rm_window_{name}, {shade})' if shade != 1.0 else f'@rm_window_{name}'
+            target = (f'windowcontrols > button.{name}{PLAIN}{state} > image' if version == 4
+                      else f'button.{name}.titlebutton{PLAIN}{state}')
+            rules.append(f'{target} {{\n'
+                         f'  background-image: radial-gradient(circle at 50% 30%, mix({base}, white, 0.3), {base} 55%, shade({base}, 0.78));\n'
+                         f'  box-shadow: inset 0 0 0 1px alpha(shade({base}, 0.45), 0.9);\n}}\n')
+    return ''.join(rules)
+
+
+def stylesheet(version: int, individual: bool, glossy: bool = False) -> str:
     """The override for one GTK version; empty rules keep the group behaviour."""
+    text = HEADER
+    if glossy:
+        text += glossy_rules(version)
     if not individual:
-        return HEADER
+        return text
     if version == 4:
         selectors = [f'windowcontrols:hover > button.{name}:not(:hover){PLAIN} > image' for name in SYMBOLS]
     else:
         selectors = [f'.window-buttons-hover > button.{name}.titlebutton:not(:hover){PLAIN}' for name in SYMBOLS]
-    return HEADER + ',\n'.join(selectors) + ' {\n  color: transparent;\n}\n'
+    return text + ',\n'.join(selectors) + ' {\n  color: transparent;\n}\n'
 
 
 def write_changed(path: Path, text: str) -> None:
@@ -59,10 +82,10 @@ def build_module(target: Path, source: Path = HERE / 'gtk-window-buttons/module.
     stamp.write_text(fingerprint)
 
 
-def apply(individual: bool, theme: Path = THEME) -> None:
+def apply(individual: bool, theme: Path = THEME, glossy: bool = False) -> None:
     for version in (3, 4):
         folder = theme / f'gtk-{version}.0'
         if folder.is_dir():
-            write_changed(folder / 'window-buttons.css', stylesheet(version, individual))
+            write_changed(folder / 'window-buttons.css', stylesheet(version, individual, glossy))
     data = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local/share')
     build_module(data / 'hypr-theme' / MODULE)

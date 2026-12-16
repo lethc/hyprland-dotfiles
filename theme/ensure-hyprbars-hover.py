@@ -6,7 +6,7 @@ Settings stores each choice in quickshell/state/hyprland.json:
 With none on (the default) the plugin hyprpm installed stays loaded; otherwise a
 copy with just the chosen patches is built and loaded. Run it without arguments
 to make the loaded plugin match the saved choices. The per-button hover choice
-also reaches GTK apps (gtk_window_buttons.py).
+and the glossy face also reach GTK apps (gtk_window_buttons.py).
 """
 import fcntl
 import getpass
@@ -146,7 +146,8 @@ def apply_to_gtk():
     """A GTK problem must not undo the title-bar switch that already happened."""
     try:
         import gtk_window_buttons
-        gtk_window_buttons.apply('hover' in wanted())
+        features = wanted()
+        gtk_window_buttons.apply('hover' in features, glossy='glossy' in features)
     except (OSError, subprocess.SubprocessError) as error:
         print(f'GTK window buttons: {error}', file=sys.stderr)
 

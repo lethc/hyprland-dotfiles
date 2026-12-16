@@ -182,7 +182,11 @@ python3 ~/.config/hypr/theme/theme-manager.py schedule \
 ## Botones de las ventanas GTK
 
 Las apps GTK y GNOME dibujan sus propios botones y siguen la misma regla que
-Hyprbar: al señalar cualquiera aparecen los tres símbolos. Con **Ajustes →
+Hyprbar: círculos de 14 px separados 9 px (`size` y `bar_button_padding` de
+`config/plugin/bar.lua`; si cambias esos valores, cambia también el tamaño en
+`gtk-3.0/widgets.css` y `gtk-4.0/widgets.css`) y, al señalar cualquiera, los
+tres símbolos. Con los botones brillantes de Ajustes → Efectos, `window-buttons.css`
+les da además el degradado y el aro fino de Hyprbar. Con **Ajustes →
 Efectos → Mostrar solo el símbolo del botón señalado**,
 `ensure-hyprbars-hover.py` también genera `gtk-N.0/window-buttons.css` (no
 versionado) para que aparezca solo el del botón bajo el cursor. Las apps leen
