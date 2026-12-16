@@ -128,24 +128,28 @@ sonidos y los errores sin captura no reproducen el sonido de éxito.
 
 ## Material de la barra superior
 
-`widgets/BarSurface.qml` usa un degradado translúcido de la paleta, con reflejo
-superior y separación inferior suaves sobre el blur de Hyprland. Los controles,
-indicadores, aplicaciones y menú global comparten resaltados en forma de pastilla
+La barra de Skyline es un **degradado**: el fondo del tema, más oscuro en el borde superior de la
+pantalla, que se va desvaneciendo hacia abajo —sigue por debajo de la barra hasta dejar el
+wallpaper limpio— sin ninguna línea ni borde de blur donde acabe. `widgets/BarSurface.qml` dibuja
+su primer tramo (`widgets/BarFadeFill.qml`; opacidad `top · (1 − y/total)^1,4`, con `fadeBase`
+0,5 y 40 px más allá de la barra, todo en `core/BarInk.js`), y `modules/bar/BarFadeTail.qml` el resto: una
+franja en la capa inferior, bajo las ventanas, con el espacio de nombres `quickshell-bar-fade`. La
+franja también rellena el hueco de wallpaper que queda entre la barra y las esquinas redondeadas
+de una ventana a pantalla completa. Ni la barra ni la franja piden blur al compositor.
+Los controles, indicadores, aplicaciones y menú global comparten resaltados en forma de pastilla
 con el contorno de `SurfaceEdge`, animaciones breves y contraste adaptado al tema.
-Clic derecho en un espacio vacío de la barra → **Apariencia de la barra** permite
-elegir **Estándar**, **Transparente con blur** o **Transparente sin blur**. El modo
-con blur reduce el tinte
-para dejar ver el fondo desenfocado, tanto en temas claros como oscuros. La elección
-se guarda en `state/appearance.json` y se aplica a ambos monitores. Una regla
-específica de `quickshell-bar` conserva el blur por debajo del umbral alfa general;
-el resto de paneles conserva su material. **Transparente sin blur** elimina el
-material completo y ambas líneas de separación. `BarMaterialState` conmuta una
-regla de Hyprland específica para la barra, conservando el blur de los menús.
+Los demás estilos (Kali, Deepin, barra inferior) conservan su material plano con blur.
+Clic derecho en un espacio vacío de la barra → **Apariencia de la barra** permite elegir
+**Degradado** (por defecto) o **Sin efecto**, que elimina todo el material. La elección
+se guarda en `state/appearance.json` (`barMaterial`: `gradient` o `none`; los valores
+antiguos `clear` pasan a `none` y `standard`/`transparent` a `gradient`) y se aplica a ambos monitores.
+`BarMaterialState` activa la regla de Hyprland `quickshell-bar-no-blur` para el estilo Skyline,
+conservando el blur de los menús; otra regla (`quickshell-bar-fade`) mantiene sin blur las franjas.
 La preferencia se reaplica al iniciar Quickshell o recargar Hyprland; cambiarla
 no requiere recrear la barra ni recargar la configuración del compositor.
 
-**Texto legible sobre cualquier fondo.** Con la barra transparente (con o sin blur) en Skyline,
-el texto no tiene material que lo proteja: un `Theme.text` claro sobre un wallpaper claro (o
+**Texto legible sobre cualquier fondo.** El degradado es fino (0,37 de opacidad tras el texto) y «Sin efecto» no tiene nada, así que
+el texto casi no tiene material que lo proteja: un `Theme.text` claro sobre un wallpaper claro (o
 uno oscuro sobre un tema claro) desaparece. `scripts/bar-backdrop.py` (lanzado por
 `core/BarBackdropState.qml`) lee con `awww query` la imagen de cada monitor y publica, por
 salida, la franja que queda bajo la barra: luminosidad media y percentiles 10 y 90
@@ -155,16 +159,16 @@ salida, la franja que queda bajo la barra: luminosidad media y percentiles 10 y 
   `assets/shaders/bar-ink.frag` (compilado a `.qsb` con `/usr/lib/qt6/bin/qsb --qt6`), que da la
   vuelta a su luminosidad conservando el matiz y deja intactos los iconos de color;
 - si el wallpaper es claro y oscuro a la vez (un cielo con el marco oscuro de una ventana),
-  ningún texto sirve en toda la franja y la barra se cubre con un **velo** como el de macOS:
-  el fondo del tema con una opacidad de 0,5 a 0,85, la menor que da al texto 4,5:1 (`BarSurface.scrim`).
+  ningún texto sirve en toda la franja y el degradado se **oscurece** como el velo de macOS:
+  el fondo del tema con una opacidad tras el texto de 0,4 a 0,85, la menor que le da 4,5:1
+  (`BarSurface.scrim`; `BarInk.fadeTop` la convierte en la opacidad del borde superior).
   Un fondo de un solo tono medio no lleva velo: se queda con el mejor de los dos textos.
 
-Con un fondo que exige velo, **Transparente sin blur** queda bloqueado (candado y aviso en el
+Con un fondo que exige velo, **Sin efecto** queda bloqueado (candado y aviso en el
 menú de la barra y en Ajustes → Barra): el texto no tendría dónde apoyarse. La barra muestra
-entonces el material con blur (`BarBackdropState.material`, también lo que sigue `BarMaterialState`
-para la regla de Hyprland), pero la elección guardada no cambia y vuelve sola cuando el
-wallpaper lo permite. Como la regla de blur es única, basta un monitor con ese fondo para
-bloquearla en todos; el velo, en cambio, se decide por monitor. La transición dura 240 ms
+entonces el degradado (`BarBackdropState.material`), pero la elección guardada no cambia y vuelve
+sola cuando el wallpaper lo permite. Basta un monitor con ese fondo para bloquearla en todos; el
+velo, en cambio, se decide por monitor. La transición dura 240 ms
 (texto) y 180 ms (velo) y, si `awww` no responde, la barra conserva el texto y el material del
 tema. Los `Text` de la barra usan `renderType: Text.CurveRendering`: dentro de una capa Qt dibuja
 el texto alineado a píxel con antialiasing LCD, y su único canal alfa convertiría esos flecos en
@@ -585,16 +589,14 @@ Hyprland con `config.window_geometry.set_snap_flush(enabled, corners)`: la regla
 esquinas rectas. Cambiar solo las esquinas no mueve ninguna ventana. La pantalla completa real
 (F11) la dibuja Hyprland sin esquinas y no depende de este ajuste.
 
-Con esquinas redondeadas a pantalla completa, fuera de cada esquina queda un hueco por donde se ve el
-fondo de pantalla. En los estilos con barra superior (no i3 ni los de barra inferior) la barra lo
-rellena con su propio material: `modules/bar/ScreenCorners.qml` abre cuatro superficies de 32 px
-(`ScreenCorner.qml`) por monitor, en la capa inferior y con el espacio de nombres `quickshell-bar`,
-así que Hyprland les aplica el mismo desenfoque y la misma regla que a la barra. Las de arriba empiezan
-justo bajo la barra y toman el color de su borde inferior (`BarSurface.edgeColor`); no reciben entrada.
-`scripts/screen-corners.py` (leído por `core/ScreenCornerState.qml`, que solo lo ejecuta mientras
-hace falta) avisa de qué monitores tienen una ventana así: la celda de zona completa con
-`geometry-snap-flush` y sin `geometry-snap-square`, visible y sin pantalla completa real. Con la barra
-en «Sin material» (`clear`) o con esquinas rectas no se dibuja nada.
+Con esquinas redondeadas a pantalla completa, fuera de cada esquina queda un hueco por donde se
+ve el fondo de pantalla. Arriba lo cubre la franja del degradado de la barra
+(`modules/bar/BarFadeTail.qml`), que se funde con la barra. Abajo, `modules/bar/BarFadeCorner.qml`
+pone en cada esquina el mismo degradado del revés (más oscuro en el borde de la pantalla); no
+reciben entrada. `scripts/screen-corners.py` (leído por `core/ScreenCornerState.qml`, que solo lo
+ejecuta mientras hace falta) avisa de qué monitores tienen una ventana así: la celda de zona
+completa con `geometry-snap-flush` y sin `geometry-snap-square`, visible y sin pantalla completa
+real. Con «Sin efecto», con esquinas rectas o en los demás estilos no se dibuja nada.
 
 El puente incluye una capa nativa para el modelo de ventanas de Hyprland 0.57
 (backends, metadatos, presentación y eventos IPC), manteniendo la ruta de la API

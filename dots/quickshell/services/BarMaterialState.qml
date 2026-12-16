@@ -18,13 +18,9 @@ Scope {
         if (!enabled || !AppearanceSettings.ready || !pending || update.running)
             return;
         pending = false;
-        // The material the bars show: "clear" gives way to blur where the wallpaper needs a scrim.
-        const material = BarBackdropState.material;
-        const plain = material === "clear";
-        // Same condition as BarSurface.clearGlass: its light tint needs a low blur cutoff.
-        const glass = material === "transparent" && !DesktopStyle.kali && !DesktopStyle.bottom;
-        update.command = ["hyprctl", "eval", "assert(quickshell_bar_no_blur, 'Missing quickshell bar material rule'); quickshell_bar_no_blur:set_enabled(" + (plain ? "true" : "false") + ")"
-            + "; if quickshell_bar_clear_glass then quickshell_bar_clear_glass:set_enabled(" + (glass ? "true" : "false") + ") end"];
+        // The Skyline bar never asks the compositor for blur: its material is a fade (or nothing), and
+        // a blurred edge is what the fade replaces. The other styles keep their blurred bar.
+        update.command = ["hyprctl", "eval", "assert(quickshell_bar_no_blur, 'Missing quickshell bar material rule'); quickshell_bar_no_blur:set_enabled(" + (DesktopStyle.skyline ? "true" : "false") + ")"];
         update.running = true;
     }
     Component.onCompleted: synchronize()
@@ -36,16 +32,7 @@ Scope {
         }
     }
     Connections {
-        target: BarBackdropState
-        function onMaterialChanged() {
-            state.synchronize();
-        }
-    }
-    Connections {
         target: AppearanceSettings
-        function onBarMaterialChanged() {
-            state.synchronize();
-        }
         function onReadyChanged() {
             state.synchronize();
         }

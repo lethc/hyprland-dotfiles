@@ -126,24 +126,20 @@ AnimatedPopup {
             Repeater {
                 model: [
                     {
-                        mode: "standard",
-                        label: Language.tr("Estándar", "Standard")
+                        mode: "gradient",
+                        label: Language.tr("Degradado", "Gradient")
                     },
                     {
-                        mode: "transparent",
-                        label: Language.tr("Transparente con blur", "Transparent with blur")
-                    },
-                    {
-                        mode: "clear",
-                        label: Language.tr("Transparente sin blur", "Transparent without blur")
+                        mode: "none",
+                        label: Language.tr("Sin efecto", "No effect")
                     }
                 ]
                 Rectangle {
                     id: materialRow
                     required property var modelData
-                    // What the bars show: "clear" yields to blur while the wallpaper cannot carry the text.
+                    // What the bars show: "none" yields to the gradient while the wallpaper cannot carry the text.
                     readonly property bool selected: BarBackdropState.material === modelData.mode
-                    readonly property bool blocked: modelData.mode === "clear" && BarBackdropState.clearBlocked
+                    readonly property bool blocked: modelData.mode === "none" && BarBackdropState.noneBlocked
                     objectName: "bar-material-" + modelData.mode
                     width: content.width
                     height: 28
@@ -195,8 +191,8 @@ AnimatedPopup {
                 objectName: "bar-material-blocked-hint"
                 width: parent.width - 12
                 x: 6
-                visible: BarBackdropState.clearBlocked
-                text: Language.tr("«Sin blur» no está disponible con este fondo: el texto no se leería.", "“Without blur” is unavailable on this wallpaper: the text could not be read.")
+                visible: BarBackdropState.noneBlocked
+                text: Language.tr("«Sin efecto» no está disponible con este fondo: el texto no se leería.", "“No effect” is unavailable on this wallpaper: the text could not be read.")
                 color: Theme.muted
                 font.family: Appearance.uiFont
                 font.pixelSize: 11

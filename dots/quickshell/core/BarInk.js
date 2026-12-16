@@ -1,7 +1,7 @@
 .pragma library
 
 // When is the ink of a see-through bar lost against the wallpaper behind it? Light text on a
-// light wallpaper (or dark on dark) has no contrast, and there is no material to supply one.
+// light wallpaper (or dark on dark) has no contrast, and the bar has little material to supply one.
 // Where the wallpaper is light or dark all along, the bar swaps the light/dark of its neutral
 // text and glyphs (assets/shaders/bar-ink.frag). Where it is both (a pale sky with a dark window
 // frame), neither ink works everywhere and the bar gets a scrim, a darker (or, for a light theme,
@@ -32,9 +32,32 @@ function flipped(color) {
     return {r: clamp(color.r), g: clamp(color.g), b: clamp(color.b)};
 }
 
-// How much of the theme's background tints the bar (BarSurface): none in "clear".
+// The Skyline bar is a fade: the theme's background, strongest at the top edge of the screen and
+// thinning out as it goes down, past the bar's own bottom edge, until the wallpaper is bare again.
+// There is no line where it ends. Its opacity at a distance y from the top edge, for a fade
+// that ends at `total` px, is top * (1 - y / total) ^ fadePower.
+var fadeBase = 0.5;   // opacity at the top edge when the wallpaper asks for nothing more
+var fadeReach = 40;   // px the fade goes on below the bar
+var fadePower = 1.4;  // 1 would be a straight ramp; more keeps it dark longer, then lets go sooner
+var typicalBar = 24;  // the bar's height, for estimates that have no real one at hand
+
+function fadeAlpha(y, total, top) {
+    return y >= total ? 0 : top * Math.pow(1 - y / total, fadePower);
+}
+
+// The share of the top opacity that is left where the text sits, the middle of the bar.
+function textShare(height) {
+    return Math.pow(1 - (height / 2) / (height + fadeReach), fadePower);
+}
+
+// The opacity at the top edge that leaves `scrim` behind the text (never less than fadeBase).
+function fadeTop(scrim, height) {
+    return Math.min(1, Math.max(fadeBase, scrim / textShare(height)));
+}
+
+// How much of the theme's background tints the bar behind its text: none without material.
 function tintAlpha(material) {
-    return material === "clear" ? 0 : material === "transparent" ? 0.17 : 0.7;
+    return material === "gradient" ? fadeBase * textShare(typicalBar) : 0;
 }
 
 function encode(linear) {
@@ -61,7 +84,7 @@ function worst(strip, tint, alpha, ink) {
 var good = 4.5;      // what small text should have
 var minimum = 3;     // what is still acceptable if it cannot do better
 var uniformRatio = 2; // light and dark ends of a strip closer than this contrast are one tone
-var scrimFloor = 0.5; // the compositor's blur ignores bar pixels less opaque than this
+var scrimFloor = 0.4; // just over what the fade gives the text by itself
 var scrimCeiling = 0.85;
 
 // The weakest scrim that gives the ink its good contrast, if any does.
@@ -73,14 +96,14 @@ function scrimFor(strip, tint, ink) {
     return scrimCeiling;
 }
 
-// What should a bar with this material do for its ink: {flip: bool, scrim: alpha or 0}.
+// What should a bar with this material ("none" or "gradient") do for its ink: {flip: bool, scrim: alpha or 0}.
 //  - the theme's ink is readable all along the strip: leave it;
 //  - the turned ink is: turn it;
 //  - neither is, but the wallpaper is nearly uniform: whichever is better, if acceptable;
 //  - otherwise the wallpaper is light and dark by turns (or too mid-toned): a scrim.
 function plan(strip, tint, material, ink) {
     const none = {flip: false, scrim: 0};
-    if (!known(strip) || material === "standard")
+    if (!known(strip) || (material !== "none" && material !== "gradient"))
         return none;
     const alpha = tintAlpha(material);
     const now = worst(strip, tint, alpha, ink);

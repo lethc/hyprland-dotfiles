@@ -45,7 +45,7 @@ Item {
  function alpha(c,a){return Qt.rgba(c.r,c.g,c.b,a);}''',
                 'Language': 'function t(s){return s;}function tr(es,en){return en;}',
                 'AppearanceSettings': '''property bool ready:true;property string error:""
- property string barMaterial:"standard";function setBarMaterial(s){}''',
+ property string barMaterial:"gradient";function setBarMaterial(s){}''',
                 'BarLayout': '''property bool ready:true;property bool unlocked:false;property string error:""
  function resetMonitor(s){}function resetOrder(){}function setUnlocked(s){}''',
                 'ControlCenter': 'function resetMonitorBar(s){}',
@@ -100,7 +100,7 @@ TestCase {
   }
  }
  function test_bar_context_all_groups_use_contrasting_selection(){
-  for(const text of ["Desktop settings…","Transparent with blur"]){
+  for(const text of ["Desktop settings…","Gradient"]){
    barMenu.visible=true;waitForPolish(barMenu);
    const t=label(barMenu,text);verify(!!t,text);
    mouseMove(t.parent,45,13);wait(20);
@@ -154,7 +154,7 @@ TestCase {
  for(const mode of ["light","dark"]){
   Theme.mode=mode;Theme.background=mode==="light"?"#f7f8fa":"#16171a";
   Theme.text=mode==="light"?"#1e2025":"#eeeeee";Theme.accent=mode==="light"?"#1f6ee7":"#024cca";
-  barMenu.visible=true;waitForPolish(barMenu);mouseMove(label(barMenu,"Transparent with blur").parent,45,13);wait(80);
+  barMenu.visible=true;waitForPolish(barMenu);mouseMove(label(barMenu,"Gradient").parent,45,13);wait(80);
   grabImage(barMenu).save(''' + json.dumps(str(destination)) + '''+"/"+mode+".png");
  }
 }''')

@@ -126,11 +126,11 @@ PanelWindow {
         material: BarBackdropState.material
         scrim: bar.inkPlan.scrim
     }
-    // The wallpaper gaps beside the rounded corners of a window that fills the screen take the bar's material.
-    ScreenCorners {
+    // The rest of the fade under the bar, and what shows beside the rounded corners of a window that fills the screen.
+    BarFade {
         barWindow: bar
-        fill: surface.edgeColor
-        material: surface.visible
+        active: surface.fading
+        scrim: bar.inkPlan.scrim
     }
     // Behind controls: their right-click actions retain precedence.
     MouseArea {

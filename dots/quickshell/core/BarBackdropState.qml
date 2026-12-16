@@ -7,8 +7,8 @@ import "BarInk.js" as Ink
 
 // What is behind each bar: the strip of wallpaper under it, by output name, from
 // scripts/bar-backdrop.py ({mean, low, high} luminances, see core/BarInk.js). It tells a
-// see-through Skyline bar, which has no material of its own to keep its text readable, whether
-// to turn its ink over or to veil itself, and whether "Transparent without blur" is allowed.
+// Skyline bar, whose fade is thin, whether to turn its ink over or to darken the fade, and
+// whether "No effect" (no bar material at all) is allowed.
 Singleton {
     id: state
 
@@ -21,12 +21,12 @@ Singleton {
         return Ink.known(strip) ? strip : null;
     }
 
-    // "Transparent without blur" gives the text nothing to stand on, so it is refused while the
-    // wallpaper behind any bar would need a scrim to be read (the blur rule is shared by every
-    // bar). The choice is kept: it comes back as soon as the wallpaper allows it.
-    readonly property bool clearBlocked: wanted && Object.keys(strips).some(output => Ink.plan(stripFor(output), Theme.background, "clear", Theme.text).scrim > 0)
+    // "No effect" gives the text nothing to stand on, so it is refused while the wallpaper behind
+    // any bar would need a scrim to be read. The choice is kept: it comes back as soon as the
+    // wallpaper allows it.
+    readonly property bool noneBlocked: wanted && Object.keys(strips).some(output => Ink.plan(stripFor(output), Theme.background, "none", Theme.text).scrim > 0)
     // The material the bars actually show.
-    readonly property string material: AppearanceSettings.barMaterial === "clear" && clearBlocked ? "transparent" : AppearanceSettings.barMaterial
+    readonly property string material: AppearanceSettings.barMaterial === "none" && noneBlocked ? "gradient" : AppearanceSettings.barMaterial
 
     Process {
         id: poller

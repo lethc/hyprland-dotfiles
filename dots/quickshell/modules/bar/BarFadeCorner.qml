@@ -3,22 +3,20 @@ import Quickshell
 import Quickshell.Wayland
 import QtQuick
 import "../../core"
+import "../../widgets"
 
-// One wallpaper gap outside a rounded window corner, filled with the bar's material. It sits in
-// the bar's own layer namespace, so the compositor blurs it exactly like the bar, and below the
-// windows, which cover everything of it but the gap itself.
+// One wallpaper gap outside a rounded window corner at the foot of the screen, filled with the
+// bar's fade turned upside down: darkest at the screen's edge, thinning out upwards. It lies
+// under the windows, which cover all of it but the gap itself.
 PanelWindow {
     id: corner
-    property bool atTop: true
     property bool atLeft: true
-    property real size: 24
-    property color fill: "transparent"
+    property real size: 32
+    property real strength: 0.5
     property bool shown: false
-    // Where the bar ends, so the top corners start right under it.
-    property real barHeight: 0
 
-    visible: shown || fade.opacity > 0
-    WlrLayershell.namespace: "quickshell-bar"
+    visible: shown || fill.opacity > 0
+    WlrLayershell.namespace: "quickshell-bar-fade"
     WlrLayershell.layer: WlrLayer.Bottom
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
@@ -27,17 +25,17 @@ PanelWindow {
     // Never takes a click: the windows above own the pointer.
     mask: Region {}
     anchors {
-        top: corner.atTop
-        bottom: !corner.atTop
+        bottom: true
         left: corner.atLeft
         right: !corner.atLeft
     }
-    margins.top: corner.atTop ? corner.barHeight : 0
 
-    Rectangle {
-        id: fade
+    BarFadeFill {
+        id: fill
         anchors.fill: parent
-        color: corner.fill
+        mirror: true
+        total: corner.size
+        strength: corner.strength
         opacity: corner.shown ? 1 : 0
         Behavior on opacity {
             NumberAnimation {

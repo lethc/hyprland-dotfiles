@@ -2,10 +2,10 @@
 """Which monitors show a window that fills the whole screen with rounded corners?
 
 Prints one JSON line, {"HDMI-A-1": true, "eDP-1": false}, whenever the answer changes. Such a
-window leaves a small gap of wallpaper outside each rounded corner, and the bar fills those
-gaps with its own material (modules/bar/ScreenCorners.qml). The window is the one that
-config/window_geometry.lua tags as a Snap cell for the whole area (a maximised window or the
-full zone), edge to edge (geometry-snap-flush) and not square (no geometry-snap-square).
+window leaves a small gap of wallpaper outside each rounded corner, which the Skyline bar's fade
+fills (modules/bar/BarFade.qml). The window is the one that config/window_geometry.lua tags as a
+Snap cell for the whole area (a maximised window or the full zone), edge to edge
+(geometry-snap-flush) and not square (no geometry-snap-square).
 
 Hyprland's event socket says when to look again; a slow poll catches what sends no event, such
 as a tag changing after the window was already placed.

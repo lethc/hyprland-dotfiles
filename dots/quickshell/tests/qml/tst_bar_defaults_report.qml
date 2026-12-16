@@ -13,7 +13,7 @@ TestCase {
         const groups = Report.report({}, false, []);
         compare(Report.changedCount(groups), 0);
         const rows = rowsById(groups);
-        compare(rows.barMaterial.defaultValue, "Estándar");
+        compare(rows.barMaterial.defaultValue, "Degradado");
         compare(rows.workspaceNameBold.defaultValue, "Sí");
         compare(rows.workspaceNameOutline.defaultValue, "No");
         compare(rows.clockShowSeconds.defaultValue, "No");
@@ -24,12 +24,12 @@ TestCase {
     }
     function test_changes_name_the_current_option() {
         const groups = Report.report({
-            appearance: {barMaterial: "clear", workspaceNameItalic: true, webSearchEngine: "y", clock24Hour: true},
+            appearance: {barMaterial: "none", workspaceNameItalic: true, webSearchEngine: "y", clock24Hour: true},
             controls: {controls: {vpn: {location: "gallery"}, power: {location: "bar"}}},
             layout: {order: ["clock", "sunset"], leftOrder: []}
         }, true, [{value: "g", label: "Google"}, {value: "y", label: "YouTube"}]);
         const rows = rowsById(groups);
-        verify(rows.barMaterial.changed); compare(rows.barMaterial.currentValue, "Transparent without blur");
+        verify(rows.barMaterial.changed); compare(rows.barMaterial.currentValue, "No effect");
         verify(rows.workspaceNameItalic.changed); compare(rows.workspaceNameItalic.currentValue, "Yes");
         compare(rows.webSearchEngine.defaultValue, "Google"); compare(rows.webSearchEngine.currentValue, "YouTube");
         verify(rows.clock24Hour.changed);
@@ -39,11 +39,14 @@ TestCase {
         compare(Report.changedCount(groups), 7);
     }
     function test_rows_describe_how_to_edit_them() {
-        const rows = rowsById(Report.report({appearance: {barMaterial: "clear", workspaceNameBold: false, clockOrder: "time-date"},
+        const rows = rowsById(Report.report({appearance: {barMaterial: "none", workspaceNameBold: false, clockOrder: "time-date"},
             controls: {monitorBars: {"eDP-1": []}}}, false, [{value: "g", label: "Google"}, {value: "y", label: "Yandex"}]));
         compare(rows.barMaterial.edit.target, "appearance"); compare(rows.barMaterial.edit.type, "choice");
-        compare(rows.barMaterial.edit.value, "clear"); compare(rows.barMaterial.edit.defaultRaw, "standard");
-        compare(rows.barMaterial.edit.options.map(o => o.value), ["standard", "transparent", "clear"]);
+        compare(rows.barMaterial.edit.value, "none"); compare(rows.barMaterial.edit.defaultRaw, "gradient");
+        compare(rows.barMaterial.edit.options.map(o => o.value), ["gradient", "none"]);
+        // What an older version saved for the see-through bar is the same choice as now.
+        compare(rowsById(Report.report({appearance: {barMaterial: "clear"}}, false, [])).barMaterial.edit.value, "none");
+        compare(rowsById(Report.report({appearance: {barMaterial: "transparent"}}, false, [])).barMaterial.edit.value, "gradient");
         compare(rows.workspaceNameBold.edit.type, "toggle"); compare(rows.workspaceNameBold.edit.value, false); compare(rows.workspaceNameBold.edit.defaultRaw, true);
         compare(rows.clockOrder.edit.target, "clock"); compare(rows.clockOrder.edit.value, "time-date");
         compare(rows.clockShowSeconds.edit.type, "toggle");
@@ -53,17 +56,17 @@ TestCase {
         compare(rows["control:monitors"].edit.outputs, ["eDP-1"]);
     }
     function test_blocked_values_are_flagged_and_say_why() {
-        const blocked = {barMaterial: ["clear"]};
-        const options = rowsById(Report.report({appearance: {barMaterial: "transparent"}, blocked: blocked}, false, [])).barMaterial.edit.options;
-        compare(options.map(o => o.blocked), [false, false, true]);
-        verify(options[2].label.startsWith("Transparente sin blur") && options[2].label.indexOf("no disponible") > 0);
-        verify(!options[1].label.includes("no disponible"));
+        const blocked = {barMaterial: ["none"]};
+        const options = rowsById(Report.report({appearance: {barMaterial: "gradient"}, blocked: blocked}, false, [])).barMaterial.edit.options;
+        compare(options.map(o => o.blocked), [false, true]);
+        verify(options[1].label.startsWith("Sin efecto") && options[1].label.indexOf("no disponible") > 0);
+        verify(!options[0].label.includes("no disponible"));
         const english = rowsById(Report.report({appearance: {}, blocked: blocked}, true, [])).barMaterial.edit.options;
-        verify(english[2].label.endsWith("unavailable on this wallpaper"));
+        verify(english[1].label.endsWith("unavailable on this wallpaper"));
         // Nothing blocked unless asked: the same report as before.
         const plain = rowsById(Report.report({appearance: {}}, false, [])).barMaterial.edit.options;
-        compare(plain.map(o => o.blocked), [false, false, false]);
-        compare(plain[2].label, "Transparente sin blur");
+        compare(plain.map(o => o.blocked), [false, false]);
+        compare(plain[1].label, "Sin efecto");
     }
     function test_unknown_saved_engine_is_still_selectable() {
         const rows = rowsById(Report.report({appearance: {webSearchEngine: "custom"}}, false, [{value: "g", label: "Google"}]));

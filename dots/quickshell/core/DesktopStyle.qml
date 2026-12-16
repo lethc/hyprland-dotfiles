@@ -12,6 +12,8 @@ Scope {
     readonly property bool deepin: styleName === "deepin"
     readonly property bool kali: styleName === "kali"
     readonly property bool i3: styleName === "i3"
+    // The original top bar, the only one whose material the Settings choose (a fade or nothing).
+    readonly property bool skyline: styleName === "current"
     // i3's colour roles, filled from the selected palette.
     readonly property var i3Colors: Styles.i3Palette(Theme)
     readonly property string monoFont: "DejaVu Sans Mono"

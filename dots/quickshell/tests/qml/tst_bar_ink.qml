@@ -13,50 +13,80 @@ TestCase {
     readonly property var midGrey: ({mean: 0.2, low: 0.19, high: 0.21})
 
     function test_light_ink_over_a_uniformly_light_wallpaper_flips() {
-        for (const material of ["clear", "transparent"]) {
+        for (const material of ["none", "gradient"]) {
             const plan = Ink.plan(paleSky, black, material, white);
             verify(plan.flip, material);
             compare(plan.scrim, 0);
         }
     }
     function test_light_ink_over_a_dark_wallpaper_stays() {
-        compare(JSON.stringify(Ink.plan(night, black, "clear", white)), '{"flip":false,"scrim":0}');
+        compare(JSON.stringify(Ink.plan(night, black, "none", white)), '{"flip":false,"scrim":0}');
     }
     function test_dark_ink_over_a_dark_wallpaper_flips() {
-        verify(Ink.plan(night, white, "clear", black).flip);
-        verify(!Ink.plan(paleSky, white, "clear", black).flip);
+        verify(Ink.plan(night, white, "none", black).flip);
+        verify(!Ink.plan(paleSky, white, "none", black).flip);
     }
     function test_a_wallpaper_light_and_dark_by_turns_gets_a_scrim() {
         // A pale sky with a dark window frame: white text is lost on the sky, dark text on the frame.
-        for (const material of ["clear", "transparent"]) {
+        for (const material of ["none", "gradient"]) {
             const plan = Ink.plan(skyAndFrame, black, material, white);
             verify(!plan.flip, material);
-            verify(plan.scrim >= 0.5 && plan.scrim <= 0.85, material + " " + plan.scrim);
+            verify(plan.scrim >= 0.4 && plan.scrim <= 0.85, material + " " + plan.scrim);
         }
         // The same goes for a light theme over a mostly dark wallpaper with a bright part.
-        const light = Ink.plan({mean: 0.3, low: 0.01, high: 0.8}, white, "clear", black);
+        const light = Ink.plan({mean: 0.3, low: 0.01, high: 0.8}, white, "none", black);
         verify(!light.flip);
         verify(light.scrim > 0);
     }
     function test_the_scrim_really_gives_the_ink_contrast() {
-        const plan = Ink.plan(skyAndFrame, black, "transparent", white);
+        const plan = Ink.plan(skyAndFrame, black, "gradient", white);
         verify(Ink.worst(skyAndFrame, black, plan.scrim, white) >= 4.5);
         // ...and is the weakest one that does: a notch less would not.
-        verify(Ink.worst(skyAndFrame, black, plan.scrim - 0.05, white) < 4.5 || plan.scrim === 0.5);
+        verify(Ink.worst(skyAndFrame, black, plan.scrim - 0.05, white) < 4.5 || plan.scrim === Ink.scrimFloor);
     }
     function test_a_uniform_mid_tone_keeps_the_ink_instead_of_a_scrim() {
-        const plan = Ink.plan(midGrey, black, "clear", white);
+        const plan = Ink.plan(midGrey, black, "none", white);
         compare(plan.scrim, 0);
     }
     function test_unknown_backdrop_changes_nothing() {
         for (const strip of [null, undefined, -1, 0.5, {mean: -1, low: -1, high: -1}, {mean: 0.5}])
-            compare(JSON.stringify(Ink.plan(strip, black, "clear", white)), '{"flip":false,"scrim":0}');
+            compare(JSON.stringify(Ink.plan(strip, black, "none", white)), '{"flip":false,"scrim":0}');
         verify(!Ink.known({mean: NaN, low: 0, high: 0}));
         verify(Ink.known(skyAndFrame));
     }
-    function test_the_standard_bar_has_material_of_its_own() {
+    function test_the_other_styles_have_material_of_their_own() {
         compare(JSON.stringify(Ink.plan(skyAndFrame, black, "standard", white)), '{"flip":false,"scrim":0}');
         compare(JSON.stringify(Ink.plan(paleSky, black, "standard", white)), '{"flip":false,"scrim":0}');
+    }
+    function test_the_fade_thins_out_to_nothing() {
+        const total = 24 + Ink.fadeReach;
+        compare(Ink.fadeAlpha(0, total, 0.5), 0.5);
+        compare(Ink.fadeAlpha(total, total, 0.5), 0);
+        compare(Ink.fadeAlpha(total + 10, total, 0.5), 0);
+        let previous = 1;
+        for (let y = 0; y <= total; y += 4) {
+            const alpha = Ink.fadeAlpha(y, total, 0.5);
+            verify(alpha <= previous, "monotonic at " + y);
+            previous = alpha;
+        }
+    }
+    function test_the_fade_gives_the_text_a_share_of_its_top_opacity() {
+        const share = Ink.textShare(24);
+        verify(share > 0.6 && share < 0.9, "" + share);
+        compare(Ink.fadeAlpha(12, 24 + Ink.fadeReach, 1), share);
+        // The theme's own tint is what a bar with a fade shows; nothing, without one.
+        compare(Ink.tintAlpha("gradient"), Ink.fadeBase * Ink.textShare(Ink.typicalBar));
+        compare(Ink.tintAlpha("none"), 0);
+    }
+    function test_the_fade_top_follows_the_scrim() {
+        compare(Ink.fadeTop(0, 24), Ink.fadeBase);
+        compare(Ink.fadeTop(0.1, 24), Ink.fadeBase);
+        // A scrim is the opacity wanted behind the text, so the edge is stronger than it...
+        const top = Ink.fadeTop(0.6, 24);
+        verify(top > 0.6 && top < 1, "" + top);
+        compare(Ink.fadeAlpha(12, 24 + Ink.fadeReach, top), 0.6);
+        // ...up to fully opaque.
+        compare(Ink.fadeTop(5, 24), 1);
     }
     function test_a_tint_blends_in_encoded_values() {
         // 60% of a near-black tint over white: encoded 0.4 + 0.04 is about 0.44, ~0.16 in light.

@@ -16,7 +16,7 @@
 //     "toggle" (booleans) or "reset" (only restoring the default).
 // state: {appearance, controls, layout, blocked}: the AppearanceSettings, ControlCenter
 //        and BarLayout snapshots; blocked maps an appearance key to the values that cannot be
-//        chosen now ({barMaterial: ["clear"]}), shown disabled. engines: [{value, label}] for
+//        chosen now ({barMaterial: ["none"]}), shown disabled (the bar's "gradient" or "none"). engines: [{value, label}] for
 //        web search.
 
 function tr(english, es, en) { return english ? en : es; }
@@ -57,7 +57,7 @@ function resetEdit(target, key) {
 function appearance(snapshot) {
     const s = snapshot || {};
     return {
-        barMaterial: ["transparent", "clear"].includes(s.barMaterial) ? s.barMaterial : "standard",
+        barMaterial: ["none", "clear"].includes(s.barMaterial) ? "none" : "gradient",
         archLogoMode: s.archLogoMode === "original" ? "original" : "theme",
         workspaceNameMode: s.workspaceNameMode === "accent" ? "accent" : "neutral",
         workspaceNameBold: s.workspaceNameBold !== false,
@@ -69,7 +69,7 @@ function appearance(snapshot) {
     };
 }
 
-var materials = {standard: ["Estándar", "Standard"], transparent: ["Transparente con blur", "Transparent with blur"], clear: ["Transparente sin blur", "Transparent without blur"]};
+var materials = {gradient: ["Degradado", "Gradient"], none: ["Sin efecto", "No effect"]};
 var logoModes = {theme: ["Seguir el tema", "Follow the theme"], original: ["Azul original de Arch", "Original Arch blue"]};
 var nameModes = {neutral: ["Neutro (blanco/negro)", "Neutral (white/black)"], accent: ["Acento del tema", "Theme accent"]};
 var statsModes = {compact: ["Nombre y porcentaje", "Name and percentage"], rings: ["Anillos e iconos", "Rings and icons"], grouped: ["Barra compacta", "Compact bar"]};
