@@ -24,12 +24,15 @@ QtObject {
     readonly property color deepinTop: Theme.alpha(deepinGlass, DesktopStyle.profile.panelOpacity)
     readonly property color deepinBottom: Theme.alpha(Qt.tint(Theme.background, Theme.alpha(Theme.accent, light ? .22 : .12)), DesktopStyle.profile.panelOpacity)
     readonly property color bar: DesktopStyle.kali ? Theme.alpha(Theme.background, DesktopStyle.profile.panelOpacity) : DesktopStyle.deepin ? deepinTop : Theme.alpha(Theme.background, DesktopStyle.bottom ? DesktopStyle.profile.panelOpacity : light ? 0.72 : 0.66)
-    readonly property color panel: DesktopStyle.kali ? Theme.alpha(Theme.background, DesktopStyle.profile.panelOpacity) : DesktopStyle.deepin ? deepinTop : Theme.alpha(Theme.background, DesktopStyle.bottom ? DesktopStyle.profile.panelOpacity : light ? 0.82 : 0.78)
+    // Skyline panels are glass: a tint thin enough to show the blurred wallpaper (0.60 keeps light
+    // text at 4.5:1 even over a white one). The other presentations keep their own.
+    readonly property real panelTint: DesktopStyle.skyline ? (light ? 0.66 : 0.60) : DesktopStyle.bottom ? DesktopStyle.profile.panelOpacity : light ? 0.82 : 0.78
+    readonly property color panel: DesktopStyle.kali ? Theme.alpha(Theme.background, DesktopStyle.profile.panelOpacity) : DesktopStyle.deepin ? deepinTop : Theme.alpha(Theme.background, panelTint)
     // The global menu's cascade is more see-through than a panel in Skyline, where the blur carries
     // it. Keep it above 0.5: the bar's layer rule (config/layer_rule.lua) stops blurring its popups below.
     readonly property color cascadePanel: DesktopStyle.bottom || DesktopStyle.kali ? panel : Theme.alpha(Theme.background, light ? 0.64 : 0.56)
     readonly property color notification: DesktopStyle.kali ? Theme.alpha(Theme.background,.97) : Theme.alpha(Theme.background, light ? 0.62 : 0.54)
-    readonly property color dock: DesktopStyle.kali ? Theme.alpha(Theme.background, DesktopStyle.profile.panelOpacity) : DesktopStyle.deepin ? deepinTop : Theme.alpha(Theme.background, DesktopStyle.bottom ? DesktopStyle.profile.panelOpacity : light ? 0.82 : 0.78)
+    readonly property color dock: DesktopStyle.kali ? Theme.alpha(Theme.background, DesktopStyle.profile.panelOpacity) : DesktopStyle.deepin ? deepinTop : Theme.alpha(Theme.background, panelTint)
     readonly property color card: Theme.alpha(Theme.surfaceAlt, light ? 0.62 : 0.58)
     readonly property color control: DesktopStyle.kali ? Theme.surfaceAlt : DesktopStyle.deepin ? Theme.alpha(Theme.background, light ? .42 : .30) : Theme.alpha(Theme.text, light ? 0.055 : 0.065)
     readonly property color hover: Theme.alpha(Theme.text, light ? 0.10 : 0.11)

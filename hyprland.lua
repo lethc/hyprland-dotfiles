@@ -113,8 +113,9 @@ hl.config({
 
 		blur = {
 			enabled = true,
-			size = 7,
-			passes = 4,
+			-- Light enough for the wallpaper to show through the glass panels.
+			size = 4,
+			passes = 3,
 			new_optimizations = false,
 			noise = 0,
 			popups = true,

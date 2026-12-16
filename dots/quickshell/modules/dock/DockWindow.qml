@@ -427,6 +427,7 @@ PanelWindow {
             SurfaceEdge {
                 anchors.fill: parent
                 radius: parent.radius
+                sheen: 1
             }
             height: dock.bodyHeight
             opacity: dock.shown ? 1 : 0

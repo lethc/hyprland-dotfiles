@@ -30,5 +30,6 @@ Rectangle {
         anchors.fill: parent
         radius: surface.radius
         strength: surface.edgeStrength
+        sheen: 1
     }
 }

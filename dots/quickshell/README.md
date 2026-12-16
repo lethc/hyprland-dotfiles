@@ -195,6 +195,13 @@ y oscuros y deja el centro transparente, conservando el blur del compositor.
 `GlassSurface` lo comparte con los paneles, menús, calendario y buscadores;
 también se aplica a notificaciones y grupos, controles, botones y dock.
 Las zonas vacías, hitboxes e iconos del dock conservan su transparencia.
+**Cristal en Skyline.** Los paneles, menús, notificaciones y el dock de Skyline son de cristal:
+`Appearance.panelTint` los tiñe con solo 0,60 de opacidad (0,66 en tema claro; 0,82/0,78 antes), lo
+bastante poco para que se vea el wallpaper desenfocado y lo bastante para que el texto claro llegue
+a 4,5:1 incluso sobre un wallpaper blanco. Además, con `sheen: 1`, `SurfaceEdge` pinta un brillo suave
+sobre la parte superior y la esquina izquierda, como la luz sobre un cristal (`GlassSurface`, el dock y
+las tarjetas de notificación). No hay refracción: Qt no puede ver lo que hay detrás de la ventana.
+Los demás estilos (Kali, Deepin, barra inferior, i3) conservan su material.
 El contorno es decorativo y no captura clics. No añade dependencias ni cambia
 las reglas de bordes de las ventanas de aplicaciones de Hyprland.
 
@@ -933,8 +940,8 @@ tarjeta; un grupo contraído sigue teniendo un único objetivo para abrir su lis
 Las acciones, cerrar uno y borrar el grupo mantienen controles independientes.
 Los grupos muestran capas inferiores y un contador; los avisos flotantes se
 solapan 6 px sin cubrir sus controles. Las superficies son más transparentes.
-El desenfoque nativo de Hyprland usa tamaño 7 y cuatro pasadas; su intensidad es
-compartida por las superficies con blur. Se conservan `ignore_alpha = 0.2`, la
+El desenfoque nativo de Hyprland usa tamaño 4 y tres pasadas (era 7 y 4: borraba todo el detalle
+del wallpaper); su intensidad es compartida por las superficies con blur. Se conservan `ignore_alpha = 0.2`, la
 máscara transparente y los ajustes de repintado que evitan rastros de menús.
 
 ### Fecha, notificaciones y calendario

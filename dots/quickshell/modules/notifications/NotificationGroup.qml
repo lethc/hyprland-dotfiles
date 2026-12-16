@@ -120,6 +120,7 @@ Item {
         SurfaceEdge {
             anchors.fill: parent
             radius: parent.radius
+            sheen: 1
         }
         visible: groupCard.collapsed
         Rectangle {

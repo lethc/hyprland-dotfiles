@@ -2,12 +2,15 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "../core"
 
-// A one-pixel neutral rim and a short inward falloff. Only the rim is painted;
-// the centre and the compositor's existing blur remain untouched.
+// A one-pixel neutral rim and a short inward falloff. With `sheen`, Skyline glass also gets a soft
+// light across its upper part, strongest at the top and at the left corner, like light on a pane;
+// otherwise the centre and the compositor's existing blur remain untouched.
 Canvas {
     id: edge
     property real radius: DesktopStyle.i3 ? 0 : 20
     property real strength: 1
+    // How much light the pane catches, 0 for none (the Skyline style only).
+    property real sheen: 0
     readonly property color ink: Theme.text
     readonly property bool light: Theme.mode === "light"
     enabled: false
@@ -18,6 +21,7 @@ Canvas {
     onHeightChanged: requestPaint()
     onRadiusChanged: requestPaint()
     onStrengthChanged: requestPaint()
+    onSheenChanged: requestPaint()
     onInkChanged: requestPaint()
     onLightChanged: requestPaint()
     onAvailableChanged: if (available)
@@ -45,6 +49,18 @@ Canvas {
         ctx.clearRect(0, 0, width, height);
         if (width < 2 || height < 2 || strength <= 0)
             return;
+        if (sheen > 0 && DesktopStyle.skyline) {
+            const peak = (light ? .24 : .09) * sheen;
+            const fill = (gradient, alpha) => {
+                gradient.addColorStop(0, Qt.rgba(1, 1, 1, alpha));
+                gradient.addColorStop(1, Qt.rgba(1, 1, 1, 0));
+                ctx.fillStyle = gradient;
+                roundedPath(ctx, .5, .5, width - 1, height - 1, radius - .5);
+                ctx.fill();
+            };
+            fill(ctx.createLinearGradient(0, 0, 0, Math.max(1, Math.min(height * .5, 90))), peak);
+            fill(ctx.createLinearGradient(0, 0, Math.max(1, Math.min(width * .45, 140)), 0), peak * .55);
+        }
         ctx.lineWidth = 1;
         for (let i = 0; i < 6; i++) {
             const inset = i + .5, w = width - 2 * inset, h = height - 2 * inset;

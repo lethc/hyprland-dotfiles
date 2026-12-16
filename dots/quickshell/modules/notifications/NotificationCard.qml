@@ -109,6 +109,7 @@ Rectangle {
         anchors.fill: parent
         radius: card.radius
         strength: DesktopStyle.kali ? .4 : 1
+        sheen: 1
         visible: !card.embedded
     }
     HoverHandler {
