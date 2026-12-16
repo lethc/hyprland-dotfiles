@@ -143,6 +143,20 @@ material completo y ambas líneas de separación. `BarMaterialState` conmuta una
 regla de Hyprland específica para la barra, conservando el blur de los menús.
 La preferencia se reaplica al iniciar Quickshell o recargar Hyprland; cambiarla
 no requiere recrear la barra ni recargar la configuración del compositor.
+
+**Texto legible sobre fondos claros.** Con la barra transparente (con o sin blur) en Skyline,
+el texto no tiene material que lo proteja: un `Theme.text` claro sobre un wallpaper claro (o
+uno oscuro sobre un tema claro) desaparece. `scripts/bar-backdrop.py` (lanzado por
+`services/BarBackdropState.qml` solo mientras hace falta) lee con `awww query` la imagen de
+cada monitor, calcula la luminosidad de la franja que queda bajo la barra y la publica por
+salida. `core/BarInk.js` decide si el contraste de la tinta del tema cae por debajo de 4,5:1
+y el invertido la mejora claramente; entonces `BarInkLayer` dibuja el texto y los glifos
+neutros de la barra con `assets/shaders/bar-ink.frag` (compilado a `.qsb` con
+`/usr/lib/qt6/bin/qsb --qt6`), que da la vuelta a su luminosidad conservando el matiz y deja
+intactos los iconos de color. La transición dura 240 ms, cada monitor decide con su propio
+wallpaper y, si `awww` no responde, la barra conserva la tinta del tema. Los `Text` de la
+barra usan `renderType: Text.CurveRendering`: dentro de una capa Qt dibuja el texto alineado a
+píxel con antialiasing LCD, y su único canal alfa convertiría esos flecos en halos de color.
 El control de Ajustes rápidos se ilumina mientras su panel está abierto. La barra
 mantiene 24 px y sus controles 20 px; el orden y los destinos de arrastre conservan
 las preferencias guardadas.

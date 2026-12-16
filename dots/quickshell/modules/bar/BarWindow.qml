@@ -5,6 +5,7 @@ import Quickshell.Wayland
 import Quickshell.Services.SystemTray
 import QtQuick
 import "../../core"
+import "../../core/BarInk.js" as Ink
 import "../notifications"
 import "../tasks"
 import "../../services"
@@ -26,6 +27,15 @@ PanelWindow {
     required property var scriptMenus
     required property var launcherState
     readonly property var monitor: Hyprland.monitorFor(screen)
+    // A see-through bar has no material to keep its text readable: over a light wallpaper (or a
+    // dark one with a light theme) the neutral text and glyphs turn over, easing in and out.
+    readonly property bool inkFlipped: Ink.shouldFlip(BarBackdropState.luminanceFor(screen.name), Theme.background, AppearanceSettings.barMaterial, Theme.text)
+    property real inkFlip: inkFlipped ? 1 : 0
+    Behavior on inkFlip {
+        NumberAnimation {
+            duration: 240
+        }
+    }
     required property var network
     required property var updates
     required property var sunset
@@ -170,97 +180,103 @@ PanelWindow {
         onWindowsRequested:bar.commands.toggleWindows()
         onTaskMenuRequested:(target,x)=>popups.toggleTaskMenu(target,x)
     }
-    LeftModules {
-        id: leftModules
-        visible:!DesktopStyle.deepin && !DesktopStyle.i3
-        anchors.left: parent.left
-        anchors.leftMargin: 8
-        anchors.verticalCenter: parent.verticalCenter
-        availableWidth: Math.max(0, (reminder.visible ? reminder.x : status.x) - 24)
-        barWindow: bar
-        desktop: bar.desktop
-        menus: bar.globalMenus
-        desktopMenus: desktopMenu
-        workspaceLayouts: workspaceLayoutState
-        onLauncherRequested: popups.toggleLauncher()
-        onLogoMenuRequested: item => popups.toggleLogoMenu(item)
-        onWorkspaceNameMenuRequested: item => popups.toggleWorkspaceNameMenu(item)
-        onWindowsRequested: bar.commands.toggleWindows()
-        onWorkspaceLayoutMenuRequested: item => popups.openWorkspaceLayoutMenu(item)
-        onWorkspaceLayoutHoverChanged: inside => popups.setLayoutTriggerHovered(inside)
-        onActivationRequested: popups.dismissTaskMenu()
-        onContextMenuRequested: (target, positionX) => popups.toggleTaskMenu(target, positionX)
-        onDesktopActionRequested: (action, item) => popups.openDesktopAction(action, item)
-    }
-    DesktopMenuModel {
-        id: desktopMenu
+    // The sections that carry the bar's text: see BarInkLayer.
+    BarInkLayer {
+        anchors.fill: parent
+        flip: bar.inkFlip
 
-        enabled: bar.isFocused && !bar.globalMenus.active
-        workspaceName: bar.taskWorkspaceName
-    }
-    BarTile {
-        id: deepinTrayToggle
-        // Only the tray icons fold behind it; without any there is nothing to show.
-        visible:DesktopStyle.deepin && SystemTray.items.values.length > 0
-        anchors.right:status.left;anchors.rightMargin:4;anchors.verticalCenter:parent.verticalCenter
-        implicitWidth:26;icon:status.deepinExpanded?"chevron_right":"chevron_left";interactive:true
-        tooltipText:status.deepinExpanded?Language.tr("Contraer bandeja", "Collapse tray"):Language.tr("Expandir bandeja", "Expand tray")
-        onClicked:status.deepinExpanded=!status.deepinExpanded
-    }
-    // A timed reminder opens the calendar's list for today.
-    ReminderChip {
-        id: reminder
-        enabled: !DesktopStyle.i3
-        opacity: DesktopStyle.i3 ? 0 : 1
-        anchors.right: DesktopStyle.deepin ? deepinTrayToggle.left : status.left
-        anchors.rightMargin: visible ? Appearance.barControlSpacing : 0
-        anchors.verticalCenter: parent.verticalCenter
-        store: bar.ticktick
-        onOpenRequested: popups.showTasks()
-    }
-    Connections {
-        target: bar.ticktick
-        // "Ver tareas" on a reminder's notification.
-        function onPanelRequested(output) {
-            if (output ? output === bar.screen.name : bar.isFocused)
-                popups.showTasks();
+        LeftModules {
+            id: leftModules
+            visible:!DesktopStyle.deepin && !DesktopStyle.i3
+            anchors.left: parent.left
+            anchors.leftMargin: 8
+            anchors.verticalCenter: parent.verticalCenter
+            availableWidth: Math.max(0, (reminder.visible ? reminder.x : status.x) - 24)
+            barWindow: bar
+            desktop: bar.desktop
+            menus: bar.globalMenus
+            desktopMenus: desktopMenu
+            workspaceLayouts: workspaceLayoutState
+            onLauncherRequested: popups.toggleLauncher()
+            onLogoMenuRequested: item => popups.toggleLogoMenu(item)
+            onWorkspaceNameMenuRequested: item => popups.toggleWorkspaceNameMenu(item)
+            onWindowsRequested: bar.commands.toggleWindows()
+            onWorkspaceLayoutMenuRequested: item => popups.openWorkspaceLayoutMenu(item)
+            onWorkspaceLayoutHoverChanged: inside => popups.setLayoutTriggerHovered(inside)
+            onActivationRequested: popups.dismissTaskMenu()
+            onContextMenuRequested: (target, positionX) => popups.toggleTaskMenu(target, positionX)
+            onDesktopActionRequested: (action, item) => popups.openDesktopAction(action, item)
         }
-        function onCreateRequested() {
-            if (bar.isFocused)
-                popups.toggleNewTask();
+        DesktopMenuModel {
+            id: desktopMenu
+
+            enabled: bar.isFocused && !bar.globalMenus.active
+            workspaceName: bar.taskWorkspaceName
         }
-    }
-    StatusModules {
-        id: status
-        visible: !DesktopStyle.i3
-        controlProvider: popups.controlPanel
+        BarTile {
+            id: deepinTrayToggle
+            // Only the tray icons fold behind it; without any there is nothing to show.
+            visible:DesktopStyle.deepin && SystemTray.items.values.length > 0
+            anchors.right:status.left;anchors.rightMargin:4;anchors.verticalCenter:parent.verticalCenter
+            implicitWidth:26;icon:status.deepinExpanded?"chevron_right":"chevron_left";interactive:true
+            tooltipText:status.deepinExpanded?Language.tr("Contraer bandeja", "Collapse tray"):Language.tr("Expandir bandeja", "Expand tray")
+            onClicked:status.deepinExpanded=!status.deepinExpanded
+        }
+        // A timed reminder opens the calendar's list for today.
+        ReminderChip {
+            id: reminder
+            enabled: !DesktopStyle.i3
+            opacity: DesktopStyle.i3 ? 0 : 1
+            anchors.right: DesktopStyle.deepin ? deepinTrayToggle.left : status.left
+            anchors.rightMargin: visible ? Appearance.barControlSpacing : 0
+            anchors.verticalCenter: parent.verticalCenter
+            store: bar.ticktick
+            onOpenRequested: popups.showTasks()
+        }
+        Connections {
+            target: bar.ticktick
+            // "Ver tareas" on a reminder's notification.
+            function onPanelRequested(output) {
+                if (output ? output === bar.screen.name : bar.isFocused)
+                    popups.showTasks();
+            }
+            function onCreateRequested() {
+                if (bar.isFocused)
+                    popups.toggleNewTask();
+            }
+        }
+        StatusModules {
+            id: status
+            visible: !DesktopStyle.i3
+            controlProvider: popups.controlPanel
 
-        anchors.right: parent.right
-        anchors.rightMargin: 10
-        anchors.verticalCenter: parent.verticalCenter
-        barWindow: bar
-        desktop: bar.desktop
-        hub: bar.hub
-        network: bar.network
-        sunset: bar.sunset
-        updates: bar.updates
-        vpn: bar.vpn
-        bluetooth: bar.bluetooth
+            anchors.right: parent.right
+            anchors.rightMargin: 10
+            anchors.verticalCenter: parent.verticalCenter
+            barWindow: bar
+            desktop: bar.desktop
+            hub: bar.hub
+            network: bar.network
+            sunset: bar.sunset
+            updates: bar.updates
+            vpn: bar.vpn
+            bluetooth: bar.bluetooth
 
-        onControlRequested: (id, details) => popups.activateControl(id, details)
-        onControlOptionsRequested: id => popups.customizeControl(id)
-        onClockMenuRequested: item => popups.toggleClockMenu(item)
-        onCalendarRequested: item => popups.toggleCalendar(item)
-        onStatsMenuRequested: item => popups.toggleStatsMenu(item)
-        onDetailsRequested: (battery, item) => popups.showDetails(battery, item)
-        onPowerRequested: popups.togglePower()
-        onSettingsRequested: popups.toggleSettingsPanel()
-        onUpdatesRequested: item => popups.toggleUpdates(item)
-        onUpdatesMenuRequested: item => popups.toggleUpdatesMenu(item)
-        onThemeRequested: item => popups.toggleTheme(item)
-        onTrayRequested: (item, positionX) => popups.openTray(item, positionX)
-        onVpnRequested: popups.openVpn()
-        onBluetoothRequested: item => popups.toggleBluetooth(item)
-        onWifiRequested: popups.openWifi()
+            onControlRequested: (id, details) => popups.activateControl(id, details)
+            onControlOptionsRequested: id => popups.customizeControl(id)
+            onClockMenuRequested: item => popups.toggleClockMenu(item)
+            onCalendarRequested: item => popups.toggleCalendar(item)
+            onStatsMenuRequested: item => popups.toggleStatsMenu(item)
+            onDetailsRequested: (battery, item) => popups.showDetails(battery, item)
+            onPowerRequested: popups.togglePower()
+            onSettingsRequested: popups.toggleSettingsPanel()
+            onUpdatesRequested: item => popups.toggleUpdates(item)
+            onUpdatesMenuRequested: item => popups.toggleUpdatesMenu(item)
+            onThemeRequested: item => popups.toggleTheme(item)
+            onTrayRequested: (item, positionX) => popups.openTray(item, positionX)
+            onVpnRequested: popups.openVpn()
+            onBluetoothRequested: item => popups.toggleBluetooth(item)
+            onWifiRequested: popups.openWifi()
+        }
     }
 }

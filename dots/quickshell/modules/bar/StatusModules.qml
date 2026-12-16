@@ -456,6 +456,7 @@ GridLayout {
                 anchors.centerIn: parent
                 width: rateWidth.advanceWidth
                 Text {
+                    renderType: Text.CurveRendering
                     width: parent.width; height: 10
                     text: "↓ " + networkRateTile.download
                     verticalAlignment: Text.AlignVCenter
@@ -464,6 +465,7 @@ GridLayout {
                     font: rateWidth.font
                 }
                 Text {
+                    renderType: Text.CurveRendering
                     width: parent.width; height: 10
                     text: "↑ " + networkRateTile.upload
                     verticalAlignment: Text.AlignVCenter

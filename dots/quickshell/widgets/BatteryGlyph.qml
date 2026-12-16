@@ -83,6 +83,7 @@ Item {
         }
     }
     Text {
+        renderType: Text.CurveRendering
         anchors.centerIn: parent
         anchors.horizontalCenterOffset: -1.5
         color: battery.ink

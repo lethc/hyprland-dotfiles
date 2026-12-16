@@ -122,6 +122,7 @@ GridLayout {
         reorderSurface: left
         onDropped: (key, positionX) => left.drop(key, positionX)
         control: Text {
+            renderType: Text.CurveRendering
             text: "|"
             color: Theme.muted
             font.family: Appearance.uiFont

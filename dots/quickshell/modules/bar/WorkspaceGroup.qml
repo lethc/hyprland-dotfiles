@@ -143,6 +143,7 @@ Scope {
     }
     readonly property Component nameComponent: Component {
         Text {
+            renderType: Text.CurveRendering
             id: workspaceCaption
             anchors.verticalCenter: parent.verticalCenter
             height: Appearance.barControlHeight

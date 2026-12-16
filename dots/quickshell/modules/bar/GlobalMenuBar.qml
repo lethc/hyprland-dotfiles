@@ -95,6 +95,7 @@ Item {
                     }
                 }
                 Text {
+                    renderType: Text.CurveRendering
                     id: label
 
                     anchors.centerIn: parent
@@ -137,6 +138,7 @@ Item {
                 }
             }
             Text {
+                renderType: Text.CurveRendering
                 anchors.centerIn: parent
                 color: DesktopStyle.kali && popup.visible && popup.rootId === -1 ? Appearance.menuAccentInk : Theme.text
                 font.family: "Material Symbols Rounded"

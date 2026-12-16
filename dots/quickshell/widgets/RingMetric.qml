@@ -76,6 +76,7 @@ Item {
                 }
             }
             Text {
+                renderType: Text.CurveRendering
                 anchors.centerIn: parent
                 color: Theme.text
                 font.family: "Material Symbols Rounded"
@@ -84,6 +85,7 @@ Item {
             }
         }
         Text {
+            renderType: Text.CurveRendering
             anchors.verticalCenter: parent.verticalCenter
             color: Theme.text
             font.family: Appearance.uiFont
@@ -96,6 +98,7 @@ Item {
         visible: metric.compact
         spacing: -1
         Text {
+            renderType: Text.CurveRendering
             id: compactTitle
             anchors.horizontalCenter: parent.horizontalCenter
             text: metric.title
@@ -105,6 +108,7 @@ Item {
             font.bold: true
         }
         Text {
+            renderType: Text.CurveRendering
             id: compactValue
             anchors.horizontalCenter: parent.horizontalCenter
             text: metric.label

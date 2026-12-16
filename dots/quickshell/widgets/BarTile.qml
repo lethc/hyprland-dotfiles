@@ -59,6 +59,7 @@ Rectangle {
         spacing: tile.icon && tile.label ? 4 : 0
 
         Text {
+            renderType: Text.CurveRendering
             anchors.verticalCenter: caption.verticalCenter
             color: tile.interactive && mouse.containsMouse ? tile.hoverInk : tile.ink
             font.family: "Material Symbols Rounded"
@@ -75,6 +76,7 @@ Rectangle {
             width: visible ? tile.iconSize : 0
         }
         Text {
+            renderType: Text.CurveRendering
             anchors.verticalCenter: caption.verticalCenter
             color: tile.interactive && mouse.containsMouse ? tile.hoverInk : tile.ink
             font.family: Appearance.uiFont
