@@ -48,3 +48,36 @@ function colorClass(workspace, monitorFocused) {
         return monitorFocused ? "focused" : "active";
     return "inactive";
 }
+
+// A stable key per status block. The poller sends a fresh array every second, so keys (not
+// the blocks) decide which slots exist and a drag keeps its target. A module type used
+// twice gets "#1", "#2"... as tray icons do.
+function blockKeys(blocks) {
+    const seen = {};
+    return (blocks || []).map(block => {
+        const name = String(block?.name || "");
+        const count = seen[name] || 0;
+        seen[name] = count + 1;
+        return "i3:" + name + (count ? "#" + count : "");
+    });
+}
+
+function blockFor(blocks, key) {
+    const index = blockKeys(blocks).indexOf(key);
+    return index < 0 ? null : blocks[index];
+}
+
+function isBlock(key) {
+    return String(key || "").startsWith("i3:");
+}
+
+// Pixels before an item, by what sits before it. Status blocks keep i3bar's 13 px (4 px,
+// the separator, 8 px); the tray icons keep their 6 px spacing and are set 12 px off the
+// status line, 8 px when the tray comes first.
+function gap(previous, key) {
+    if (!previous)
+        return 0;
+    if (isBlock(key))
+        return isBlock(previous) ? 13 : 8;
+    return isBlock(previous) ? 12 : 6;
+}

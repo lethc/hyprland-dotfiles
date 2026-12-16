@@ -258,7 +258,9 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | `modules/bar/BarClock.qml` | Fecha/hora configurable, día de la semana y acceso al panel de notificaciones/calendario. |
 | `modules/bar/DesktopMenuModel.qml` | Menús del escritorio cuando no hay una ventana enfocada; acciones y carpetas XDG. |
 | `modules/bar/StatusModules.qml` | VPN, filtro de luz azul, volumen, batería, RAM, Wi-Fi, ajustes rápidos, temas y energía. |
-| `modules/bar/TrayCapsule.qml` | Iconos de la bandeja y activación de sus menús. |
+| `modules/bar/I3Bar.qml` | Barra inferior del estilo i3: botones de workspaces, línea de estado y bandeja; bloques e iconos se reordenan en modo edición. |
+| `modules/bar/I3Block.qml` | Un bloque de la línea de estado de i3: texto, separador y acciones (clic, silencio y rueda del volumen). |
+| `modules/bar/I3TrayIcon.qml` | Un icono de la bandeja de i3 y la activación de su menú. |
 | `widgets/RingMetric.qml` | Indicadores de CPU/RAM/disco: nombre y porcentaje o anillos, con menú de presentación. |
 | `widgets/BatteryGlyph.qml` | Batería horizontal sin porcentaje en la barra; carga restante, aviso crítico y rayo de carga. |
 | `widgets/ControlCenterGlyph.qml` | Símbolo de dos deslizadores para abrir ajustes rápidos. |
@@ -503,6 +505,10 @@ Atajos principales: `Super+Espacio` aplicaciones, `Super+Tab` ventanas, `Super+Q
 ### Reordenar la barra derecha
 
 Clic derecho en una zona vacía de la barra → **Permitir mover los elementos**. Arrastra con el botón izquierdo cualquiera de los controles de la derecha, incluido el reloj y cada icono de bandeja. En el lado izquierdo también puedes ordenar el logo de Arch, el selector y nombre del espacio, Notas, Tareas y los bloques de aplicaciones y menú global. Cada lado conserva su orden independiente. Durante la edición el arrastre sustituye al clic normal de esos controles. El mismo menú permite **Bloquear posición de los elementos** y **Restablecer el orden**. Por defecto está bloqueado. El orden y el bloqueo se comparten entre monitores y se guardan en `state/bar-layout.json`, separado de los temas. Las posiciones de iconos de bandeja ausentes se conservan al reconectarlos.
+
+### Reordenar la barra inferior (estilo i3)
+
+En el estilo i3 la barra de abajo se ordena igual que la de Skyline: clic derecho en una zona vacía → **Permitir mover los elementos**, y se arrastran los bloques de la línea de estado (fecha, volumen, red, batería…) y cada icono de la bandeja, que pueden quedar mezclados. Los botones de workspaces siguen fijos a la izquierda. El menú ofrece también **Bloquear posición de los elementos** y **Restablecer el orden**. El orden se guarda por monitor como `i3Order` en `state/bar-layout.json`, aparte de los de Skyline, así que cambiar de estilo no lo altera. Cada bloque se identifica por su módulo (`i3:cpu_temperature`, `i3:tztime`…; un módulo repetido lleva `#1`, `#2`) y los iconos con las mismas claves que en Skyline. Los huecos de un módulo que desaparece se conservan hasta que vuelve. Con la barra desbloqueada el arrastre sustituye al clic de cada elemento; clic derecho sobre uno abre el menú de la barra.
 
 ### Vista de ventanas y espacios
 

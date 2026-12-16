@@ -7,7 +7,6 @@ Taskbar 1.0 Taskbar.qml
 BarClock 1.0 BarClock.qml
 DesktopMenuModel 1.0 DesktopMenuModel.qml
 StatusModules 1.0 StatusModules.qml
-TrayCapsule 1.0 TrayCapsule.qml
 TrayItem 1.0 TrayItem.qml
 MenuWithShortcuts 1.0 MenuWithShortcuts.qml
 GlobalMenuBar 1.0 GlobalMenuBar.qml
@@ -17,4 +16,6 @@ WorkspaceLayoutButton 1.0 WorkspaceLayoutButton.qml
 BottomTasks 1.0 BottomTasks.qml
 DeepinBar 1.0 DeepinBar.qml
 I3Bar 1.0 I3Bar.qml
+I3Block 1.0 I3Block.qml
+I3TrayIcon 1.0 I3TrayIcon.qml
 I3Tabs 1.0 I3Tabs.qml

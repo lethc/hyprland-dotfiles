@@ -98,6 +98,24 @@ TestCase {
   compare(I3.title(w), "Emacs");
   compare(I3.title(ws("5", "A", [])), "stale");
  }
+ function test_block_keys_are_stable_and_unique() {
+  const blocks = [{name: "disk", text: "1"}, {name: "cpu_temperature"}, {name: "disk", text: "2"}];
+  compare(I3.blockKeys(blocks), ["i3:disk", "i3:cpu_temperature", "i3:disk#1"]);
+  compare(I3.blockKeys([{name: "disk", text: "other"}, {name: "x"}]).slice(0, 1), ["i3:disk"]);
+  compare(I3.blockKeys(undefined), []);
+  compare(I3.blockFor(blocks, "i3:disk#1").text, "2");
+  compare(I3.blockFor(blocks, "i3:load"), null);
+  verify(I3.isBlock("i3:disk"));
+  verify(!I3.isBlock("tray:Fcitx"));
+  verify(!I3.isBlock(""));
+ }
+ function test_gaps_follow_the_neighbour() {
+  compare(I3.gap("", "i3:disk"), 0);
+  compare(I3.gap("i3:cpu", "i3:disk"), 13);
+  compare(I3.gap("tray:a", "i3:disk"), 8);
+  compare(I3.gap("i3:disk", "tray:a"), 12);
+  compare(I3.gap("tray:a", "tray:b"), 6);
+ }
  function test_colour_classes() {
   compare(I3.colorClass({active: true}, true), "focused");
   compare(I3.colorClass({active: true}, false), "active");
