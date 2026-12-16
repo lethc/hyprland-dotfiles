@@ -144,19 +144,31 @@ regla de Hyprland específica para la barra, conservando el blur de los menús.
 La preferencia se reaplica al iniciar Quickshell o recargar Hyprland; cambiarla
 no requiere recrear la barra ni recargar la configuración del compositor.
 
-**Texto legible sobre fondos claros.** Con la barra transparente (con o sin blur) en Skyline,
+**Texto legible sobre cualquier fondo.** Con la barra transparente (con o sin blur) en Skyline,
 el texto no tiene material que lo proteja: un `Theme.text` claro sobre un wallpaper claro (o
 uno oscuro sobre un tema claro) desaparece. `scripts/bar-backdrop.py` (lanzado por
-`services/BarBackdropState.qml` solo mientras hace falta) lee con `awww query` la imagen de
-cada monitor, calcula la luminosidad de la franja que queda bajo la barra y la publica por
-salida. `core/BarInk.js` decide si el contraste de la tinta del tema cae por debajo de 4,5:1
-y el invertido la mejora claramente; entonces `BarInkLayer` dibuja el texto y los glifos
-neutros de la barra con `assets/shaders/bar-ink.frag` (compilado a `.qsb` con
-`/usr/lib/qt6/bin/qsb --qt6`), que da la vuelta a su luminosidad conservando el matiz y deja
-intactos los iconos de color. La transición dura 240 ms, cada monitor decide con su propio
-wallpaper y, si `awww` no responde, la barra conserva la tinta del tema. Los `Text` de la
-barra usan `renderType: Text.CurveRendering`: dentro de una capa Qt dibuja el texto alineado a
-píxel con antialiasing LCD, y su único canal alfa convertiría esos flecos en halos de color.
+`core/BarBackdropState.qml`) lee con `awww query` la imagen de cada monitor y publica, por
+salida, la franja que queda bajo la barra: luminosidad media y percentiles 10 y 90
+(`{mean, low, high}`). `core/BarInk.js` decide con ellos qué hace cada barra:
+- si el texto del tema se lee en toda la franja (contraste ≥ 4,5:1), nada;
+- si lo hace el texto invertido, `BarInkLayer` dibuja el texto y los glifos neutros con
+  `assets/shaders/bar-ink.frag` (compilado a `.qsb` con `/usr/lib/qt6/bin/qsb --qt6`), que da la
+  vuelta a su luminosidad conservando el matiz y deja intactos los iconos de color;
+- si el wallpaper es claro y oscuro a la vez (un cielo con el marco oscuro de una ventana),
+  ningún texto sirve en toda la franja y la barra se cubre con un **velo** como el de macOS:
+  el fondo del tema con una opacidad de 0,5 a 0,85, la menor que da al texto 4,5:1 (`BarSurface.scrim`).
+  Un fondo de un solo tono medio no lleva velo: se queda con el mejor de los dos textos.
+
+Con un fondo que exige velo, **Transparente sin blur** queda bloqueado (candado y aviso en el
+menú de la barra y en Ajustes → Barra): el texto no tendría dónde apoyarse. La barra muestra
+entonces el material con blur (`BarBackdropState.material`, también lo que sigue `BarMaterialState`
+para la regla de Hyprland), pero la elección guardada no cambia y vuelve sola cuando el
+wallpaper lo permite. Como la regla de blur es única, basta un monitor con ese fondo para
+bloquearla en todos; el velo, en cambio, se decide por monitor. La transición dura 240 ms
+(texto) y 180 ms (velo) y, si `awww` no responde, la barra conserva el texto y el material del
+tema. Los `Text` de la barra usan `renderType: Text.CurveRendering`: dentro de una capa Qt dibuja
+el texto alineado a píxel con antialiasing LCD, y su único canal alfa convertiría esos flecos en
+halos de color.
 El control de Ajustes rápidos se ilumina mientras su panel está abierto. La barra
 mantiene 24 px y sus controles 20 px; el orden y los destinos de arrastre conservan
 las preferencias guardadas.

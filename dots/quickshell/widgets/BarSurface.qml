@@ -6,16 +6,21 @@ import "../core"
 Rectangle {
     id: surface
     property bool editing: false
-    readonly property bool clearGlass: !DesktopStyle.kali && !DesktopStyle.bottom && AppearanceSettings.barMaterial === "transparent"
+    // The material to draw (the chosen one, unless the wallpaper refuses "clear") and, for a
+    // see-through bar over a wallpaper that is light and dark by turns, how opaque a scrim of
+    // the theme's background covers it so the ink stays readable (core/BarInk.js).
+    property string material: AppearanceSettings.barMaterial
+    property real scrim: 0
+    readonly property bool clearGlass: !DesktopStyle.kali && !DesktopStyle.bottom && material === "transparent"
     // Hide the entire material, including the edit tint and both edge lines.
     // Pointer handling and bar geometry belong to BarWindow, not this item.
     // The i3 bar paints its own plain black background.
-    visible: !DesktopStyle.i3 && (DesktopStyle.kali || DesktopStyle.bottom || AppearanceSettings.barMaterial !== "clear")
+    visible: !DesktopStyle.i3 && (DesktopStyle.kali || DesktopStyle.bottom || material !== "clear")
     implicitHeight: Appearance.barHeight
     gradient: Gradient {
         GradientStop {
             position: 0
-            color: DesktopStyle.kali ? Appearance.bar : DesktopStyle.deepin ? Appearance.deepinTop : Theme.alpha(Theme.background, surface.clearGlass ? (Appearance.light ? .24 : .22) : (Appearance.light ? .78 : .76))
+            color: DesktopStyle.kali ? Appearance.bar : DesktopStyle.deepin ? Appearance.deepinTop : Theme.alpha(Theme.background, surface.clearGlass ? Math.max(surface.scrim, Appearance.light ? .24 : .22) : (Appearance.light ? .78 : .76))
             Behavior on color {
                 ColorAnimation {
                     duration: 180
@@ -24,7 +29,7 @@ Rectangle {
         }
         GradientStop {
             position: 1
-            color: DesktopStyle.deepin ? Appearance.deepinBottom : surface.clearGlass ? Theme.alpha(Theme.background, Appearance.light ? .14 : .12) : Appearance.bar
+            color: DesktopStyle.deepin ? Appearance.deepinBottom : surface.clearGlass ? Theme.alpha(Theme.background, Math.max(surface.scrim * .85, Appearance.light ? .14 : .12)) : Appearance.bar
             Behavior on color {
                 ColorAnimation {
                     duration: 180

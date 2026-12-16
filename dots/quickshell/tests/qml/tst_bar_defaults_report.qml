@@ -52,6 +52,19 @@ TestCase {
         compare(rows["order:left"].edit.type, "reset"); compare(rows["order:left"].edit.key, "leftOrder");
         compare(rows["control:monitors"].edit.outputs, ["eDP-1"]);
     }
+    function test_blocked_values_are_flagged_and_say_why() {
+        const blocked = {barMaterial: ["clear"]};
+        const options = rowsById(Report.report({appearance: {barMaterial: "transparent"}, blocked: blocked}, false, [])).barMaterial.edit.options;
+        compare(options.map(o => o.blocked), [false, false, true]);
+        verify(options[2].label.startsWith("Transparente sin blur") && options[2].label.indexOf("no disponible") > 0);
+        verify(!options[1].label.includes("no disponible"));
+        const english = rowsById(Report.report({appearance: {}, blocked: blocked}, true, [])).barMaterial.edit.options;
+        verify(english[2].label.endsWith("unavailable on this wallpaper"));
+        // Nothing blocked unless asked: the same report as before.
+        const plain = rowsById(Report.report({appearance: {}}, false, [])).barMaterial.edit.options;
+        compare(plain.map(o => o.blocked), [false, false, false]);
+        compare(plain[2].label, "Transparente sin blur");
+    }
     function test_unknown_saved_engine_is_still_selectable() {
         const rows = rowsById(Report.report({appearance: {webSearchEngine: "custom"}}, false, [{value: "g", label: "Google"}]));
         verify(rows.webSearchEngine.edit.options.some(o => o.value === "custom"));

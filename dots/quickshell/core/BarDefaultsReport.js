@@ -14,8 +14,10 @@
 // edit says how Settings changes the row: {target, key, type, value,
 //     defaultRaw, options}. type is "choice" (options: [{value, label}]),
 //     "toggle" (booleans) or "reset" (only restoring the default).
-// state: {appearance, controls, layout}: the AppearanceSettings, ControlCenter
-//        and BarLayout snapshots. engines: [{value, label}] for web search.
+// state: {appearance, controls, layout, blocked}: the AppearanceSettings, ControlCenter
+//        and BarLayout snapshots; blocked maps an appearance key to the values that cannot be
+//        chosen now ({barMaterial: ["clear"]}), shown disabled. engines: [{value, label}] for
+//        web search.
 
 function tr(english, es, en) { return english ? en : es; }
 
@@ -30,12 +32,17 @@ function row(id, label, defaultValue, currentValue, edit) {
     return {id: id, label: label, defaultValue: defaultValue, currentValue: currentValue, changed: defaultValue !== currentValue, edit: edit || null};
 }
 
-function options(english, labels) {
-    return Object.keys(labels).map(value => ({value: value, label: choice(english, labels, value)}));
+// blocked: values that cannot be chosen right now; their labels say so.
+function options(english, labels, blocked) {
+    return Object.keys(labels).map(value => {
+        const refused = (blocked || []).includes(value);
+        const label = choice(english, labels, value);
+        return {value: value, label: refused ? label + tr(english, " · no disponible con este fondo", " · unavailable on this wallpaper") : label, blocked: refused};
+    });
 }
 
-function choiceEdit(target, key, english, labels, defaultRaw, value) {
-    return {target: target, key: key, type: "choice", value: value, defaultRaw: defaultRaw, options: options(english, labels)};
+function choiceEdit(target, key, english, labels, defaultRaw, value, blocked) {
+    return {target: target, key: key, type: "choice", value: value, defaultRaw: defaultRaw, options: options(english, labels, blocked)};
 }
 
 function toggleEdit(target, key, defaultRaw, value) {
@@ -77,9 +84,9 @@ function engineLabel(engines, id) {
     return engine ? engine.label : id;
 }
 
-function appearanceGroups(snapshot, english, engines) {
+function appearanceGroups(snapshot, english, engines, blocked) {
     const d = appearance({}), c = appearance(snapshot);
-    const pick = (labels, key) => row(key, "", choice(english, labels, d[key]), choice(english, labels, c[key]), choiceEdit("appearance", key, english, labels, d[key], c[key]));
+    const pick = (labels, key) => row(key, "", choice(english, labels, d[key]), choice(english, labels, c[key]), choiceEdit("appearance", key, english, labels, d[key], c[key], (blocked || {})[key]));
     const flag = (key, label) => row(key, label, yesNo(english, d[key]), yesNo(english, c[key]), toggleEdit("appearance", key, d[key], c[key]));
     const engineLabels = {};
     (engines || []).forEach(engine => engineLabels[engine.value] = [engine.label, engine.label]);
@@ -169,7 +176,7 @@ function orderGroup(snapshot, english) {
 
 function report(state, english, engines) {
     const s = state || {};
-    return appearanceGroups(s.appearance, english, engines)
+    return appearanceGroups(s.appearance, english, engines, s.blocked)
         .concat([clockGroup(s.appearance, english), controlsGroup(s.controls, english), orderGroup(s.layout, english)]);
 }
 

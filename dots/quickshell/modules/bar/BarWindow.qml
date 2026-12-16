@@ -27,10 +27,11 @@ PanelWindow {
     required property var scriptMenus
     required property var launcherState
     readonly property var monitor: Hyprland.monitorFor(screen)
-    // A see-through bar has no material to keep its text readable: over a light wallpaper (or a
-    // dark one with a light theme) the neutral text and glyphs turn over, easing in and out.
-    readonly property bool inkFlipped: Ink.shouldFlip(BarBackdropState.luminanceFor(screen.name), Theme.background, AppearanceSettings.barMaterial, Theme.text)
-    property real inkFlip: inkFlipped ? 1 : 0
+    // A see-through bar has no material to keep its text readable. Over a light wallpaper (or a
+    // dark one with a light theme) the neutral text and glyphs turn over, easing in and out; over
+    // one that is light and dark by turns the bar gets a scrim instead. See core/BarInk.js.
+    readonly property var inkPlan: Ink.plan(BarBackdropState.stripFor(screen.name), Theme.background, BarBackdropState.material, Theme.text)
+    property real inkFlip: inkPlan.flip ? 1 : 0
     Behavior on inkFlip {
         NumberAnimation {
             duration: 240
@@ -121,6 +122,8 @@ PanelWindow {
     BarSurface {
         anchors.fill: parent
         editing: BarLayout.unlocked
+        material: BarBackdropState.material
+        scrim: bar.inkPlan.scrim
     }
     // Behind controls: their right-click actions retain precedence.
     MouseArea {

@@ -1,4 +1,4 @@
-"""Measuring the wallpaper under a bar: awww's report, the strip of the image and its luminance."""
+"""Measuring the wallpaper under a bar: awww's report, the strip of the image, its mean and spread."""
 import importlib.util
 import tempfile
 import unittest
@@ -46,18 +46,42 @@ class LuminanceTests(unittest.TestCase):
         self.assertEqual((left, right), (0, 1000))
         self.assertEqual((top, bottom), (1750, 1800))
 
+    def test_summary_gives_mean_and_the_ends_without_the_outliers(self):
+        cells = [0.0] * 5 + [0.5] * 90 + [1.0] * 5   # 10% of the cells are left out at each end
+        summary = backdrop.summarize(cells)
+        self.assertAlmostEqual(summary['mean'], 0.5)
+        self.assertEqual((summary['low'], summary['high']), (0.5, 0.5))
+        uneven = backdrop.summarize([0.1] * 20 + [0.9] * 20)
+        self.assertEqual((uneven['low'], uneven['high']), (0.1, 0.9))
+
     def test_light_top_over_dark_body_reads_light(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'sky.png'
             image = Image.new('RGB', (400, 300), (10, 10, 10))
             image.paste((250, 250, 250), (0, 0, 400, 40))
             image.save(path)
-            self.assertGreater(backdrop.image_luminance(path, 400, 300), 0.9)
+            summary = backdrop.image_summary(path, 400, 300)
+            self.assertGreater(summary['mean'], 0.9)
+            self.assertGreater(summary['low'], 0.9)
             # The same picture shown 100 rows lower in the image reads dark.
             dark = Image.new('RGB', (400, 300), (250, 250, 250))
             dark.paste((10, 10, 10), (0, 0, 400, 40))
             dark.save(path)
-            self.assertLess(backdrop.image_luminance(path, 400, 300), 0.01)
+            self.assertLess(backdrop.image_summary(path, 400, 300)['mean'], 0.01)
+
+    def test_a_sky_with_a_dark_frame_spreads_the_strip(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'frame.png'
+            image = Image.new('RGB', (400, 300), (250, 250, 250))
+            image.paste((20, 20, 20), (0, 0, 120, 300))   # the left 30%: a dark window frame
+            image.save(path)
+            summary = backdrop.image_summary(path, 400, 300)
+            self.assertLess(summary['low'], 0.02)
+            self.assertGreater(summary['high'], 0.9)
+            self.assertTrue(0.55 < summary['mean'] < 0.8)
+
+    def test_colour_wallpapers_are_even(self):
+        self.assertEqual(backdrop.color_summary('ffffff'), {'mean': 1.0, 'low': 1.0, 'high': 1.0})
 
     def test_outputs_are_measured_once_per_file_and_size(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -65,12 +89,12 @@ class LuminanceTests(unittest.TestCase):
             Image.new('RGB', (64, 64), (255, 255, 255)).save(path)
             backdrops = backdrop.Backdrops()
             query = f': eDP-1: 64x64, scale: 1, currently displaying: image: {path}\n: DP-2: 10x10, scale: 1, currently displaying: image: /missing.png\n'
-            self.assertEqual(backdrops.read(query), {'eDP-1': 1.0})  # the unreadable wallpaper has no value
+            self.assertEqual(backdrops.read(query), {'eDP-1': {'mean': 1.0, 'low': 1.0, 'high': 1.0}})  # the unreadable wallpaper has no value
             self.assertEqual(len(backdrops.cache), 1)
             backdrops.read(query)
             self.assertEqual(len(backdrops.cache), 1)
             Image.new('RGB', (64, 64), (0, 0, 0)).save(path)  # a new file under the same name is measured again
-            self.assertEqual(backdrops.read(query), {'eDP-1': 0.0})
+            self.assertEqual(backdrops.read(query), {'eDP-1': {'mean': 0.0, 'low': 0.0, 'high': 0.0}})
 
 
 if __name__ == '__main__':

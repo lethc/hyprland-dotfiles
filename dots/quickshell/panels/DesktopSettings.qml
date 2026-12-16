@@ -142,7 +142,7 @@ FloatingWindow {
             path: settings.page
             radius: DesktopStyle.i3 ? 0 : settings.cornerRadius
             // Built only while the page is open; the snapshots stay live.
-            barReport: barActive ? BarReport.report({appearance: AppearanceSettings.snapshot, controls: ControlCenter.snapshot, layout: BarLayout.snapshot}, Language.english, settings.searchEngines) : []
+            barReport: barActive ? BarReport.report({appearance: AppearanceSettings.snapshot, controls: ControlCenter.snapshot, layout: BarLayout.snapshot, blocked: BarBackdropState.clearBlocked ? {barMaterial: ["clear"]} : {}}, Language.english, settings.searchEngines) : []
             desktopFiles: settings.desktopFiles
             sunset: settings.barWindow.sunset ?? null
             universal: settings.universal

@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""How light is the wallpaper behind each bar?
+"""How light, and how uneven, is the wallpaper behind each bar?
 
-Prints one JSON line, {"eDP-1": 0.81, ...}, whenever a value changes: the mean relative
-luminance (0 black, 1 white, linear light as in WCAG) of the strip of wallpaper under the
-top bar of every output. awww, the wallpaper daemon, names each output's image; its default
-resize mode scales the image to cover the output and centres it, so the strip is the part of
-the image that lands in the top STRIP pixels. Colour wallpapers need no image.
+Prints one JSON line, {"eDP-1": {"mean": 0.81, "low": 0.62, "high": 0.97}, ...}, whenever a
+value changes. The numbers are relative luminances (0 black, 1 white, linear light as in
+WCAG) of the strip of wallpaper under the top bar of every output: its mean, and the 10th
+and 90th percentiles of its cells, which say how far light and dark parts of the picture
+spread. awww, the wallpaper daemon, names each output's image; its default resize mode
+scales the image to cover the output and centres it, so the strip is the part of the image
+that lands in the top STRIP pixels. Colour wallpapers need no image.
 """
 import json
 import re
@@ -16,7 +18,8 @@ from pathlib import Path
 
 STRIP = 32       # output pixels from the top edge: the bar and a little margin
 INTERVAL = 3     # seconds between looks at `awww query`
-SAMPLE = (48, 3)  # the strip is shrunk to this many pixels before averaging
+SAMPLE = (96, 3)  # the strip is shrunk to this many cells before measuring
+TAIL = 0.10       # share of the cells left out at each end: a thin pole is not the wallpaper
 
 QUERY = re.compile(r'^:\s*(?P<name>[^:]+):\s*(?P<width>\d+)x(?P<height>\d+),\s*scale:\s*[\d.]+,\s*'
                    r'currently displaying:\s*(?P<kind>image|color):\s*(?P<value>.+?)\s*$')
@@ -56,15 +59,23 @@ def strip_box(image_width, image_height, width, height, strip=STRIP):
             min(image_width, max(round(left) + 1, round(right))), min(image_height, max(round(top) + 1, round(bottom))))
 
 
-def image_luminance(path, width, height, strip=STRIP):
+def summarize(cells):
+    """Mean and the TAIL / 1-TAIL percentiles of a list of luminances."""
+    ordered = sorted(cells)
+    last = len(ordered) - 1
+    return {'mean': sum(ordered) / len(ordered),
+            'low': ordered[int(TAIL * last)],
+            'high': ordered[last - int(TAIL * last)]}
+
+
+def image_summary(path, width, height, strip=STRIP):
     from PIL import Image
     with Image.open(path) as image:
         image.seek(0)
         box = strip_box(image.width, image.height, width, height, strip)
         part = image.convert('RGB').crop(box).resize(SAMPLE, Image.Resampling.BOX)
     data = part.tobytes()
-    pixels = [data[index:index + 3] for index in range(0, len(data), 3)]
-    return sum(relative_luminance(*pixel) for pixel in pixels) / len(pixels)
+    return summarize([relative_luminance(*data[index:index + 3]) for index in range(0, len(data), 3)])
 
 
 def color_luminance(value):
@@ -72,28 +83,33 @@ def color_luminance(value):
     return relative_luminance(int(digits[0:2], 16), int(digits[2:4], 16), int(digits[4:6], 16))
 
 
+def color_summary(value):
+    light = color_luminance(value)
+    return {'mean': light, 'low': light, 'high': light}
+
+
 class Backdrops:
-    """Luminance per output, measured again only when its image, size or file changes."""
+    """Strip summary per output, measured again only when its image, size or file changes."""
 
     def __init__(self):
         self.cache = {}
 
     def measure(self, output):
         if output['kind'] == 'color':
-            return color_luminance(output['value'])
+            return color_summary(output['value'])
         path = Path(output['value'])
         key = (str(path), path.stat().st_mtime_ns, output['width'], output['height'])
         if key not in self.cache:
             if len(self.cache) >= 16:  # wallpapers rotate; do not keep every one of them
                 self.cache.clear()
-            self.cache[key] = image_luminance(path, output['width'], output['height'])
+            self.cache[key] = image_summary(path, output['width'], output['height'])
         return self.cache[key]
 
     def read(self, query):
         result = {}
         for output in parse_query(query):
             try:
-                result[output['name']] = round(self.measure(output), 3)
+                result[output['name']] = {name: round(value, 3) for name, value in self.measure(output).items()}
             except (OSError, ValueError):
                 continue  # an unreadable wallpaper: no value, so the bar keeps its normal ink
         return result

@@ -141,14 +141,16 @@ AnimatedPopup {
                 Rectangle {
                     id: materialRow
                     required property var modelData
-                    readonly property bool selected: AppearanceSettings.barMaterial === modelData.mode
+                    // What the bars show: "clear" yields to blur while the wallpaper cannot carry the text.
+                    readonly property bool selected: BarBackdropState.material === modelData.mode
+                    readonly property bool blocked: modelData.mode === "clear" && BarBackdropState.clearBlocked
                     objectName: "bar-material-" + modelData.mode
                     width: content.width
                     height: 28
                     radius: DesktopStyle.i3 ? 0 : 6
                     color: Appearance.menuFill(materialMouse.containsMouse || activeFocus, materialMouse.containsMouse || activeFocus ? Appearance.hover : "transparent")
-                    enabled: AppearanceSettings.ready
-                    opacity: enabled ? 1 : .5
+                    enabled: AppearanceSettings.ready && !blocked
+                    opacity: AppearanceSettings.ready ? (blocked ? .45 : 1) : .5
                     activeFocusOnTab: true
                     Accessible.role: Accessible.RadioButton
                     Accessible.name: modelData.label
@@ -159,8 +161,8 @@ AnimatedPopup {
                     Text {
                         x: 6
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "check"
-                        visible: materialRow.selected
+                        text: materialRow.blocked ? "lock" : "check"
+                        visible: materialRow.selected || materialRow.blocked
                         color: Appearance.menuInk(materialMouse.containsMouse || materialRow.activeFocus, Theme.text)
                         font.family: "Material Symbols Rounded"
                         font.pixelSize: 16
@@ -188,6 +190,17 @@ AnimatedPopup {
                         onClicked: choose()
                     }
                 }
+            }
+            Text {
+                objectName: "bar-material-blocked-hint"
+                width: parent.width - 12
+                x: 6
+                visible: BarBackdropState.clearBlocked
+                text: Language.tr("«Sin blur» no está disponible con este fondo: el texto no se leería.", "“Without blur” is unavailable on this wallpaper: the text could not be read.")
+                color: Theme.muted
+                font.family: Appearance.uiFont
+                font.pixelSize: 11
+                wrapMode: Text.Wrap
             }
             Text {
                 width: parent.width - 12

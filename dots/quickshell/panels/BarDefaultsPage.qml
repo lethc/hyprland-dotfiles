@@ -244,11 +244,13 @@ Item {
                                             required property int index
                                             width: ListView.view ? ListView.view.width : picker.width
                                             height: 30
+                                            enabled: !option.modelData.blocked
                                             highlighted: picker.highlightedIndex === index
                                             contentItem: Text {
                                                 text: option.modelData.label
                                                 elide: Text.ElideRight
                                                 verticalAlignment: Text.AlignVCenter
+                                                opacity: option.enabled ? 1 : .45
                                                 color: option.modelData.value === line.edit?.value ? Theme.accent : Theme.text
                                                 font.family: Appearance.uiFont
                                                 font.pixelSize: 12
