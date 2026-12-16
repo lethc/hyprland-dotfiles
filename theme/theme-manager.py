@@ -238,11 +238,13 @@ class Manager:
     def outputs(self, profile):
         # Import only our local renderer, never code from palette JSON.
         sys.path.insert(0, str(self.config))
-        from adapters import render
+        from adapters import render, window_buttons
         output = render(profile)
         colors = profile['colors']
         output['colors.lua'] = 'return {\n  id = ' + json.dumps(profile['id']) + ',\n  mode = ' + json.dumps(profile['mode']) + ',\n' + ''.join(
-            f'  {key} = {json.dumps(colors[key])},\n' for key in ROLES) + '}\n'
+            f'  {key} = {json.dumps(colors[key])},\n' for key in ROLES) + ''.join(
+            f'  window{action.capitalize()} = {json.dumps(color)},\n'
+            for action, color in window_buttons(colors, profile['mode'], profile['id']).items()) + '}\n'
         output['colors.env'] = '\n'.join(
             f"HYPR_THEME_{re.sub(r'(?<!^)([A-Z])', r'_\1', key).upper()}='{colors[key]}'"
             for key in ROLES) + '\n'

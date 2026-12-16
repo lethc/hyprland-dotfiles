@@ -10,19 +10,15 @@ config.shadow_color = palette.hex(palette.mode == "light" and "text" or "backgro
 config.hyprbar_color = palette.hex("surface")
 config.focused_hyprbar_color = palette.hex("background")
 config.hyprbar_color0 = palette.hex("text")
--- Dim the traffic-light buttons only for the Deepin/UOS dark palette.
-local function button_color(role)
-    local color = palette.hex(role)
-    if palette.colors.id ~= "deepin-dark" then
-        return color
-    end
-    return (color:gsub("%x%x", function(channel)
-        return string.format("%02x", math.floor(tonumber(channel, 16) * 0.88 + 0.5))
-    end))
+-- The window buttons come from theme-manager (theme/adapters.py window_buttons), which GTK's
+-- title bars use too: vivid in a light theme, dimmed for the Deepin/UOS dark palette. A colors.lua
+-- written before that existed still gets the palette's own red, yellow and green.
+local function button_color(key, role)
+    return palette.colors[key] and palette.hex(key) or palette.hex(role)
 end
-config.hyprbar_color1 = button_color("red")
-config.hyprbar_color2 = button_color("yellow")
-config.hyprbar_color3 = button_color("green")
+config.hyprbar_color1 = button_color("windowClose", "red")
+config.hyprbar_color2 = button_color("windowMaximize", "yellow")
+config.hyprbar_color3 = button_color("windowMinimize", "green")
 -- Preserve each circle's hue, using only 22% of its RGB intensity for the glyph.
 local function dark_symbol(color)
     return (color:gsub("%x%x", function(channel)

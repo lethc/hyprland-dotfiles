@@ -181,6 +181,14 @@ python3 ~/.config/hypr/theme/theme-manager.py schedule \
 
 ## Botones de las ventanas GTK
 
+**Colores.** Hyprbar y GTK pintan los mismos tres: `window_buttons()` en `adapters.py` los calcula,
+`theme-manager.py` los escribe en `colors.lua` (`windowMinimize`, `windowMaximize`, `windowClose`,
+que lee `config/variable.lua`) y `gtk{3,4}-palette.css` (`rm_window_*`). En los temas claros, el rojo,
+el amarillo y el verde de la paleta son tintas para texto sobre un fondo pálido (luminosidad OKLCH
+0,50) y daban discos oscuros y apagados; cada uno conserva su matiz pero sube a la luminosidad y el
+croma de un botón iluminado (rojo 0,70, amarillo 0,84, verde 0,77), como los de macOS. Los temas
+oscuros usan los de la paleta, atenuados un 12 % en Deepin oscuro.
+
 Las apps GTK y GNOME dibujan sus propios botones y siguen la misma regla que
 Hyprbar: círculos de 14 px separados 9 px (`size` y `bar_button_padding` de
 `config/plugin/bar.lua`; si cambias esos valores, cambia también el tamaño en
