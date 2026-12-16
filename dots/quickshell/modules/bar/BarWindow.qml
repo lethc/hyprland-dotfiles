@@ -120,10 +120,17 @@ PanelWindow {
         hub: bar.hub
     }
     BarSurface {
+        id: surface
         anchors.fill: parent
         editing: BarLayout.unlocked
         material: BarBackdropState.material
         scrim: bar.inkPlan.scrim
+    }
+    // The wallpaper gaps beside the rounded corners of a window that fills the screen take the bar's material.
+    ScreenCorners {
+        barWindow: bar
+        fill: surface.edgeColor
+        material: surface.visible
     }
     // Behind controls: their right-click actions retain precedence.
     MouseArea {

@@ -15,6 +15,9 @@ Rectangle {
     // Hide the entire material, including the edit tint and both edge lines.
     // Pointer handling and bar geometry belong to BarWindow, not this item.
     // The i3 bar paints its own plain black background.
+    // The colour at the bar's lower edge, which the corners beside a full-screen window continue
+    // (modules/bar/ScreenCorners.qml).
+    readonly property color edgeColor: DesktopStyle.deepin ? Appearance.deepinBottom : clearGlass ? Theme.alpha(Theme.background, Math.max(scrim * .85, Appearance.light ? .14 : .12)) : Appearance.bar
     visible: !DesktopStyle.i3 && (DesktopStyle.kali || DesktopStyle.bottom || material !== "clear")
     implicitHeight: Appearance.barHeight
     gradient: Gradient {
@@ -29,7 +32,7 @@ Rectangle {
         }
         GradientStop {
             position: 1
-            color: DesktopStyle.deepin ? Appearance.deepinBottom : surface.clearGlass ? Theme.alpha(Theme.background, Math.max(surface.scrim * .85, Appearance.light ? .14 : .12)) : Appearance.bar
+            color: surface.edgeColor
             Behavior on color {
                 ColorAnimation {
                     duration: 180

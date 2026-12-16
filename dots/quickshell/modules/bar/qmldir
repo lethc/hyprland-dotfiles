@@ -19,3 +19,5 @@ I3Bar 1.0 I3Bar.qml
 I3Block 1.0 I3Block.qml
 I3TrayIcon 1.0 I3TrayIcon.qml
 I3Tabs 1.0 I3Tabs.qml
+ScreenCorners 1.0 ScreenCorners.qml
+ScreenCorner 1.0 ScreenCorner.qml

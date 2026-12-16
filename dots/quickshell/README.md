@@ -585,6 +585,17 @@ Hyprland con `config.window_geometry.set_snap_flush(enabled, corners)`: la regla
 esquinas rectas. Cambiar solo las esquinas no mueve ninguna ventana. La pantalla completa real
 (F11) la dibuja Hyprland sin esquinas y no depende de este ajuste.
 
+Con esquinas redondeadas a pantalla completa, fuera de cada esquina queda un hueco por donde se ve el
+fondo de pantalla. En los estilos con barra superior (no i3 ni los de barra inferior) la barra lo
+rellena con su propio material: `modules/bar/ScreenCorners.qml` abre cuatro superficies de 32 px
+(`ScreenCorner.qml`) por monitor, en la capa inferior y con el espacio de nombres `quickshell-bar`,
+así que Hyprland les aplica el mismo desenfoque y la misma regla que a la barra. Las de arriba empiezan
+justo bajo la barra y toman el color de su borde inferior (`BarSurface.edgeColor`); no reciben entrada.
+`scripts/screen-corners.py` (leído por `core/ScreenCornerState.qml`, que solo lo ejecuta mientras
+hace falta) avisa de qué monitores tienen una ventana así: la celda de zona completa con
+`geometry-snap-flush` y sin `geometry-snap-square`, visible y sin pantalla completa real. Con la barra
+en «Sin material» (`clear`) o con esquinas rectas no se dibuja nada.
+
 El puente incluye una capa nativa para el modelo de ventanas de Hyprland 0.57
 (backends, metadatos, presentación y eventos IPC), manteniendo la ruta de la API
 anterior. La compilación incluye esa capa en la huella de caché. Las identidades
