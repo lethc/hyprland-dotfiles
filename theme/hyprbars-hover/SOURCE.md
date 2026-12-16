@@ -7,8 +7,11 @@ Todo es opcional. Ajustes > Ventanas > Efectos > «Botones de la barra de títul
 guarda en `quickshell/state/hyprland.json` qué parches se cargan; sin ninguno
 (por defecto) queda el plugin oficial de hyprpm:
 - `hyprbarsIndividualHover` → `hover.patch`
-- `hyprbarsGlossyButtons` → `glossy.patch`: botones con sombra, degradado,
-  aro y brillo (textura de cairo por botón, guardada por tamaño y color).
+- `hyprbarsGlossyButtons` → `glossy.patch`: botones con degradado, aro y brillo
+  (textura de cairo por botón, guardada por tamaño, color y sombra). La sombra
+  solo se dibuja sobre una barra oscura: con la barra clara (luma del color de
+  la barra ≥ 0,5) solo ensuciaba el fondo. Las apps GTK copian la misma cara
+  (`gtk_window_buttons.py`).
 Se pueden combinar; la versión que informa el plugin cargado es `1.0-hover`,
 `1.0-glossy` o `1.0-hover+glossy`.
 `hover.patch` muestra el icono únicamente en su botón, excluye el espacio entre

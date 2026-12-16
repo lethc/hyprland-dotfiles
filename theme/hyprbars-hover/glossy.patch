@@ -1,25 +1,13 @@
---- a/hyprbars/globals.hpp
-+++ b/hyprbars/globals.hpp
-@@ -21,6 +21,10 @@
-     std::string          icon    = "";
-     SP<Render::ITexture> iconTex;
-     std::optional<float> m_fIconScale;
-+    // Glossy face (shadow, gradient, ring) drawn instead of a flat circle.
-+    SP<Render::ITexture> faceTex;
-+    int                  faceDiameter = 0;
-+    CHyprColor           faceColor    = CHyprColor(0, 0, 0, 0);
- };
- 
- class CHyprBar;
 --- a/hyprbars/barDeco.cpp
 +++ b/hyprbars/barDeco.cpp
-@@ -354,6 +354,74 @@
+@@ -354,6 +354,75 @@
      return count;
  }
  
-+// A macOS-style button: soft drop shadow, lit gradient body, thin darker ring
-+// and a glossy highlight. Drawn once per size/colour and reused every frame.
-+static SP<Render::ITexture> glossyFace(const CHyprColor& base, int diameter, int margin) {
++// A macOS-style button: lit gradient body, thin darker ring and a glossy
++// highlight, with a soft drop shadow on dark bars (it only smudges a light bar).
++// Drawn once per size/colour and reused every frame.
++static SP<Render::ITexture> glossyFace(const CHyprColor& base, int diameter, int margin, bool shadowed) {
 +    const int    size = diameter + margin * 2;
 +    const double c = size / 2.0, r = diameter / 2.0;
 +    auto         surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, size, size);
@@ -29,7 +17,7 @@
 +    auto         dark = [&](double t) { return CHyprColor(base.r * (1.0 - t), base.g * (1.0 - t), base.b * (1.0 - t), 1.0); };
 +
 +    // drop shadow
-+    {
++    if (shadowed) {
 +        auto shadow = cairo_pattern_create_radial(c, c + diameter * 0.10, r * 0.7, c, c + diameter * 0.10, r + margin * 0.7);
 +        cairo_pattern_add_color_stop_rgba(shadow, 0.0, 0, 0, 0, 0.75);
 +        cairo_pattern_add_color_stop_rgba(shadow, 1.0, 0, 0, 0, 0.0);
@@ -88,22 +76,40 @@
  void CHyprBar::renderBarButtons(Render::CRenderContext& ctx, CBox* barBox, const float scale, const float a) {
      if (g_pGlobalState->config.buttonsOnHover->value() && !m_bBarHovered)
          return;
-@@ -387,7 +455,17 @@
+@@ -387,7 +456,21 @@
                            scaledButtonSize};
          buttonBox.round();
  
 -        g_pHyprOpenGL->renderRect(ctx, buttonBox, color, {.round = sc<int>(std::round(scaledButtonSize / 2.0)), .roundingPower = 2.F});
 +        const int  diameter = std::max(2, sc<int>(std::round(buttonBox.w)));
 +        const int  margin   = std::max(2, sc<int>(std::ceil(diameter * 0.4)));
++        // Relative luma of the bar the button sits on: a light bar (light theme) gets no shadow.
++        const auto bar      = m_cRealBarColor->value();
++        const bool shadowed = 0.2126 * bar.r + 0.7152 * bar.g + 0.0722 * bar.b < 0.5;
 +        const bool stale    = !button.faceTex || button.faceTex->m_texID == 0 || button.faceDiameter != diameter || button.faceColor.r != color.r || button.faceColor.g != color.g ||
-+            button.faceColor.b != color.b;
++            button.faceColor.b != color.b || button.faceShadow != shadowed;
 +        if (stale) {
-+            button.faceTex      = glossyFace(CHyprColor(color.r, color.g, color.b, 1.0), diameter, margin);
++            button.faceTex      = glossyFace(CHyprColor(color.r, color.g, color.b, 1.0), diameter, margin, shadowed);
 +            button.faceDiameter = diameter;
 +            button.faceColor    = color;
++            button.faceShadow   = shadowed;
 +        }
 +        CBox faceBox = {buttonBox.x - margin, buttonBox.y - margin, sc<double>(diameter + margin * 2), sc<double>(diameter + margin * 2)};
 +        g_pHyprOpenGL->renderTexture(ctx, button.faceTex, faceBox, {.a = a});
  
          offset += scaledButtonsPad + scaledButtonSize;
      }
+--- a/hyprbars/globals.hpp
++++ b/hyprbars/globals.hpp
+@@ -21,6 +21,11 @@
+     std::string          icon    = "";
+     SP<Render::ITexture> iconTex;
+     std::optional<float> m_fIconScale;
++    // Glossy face (shadow, gradient, ring) drawn instead of a flat circle.
++    SP<Render::ITexture> faceTex;
++    int                  faceDiameter = 0;
++    CHyprColor           faceColor    = CHyprColor(0, 0, 0, 0);
++    bool                 faceShadow   = true;
+ };
+ 
+ class CHyprBar;

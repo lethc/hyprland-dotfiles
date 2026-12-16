@@ -3,7 +3,10 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import shutil
+import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -67,6 +70,21 @@ class WantedTests(Fixture):
     def test_every_patch_file_exists(self):
         for _, patch_file in ensure.FEATURES.values():
             self.assertTrue((SCRIPT.parent/'hyprbars-hover'/patch_file).is_file(), patch_file)
+
+    def test_the_patches_apply_to_the_bundled_source(self):
+        if not shutil.which('patch'):
+            self.skipTest('patch is unavailable')
+        folder = SCRIPT.parent / 'hyprbars-hover'
+        with tempfile.TemporaryDirectory() as temporary:
+            with tarfile.open(folder / 'source.tar.xz') as package:
+                package.extractall(temporary, filter='data')
+            for _, patch_file in ensure.FEATURES.values():
+                subprocess.run(['patch', '-d', temporary, '-p1', '-i', str(folder / patch_file)], check=True, capture_output=True)
+
+    def test_glossy_buttons_leave_a_light_bar_without_shadow(self):
+        text = (SCRIPT.parent / 'hyprbars-hover' / 'glossy.patch').read_text()
+        self.assertIn('if (shadowed)', text)
+        self.assertIn('< 0.5', text)  # luma of the bar colour decides
 
     def test_state_lives_next_to_the_other_quickshell_settings(self):
         self.assertEqual(ensure.state_path(), self.root / 'quickshell/state/hyprland.json')
