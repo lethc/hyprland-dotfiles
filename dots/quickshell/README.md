@@ -196,9 +196,11 @@ y oscuros y deja el centro transparente, conservando el blur del compositor.
 también se aplica a notificaciones y grupos, controles, botones y dock.
 Las zonas vacías, hitboxes e iconos del dock conservan su transparencia.
 **Cristal en Skyline.** Los paneles, menús, notificaciones y el dock de Skyline son de cristal:
-`Appearance.panelTint` los tiñe con solo 0,60 de opacidad (0,66 en tema claro; 0,82/0,78 antes), lo
-bastante poco para que se vea el wallpaper desenfocado y lo bastante para que el texto claro llegue
-a 4,5:1 incluso sobre un wallpaper blanco. Además, con `sheen: 1`, `SurfaceEdge` pinta un brillo suave
+`Appearance.panelTint` los tiñe con 0,65 de opacidad (0,70 en tema claro; 0,82/0,78 antes), lo
+bastante poco para que se vea el wallpaper desenfocado y lo bastante para que el texto llegue a 4,5:1
+en el 98 % peor de un wallpaper muy claro y el texto atenuado a unos 4:1 (medido simulando el blur sobre
+wallpapers claros, medios y oscuros; con 0,60 el texto atenuado bajaba a 3). Las notificaciones usan
+0,62/0,68 y la cascada del menú global 0,60/0,66. Además, con `sheen: 1`, `SurfaceEdge` pinta un brillo suave
 sobre la parte superior y la esquina izquierda, como la luz sobre un cristal (`GlassSurface`, el dock y
 las tarjetas de notificación). No hay refracción: Qt no puede ver lo que hay detrás de la ventana.
 Los demás estilos (Kali, Deepin, barra inferior, i3) conservan su material.
