@@ -10,7 +10,7 @@ Scope {
     id: preferences
 
     // "clear" is what the first "no material" choice was saved as; the blurred ones are gone.
-    readonly property string barMaterial: ["none", "clear"].includes(snapshot.barMaterial) ? "none" : "gradient"
+    readonly property string barMaterial: ["none", "clear"].includes(snapshot.barMaterial) ? "none" : snapshot.barMaterial === "glass" ? "glass" : "gradient"
     readonly property string archLogoMode: snapshot.archLogoMode === "original" ? "original" : "theme"
     readonly property string workspaceNameMode: snapshot.workspaceNameMode === "accent" ? "accent" : "neutral"
     readonly property bool workspaceNameBold: snapshot.workspaceNameBold !== false
@@ -61,7 +61,7 @@ Scope {
     }
 
     function setBarMaterial(mode) {
-        if (!ready || !["gradient", "none"].includes(mode))
+        if (!ready || !["gradient", "glass", "none"].includes(mode))
             return;
         error = "";
         snapshot = Object.assign({}, snapshot, {version: 1, barMaterial: mode});

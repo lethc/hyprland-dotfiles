@@ -130,6 +130,10 @@ AnimatedPopup {
                         label: Language.tr("Degradado", "Gradient")
                     },
                     {
+                        mode: "glass",
+                        label: Language.tr("Cristal", "Glass")
+                    },
+                    {
                         mode: "none",
                         label: Language.tr("Sin efecto", "No effect")
                     }

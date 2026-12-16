@@ -55,9 +55,14 @@ function fadeTop(scrim, height) {
     return Math.min(1, Math.max(fadeBase, scrim / textShare(height)));
 }
 
+// The glass bar: a light tint of the theme's background over the blurred wallpaper, on a soft
+// shadow of its own: the opacity of the tint, and of the shadow at the bar's lower edge.
+var glassTint = 0.3;
+var glassShadow = 0.28;
+
 // How much of the theme's background tints the bar behind its text: none without material.
 function tintAlpha(material) {
-    return material === "gradient" ? fadeBase * textShare(typicalBar) : 0;
+    return material === "gradient" ? fadeBase * textShare(typicalBar) : material === "glass" ? glassTint : 0;
 }
 
 function encode(linear) {
@@ -96,14 +101,14 @@ function scrimFor(strip, tint, ink) {
     return scrimCeiling;
 }
 
-// What should a bar with this material ("none" or "gradient") do for its ink: {flip: bool, scrim: alpha or 0}.
+// What should a bar with this material ("none", "gradient" or "glass") do for its ink: {flip: bool, scrim: alpha or 0}.
 //  - the theme's ink is readable all along the strip: leave it;
 //  - the turned ink is: turn it;
 //  - neither is, but the wallpaper is nearly uniform: whichever is better, if acceptable;
 //  - otherwise the wallpaper is light and dark by turns (or too mid-toned): a scrim.
 function plan(strip, tint, material, ink) {
     const none = {flip: false, scrim: 0};
-    if (!known(strip) || (material !== "none" && material !== "gradient"))
+    if (!known(strip) || !["none", "gradient", "glass"].includes(material))
         return none;
     const alpha = tintAlpha(material);
     const now = worst(strip, tint, alpha, ink);

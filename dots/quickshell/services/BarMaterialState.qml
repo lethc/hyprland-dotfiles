@@ -18,9 +18,11 @@ Scope {
         if (!enabled || !AppearanceSettings.ready || !pending || update.running)
             return;
         pending = false;
-        // The Skyline bar never asks the compositor for blur: its material is a fade (or nothing), and
-        // a blurred edge is what the fade replaces. The other styles keep their blurred bar.
-        update.command = ["hyprctl", "eval", "assert(quickshell_bar_no_blur, 'Missing quickshell bar material rule'); quickshell_bar_no_blur:set_enabled(" + (DesktopStyle.skyline ? "true" : "false") + ")"];
+        // The Skyline bar asks the compositor for blur only as glass: its other material is a fade,
+        // and a blurred edge is what the fade replaces. The other styles keep their blurred bar.
+        const glass = DesktopStyle.skyline && BarBackdropState.material === "glass";
+        update.command = ["hyprctl", "eval", "assert(quickshell_bar_no_blur, 'Missing quickshell bar material rule'); quickshell_bar_no_blur:set_enabled(" + (DesktopStyle.skyline && !glass ? "true" : "false") + ")"
+            + "; if quickshell_bar_glass then quickshell_bar_glass:set_enabled(" + (glass ? "true" : "false") + ") end"];
         update.running = true;
     }
     Component.onCompleted: synchronize()
@@ -28,6 +30,12 @@ Scope {
     Connections {
         target: DesktopStyle
         function onStyleNameChanged() {
+            state.synchronize();
+        }
+    }
+    Connections {
+        target: BarBackdropState
+        function onMaterialChanged() {
             state.synchronize();
         }
     }

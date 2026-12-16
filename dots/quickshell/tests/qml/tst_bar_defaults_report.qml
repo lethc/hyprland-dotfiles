@@ -43,7 +43,8 @@ TestCase {
             controls: {monitorBars: {"eDP-1": []}}}, false, [{value: "g", label: "Google"}, {value: "y", label: "Yandex"}]));
         compare(rows.barMaterial.edit.target, "appearance"); compare(rows.barMaterial.edit.type, "choice");
         compare(rows.barMaterial.edit.value, "none"); compare(rows.barMaterial.edit.defaultRaw, "gradient");
-        compare(rows.barMaterial.edit.options.map(o => o.value), ["gradient", "none"]);
+        compare(rows.barMaterial.edit.options.map(o => o.value), ["gradient", "glass", "none"]);
+        compare(rowsById(Report.report({appearance: {barMaterial: "glass"}}, false, [])).barMaterial.edit.value, "glass");
         // What an older version saved for the see-through bar is the same choice as now.
         compare(rowsById(Report.report({appearance: {barMaterial: "clear"}}, false, [])).barMaterial.edit.value, "none");
         compare(rowsById(Report.report({appearance: {barMaterial: "transparent"}}, false, [])).barMaterial.edit.value, "gradient");
@@ -58,15 +59,16 @@ TestCase {
     function test_blocked_values_are_flagged_and_say_why() {
         const blocked = {barMaterial: ["none"]};
         const options = rowsById(Report.report({appearance: {barMaterial: "gradient"}, blocked: blocked}, false, [])).barMaterial.edit.options;
-        compare(options.map(o => o.blocked), [false, true]);
-        verify(options[1].label.startsWith("Sin efecto") && options[1].label.indexOf("no disponible") > 0);
+        compare(options.map(o => o.blocked), [false, false, true]);
+        verify(options[2].label.startsWith("Sin efecto") && options[2].label.indexOf("no disponible") > 0);
         verify(!options[0].label.includes("no disponible"));
         const english = rowsById(Report.report({appearance: {}, blocked: blocked}, true, [])).barMaterial.edit.options;
-        verify(english[1].label.endsWith("unavailable on this wallpaper"));
+        verify(english[2].label.endsWith("unavailable on this wallpaper"));
         // Nothing blocked unless asked: the same report as before.
         const plain = rowsById(Report.report({appearance: {}}, false, [])).barMaterial.edit.options;
-        compare(plain.map(o => o.blocked), [false, false]);
-        compare(plain[1].label, "Sin efecto");
+        compare(plain.map(o => o.blocked), [false, false, false]);
+        compare(plain[1].label, "Cristal");
+        compare(plain[2].label, "Sin efecto");
     }
     function test_unknown_saved_engine_is_still_selectable() {
         const rows = rowsById(Report.report({appearance: {webSearchEngine: "custom"}}, false, [{value: "g", label: "Google"}]));

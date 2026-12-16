@@ -129,7 +129,7 @@ PanelWindow {
     // The rest of the fade under the bar, and what shows beside the rounded corners of a window that fills the screen.
     BarFade {
         barWindow: bar
-        active: surface.fading
+        material: DesktopStyle.skyline ? BarBackdropState.material : ""
         scrim: bar.inkPlan.scrim
     }
     // Behind controls: their right-click actions retain precedence.

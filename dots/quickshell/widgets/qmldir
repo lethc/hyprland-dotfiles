@@ -29,6 +29,7 @@ ControlGrid 1.0 ControlGrid.qml
 SurfaceEdge 1.0 SurfaceEdge.qml
 BarSurface 1.0 BarSurface.qml
 BarFadeFill 1.0 BarFadeFill.qml
+BarGlassLayers 1.0 BarGlassLayers.qml
 ImagePreview 1.0 ImagePreview.qml
 DesktopStyleCard 1.0 DesktopStyleCard.qml
 WindowResizeHandles 1.0 WindowResizeHandles.qml

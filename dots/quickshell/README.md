@@ -140,11 +140,21 @@ Los controles, indicadores, aplicaciones y menú global comparten resaltados en 
 con el contorno de `SurfaceEdge`, animaciones breves y contraste adaptado al tema.
 Los demás estilos (Kali, Deepin, barra inferior) conservan su material plano con blur.
 Clic derecho en un espacio vacío de la barra → **Apariencia de la barra** permite elegir
-**Degradado** (por defecto) o **Sin efecto**, que elimina todo el material. La elección
-se guarda en `state/appearance.json` (`barMaterial`: `gradient` o `none`; los valores
+**Degradado** (por defecto), **Cristal** o **Sin efecto**, que elimina todo el material.
+
+**Cristal** imita el Liquid Glass de Apple con capas de Qt, porque Qt no puede ver lo que hay tras la
+ventana para refractarlo (`widgets/BarGlassLayers.qml`): el compositor desenfoca el wallpaper bajo la
+barra, encima va un tinte ligero del fondo del tema (`glassTint` 0,3), un brillo suave sobre la mitad
+superior y hacia los extremos, y bordes con grosor: una línea clara arriba, otra clara en el borde
+inferior y una oscura justo debajo. La sombra que proyecta sobre el wallpaper es la misma franja de
+`BarFadeTail`, que arranca en `glassShadow` (0,28) y se apaga en 40 px. Es la única variante que pide
+blur: `BarMaterialState` activa `quickshell-bar-glass` (corte alfa 0,1, porque el tinte queda por
+debajo del general) y desactiva `quickshell-bar-no-blur`. Las mismas reglas de texto legible valen
+para él: el tinte sube hasta la opacidad que pida el wallpaper. La elección
+se guarda en `state/appearance.json` (`barMaterial`: `gradient`, `glass` o `none`; los valores
 antiguos `clear` pasan a `none` y `standard`/`transparent` a `gradient`) y se aplica a ambos monitores.
-`BarMaterialState` activa la regla de Hyprland `quickshell-bar-no-blur` para el estilo Skyline,
-conservando el blur de los menús; otra regla (`quickshell-bar-fade`) mantiene sin blur las franjas.
+`BarMaterialState` activa la regla de Hyprland `quickshell-bar-no-blur` para el estilo Skyline salvo
+en Cristal, conservando el blur de los menús; otra regla (`quickshell-bar-fade`) mantiene sin blur las franjas.
 La preferencia se reaplica al iniciar Quickshell o recargar Hyprland; cambiarla
 no requiere recrear la barra ni recargar la configuración del compositor.
 
@@ -590,7 +600,7 @@ esquinas rectas. Cambiar solo las esquinas no mueve ninguna ventana. La pantalla
 (F11) la dibuja Hyprland sin esquinas y no depende de este ajuste.
 
 Con esquinas redondeadas a pantalla completa, fuera de cada esquina queda un hueco por donde se
-ve el fondo de pantalla. Arriba lo cubre la franja del degradado de la barra
+ve el fondo de pantalla. Arriba lo cubre la franja del degradado de la barra (o la sombra del cristal)
 (`modules/bar/BarFadeTail.qml`), que se funde con la barra. Abajo, `modules/bar/BarFadeCorner.qml`
 pone en cada esquina el mismo degradado del revés (más oscuro en el borde de la pantalla); no
 reciben entrada. `scripts/screen-corners.py` (leído por `core/ScreenCornerState.qml`, que solo lo

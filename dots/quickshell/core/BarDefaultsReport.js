@@ -57,7 +57,7 @@ function resetEdit(target, key) {
 function appearance(snapshot) {
     const s = snapshot || {};
     return {
-        barMaterial: ["none", "clear"].includes(s.barMaterial) ? "none" : "gradient",
+        barMaterial: ["none", "clear"].includes(s.barMaterial) ? "none" : s.barMaterial === "glass" ? "glass" : "gradient",
         archLogoMode: s.archLogoMode === "original" ? "original" : "theme",
         workspaceNameMode: s.workspaceNameMode === "accent" ? "accent" : "neutral",
         workspaceNameBold: s.workspaceNameBold !== false,
@@ -69,7 +69,7 @@ function appearance(snapshot) {
     };
 }
 
-var materials = {gradient: ["Degradado", "Gradient"], none: ["Sin efecto", "No effect"]};
+var materials = {gradient: ["Degradado", "Gradient"], glass: ["Cristal", "Glass"], none: ["Sin efecto", "No effect"]};
 var logoModes = {theme: ["Seguir el tema", "Follow the theme"], original: ["Azul original de Arch", "Original Arch blue"]};
 var nameModes = {neutral: ["Neutro (blanco/negro)", "Neutral (white/black)"], accent: ["Acento del tema", "Theme accent"]};
 var statsModes = {compact: ["Nombre y porcentaje", "Name and percentage"], rings: ["Anillos e iconos", "Rings and icons"], grouped: ["Barra compacta", "Compact bar"]};

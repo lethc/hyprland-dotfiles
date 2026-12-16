@@ -4,20 +4,24 @@ import QtQuick
 import "../../core"
 import "../../core/BarInk.js" as Ink
 
-// What the Skyline bar's fade adds outside the bar: the strip under it, and the gaps beside the
-// rounded corners of a window that fills the screen (the two at the foot of the screen; the ones
-// at the top are in the strip).
+// What the Skyline bar's fade (or glass) adds outside the bar: the strip under it, and the gaps
+// beside the rounded corners of a window that fills the screen (the two at the foot of the screen;
+// the ones at the top are in the strip).
 Scope {
     id: fade
     required property var barWindow
-    // Whether the bar is a fade at all, and the opacity its text needs behind it.
-    required property bool active
+    // The bar's material, and the opacity its text needs behind it.
+    required property string material
     required property real scrim
-    readonly property real strength: Ink.fadeTop(scrim, barWindow.height)
+    readonly property bool glass: material === "glass"
+    readonly property bool active: glass || material === "gradient"
+    // A glass bar casts a shadow of its own strength; the fade follows what the ink needs.
+    readonly property real strength: glass ? Ink.glassShadow : Ink.fadeTop(scrim, barWindow.height)
 
     BarFadeTail {
         screen: fade.barWindow.screen
         shown: fade.active
+        shadow: fade.glass
         strength: fade.strength
         barHeight: fade.barWindow.height
     }

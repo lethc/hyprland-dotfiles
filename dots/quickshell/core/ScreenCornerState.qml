@@ -12,7 +12,7 @@ Singleton {
     id: state
 
     property var covered: ({})
-    readonly property bool wanted: AppearanceSettings.ready && DesktopStyle.skyline && BarBackdropState.material === "gradient"
+    readonly property bool wanted: AppearanceSettings.ready && DesktopStyle.skyline && ["gradient", "glass"].includes(BarBackdropState.material)
         && AppearanceSettings.snapFlush && AppearanceSettings.snapFullCorners === "rounded"
 
     function coveredFor(output) {

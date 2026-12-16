@@ -5,20 +5,21 @@ import "../core/BarInk.js" as Ink
 
 // The bar's material. The Skyline bar is a fade (see BarFadeFill): the theme's background, strongest
 // at the top edge of the screen and thinning out downwards, with no line where it ends; the strip
-// that carries on below the bar is modules/bar/BarFadeTail.qml. The other styles keep their flat,
-// blurred material and their two edge lines. Pointer handling and bar geometry belong to BarWindow.
+// that carries on below the bar is modules/bar/BarFadeTail.qml. Or it is a pane of glass
+// (BarGlassLayers). The other styles keep their flat, blurred material and their two edge lines. Pointer handling and bar geometry belong to BarWindow.
 Rectangle {
     id: surface
     property bool editing: false
     // The material to draw (the chosen one, unless the wallpaper refuses "none") and, over a
-    // wallpaper that is light and dark by turns, the opacity the fade needs behind the text so the
-    // ink stays readable (core/BarInk.js).
+    // wallpaper that is light and dark by turns, the opacity the fade or the glass needs behind the
+    // text so the ink stays readable (core/BarInk.js).
     property string material: AppearanceSettings.barMaterial
     property real scrim: 0
     readonly property bool fading: DesktopStyle.skyline && material === "gradient"
+    readonly property bool glassy: DesktopStyle.skyline && material === "glass"
     // "None" hides the entire material, including the edit tint and both edge lines; the i3 bar
     // paints its own plain black background.
-    visible: !DesktopStyle.i3 && (!DesktopStyle.skyline || fading)
+    visible: !DesktopStyle.i3 && (!DesktopStyle.skyline || fading || glassy)
     implicitHeight: Appearance.barHeight
     // The flat material of the other styles.
     gradient: Gradient {
@@ -45,6 +46,11 @@ Rectangle {
         anchors.fill: parent
         visible: surface.fading
         strength: Ink.fadeTop(surface.scrim, surface.height)
+    }
+    BarGlassLayers {
+        anchors.fill: parent
+        visible: surface.glassy
+        scrim: surface.scrim
     }
     Rectangle {
         anchors.fill: parent

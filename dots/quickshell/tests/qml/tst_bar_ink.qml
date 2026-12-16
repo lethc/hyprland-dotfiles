@@ -78,6 +78,15 @@ TestCase {
         compare(Ink.tintAlpha("gradient"), Ink.fadeBase * Ink.textShare(Ink.typicalBar));
         compare(Ink.tintAlpha("none"), 0);
     }
+    function test_the_glass_tints_lightly_and_asks_for_the_ink_like_any_see_through_bar() {
+        compare(Ink.tintAlpha("glass"), Ink.glassTint);
+        verify(Ink.glassTint > 0 && Ink.glassTint < Ink.tintAlpha("gradient") + 0.1);
+        verify(Ink.plan(paleSky, black, "glass", white).flip);
+        compare(JSON.stringify(Ink.plan(night, black, "glass", white)), '{"flip":false,"scrim":0}');
+        const mixed = Ink.plan(skyAndFrame, black, "glass", white);
+        verify(!mixed.flip && mixed.scrim >= Ink.scrimFloor && mixed.scrim <= 0.85, "" + mixed.scrim);
+        verify(Ink.glassShadow > 0 && Ink.glassShadow < 0.5);
+    }
     function test_the_fade_top_follows_the_scrim() {
         compare(Ink.fadeTop(0, 24), Ink.fadeBase);
         compare(Ink.fadeTop(0.1, 24), Ink.fadeBase);

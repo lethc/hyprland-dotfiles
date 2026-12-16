@@ -78,13 +78,22 @@ hl.layer_rule({
 })
 
 -- Toggle just the bar's blur at runtime; its popup menus keep their blur.
--- BarMaterialState enables it for the Skyline bar, whose material is a fade drawn
--- without blur, and leaves it off for the styles that keep a blurred bar.
+-- BarMaterialState enables it for the Skyline bar unless it is glass: the fade is
+-- drawn without blur, and the styles that keep a blurred bar leave it off.
 quickshell_bar_no_blur = hl.layer_rule({
     name = "quickshell-bar-no-blur",
     match = { namespace = "^quickshell-bar$" },
     enabled = false,
     blur = false,
+})
+
+-- The glass bar is tinted only 0.24-0.36, below the cutoff above, so it needs a lower
+-- one to be blurred at all; BarMaterialState enables this rule only while it is in use.
+quickshell_bar_glass = hl.layer_rule({
+    name = "quickshell-bar-glass",
+    match = { namespace = "^quickshell-bar$" },
+    enabled = false,
+    ignore_alpha = 0.1,
 })
 
 -- noctalia shell
