@@ -9,8 +9,9 @@ import "ClockFormat.js" as ClockFormat
 Scope {
     id: preferences
 
-    // "clear" is what the first "no material" choice was saved as; the blurred ones are gone.
-    readonly property string barMaterial: ["none", "clear"].includes(snapshot.barMaterial) ? "none" : snapshot.barMaterial === "glass" ? "glass" : "gradient"
+    // Glass is the default. "clear" is what the first "no material" choice was saved as, and the
+    // old blurred ones ("standard", "transparent") are the glass now.
+    readonly property string barMaterial: ["none", "clear"].includes(snapshot.barMaterial) ? "none" : snapshot.barMaterial === "gradient" ? "gradient" : "glass"
     readonly property string archLogoMode: snapshot.archLogoMode === "original" ? "original" : "theme"
     readonly property string workspaceNameMode: snapshot.workspaceNameMode === "accent" ? "accent" : "neutral"
     readonly property bool workspaceNameBold: snapshot.workspaceNameBold !== false

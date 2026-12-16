@@ -45,7 +45,7 @@ Item {
  function alpha(c,a){return Qt.rgba(c.r,c.g,c.b,a);}''',
                 'Language': 'function t(s){return s;}function tr(es,en){return en;}',
                 'AppearanceSettings': '''property bool ready:true;property string error:""
- property string barMaterial:"gradient";function setBarMaterial(s){}''',
+ property string barMaterial:"glass";function setBarMaterial(s){}''',
                 'BarLayout': '''property bool ready:true;property bool unlocked:false;property string error:""
  function resetMonitor(s){}function resetOrder(){}function setUnlocked(s){}''',
                 'ControlCenter': 'function resetMonitorBar(s){}',

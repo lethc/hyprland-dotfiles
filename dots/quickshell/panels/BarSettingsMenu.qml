@@ -126,12 +126,12 @@ AnimatedPopup {
             Repeater {
                 model: [
                     {
-                        mode: "gradient",
-                        label: Language.tr("Degradado", "Gradient")
-                    },
-                    {
                         mode: "glass",
                         label: Language.tr("Cristal", "Glass")
+                    },
+                    {
+                        mode: "gradient",
+                        label: Language.tr("Degradado", "Gradient")
                     },
                     {
                         mode: "none",

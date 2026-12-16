@@ -221,10 +221,10 @@ TestCase {
   verify(!findChild(search,"search-source-clipboard").checked);
  }
  function test_bar_and_controls_pages(){
-  const material={target:"appearance",key:"barMaterial",type:"choice",value:"none",defaultRaw:"gradient",options:[{value:"gradient",label:"Degradado"},{value:"none",label:"Sin efecto"}]};
-  page.barReport=[{id:"bar",title:"Apariencia de la barra",rows:[{id:"barMaterial",label:"Material",defaultValue:"Degradado",currentValue:"Sin efecto",changed:true,edit:material}]}];
+  const material={target:"appearance",key:"barMaterial",type:"choice",value:"none",defaultRaw:"glass",options:[{value:"glass",label:"Cristal"},{value:"none",label:"Sin efecto"}]};
+  page.barReport=[{id:"bar",title:"Apariencia de la barra",rows:[{id:"barMaterial",label:"Material",defaultValue:"Cristal",currentValue:"Sin efecto",changed:true,edit:material}]}];
   page.path="personalization/bar";waitForPolish(page);const barPage=findChild(page,"bar-defaults-page");verify(barPage.visible);
-  const picker=findChild(barPage,"bar-defaults-choice-barMaterial");picker.activated(0);compare(barEdits.count,1);compare(barEdits.signalArguments[0][1],"gradient");
+  const picker=findChild(barPage,"bar-defaults-choice-barMaterial");picker.activated(0);compare(barEdits.count,1);compare(barEdits.signalArguments[0][1],"glass");
   page.path="personalization/controls";waitForPolish(page);verify(page.controlsActive);verify(controlsContent.visible);verify(!barPage.visible);
   compare(controlsContent.width,page.width-page.sidebarWidth);verify(!findChild(page,"desktop-settings-close").visible);
  }
