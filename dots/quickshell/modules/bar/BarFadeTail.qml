@@ -16,6 +16,7 @@ PanelWindow {
     property bool shown: false
     property real strength: Ink.fadeBase
     property bool shadow: false
+    property color tint: Theme.background
     // Where the bar ends and the strip begins.
     property real barHeight: Appearance.barHeight
 
@@ -40,6 +41,7 @@ PanelWindow {
         from: tail.shadow ? 0 : tail.barHeight
         total: tail.shadow ? Ink.fadeReach : tail.barHeight + Ink.fadeReach
         strength: tail.strength
+        tint: tail.tint
         opacity: tail.shown ? 1 : 0
         Behavior on opacity {
             NumberAnimation {

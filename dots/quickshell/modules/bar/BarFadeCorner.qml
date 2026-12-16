@@ -14,6 +14,7 @@ PanelWindow {
     property real size: 32
     property real strength: 0.5
     property bool shown: false
+    property color tint: Theme.background
 
     visible: shown || fill.opacity > 0
     WlrLayershell.namespace: "quickshell-bar-fade"
@@ -36,6 +37,7 @@ PanelWindow {
         mirror: true
         total: corner.size
         strength: corner.strength
+        tint: corner.tint
         opacity: corner.shown ? 1 : 0
         Behavior on opacity {
             NumberAnimation {

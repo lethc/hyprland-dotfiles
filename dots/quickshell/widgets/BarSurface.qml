@@ -15,6 +15,8 @@ Rectangle {
     // text so the ink stays readable (core/BarInk.js).
     property string material: AppearanceSettings.barMaterial
     property real scrim: 0
+    // The colour of the fade or the glass: the theme's background, or its ink in the dark scheme.
+    property color tint: Theme.background
     readonly property bool fading: DesktopStyle.skyline && material === "gradient"
     readonly property bool glassy: DesktopStyle.skyline && material === "glass"
     // "None" hides the entire material, including the edit tint and both edge lines; the i3 bar
@@ -45,11 +47,13 @@ Rectangle {
     BarFadeFill {
         anchors.fill: parent
         visible: surface.fading
+        tint: surface.tint
         strength: Ink.fadeTop(surface.scrim, surface.height)
     }
     BarGlassLayers {
         anchors.fill: parent
         visible: surface.glassy
+        base: surface.tint
         scrim: surface.scrim
     }
     Rectangle {

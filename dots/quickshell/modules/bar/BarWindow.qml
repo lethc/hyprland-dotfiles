@@ -30,10 +30,18 @@ PanelWindow {
     // A see-through bar has no material to keep its text readable. Over a light wallpaper (or a
     // dark one with a light theme) the neutral text and glyphs turn over, easing in and out; over
     // one that is light and dark by turns the bar gets a scrim instead. See core/BarInk.js.
-    readonly property var inkPlan: Ink.plan(BarBackdropState.stripFor(screen.name), Theme.background, BarBackdropState.material, Theme.text)
+    readonly property var inkPlan: Ink.planFor(BarBackdropState.stripFor(screen.name), Theme.background, BarBackdropState.material, Theme.text)
     property real inkFlip: inkPlan.flip ? 1 : 0
     Behavior on inkFlip {
         NumberAnimation {
+            duration: 240
+        }
+    }
+    // What the fade or glass is made of: the theme's background, or, in a light theme over a wallpaper
+    // that is not light, its ink, so the bar is a dark fade under light text (core/BarInk.js).
+    property color barTint: inkPlan.dark ? Theme.text : Theme.background
+    Behavior on barTint {
+        ColorAnimation {
             duration: 240
         }
     }
@@ -125,12 +133,14 @@ PanelWindow {
         editing: BarLayout.unlocked
         material: BarBackdropState.material
         scrim: bar.inkPlan.scrim
+        tint: bar.barTint
     }
     // The rest of the fade under the bar, and what shows beside the rounded corners of a window that fills the screen.
     BarFade {
         barWindow: bar
         material: DesktopStyle.skyline ? BarBackdropState.material : ""
         scrim: bar.inkPlan.scrim
+        tint: bar.barTint
     }
     // Behind controls: their right-click actions retain precedence.
     MouseArea {

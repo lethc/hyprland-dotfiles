@@ -9,6 +9,11 @@
 //
 // A strip describes the wallpaper under one bar: {mean, low, high}, relative luminances
 // (scripts/bar-backdrop.py), the last two the 10th and 90th percentiles of its cells.
+//
+// A light theme's own scheme, dark ink on a light fade, belongs to a light wallpaper. Over one that is
+// not (a forest, a dusk) the fade would only wash it out, so the bar takes the dark scheme, as in
+// a dark theme: the theme's ink for the fade, the turned ink for the text, whatever the theme is.
+// See `scheme` and `planFor`; `plan` works on whichever pair of tint and ink it is handed.
 
 function channel(value) {
     return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
@@ -76,6 +81,17 @@ function behind(backdrop, tint, alpha) {
     return channel(encode(backdrop) * (1 - alpha) + tintLuma * alpha);
 }
 
+var paleBackdrop = 0.3;  // mean luminance from which a wallpaper counts as light (about L* 61)
+
+// The tint of the fade and the ink the text is drawn in, for a theme whose background is `tint`
+// and whose text is `ink`: the theme's own pair, or, for a light theme over a wallpaper that is not
+// light, its ink as the tint and the turned ink as the text. `dark` says which one it is.
+function scheme(strip, tint, ink) {
+    if (!known(strip) || strip.mean >= paleBackdrop || luminance(tint) <= luminance(ink))
+        return {dark: false, tint: tint, ink: ink};
+    return {dark: true, tint: ink, ink: flipped(ink)};
+}
+
 function known(strip) {
     return !!strip && typeof strip === "object" && strip.mean >= 0 && strip.low >= 0 && strip.high >= 0;
 }
@@ -121,4 +137,14 @@ function plan(strip, tint, material, ink) {
     if (uniform && Math.max(now, turned) >= minimum)
         return turned > now * 1.25 ? {flip: true, scrim: 0} : none;
     return {flip: false, scrim: scrimFor(strip, tint, ink)};
+}
+
+// What the bar should do, as `plan` does but for the theme's own colours: {dark, flip, scrim}.
+// `dark`: the fade is the theme's ink, not its background. `flip`: turn the neutral ink of the
+// theme over (in the dark scheme that is already the case, so it is turned back only if the
+// plan itself turns its light ink over). `scrim`: as in `plan`, in the chosen scheme.
+function planFor(strip, tint, material, ink) {
+    const chosen = scheme(strip, tint, ink);
+    const result = plan(strip, chosen.tint, material, chosen.ink);
+    return {dark: chosen.dark, flip: chosen.dark !== result.flip, scrim: result.scrim};
 }

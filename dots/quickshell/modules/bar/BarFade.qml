@@ -13,6 +13,8 @@ Scope {
     // The bar's material, and the opacity its text needs behind it.
     required property string material
     required property real scrim
+    // The fade's colour (see BarWindow.barTint).
+    property color tint: Theme.background
     readonly property bool glass: material === "glass"
     readonly property bool active: glass || material === "gradient"
     // A glass bar casts a shadow of its own strength; the fade follows what the ink needs.
@@ -23,6 +25,7 @@ Scope {
         shown: fade.active
         shadow: fade.glass
         strength: fade.strength
+        tint: fade.tint
         barHeight: fade.barWindow.height
     }
     Variants {
@@ -33,6 +36,7 @@ Scope {
             atLeft: modelData
             shown: fade.active && ScreenCornerState.coveredFor(fade.barWindow.screen.name)
             strength: fade.strength
+            tint: fade.tint
         }
     }
 }

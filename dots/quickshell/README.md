@@ -164,6 +164,14 @@ uno oscuro sobre un tema claro) desaparece. `scripts/bar-backdrop.py` (lanzado p
 `core/BarBackdropState.qml`) lee con `awww query` la imagen de cada monitor y publica, por
 salida, la franja que queda bajo la barra: luminosidad media y percentiles 10 y 90
 (`{mean, low, high}`). `core/BarInk.js` decide con ellos qué hace cada barra:
+- **Esquema oscuro en un tema claro.** El esquema del tema claro (texto oscuro sobre un degradado
+  claro) es para un wallpaper claro. Si la luminosidad media de la franja es menor de 0,3
+  (`BarInk.paleBackdrop`, más o menos L* 61: un bosque, un atardecer), el degradado clarearía el
+  fondo sin dar nada, así que la barra pasa al esquema oscuro: el degradado es del color del texto
+  del tema (`BarWindow.barTint`, que baja por `BarSurface`, `BarFade`, `BarFadeTail` y
+  `BarFadeCorner` hasta `BarFadeFill`/`BarGlassLayers`) y el texto se dibuja claro. Con un
+  wallpaper claro no cambia nada, y un tema oscuro nunca cambia de esquema. Las reglas que siguen
+  se aplican dentro del esquema elegido (`BarInk.planFor` = `scheme` + `plan`);
 - si el texto del tema se lee en toda la franja (contraste ≥ 4,5:1), nada;
 - si lo hace el texto invertido, `BarInkLayer` dibuja el texto y los glifos neutros con
   `assets/shaders/bar-ink.frag` (compilado a `.qsb` con `/usr/lib/qt6/bin/qsb --qt6`), que da la

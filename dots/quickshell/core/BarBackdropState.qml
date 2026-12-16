@@ -24,7 +24,7 @@ Singleton {
     // "No effect" gives the text nothing to stand on, so it is refused while the wallpaper behind
     // any bar would need a scrim to be read. The choice is kept: it comes back as soon as the
     // wallpaper allows it.
-    readonly property bool noneBlocked: wanted && Object.keys(strips).some(output => Ink.plan(stripFor(output), Theme.background, "none", Theme.text).scrim > 0)
+    readonly property bool noneBlocked: wanted && Object.keys(strips).some(output => Ink.planFor(stripFor(output), Theme.background, "none", Theme.text).scrim > 0)
     // The material the bars actually show.
     readonly property string material: AppearanceSettings.barMaterial === "none" && noneBlocked ? "gradient" : AppearanceSettings.barMaterial
 

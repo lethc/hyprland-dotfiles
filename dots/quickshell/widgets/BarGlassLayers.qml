@@ -13,6 +13,8 @@ Item {
     id: glass
     // The opacity the ink needs behind it over a wallpaper that asks for more (core/BarInk.js).
     property real scrim: 0
+    // What the pane is tinted with: the theme's background, or its ink in the dark scheme.
+    property color base: Theme.background
     property real tint: Math.min(0.95, Math.max(Ink.glassTint, scrim))
     Behavior on tint {
         NumberAnimation {
@@ -25,11 +27,11 @@ Item {
         gradient: Gradient {
             GradientStop {
                 position: 0
-                color: Theme.alpha(Theme.background, Math.min(0.95, glass.tint + 0.06))
+                color: Theme.alpha(glass.base, Math.min(0.95, glass.tint + 0.06))
             }
             GradientStop {
                 position: 1
-                color: Theme.alpha(Theme.background, Math.max(0, glass.tint - 0.06))
+                color: Theme.alpha(glass.base, Math.max(0, glass.tint - 0.06))
             }
         }
     }

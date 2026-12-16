@@ -111,6 +111,63 @@ TestCase {
         verify(Ink.luminance(muted) < Ink.luminance({r: 0.62, g: 0.59, b: 0.73}));
         verify(Ink.luminance(Ink.flipped(black)) > 0.5);
     }
+    // A forest: mid-dark and a little uneven, as the wallpaper the dark scheme was made for.
+    readonly property var forest: ({mean: 0.18, low: 0.04, high: 0.43})
+    readonly property var lightInk: ({r: 0.106, g: 0.157, b: 0.176})   // a light theme's text
+    readonly property var lightBackground: ({r: 0.95, g: 0.96, b: 0.96})
+
+    function test_a_light_theme_keeps_its_scheme_over_a_light_wallpaper() {
+        for (const strip of [paleSky, skyAndFrame, {mean: Ink.paleBackdrop, low: 0.2, high: 0.5}]) {
+            const chosen = Ink.scheme(strip, lightBackground, lightInk);
+            verify(!chosen.dark, JSON.stringify(strip));
+            compare(chosen.tint, lightBackground);
+        }
+        const plan = Ink.planFor(paleSky, lightBackground, "gradient", lightInk);
+        verify(!plan.dark);
+        compare(plan.scrim, 0);
+    }
+    function test_a_light_theme_takes_the_dark_scheme_over_a_wallpaper_that_is_not_light() {
+        for (const strip of [forest, night, midGrey, {mean: 0.29, low: 0.01, high: 0.8}]) {
+            const chosen = Ink.scheme(strip, lightBackground, lightInk);
+            verify(chosen.dark, JSON.stringify(strip));
+            // The fade is the theme's ink, and the text is that ink turned over, so it is light.
+            compare(chosen.tint, lightInk);
+            verify(Ink.luminance(chosen.ink) > 0.5);
+            verify(Ink.luminance(chosen.tint) < 0.1);
+        }
+    }
+    function test_the_dark_scheme_turns_the_theme_ink_over_and_darkens_the_fade_as_much_as_the_text_needs() {
+        const chosen = Ink.scheme(forest, lightBackground, lightInk);
+        for (const material of ["gradient", "glass"]) {
+            const plan = Ink.planFor(forest, lightBackground, material, lightInk);
+            verify(plan.dark, material);
+            verify(plan.flip, material);   // the theme's dark text is drawn light
+            // A forest has bright patches: the dark fade is thickened until the light text reads over them.
+            verify(plan.scrim >= Ink.scrimFloor && plan.scrim <= 0.85, material + " " + plan.scrim);
+            verify(Ink.worst(forest, chosen.tint, plan.scrim, chosen.ink) >= 4.5, material);
+        }
+        // A wallpaper that is simply dark needs nothing more than the dark scheme itself.
+        const plan = Ink.planFor(night, lightBackground, "gradient", lightInk);
+        verify(plan.dark && plan.flip);
+        compare(plan.scrim, 0);
+        // With "No effect" there is no fade at all, and a forest is still too busy for light text alone.
+        verify(Ink.planFor(forest, lightBackground, "none", lightInk).scrim > 0);
+    }
+    function test_a_dark_theme_is_untouched_by_the_scheme() {
+        for (const strip of [forest, night, paleSky, skyAndFrame]) {
+            const chosen = Ink.scheme(strip, black, white);
+            verify(!chosen.dark);
+            const plan = Ink.planFor(strip, black, "gradient", white);
+            const direct = Ink.plan(strip, black, "gradient", white);
+            compare(plan.flip, direct.flip);
+            compare(plan.scrim, direct.scrim);
+            verify(!plan.dark);
+        }
+    }
+    function test_an_unknown_wallpaper_keeps_the_theme_scheme() {
+        for (const strip of [null, undefined, {mean: -1, low: -1, high: -1}])
+            compare(JSON.stringify(Ink.planFor(strip, lightBackground, "gradient", lightInk)), '{"dark":false,"flip":false,"scrim":0}');
+    }
     function test_contrast_ratio() {
         compare(Ink.contrast(1, 0), 21);
         compare(Ink.contrast(0.3, 0.3), 1);
