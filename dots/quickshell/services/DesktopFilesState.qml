@@ -37,6 +37,9 @@ Scope {
     readonly property bool organized: organizer && preferences.organized === true
     readonly property var categories: Object.assign({}, Layout.DEFAULT_CATEGORIES, preferences.categories || {})
     readonly property bool hideShortcut: preferences.hideShortcut !== false
+    // How the names read over the wallpaper: macOS-style with a plate behind them (the default
+    // in Skyline, whose glass panels it matches), macOS-style alone, or Deepin's soft shadow.
+    readonly property string labelStyle: ["pill", "macos", "classic"].includes(preferences.labelStyle) ? preferences.labelStyle : DesktopStyle.skyline ? "pill" : "classic"
     readonly property bool collectionsHidden: organized && preferences.collectionsHidden === true
     readonly property var collapsed: preferences.collapsed || ({})
     readonly property string sort: ["name", "mtime", "ctime", "size", "type"].includes(preferences.sort) ? preferences.sort : "name"
@@ -75,6 +78,7 @@ Scope {
         update({categories: next});
     }
     function setHideShortcut(value) { update({hideShortcut: !!value}); }
+    function setLabelStyle(value) { update({labelStyle: ["pill", "macos", "classic"].includes(value) ? value : "classic"}); }
     function setMonitor(name) { update({monitor: name}); }
     function setSort(value) {
         // A new sort order rearranges every icon, as on other desktops.

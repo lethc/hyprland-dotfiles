@@ -26,6 +26,7 @@ QtObject {
     readonly property bool organized: organizer && preferences.organized === true
     readonly property var categories: Object.assign({}, Layout.DEFAULT_CATEGORIES, preferences.categories || {})
     readonly property bool hideShortcut: true
+    readonly property string labelStyle: preferences.labelStyle || "classic"
     readonly property bool collectionsHidden: organized && preferences.collectionsHidden === true
     readonly property var collapsed: ({})
     readonly property string sort: "name"
@@ -85,6 +86,24 @@ TestCase {
     }
     function last() { return store.calls[store.calls.length - 1]; }
 
+    function test_label_styles_follow_the_preference() {
+        const icon = findChild(desk, "desktop-icon-a.png");
+        verify(icon);
+        const plate = findChild(icon, "label-plate");
+        compare(icon.labelStyle, "classic");
+        verify(!icon.crisp && !plate.visible);
+        store.preferences = {positions: {}, labelStyle: "pill"};
+        wait(50);
+        verify(icon.crisp && icon.plated && plate.visible);
+        verify(icon.lineBoxes.length > 0);
+        // Selecting a name swaps the plate for the accent highlight.
+        mouseClick(desk, center("a.png").x, center("a.png").y);
+        verify(!plate.visible);
+        desk.clearSelection();
+        store.preferences = {positions: {}, labelStyle: "macos"};
+        wait(50);
+        verify(icon.crisp && !icon.plated && !plate.visible);
+    }
     function test_click_ctrl_click_and_select_all() {
         const a = center("a.png"), b = center("b.png");
         mouseClick(desk, a.x, a.y);

@@ -17,6 +17,12 @@ Item {
     property bool dimmed: false
     property bool renaming: false
     property bool inCollection: false
+    // "pill" (macOS weight, tight halo and a dark translucent plate behind each line), "macos"
+    // (the same without the plate) or "classic" (Deepin's soft shadow). Names inside a
+    // collection sit on a panel and keep the plain ink.
+    property string labelStyle: "classic"
+    readonly property bool crisp: labelStyle !== "classic" && !inCollection
+    readonly property bool plated: labelStyle === "pill" && !inCollection
     readonly property bool hovered: mouse.containsMouse
     readonly property bool framed: !!(item && (item.thumb || item.image))
     readonly property real labelWidth: width - 8
@@ -137,6 +143,8 @@ Item {
         id: metrics
         font.family: tile.fontFamily
         font.pixelSize: tile.fontSize
+        font.weight: tile.crisp ? Font.Medium : Font.Normal
+        font.letterSpacing: tile.crisp ? .2 : 0
     }
     // Two lines with the ellipsis in the middle ("Autumn_in…inyu.jpg");
     // selected names stay shortened too, as on Deepin.
@@ -161,6 +169,29 @@ Item {
             color: Theme.accent
         }
     }
+    // The plate: white text is only 1.1:1 over a pale wallpaper, so each line gets a dark plate at
+    // 55 % (about 4.5:1 even over pure white). Its rectangles are opaque inside a layer that is
+    // faded as a whole, so two lines that overlap by a pixel leave no seam. The ink is white
+    // whatever the theme, hence a fixed dark rather than Theme.background.
+    Item {
+        objectName: "label-plate"
+        anchors.fill: parent
+        visible: tile.plated && !tile.selected && !tile.renaming
+        opacity: .55
+        layer.enabled: visible
+        Repeater {
+            model: parent.visible ? tile.lineBoxes : []
+            Rectangle {
+                required property var modelData
+                width: Math.min(tile.width - 2, modelData.width + 12)
+                height: modelData.height + 2
+                x: (tile.width - width) / 2
+                y: label.y + modelData.y - 1
+                radius: DesktopStyle.i3 ? 0 : 7
+                color: Qt.rgba(.08, .07, .07, 1)
+            }
+        }
+    }
     // Deepin's soft drop shadow (measured on a near-white wallpaper: about a
     // third as dark as the background, mostly below the text). A dense halo
     // looked like a dirty outline on light wallpapers.
@@ -179,12 +210,13 @@ Item {
             lineHeight: label.lineHeight
             textFormat: Text.PlainText
             color: "black"
-            opacity: .55
+            // The macOS styles hug the strokes: a tighter, darker halo.
+            opacity: tile.crisp ? .8 : .55
             layer.enabled: true
             layer.effect: MultiEffect {
                 blurEnabled: true
-                blur: .7
-                blurMax: 4
+                blur: tile.crisp ? .35 : .7
+                blurMax: tile.crisp ? 3 : 4
                 autoPaddingEnabled: true
             }
         }
@@ -200,6 +232,8 @@ Item {
         text: tile.shortLabel
         font.family: tile.fontFamily
         font.pixelSize: tile.fontSize
+        font.weight: tile.crisp ? Font.Medium : Font.Normal
+        font.letterSpacing: tile.crisp ? .2 : 0
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
         maximumLineCount: 2

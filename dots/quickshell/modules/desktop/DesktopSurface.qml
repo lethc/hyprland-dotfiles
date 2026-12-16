@@ -467,6 +467,7 @@ FocusScope {
         DesktopIcon {
             id: icon
             required property string name
+            objectName: "desktop-icon-" + name
             readonly property var cell: surface.cells[name] || ({col: 0, row: 0})
             // Animate rearrangements, never the first placement.
             property bool settled: false
@@ -474,6 +475,7 @@ FocusScope {
             item: surface.byName[name] || null
             controller: surface
             iconSize: surface.iconSize
+            labelStyle: surface.store.labelStyle || "classic"
             width: surface.cellSize.w
             height: surface.cellSize.h
             x: Layout.MARGIN + cell.col * surface.cellSize.w

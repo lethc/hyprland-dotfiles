@@ -272,6 +272,8 @@ Las posiciones, el orden, los ajustes y el estado del organizador se guardan en 
 
 Ajustes → **Escritorio** tiene un interruptor para activar o desactivar todo el widget (iconos y menú contextual); la preferencia se guarda en `state/desktop.json`. `qs ipc call settings open desktop-widget` abre esa página.
 
+**Nombres de los iconos.** Un nombre blanco sobre un wallpaper claro llega a 1,1:1 de contraste, así que Ajustes → Escritorio → *Nombres de los iconos* ofrece tres estilos (`labelStyle` en `state/desktop.json`): `pill` (macOS con píldora), `macos` y `classic` (la sombra suave de Deepin). Los dos primeros usan seminegrita, un halo oscuro pegado al trazo y, en `pill`, una placa oscura al 55 % tras cada línea (unos 4,5:1 incluso sobre blanco puro; sus rectángulos son opacos dentro de una capa que se atenúa entera, para que dos líneas que se solapan no dejen costura). Por defecto es `pill` en Skyline, cuyos paneles de cristal acompaña, y `classic` en los demás estilos. Los nombres dentro de una colección conservan la tinta del panel.
+
 IPC: `qs ipc call desktop status`, `enable`, `disable`, `toggle`, `refresh`, `organize`, `ungroup`, `toggleCollections` y `settings`. Puedes asignar Alt+O u otra combinación global a `toggleCollections`; dentro del escritorio ya funciona sin atajo de Hyprland.
 
 Pruebas: `python -m unittest tests.test_desktop_files tests.test_desktop_layout tests.test_desktop_surface tests.test_desktop_personalization`.

@@ -35,6 +35,20 @@ SettingsPage {
             }
         }
         SettingsRow {
+            objectName: "desktop-label-style"
+            title: Language.tr("Nombres de los iconos", "Icon names")
+            detail: Language.tr("Cómo se leen sobre el fondo de pantalla", "How they read over the wallpaper")
+            SettingsCombo {
+                options: [
+                    {value: "pill", label: Language.tr("macOS con píldora", "macOS with plate")},
+                    {value: "macos", label: "macOS"},
+                    {value: "classic", label: Language.tr("Clásico (sombra suave)", "Classic (soft shadow)")}
+                ]
+                value: page.desktopFiles?.labelStyle ?? "pill"
+                onPicked: v => page.desktopFiles.setLabelStyle(v)
+            }
+        }
+        SettingsRow {
             title: Language.tr("Ordenar por", "Sort by")
             SettingsCombo {
                 options: [
