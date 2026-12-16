@@ -28,6 +28,21 @@ class GlobalMenuTests(TestCase):
         self.assertEqual(item['shortcut'], 'Control+S')
         self.assertEqual(set(menu.index_items(root)), {0, 1})
 
+    def test_separators_collapse_like_qmenu(self):
+        def entry(ident, **props):
+            variants = {key: GLib.Variant('s' if isinstance(value, str) else 'b', value) for key, value in props.items()}
+            return GLib.Variant('(ia{sv}av)', (ident, variants, []))
+        sep = lambda ident, **props: entry(ident, type='separator', **props)
+        # Dolphin's Edit menu: the entries between its separators are hidden without a selection.
+        edit = GLib.Variant('(ia{sv}av)', (1, {'label': GLib.Variant('s', '_Editar')}, [
+            sep(2), entry(3, label='Deshacer'), sep(4), sep(5), entry(6, label='Hidden', visible=False), sep(7),
+            sep(8, visible=False), sep(9), entry(10, label='Cortar'), sep(11), entry(12, label='Copiar'), sep(13), sep(14)]))
+        root = menu.parse_layout((0, {}, [edit]))
+        kinds = [(child['label'] or '-') for child in root['children'][0]['children']]
+        self.assertEqual(kinds, ['Deshacer', '-', 'Cortar', '-', 'Copiar'])
+        # Dropped separators are not addressable, kept ones are.
+        self.assertEqual(sorted(menu.index_items(root)), [0, 1, 3, 4, 10, 11, 12])
+
     def test_mnemonics_preserve_escaped_literals(self):
         self.assertEqual(menu.clean_label('_File'), 'File')
         self.assertEqual(menu.clean_label('Save __copy__ && Exit'), 'Save _copy_ & Exit')

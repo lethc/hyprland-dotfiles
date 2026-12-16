@@ -47,6 +47,22 @@ def clean_label(label):
     return label
 
 
+def tidy_separators(items):
+    """Collapse separators as QMenu does: none first, last or twice in a row.
+
+    Qt exports every separator even when the entries between them are hidden (Dolphin's Edit
+    menu has four in a row without a selection); only the app's own QMenu hides them.
+    """
+    result = []
+    for item in items:
+        if item['separator'] and (not result or result[-1]['separator']):
+            continue
+        result.append(item)
+    while result and result[-1]['separator']:
+        result.pop()
+    return result
+
+
 def parse_layout(layout):
     """Keep only visible exported items; preserve ids and action state."""
     ident, props, children = unpack(layout)
@@ -57,7 +73,7 @@ def parse_layout(layout):
             'icon': props.get('icon-name', ''),
             'shortcut': ' / '.join('+'.join(keys) for keys in props.get('shortcut', [])),
             'submenu': props.get('children-display') == 'submenu' or bool(children),
-            'children': [item for child in children if (item := parse_layout(child))['visible']]}
+            'children': tidy_separators([item for child in children if (item := parse_layout(child))['visible']])}
 
 
 def index_items(root):
