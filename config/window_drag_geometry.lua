@@ -4,6 +4,10 @@ local tracker = {}
 function tracker.attach(g,ops)
     local placed,detached={},{}
     local gesture,timer
+    -- Leaving a Snap cell morphs the frame to the free size over this many 16 ms ticks (0 = at once)
+    -- instead of jumping, keeping the pointer at the same relative spot inside the window.
+    g.restore_steps=g.restore_steps or 12
+    local animation
     local placement=require('config.window_placement')
     -- Lua windows expose stable IDs as hexadecimal strings on 0.57, while
     -- the native drag bridge returns the same ID as an integer.
@@ -41,7 +45,13 @@ function tracker.attach(g,ops)
             placed[w.address]=record(w)
         end
     end
+    local function stop_animation()
+        local run=animation;animation=nil
+        if run and run.timer then run.timer:set_enabled(false) end
+        if gesture then gesture.animating=nil end
+    end
     function g.forget_drag(w)
+        if animation and animation.address==w.address then stop_animation() end
         if identity(w,placed[w.address]) then placed[w.address]=nil end
         -- The close event may have PID -1 after the client disconnects.
         local r=detached[w.address]
@@ -49,7 +59,7 @@ function tracker.attach(g,ops)
     end
     function g.on_snap(w)
         detached[w.address]=nil
-        if gesture and identity(w,gesture) and gesture.address==w.address then gesture.cancelled=true end
+        if gesture and identity(w,gesture) and gesture.address==w.address then gesture.cancelled=true;stop_animation() end
     end
     local function size_matches(w,r)
         local rect=ops.frame(w)
@@ -110,11 +120,14 @@ function tracker.attach(g,ops)
             else ops.place(w,cells[i]) end
         end
     end
-    local function restore(w,state,bridge)
+    local function free_size(w)
         local a=g.area(w.monitor)
-        local width=math.min(math.floor(a.monitor_width*g.ratio),a.width)
-        local height=math.min(math.floor(a.monitor_height*g.ratio),a.height)
-        local rect={x=state.x-gesture.grab_x*width,y=state.y-gesture.grab_y*height,width=width,height=height}
+        return math.min(math.floor(a.monitor_width*g.ratio),a.width),math.min(math.floor(a.monitor_height*g.ratio),a.height)
+    end
+    -- The final placement: the free size, clamped to the monitor, with the pointer's grab point kept.
+    local function settle(w,pointer,bridge)
+        local width,height=free_size(w)
+        local rect={x=pointer.x-gesture.grab_x*width,y=pointer.y-gesture.grab_y*height,width=width,height=height}
         g.cancel_pending(w)
         ops.place(w,rect,false)
         -- Keep the pointer's relative position as the frame changes. Without
@@ -123,12 +136,63 @@ function tracker.attach(g,ops)
         gesture.monitor=w.monitor.id
         gesture.restored=ops.frame(w)
     end
+    local function complete_animation(w,bridge)
+        local run=animation
+        if not run then return end
+        stop_animation()
+        settle(w,run.pointer,bridge)
+    end
+    -- One frame of the morph: a size between the two, placed so the pointer keeps its fraction of it.
+    local function morph(w,run,bridge,width,height)
+        local a,bar=g.area(w.monitor),g.hyprbar_height(w)
+        local selector='address:'..w.address
+        local cw=math.max(1,math.floor(math.min(width,a.width)))
+        local ch=math.max(1,math.floor(math.min(height,a.height)-bar))
+        local x=math.max(a.x,math.min(run.pointer.x-gesture.grab_x*width,a.x+a.width-cw))
+        local y=math.max(a.y,math.min(run.pointer.y-gesture.grab_y*height,a.y+a.height-ch-bar))
+        hl.dispatch(hl.dsp.window.resize({window=selector,x=cw,y=ch}))
+        hl.dispatch(hl.dsp.window.move({window=selector,x=math.floor(x),y=math.floor(y+bar),relative=false}))
+        bridge.rebase_drag(w.address,w.pid,w.stable_id)
+    end
+    local function tick(run,bridge)
+        if animation~=run then return end
+        local w=hl.get_window('address:'..run.address)
+        if not gesture or not gesture.animating or not identity(w,gesture) or not eligible(w) then stop_animation();return end
+        local state=bridge.drag_state and bridge.drag_state()
+        -- The button was released between two polls: land on the final frame and let finish() close the gesture.
+        if bridge.drag_state and not state then complete_animation(w,bridge);return end
+        if state and state.address==w.address then run.pointer={x=state.x,y=state.y} end
+        run.step=run.step+1
+        if run.step>=g.restore_steps then complete_animation(w,bridge);return end
+        local eased=1-(1-run.step/g.restore_steps)^3
+        morph(w,run,bridge,run.from.width+(run.to.width-run.from.width)*eased,
+            run.from.height+(run.to.height-run.from.height)*eased)
+    end
+    local function restore(w,state,bridge)
+        stop_animation()
+        local from=ops.frame(w)
+        local width,height=free_size(w)
+        local pointer={x=state.x,y=state.y}
+        gesture.monitor=w.monitor.id
+        if (g.restore_steps or 0)<=0 or (math.abs(from.width-width)<=3 and math.abs(from.height-height)<=3) then
+            settle(w,pointer,bridge);return
+        end
+        local run={address=w.address,from=from,to={width=width,height=height},step=0,pointer=pointer}
+        animation=run;gesture.animating=true
+        run.timer=hl.timer(function() tick(run,bridge) end,{timeout=16,type='repeat'})
+    end
     local function finish()
         if not gesture then return end
-        local ended=gesture;gesture=nil
+        local ended=gesture
+        -- Released mid-morph: the free drop lands on the final frame, never on a half-way one.
+        if animation and ended.animating and not ended.cancelled then
+            local live_window=hl.get_window('address:'..ended.address)
+            if identity(live_window,ended) and eligible(live_window) then complete_animation(live_window,ended.bridge) end
+        end
+        stop_animation();gesture=nil
         if not ended.detached or ended.cancelled then return end
         local w=hl.get_window('address:'..ended.address)
-        if not identity(w,ended) or not eligible(w) or not g.is_detached(w)
+        if not ended.restored or not identity(w,ended) or not eligible(w) or not g.is_detached(w)
             or not size_matches(w,ended.restored) then return end
         -- A free drop keeps its chosen position, clamped to this monitor only.
         local r=ops.frame(w)
@@ -141,7 +205,7 @@ function tracker.attach(g,ops)
         if not identity(w,state) or not eligible(w) then return end
         if not gesture then
             local r=placed[w.address]
-            gesture={address=w.address,pid=w.pid,stable_id=w.stable_id,
+            gesture={address=w.address,pid=w.pid,stable_id=w.stable_id,bridge=bridge,
                 source=identity(w,r) and r.source or {monitor=w.monitor.id,workspace=w.workspace.name},
                 skip=not identity(w,r) or not size_matches(w,r.rect)}
             if gesture.skip then return end
