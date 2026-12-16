@@ -25,6 +25,9 @@ QtObject {
     readonly property color deepinBottom: Theme.alpha(Qt.tint(Theme.background, Theme.alpha(Theme.accent, light ? .22 : .12)), DesktopStyle.profile.panelOpacity)
     readonly property color bar: DesktopStyle.kali ? Theme.alpha(Theme.background, DesktopStyle.profile.panelOpacity) : DesktopStyle.deepin ? deepinTop : Theme.alpha(Theme.background, DesktopStyle.bottom ? DesktopStyle.profile.panelOpacity : light ? 0.72 : 0.66)
     readonly property color panel: DesktopStyle.kali ? Theme.alpha(Theme.background, DesktopStyle.profile.panelOpacity) : DesktopStyle.deepin ? deepinTop : Theme.alpha(Theme.background, DesktopStyle.bottom ? DesktopStyle.profile.panelOpacity : light ? 0.82 : 0.78)
+    // The global menu's cascade is more see-through than a panel in Skyline, where the blur carries
+    // it. Keep it above 0.5: the bar's layer rule (config/layer_rule.lua) stops blurring its popups below.
+    readonly property color cascadePanel: DesktopStyle.bottom || DesktopStyle.kali ? panel : Theme.alpha(Theme.background, light ? 0.64 : 0.56)
     readonly property color notification: DesktopStyle.kali ? Theme.alpha(Theme.background,.97) : Theme.alpha(Theme.background, light ? 0.62 : 0.54)
     readonly property color dock: DesktopStyle.kali ? Theme.alpha(Theme.background, DesktopStyle.profile.panelOpacity) : DesktopStyle.deepin ? deepinTop : Theme.alpha(Theme.background, DesktopStyle.bottom ? DesktopStyle.profile.panelOpacity : light ? 0.82 : 0.78)
     readonly property color card: Theme.alpha(Theme.surfaceAlt, light ? 0.62 : 0.58)

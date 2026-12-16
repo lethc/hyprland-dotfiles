@@ -49,7 +49,7 @@ Rectangle {
 
     border.width: 0
     border.color: Appearance.hairline
-    color: Appearance.panel
+    color: Appearance.cascadePanel
     SurfaceEdge {
         anchors.fill: parent
         radius: parent.radius

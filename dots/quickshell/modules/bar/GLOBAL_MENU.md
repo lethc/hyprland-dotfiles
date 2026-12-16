@@ -18,6 +18,10 @@ La superficie nativa conserva el ancho de la barra y una altura fija durante tod
 
 El cierre no desvanece la captura del popup: `config/animation.lua` de Hyprland desactiva únicamente `fadePopupsOut`. En Hyprland 0.56.2, `no_anim` de las capas no se aplica a esa rama; la captura de cierre vuelve a aplicar blur y puede mostrar un rectángulo del wallpaper sobre la aplicación. Este ajuste hace inmediato el cierre de todos los popups nativos, conservando sus animaciones de entrada y las de ventanas y workspaces.
 
+## Material de la cascada
+
+Las columnas de la cascada usan `Appearance.cascadePanel`: en Skyline son más transparentes que un panel (0,56 de opacidad en oscuro y 0,64 en claro, frente a 0,78 y 0,82) y dejan ver el fondo desenfocado; los demás estilos conservan el material de su panel. No bajes de 0,5: la regla de capa de la barra en `config/layer_rule.lua` (`ignore_alpha = 0.5`) deja de aplicar blur a sus popups por debajo de ese valor y el texto perdería contraste.
+
 ## Compatibilidad y límites
 
 Funciona con menús reales exportados mediante DBusMenu, incluida la integración Qt/KDE comprobada en esta sesión Wayland. Algunas aplicaciones necesitan abrirse de nuevo para anunciar su menú cuando aparece el registrador. La compatibilidad de GTK, navegadores y Electron depende de que su compilación exporte una barra de menús; sus menús de hamburguesa no se convierten automáticamente en menús globales. Los menús de bandeja no se usan como sustitutos.
