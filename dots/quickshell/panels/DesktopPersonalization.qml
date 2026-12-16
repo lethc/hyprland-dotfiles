@@ -420,6 +420,32 @@ Item {
                 {title: Language.tr("Ventanas flotantes", "Floating windows"), keys: ["general.snap.enabled", "general.resize_on_border"]},
                 {title: Language.tr("Foco", "Focus"), keys: ["misc.focus_on_activate", "input.follow_mouse"]}
             ]
+            // Free (floating) mode: how Snap fills the screen and what a full-screen window looks like.
+            trail: SettingsGroup {
+                title: Language.tr("Modo libre · pantalla completa", "Free mode · full screen")
+                SettingsRow {
+                    title: Language.tr("Snap sin márgenes", "Edge-to-edge Snap")
+                    detail: Language.tr("Las ventanas ajustadas con Snap llenan su zona sin márgenes ni borde. Las que ocupan solo una parte de la pantalla quedan con las esquinas rectas.", "Windows placed with Snap fill their zone with no margins or border. Those covering only part of the screen get square corners.")
+                    DesktopSwitch {
+                        objectName: "snap-flush"
+                        anchors.verticalCenter: parent.verticalCenter
+                        checked: AppearanceSettings.snapFlush
+                        enabled: AppearanceSettings.ready
+                        onToggled: AppearanceSettings.setSnapFlush(checked)
+                    }
+                }
+                SettingsRow {
+                    title: Language.tr("Esquinas rectas a pantalla completa", "Square corners at full screen")
+                    detail: Language.tr("Una ventana que ocupa toda la pantalla (maximizada o la zona completa de Snap) conserva sus esquinas redondeadas. Actívalo para que se vuelvan rectas. Solo cuenta con Snap sin márgenes.", "A window that fills the whole screen (maximised or the full Snap zone) keeps its rounded corners. Turn this on to make them square. It only matters with edge-to-edge Snap.")
+                    DesktopSwitch {
+                        objectName: "snap-full-corners"
+                        anchors.verticalCenter: parent.verticalCenter
+                        checked: AppearanceSettings.snapFullCorners === "square"
+                        enabled: AppearanceSettings.ready && AppearanceSettings.snapFlush
+                        onToggled: AppearanceSettings.setSnapFullCorners(checked ? "square" : "rounded")
+                    }
+                }
+            }
         }
     }
     Component {

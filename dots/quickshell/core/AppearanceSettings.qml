@@ -29,6 +29,14 @@ Scope {
         snapshot = Object.assign({}, snapshot, {version:1,snapFlush:enabled});
         storage.setText(JSON.stringify(snapshot,null,2));
     }
+    // The corners of a floating window that fills the whole screen (maximised, or the full Snap
+    // zone) in the edge-to-edge style: "rounded" as they always were, or "square".
+    readonly property string snapFullCorners: snapshot.snapFullCorners === "square" ? "square" : "rounded"
+    function setSnapFullCorners(mode) {
+        if (!ready || !["rounded", "square"].includes(mode)) return;
+        snapshot = Object.assign({}, snapshot, {version:1,snapFullCorners:mode});
+        storage.setText(JSON.stringify(snapshot,null,2));
+    }
 
     readonly property string desktopStyle: ["bottom","deepin","kali","i3"].includes(snapshot.desktopStyle) ? snapshot.desktopStyle : "current"
     readonly property string desktopPaletteMode: snapshot.desktopPaletteMode === "shared" ? "shared" : "original"

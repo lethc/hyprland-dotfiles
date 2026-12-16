@@ -55,11 +55,12 @@ Scope {
     Connections {
         target: AppearanceSettings
         function onSnapFlushChanged() { styleDelay.restart(); }
+        function onSnapFullCornersChanged() { styleDelay.restart(); }
         function onReadyChanged() { styleDelay.restart(); }
     }
     Process {
         id: styleWorker
-        command: ["hyprctl","eval",'require("config.window_geometry").set_snap_flush('+ (AppearanceSettings.snapFlush ? "true" : "false") +')']
+        command: ["hyprctl","eval",'require("config.window_geometry").set_snap_flush('+ (AppearanceSettings.snapFlush ? "true" : "false") +',"'+ AppearanceSettings.snapFullCorners +'")']
         stdout: StdioCollector { onStreamFinished: if (text.trim()!=="ok") console.warn("Snap style: " + text) }
     }
     function retryBridge() {

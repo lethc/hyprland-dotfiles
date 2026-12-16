@@ -113,7 +113,7 @@ PopupWindow {
                         x: 28; y: 46; width: parent.width-34; height: 30
                         visible: row.modelData.id === "auto" && menu.floatingOptions
                         enabled: AppearanceSettings.ready
-                        text: (AppearanceSettings.snapFlush ? "✓  " : "") + Language.tr("Snap sin márgenes ni esquinas", "Edge-to-edge Snap")
+                        text: (AppearanceSettings.snapFlush ? "✓  " : "") + Language.tr("Snap sin márgenes", "Edge-to-edge Snap")
                         onClicked: AppearanceSettings.setSnapFlush(!AppearanceSettings.snapFlush)
                         z: 2
                     }

@@ -43,6 +43,9 @@ STUBS = {
  function setClockOption(k,v){snapshot=Object.assign({},snapshot,{[k]:v})}
  function setWebSearchEngine(v){webSearchEngine=v}
  function setDesktopPaletteMode(value){desktopPaletteMode=value}
+ property bool snapFlush:false;property string snapFullCorners:"rounded"
+ function setSnapFlush(value){snapFlush=value}
+ function setSnapFullCorners(value){if(ready && ["rounded","square"].includes(value))snapFullCorners=value}
  function setDesktopIcons(value){if(ready && !Theme.busy)Theme.iconFamily=value}
  function setAdaptiveFolders(value){if(ready && !Theme.busy)Theme.adaptiveFolders=value}
  function setDesktopStyle(value){if(ready && ["current","bottom","deepin","kali"].includes(value))desktopStyle=value}''',
@@ -193,6 +196,13 @@ TestCase {
   verify(findChild(effects,"hypr-slider-decoration.rounding").visible);verify(!findChild(effects,"hypr-switch-decoration.rounding").visible);
   const layout=open("windows/layout");const choice=findChild(layout,"default-workspace-layout");verify(choice.visible);
   compare(choice.value,"auto");choice.picked("dwindle");compare(HyprSettings.defaultLayout,"dwindle");
+  // Full-screen corners: rounded as they always were, square only on request and only edge to edge.
+  const flush=findChild(layout,"snap-flush"),corners=findChild(layout,"snap-full-corners");verify(flush.visible&&corners.visible);
+  verify(!flush.checked);verify(!corners.checked);verify(!corners.enabled);
+  mouseClick(flush);verify(AppearanceSettings.snapFlush);verify(corners.enabled);compare(AppearanceSettings.snapFullCorners,"rounded");
+  corners.forceActiveFocus();keyClick(Qt.Key_Space);compare(AppearanceSettings.snapFullCorners,"square");verify(corners.checked);
+  keyClick(Qt.Key_Space);compare(AppearanceSettings.snapFullCorners,"rounded");
+  AppearanceSettings.snapFlush=false;AppearanceSettings.snapFullCorners="rounded";
   const mouse=open("devices/mouse");verify(findChild(mouse,"hypr-switch-input.touchpad.tap_to_click").visible);
  }
  function test_display_changes_wait_for_confirmation(){

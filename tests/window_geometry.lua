@@ -191,10 +191,47 @@ same(b,{1920,539,1366,744});assert(tagged(b));same(a,free);same(child,child_befo
 geometry.set_snap_flush(false);assert(not tagged(b));assert(b.at.x==1929 and b.at.y==548)
 print('PASS: explicit cell tags survive reload and preferences remain reversible')
 
+-- A cell covering the whole area keeps its rounded corners unless Settings asks for square ones;
+-- every other edge-to-edge cell stays square.
+local function has(w,name)
+ for _,tag in ipairs(w.tags) do if tag==name then return true end end
+ return false
+end
+windows={};geometry=dofile('config/window_geometry.lua')
+local c=make('501','normal-app',7001,500,400)
+local d=make('502','normal-app',7002,500,400)
+geometry.snap(c,monitor,0,0,.5,1);geometry.snap(d,monitor,.5,0,.5,1)
+geometry.set_snap_flush(true)
+assert(geometry.full_corners()=='rounded','Rounded corners are the default')
+assert(has(c,'geometry-snap-flush') and has(c,'geometry-snap-square') and has(d,'geometry-snap-square'))
+geometry.snap(c,monitor,0,0,1,1);same(c,{1920,539,1366,744})
+assert(has(c,'geometry-snap-flush') and not has(c,'geometry-snap-square'),'A whole-area cell stays rounded by default')
+local before=save(c)
+geometry.set_snap_flush(true,'square')
+assert(has(c,'geometry-snap-square') and geometry.full_corners()=='square');same(c,before)
+geometry.set_snap_flush(true,'rounded')
+assert(not has(c,'geometry-snap-square') and has(c,'geometry-snap-flush'));same(c,before)
+assert(has(d,'geometry-snap-square'),'Half cells keep square corners')
+-- A reload forgets the preference but not the window tags: applying it again fixes them.
+geometry=dofile('config/window_geometry.lua');geometry.set_snap_flush(true,'square')
+assert(has(c,'geometry-snap-square') and has(c,'geometry-snap-flush'));same(c,before)
+geometry.set_snap_flush(true,'rounded');assert(not has(c,'geometry-snap-square'))
+geometry.set_snap_flush(false);assert(not has(c,'geometry-snap-flush') and not has(c,'geometry-snap-square'))
+geometry.set_snap_flush(false,'square')
+assert(not has(c,'geometry-snap-square'),'Square corners only apply to edge-to-edge cells')
+assert(not pcall(geometry.set_snap_flush,true,'pointy'))
+-- Maximising uses the same whole-area cell.
+geometry.set_snap_flush(true,'rounded');geometry.maximize(d)
+assert(has(d,'geometry-snap-flush') and not has(d,'geometry-snap-square'))
+geometry.set_snap_flush(true,'square');assert(has(d,'geometry-snap-square'))
+print('PASS: whole-area Snap cells stay rounded by default, square on request, without moving any window; other cells stay square')
+
 -- Hyprland's tag match engine uses an exact tag, not a class/title RE2 pattern.
-local registered
-hl.window_rule=function(spec) registered=spec end
+local registered={}
+hl.window_rule=function(spec) registered[spec.name]=spec end
 geometry.install_snap_rule()
-assert(registered.match.tag=='geometry-snap-flush','Tag selectors must not contain regex anchors')
-assert(registered.match.float==true and registered.rounding==0 and registered.border_size==0)
-print('PASS: literal Snap tag selector limits square corners to tagged floating cells')
+local flush,square=registered['quickshell-snap-flush'],registered['quickshell-snap-square']
+assert(flush.match.tag=='geometry-snap-flush' and square.match.tag=='geometry-snap-square','Tag selectors must not contain regex anchors')
+assert(flush.match.float==true and flush.border_size==0 and flush.rounding==nil)
+assert(square.match.float==true and square.rounding==0 and square.border_size==nil)
+print('PASS: literal Snap tag selectors limit the border and square corners to tagged floating cells')

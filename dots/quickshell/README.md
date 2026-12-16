@@ -573,6 +573,18 @@ error no provoca reintentos automáticos en bucle.
 
 `SnapState` escucha un puente nativo que consulta los arrastres reales de Hyprland; no captura los clics ni crea atajos globales. El módulo `config/window_drag_geometry.lua` de Hyprland recupera el tamaño libre al extraer una ventana y redistribuye las restantes. El puente permite reanclar únicamente el arrastre MOVE flotante actual, con dirección/PID/identidad estable validados, tras ese cambio de tamaño; usa la API pública del controlador sin iniciar gestos. También asocia cada MOVE flotante al botón físico que lo inició: al soltar ese mismo botón, finaliza únicamente el arrastre verificado si Hyprland todavía lo mantiene activo y entrega a Snap la posición exacta de la suelta. Así no hace falta un segundo clic sobre el selector. Los clics sin superar el umbral de arrastre, las sueltas de otros botones y las identidades reutilizadas no provocan un Snap. La identidad de arrastre normaliza el ID hexadecimal de Lua y el entero del puente nativo (Hyprland 0.57); una celda sin márgenes también se reconoce tras recargar. El selector no recibe entrada ni toma el foco. El puente se compila en la caché con GCC y los headers de `pkg-config hyprland`, comprueba el ABI antes de cargar y se recompila si cambian el código o la versión instalada. `qs ipc call snap status` muestra disponibilidad y errores. Los movimientos finales validan dirección, PID, identidad estable y monitor. Ese mismo puente observa las solicitudes nativas de minimizar de Wayland y XWayland y las envía a la cola del dock; los botones propios de las aplicaciones utilizan así el aparcamiento, la animación y la restauración existentes. Véase [Minimizar y restaurar](modules/dock/README.md#minimizar-y-restaurar-en-hyprland). Las solicitudes nativas de maximizar/restaurar se entregan a Snap: usan su zona Completa flotante y recuperan el tamaño anterior al restaurar. Hyprbar utiliza la misma operación; los atajos nativos de Hyprland permanecen disponibles.
 
+**Esquinas a pantalla completa (modo Libre).** Con **Snap sin márgenes** (menú del selector de
+layout o Ajustes → Ventanas → Distribución → «Modo libre · pantalla completa»), las celdas de Snap
+llenan su zona sin margen ni borde y, salvo la zona completa, tienen las esquinas rectas. Una
+ventana que ocupa toda la pantalla (maximizada, o la zona completa de Snap) **conserva por defecto
+sus esquinas redondeadas**; el interruptor **Esquinas rectas a pantalla completa**
+(`snapFullCorners: "square"` en `state/appearance.json`) las vuelve rectas. `SnapState` lo envía a
+Hyprland con `config.window_geometry.set_snap_flush(enabled, corners)`: la regla `quickshell-snap-flush`
+(etiqueta `geometry-snap-flush`) quita el borde y la regla `quickshell-snap-square` (etiqueta
+`geometry-snap-square`) quita el redondeo; la zona completa solo recibe la segunda cuando se piden
+esquinas rectas. Cambiar solo las esquinas no mueve ninguna ventana. La pantalla completa real
+(F11) la dibuja Hyprland sin esquinas y no depende de este ajuste.
+
 El puente incluye una capa nativa para el modelo de ventanas de Hyprland 0.57
 (backends, metadatos, presentación y eventos IPC), manteniendo la ruta de la API
 anterior. La compilación incluye esa capa en la huella de caché. Las identidades
