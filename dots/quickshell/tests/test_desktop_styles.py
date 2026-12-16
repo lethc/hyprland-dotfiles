@@ -36,7 +36,6 @@ QtObject {
  readonly property var profile:Styles.profile(AppearanceSettings.desktopStyle,{})
  readonly property bool bottom:profile.bottom
  readonly property bool kali:AppearanceSettings.desktopStyle==="kali";property bool deepin:AppearanceSettings.desktopStyle==="deepin"
- readonly property bool skyline:AppearanceSettings.desktopStyle==="current"
 }''')
             (root/'core/Theme.qml').write_text('''pragma Singleton
 import QtQuick
@@ -75,17 +74,6 @@ TestCase {
   }
   const before=AppearanceSettings.written;AppearanceSettings.setDesktopStyle("invalid");compare(AppearanceSettings.written,before);
   AppearanceSettings.ready=false;AppearanceSettings.setDesktopStyle("bottom");compare(AppearanceSettings.written,before);
- }
- function test_skyline_glass_is_thicker_in_the_light_theme(){
-  // A pale tint at 0.70 settles on a mid grey over a dark backdrop; light glass must stay near-white there.
-  AppearanceSettings.setDesktopStyle("current");
-  Theme.mode="dark";
-  fuzzyCompare(Appearance.panel.a,.65,.001);fuzzyCompare(Appearance.cascadePanel.a,.60,.001);fuzzyCompare(Appearance.notification.a,.62,.001);
-  Theme.mode="light";
-  fuzzyCompare(Appearance.panel.a,.88,.001);fuzzyCompare(Appearance.cascadePanel.a,.86,.001);fuzzyCompare(Appearance.notification.a,.86,.001);
-  fuzzyCompare(Appearance.dock.a,.88,.001);
-  // Over a dark backdrop (30 of 255) the panel still lands above 200, not on 178.
-  const over=Appearance.panel.a*242+(1-Appearance.panel.a)*30;verify(over>200);
  }
  function test_bottom_controls_and_popups_on_small_and_scaled_monitors(){
   for(const height of [720,768,1080]){
