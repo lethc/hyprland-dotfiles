@@ -19,3 +19,17 @@ var hiddenTray = ["blueberry"];
 function trayHidden(item) {
     return hiddenTray.includes(String(item?.id || "").toLowerCase());
 }
+
+// Electron applications often share the generic chrome_status_icon_1 id, so the title tells
+// them apart, and a repeated identity gets a "#n" suffix.
+function trayIdentity(item) {
+    return String(item.id || "tray") + ":" + String(item.title || item.tooltipTitle || "");
+}
+function trayKey(items, index) {
+    const id = trayIdentity(items[index]);
+    let previous = 0;
+    for (let i = 0; i < index; ++i)
+        if (trayIdentity(items[i]) === id)
+            ++previous;
+    return "tray:" + encodeURIComponent(id) + (previous ? "#" + previous : "");
+}

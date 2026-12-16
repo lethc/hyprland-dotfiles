@@ -58,6 +58,16 @@ TestCase {
   file.written=invalid;file.reload();verify(!BarLayout.ready);
   BarLayout.setUnlocked(true);BarLayout.move("a","b",["a","b"],"left","eDP-1");compare(file.written,invalid);
   file.written=good;file.reload();verify(BarLayout.ready);
+  // The i3 bar's list is separate from the top bar's, per monitor or global.
+  BarLayout.move("i3:b","i3:a",["i3:a","i3:b"],"i3","eDP-1");
+  compare(BarLayout.arrange(["i3:a","i3:b"],"i3","eDP-1"),["i3:b","i3:a"]);
+  compare(BarLayout.arrange(["i3:a","i3:b"],"i3","offline"),["i3:a","i3:b"]);
+  compare(BarLayout.arrange(["a","b"],"left","eDP-1"),["a","b"]);
+  compare(BarLayout.snapshot.order,["clock","volume"]);
+  BarLayout.move("i3:a","",["i3:a","i3:b"],"i3");
+  compare(BarLayout.snapshot.i3Order,["i3:b","i3:a"]);
+  BarLayout.resetOrder();
+  compare(BarLayout.snapshot.i3Order,[]);compare(BarLayout.snapshot.order,[]);compare(BarLayout.snapshot.leftOrder,[]);
  }
 }''')
             result=subprocess.run([str(RUNNER),'-input',str(root/'tst_bar.qml')],env={**os.environ,'QT_QPA_PLATFORM':'offscreen'},capture_output=True,text=True,timeout=20)

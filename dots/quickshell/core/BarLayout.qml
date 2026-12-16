@@ -36,7 +36,7 @@ Scope {
     readonly property bool unlocked: ready && snapshot.unlocked === true
 
     function arrange(keys, side = "right", output = "") {
-        const field = side === "left" ? "leftOrder" : "order";
+        const field = Order.fieldFor(side);
         return Order.arrange(Order.outputOrder(snapshot, output, side) || snapshot[field] || [], keys);
     }
     function arrangeOutput(keys, side, output) {
@@ -75,7 +75,7 @@ Scope {
             });
             return;
         }
-        const field = side === "left" ? "leftOrder" : "order";
+        const field = Order.fieldFor(side);
         const order = Order.move(snapshot[field] || [], keys, key, before);
         if (JSON.stringify(order) !== JSON.stringify(snapshot[field] || [])) {
             const patch = {};
@@ -86,7 +86,8 @@ Scope {
     function resetOrder() {
         update({
             order: [],
-            leftOrder: []
+            leftOrder: [],
+            i3Order: []
         });
     }
     Component.onCompleted: storage.text()
@@ -106,7 +107,7 @@ Scope {
         onLoaded: {
             try {
                 const value = JSON.parse(text());
-                if (!value || typeof value !== "object" || Array.isArray(value) || ["order", "leftOrder"].some(field => value[field] !== undefined && (!Array.isArray(value[field]) || !value[field].every(key => typeof key === "string"))))
+                if (!value || typeof value !== "object" || Array.isArray(value) || ["order", "leftOrder", "i3Order"].some(field => value[field] !== undefined && (!Array.isArray(value[field]) || !value[field].every(key => typeof key === "string"))))
                     throw new Error(Language.t("Preferencias inválidas"));
                 if (!Order.validMonitors(value.monitorOrders))
                     throw new Error("Invalid monitor orders");

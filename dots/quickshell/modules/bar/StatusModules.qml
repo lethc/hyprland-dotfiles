@@ -152,14 +152,8 @@ GridLayout {
             }
         }
     }
-    function trayIdentity(item) {
-        // Electron applications often share the generic chrome_status_icon_1 id.
-        return String(item.id || "tray") + ":" + String(item.title || item.tooltipTitle || "");
-    }
     function trayKey(item, index) {
-        const id = trayIdentity(item);
-        const previous = SystemTray.items.values.slice(0, index).filter(value => trayIdentity(value) === id).length;
-        return "tray:" + encodeURIComponent(id) + (previous ? "#" + previous : "");
+        return Defaults.trayKey(SystemTray.items.values, index);
     }
     function columnFor(key) {
         return Math.max(0, orderedKeys.indexOf(key));

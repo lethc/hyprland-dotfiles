@@ -35,6 +35,29 @@ TestCase {
         verify(!Order.validMonitors({"bad":{leftOrder:"clock"}}));verify(!Order.validMonitors([]));
         compare(Order.outputOrder({monitorOrders:profiles},"eDP-1","left"),["a","b"]);
     }
+    function test_each_bar_keeps_its_own_list() {
+        compare(Order.fieldFor("right"), "order");
+        compare(Order.fieldFor("left"), "leftOrder");
+        compare(Order.fieldFor("i3"), "i3Order");
+        const keys = ["i3:a", "i3:b", "tray:c"];
+        const profiles = Order.moveOutput({order: ["clock"], leftOrder: ["x"]}, "eDP-1", "i3", keys, "tray:c", "i3:a");
+        compare(profiles["eDP-1"].i3Order, ["tray:c", "i3:a", "i3:b"]);
+        compare(profiles["eDP-1"].order, undefined);
+        compare(Order.outputOrder({monitorOrders: profiles}, "eDP-1", "i3"), ["tray:c", "i3:a", "i3:b"]);
+        compare(Order.outputOrder({monitorOrders: profiles}, "eDP-1", "right"), undefined);
+        verify(Order.validMonitors(profiles));
+        verify(!Order.validMonitors({"eDP-1": {i3Order: ["i3:a", "i3:a"]}}));
+        verify(!Order.validMonitors({"eDP-1": {i3Order: "i3:a"}}));
+    }
+    function test_tray_keys_tell_repeated_applications_apart() {
+        const items = [{id: "chrome_status_icon_1", title: "ChatGPT"}, {id: "chrome_status_icon_1", title: "Claude"},
+                       {id: "chrome_status_icon_1", title: "ChatGPT"}, {id: "Fcitx", tooltipTitle: "Input Method"}, {}];
+        compare(Defaults.trayKey(items, 0), "tray:chrome_status_icon_1%3AChatGPT");
+        compare(Defaults.trayKey(items, 1), "tray:chrome_status_icon_1%3AClaude");
+        compare(Defaults.trayKey(items, 2), "tray:chrome_status_icon_1%3AChatGPT#1");
+        compare(Defaults.trayKey(items, 3), "tray:Fcitx%3AInput%20Method");
+        compare(Defaults.trayKey(items, 4), "tray:tray%3A");
+    }
     function test_default_order() {
         compare(Order.arrange([], ["tray:a", "vpn", "network", "clock"]), ["tray:a", "vpn", "network", "clock"]);
     }
