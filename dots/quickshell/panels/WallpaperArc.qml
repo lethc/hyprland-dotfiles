@@ -4,12 +4,18 @@ import QtQuick
 import "../core"
 import "../widgets"
 
-// The contents of the wallpaper picker: its own search field, the light and
-// dark tabs, a button that picks at random and an arc of previews. The dark
-// wallpapers sit to the left of the middle and the light ones to the right.
-// The window around it (WallpaperPicker) loads the list and runs the commands.
+// The contents of the wallpaper picker: an arc of previews floating over the
+// desktop, with a pill below it that holds its own search field, the light and
+// dark tabs and a button that picks at random, and a smaller pill with the name.
+// The dark wallpapers sit to the left of the middle and the light ones to the
+// right. The window around it (WallpaperPicker) loads the list and runs the
+// commands.
 Item {
     id: picker
+
+    readonly property real cellW: Math.min(380, width * 0.26)
+    // The height that fits the arc, the name and the bar when the window is free to choose.
+    readonly property real fittingHeight: cellW * 0.62 * 1.9 + 6 + caption.height + 10 + bar.height
 
     property bool busy: false
     property var counts: ({
@@ -128,157 +134,23 @@ Item {
     }
     onTabChanged: refilter()
 
-    // Search, mode tabs and the random button.
-    Item {
-        id: header
-
-        height: 34
-        width: parent.width
-
-        Rectangle {
-            id: field
-
-            border.color: Theme.accent
-            border.width: search.activeFocus ? 1 : 0
-            color: Appearance.control
-            height: parent.height
-            radius: DesktopStyle.i3 ? 0 : 12
-            width: Math.min(250, picker.width * 0.3)
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                color: Theme.muted
-                font.family: "Material Symbols Rounded"
-                font.pixelSize: 18
-                text: "search"
-                x: 10
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                color: Theme.muted
-                font.family: Appearance.uiFont
-                font.pixelSize: 13
-                text: Language.tr("Buscar fondo…", "Search wallpapers…")
-                visible: !search.text.length
-                x: 36
-            }
-            TextInput {
-                id: search
-
-                anchors.fill: parent
-                anchors.leftMargin: 36
-                anchors.rightMargin: 10
-                clip: true
-                color: Theme.text
-                font.family: Appearance.uiFont
-                font.pixelSize: 13
-                objectName: "wallpaper-search"
-                selectByMouse: true
-                verticalAlignment: TextInput.AlignVCenter
-
-                // The arrows belong to the arc: a search is a few words.
-                Keys.onPressed: event => {
-                    const ctrl = event.modifiers & Qt.ControlModifier;
-                    if (event.key === Qt.Key_Left) {
-                        arc.decrementCurrentIndex();
-                    } else if (event.key === Qt.Key_Right) {
-                        arc.incrementCurrentIndex();
-                    } else if (event.key === Qt.Key_Up || event.key === Qt.Key_PageUp) {
-                        arc.currentIndex = Math.max(0, arc.currentIndex - 5);
-                    } else if (event.key === Qt.Key_Down || event.key === Qt.Key_PageDown) {
-                        arc.currentIndex = Math.min(picker.shown.length - 1, arc.currentIndex + 5);
-                    } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                        picker.apply(true);
-                    } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
-                        picker.cycleTab(event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) ? -1 : 1);
-                    } else if (ctrl && event.key === Qt.Key_R) {
-                        picker.random();
-                    } else if (event.key === Qt.Key_Escape) {
-                        picker.closeRequested();
-                    } else {
-                        return;
-                    }
-                    event.accepted = true;
-                }
-                onTextChanged: picker.refilter()
-            }
-        }
-        Row {
-            anchors.left: field.right
-            anchors.leftMargin: 10
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: 6
-
-            Repeater {
-                model: [
-                    {
-                        "id": "all",
-                        "text": Language.tr("Todos", "All")
-                    },
-                    {
-                        "id": "light",
-                        "text": Language.tr("Claros", "Light")
-                    },
-                    {
-                        "id": "dark",
-                        "text": Language.tr("Oscuros", "Dark")
-                    }
-                ]
-
-                ChoiceChip {
-                    required property var modelData
-
-                    chosen: picker.tab === modelData.id
-                    focusPolicy: Qt.NoFocus
-                    implicitHeight: 30
-                    objectName: "wallpaper-tab-" + modelData.id
-                    text: modelData.text + " " + picker.counts[modelData.id]
-
-                    onClicked: picker.tab = modelData.id
-                }
-            }
-        }
-        DesktopButton {
-            anchors.right: parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            enabled: picker.shown.length > 0
-            focusPolicy: Qt.NoFocus
-            implicitHeight: 30
-            leftPadding: 30
-            objectName: "wallpaper-random"
-            primary: true
-            text: Language.tr("Aleatorio", "Random")
-
-            onClicked: picker.random()
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                color: Theme.onAccent
-                font.family: "Material Symbols Rounded"
-                font.pixelSize: 17
-                text: "casino"
-                x: 9
-            }
-        }
-    }
-
     // The arc: the middle card faces front and the others fall away to the
     // sides, smaller, tilted and fainter.
     PathView {
         id: arc
 
-        readonly property real cellH: cellW * 0.62
-        readonly property real cellW: Math.min(280, picker.width * 0.27)
+        readonly property real cellH: picker.cellW * 0.62
+        readonly property real cellW: picker.cellW
         readonly property real rise: height * 0.17
         // Half the width of the path: nine cards fill it, fewer use proportionally less.
         readonly property real span: Math.min(width / 2, Math.max(1, count) * width / 18)
         readonly property real apex: height * 0.46
 
-        anchors.bottom: footer.top
+        anchors.bottom: caption.top
+        anchors.bottomMargin: 6
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.top: header.bottom
-        anchors.topMargin: 6
+        anchors.top: parent.top
         dragMargin: height
         highlightMoveDuration: 240
         highlightRangeMode: PathView.StrictlyEnforceRange
@@ -432,63 +304,227 @@ Item {
         }
     }
 
-    Text {
-        anchors.centerIn: arc
-        color: picker.error ? Theme.red : Theme.muted
-        font.family: Appearance.uiFont
-        font.pixelSize: 14
-        horizontalAlignment: Text.AlignHCenter
-        objectName: "wallpaper-notice"
-        text: picker.error ? picker.error : picker.loading ? Language.tr("Cargando fondos…", "Loading wallpapers…") : Language.tr("Ningún fondo coincide con la búsqueda.", "No wallpaper matches the search.")
-        visible: picker.error.length > 0 || picker.loading || picker.shown.length === 0
-        width: arc.width - 40
-        wrapMode: Text.Wrap
+
+    // What is in the middle, or why there is nothing: a small pill, so it reads over any wallpaper.
+    GlassSurface {
+        id: caption
+
+        anchors.bottom: bar.top
+        anchors.bottomMargin: 10
+        anchors.horizontalCenter: parent.horizontalCenter
+        height: 30
+        radius: DesktopStyle.i3 ? 0 : height / 2
+        width: Math.min(picker.width - 24, (notice.visible ? notice.implicitWidth : label.implicitWidth) + 28)
+
+        // Clicks on the pill stay on the pill; the rest of the window closes the picker.
+        MouseArea {
+            anchors.fill: parent
+        }
+        Row {
+            id: label
+
+            anchors.centerIn: parent
+            spacing: 8
+            visible: !notice.visible
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                color: Theme.text
+                elide: Text.ElideMiddle
+                font.family: Appearance.uiFont
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+                objectName: "wallpaper-name"
+                text: picker.focused ? picker.focused.name : ""
+                width: Math.min(implicitWidth, Math.max(80, picker.width - 240))
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                color: Theme.muted
+                font.family: Appearance.uiFont
+                font.pixelSize: 12
+                objectName: "wallpaper-info"
+                text: picker.focused ? [picker.modeLabel(picker.focused.mode), (arc.currentIndex + 1) + " / " + picker.shown.length].filter(part => part).join(" · ") : ""
+            }
+        }
+        Text {
+            id: notice
+
+            anchors.centerIn: parent
+            color: picker.error ? Theme.red : Theme.muted
+            font.family: Appearance.uiFont
+            font.pixelSize: 13
+            objectName: "wallpaper-notice"
+            text: picker.error ? picker.error : picker.loading ? Language.tr("Cargando fondos…", "Loading wallpapers…") : Language.tr("Ningún fondo coincide con la búsqueda.", "No wallpaper matches the search.")
+            visible: picker.error.length > 0 || picker.loading || picker.shown.length === 0
+        }
     }
 
-    Item {
-        id: footer
+    // Search, mode tabs and the random button in one pill.
+    GlassSurface {
+        id: bar
 
         anchors.bottom: parent.bottom
-        height: 72
-        width: parent.width
+        anchors.horizontalCenter: parent.horizontalCenter
+        height: 48
+        radius: DesktopStyle.i3 ? 0 : height / 2
+        width: Math.min(picker.width - 24, controls.implicitWidth + 28)
 
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            color: Theme.text
-            elide: Text.ElideMiddle
-            font.family: Appearance.uiFont
-            font.pixelSize: 15
-            font.weight: Font.DemiBold
-            horizontalAlignment: Text.AlignHCenter
-            objectName: "wallpaper-name"
-            text: picker.focused ? picker.focused.name : ""
-            width: Math.min(parent.width - 40, 560)
-            y: 0
+        MouseArea {
+            anchors.fill: parent
         }
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            color: Theme.muted
-            font.family: Appearance.uiFont
-            font.pixelSize: 12
-            objectName: "wallpaper-info"
-            text: picker.focused ? [picker.modeLabel(picker.focused.mode), (arc.currentIndex + 1) + " / " + picker.shown.length].filter(part => part).join(" · ") : ""
-            y: 22
-        }
-        Text {
-            color: Theme.muted
-            font.family: Appearance.uiFont
-            font.pixelSize: 11
-            text: Language.tr("← → mover · Enter aplicar · Tab modo · Ctrl+R aleatorio · Esc cerrar", "← → move · Enter apply · Tab mode · Ctrl+R random · Esc close")
-            y: parent.height - height - 4
-        }
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            color: Theme.muted
-            font.family: Appearance.uiFont
-            font.pixelSize: 11
-            text: Language.tr("← oscuros · claros →", "← dark · light →")
-            visible: picker.tab === "all" && picker.counts.light > 0 && picker.counts.dark > 0
-            y: 42
+        Row {
+            id: controls
+
+            anchors.centerIn: parent
+            spacing: 10
+
+            Item {
+                anchors.verticalCenter: parent.verticalCenter
+                height: 32
+                width: Math.max(120, Math.min(200, picker.width * 0.22))
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: Theme.muted
+                    font.family: "Material Symbols Rounded"
+                    font.pixelSize: 19
+                    text: "search"
+                    x: 2
+                }
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: Theme.muted
+                    elide: Text.ElideRight
+                    font.family: Appearance.uiFont
+                    font.pixelSize: 13
+                    text: Language.tr("Buscar fondo…", "Search wallpapers…")
+                    visible: !search.text.length
+                    width: parent.width - 30
+                    x: 30
+                }
+                TextInput {
+                    id: search
+
+                    anchors.fill: parent
+                    anchors.leftMargin: 30
+                    clip: true
+                    color: Theme.text
+                    font.family: Appearance.uiFont
+                    font.pixelSize: 13
+                    objectName: "wallpaper-search"
+                    selectByMouse: true
+                    verticalAlignment: TextInput.AlignVCenter
+
+                    // The arrows and Tab belong to the arc: a search is a few words.
+                    // Left, Right, Tab and Shift+Tab go to the previous or next wallpaper,
+                    // PageUp and PageDown skip five, Up and Down change the mode.
+                    Keys.onPressed: event => {
+                        const ctrl = event.modifiers & Qt.ControlModifier;
+                        if (event.key === Qt.Key_Left || event.key === Qt.Key_Backtab || (event.key === Qt.Key_Tab && (event.modifiers & Qt.ShiftModifier))) {
+                            arc.decrementCurrentIndex();
+                        } else if (event.key === Qt.Key_Right || event.key === Qt.Key_Tab) {
+                            arc.incrementCurrentIndex();
+                        } else if (event.key === Qt.Key_PageUp) {
+                            arc.currentIndex = Math.max(0, arc.currentIndex - 5);
+                        } else if (event.key === Qt.Key_PageDown) {
+                            arc.currentIndex = Math.min(picker.shown.length - 1, arc.currentIndex + 5);
+                        } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
+                            picker.cycleTab(event.key === Qt.Key_Up ? -1 : 1);
+                        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                            picker.apply(true);
+                        } else if (ctrl && event.key === Qt.Key_R) {
+                            picker.random();
+                        } else if (event.key === Qt.Key_Escape) {
+                            picker.closeRequested();
+                        } else {
+                            return;
+                        }
+                        event.accepted = true;
+                    }
+                    onTextChanged: picker.refilter()
+                }
+            }
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                color: Appearance.divider
+                height: 20
+                width: 1
+            }
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+
+                Repeater {
+                    model: [
+                        {
+                            "id": "all",
+                            "text": Language.tr("Todos", "All")
+                        },
+                        {
+                            "id": "light",
+                            "text": Language.tr("Claros", "Light")
+                        },
+                        {
+                            "id": "dark",
+                            "text": Language.tr("Oscuros", "Dark")
+                        }
+                    ]
+
+                    ChoiceChip {
+                        required property var modelData
+
+                        chosen: picker.tab === modelData.id
+                        focusPolicy: Qt.NoFocus
+                        implicitHeight: 30
+                        objectName: "wallpaper-tab-" + modelData.id
+                        text: modelData.text + " " + picker.counts[modelData.id]
+
+                        onClicked: picker.tab = modelData.id
+                    }
+                }
+            }
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                color: Appearance.divider
+                height: 20
+                width: 1
+            }
+            Rectangle {
+                id: dice
+
+                anchors.verticalCenter: parent.verticalCenter
+                color: diceArea.containsMouse && diceArea.enabled ? Appearance.control : "transparent"
+                height: 32
+                objectName: "wallpaper-random"
+                radius: DesktopStyle.i3 ? 0 : 16
+                width: 32
+
+                signal clicked
+
+                Text {
+                    anchors.centerIn: parent
+                    color: picker.shown.length > 0 ? Theme.accent : Theme.muted
+                    font.family: "Material Symbols Rounded"
+                    font.pixelSize: 21
+                    text: "casino"
+                }
+                MouseArea {
+                    id: diceArea
+
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    enabled: picker.shown.length > 0
+                    hoverEnabled: true
+
+                    onClicked: dice.clicked()
+                }
+                ControlToolTip {
+                    text: Language.tr("Aleatorio (Ctrl+R)", "Random (Ctrl+R)")
+                    visible: diceArea.containsMouse
+                }
+                onClicked: picker.random()
+            }
         }
     }
 }

@@ -6,9 +6,10 @@
       each with its mode (light or dark, from the folder it lives in).
   wallpaper-picker.py apply PATH [--root DIR]
       Sets PATH as the wallpaper, the same way the universal search does.
-  wallpaper-picker.py random [--mode all|light|dark] [--root DIR]
+  wallpaper-picker.py random [--mode auto|all|light|dark] [--root DIR]
       Sets a random image other than the one shown now, as the picker's Random
-      button does, and prints its path.
+      button does, and prints its path. By default (auto) it draws from the
+      images of the theme in use, light or dark.
   wallpaper-picker.py folder | choose-folder TITLE | set-folder DIR | reset-folder
       The folder the picker reads, which the Settings window changes. Each
       prints a JSON summary of it. Without --root the commands above use it.
@@ -142,8 +143,23 @@ def apply(path, root):
     subprocess.run([str(SCRIPTS / 'wallpaper')], check=True, timeout=20, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def theme_mode():
+    """light or dark: the mode of the desktop theme in use, '' if unknown."""
+    state = Path(os.environ.get('XDG_STATE_HOME') or HOME / '.local/state') / 'hypr-theme/current.json'
+    try:
+        mode = json.loads(state.read_text()).get('mode')
+    except (OSError, ValueError, AttributeError):
+        return ''
+    return mode if mode in MODES else ''
+
+
 def pick(items, current, mode='all'):
-    """A random image of the mode asked for, other than the current one."""
+    """A random image of the mode asked for, other than the current one. The
+    mode 'auto' is the theme's, or any image if the theme has none."""
+    if mode == 'auto':
+        mode = theme_mode()
+        if not any(item['mode'] == mode for item in items):
+            mode = 'all'
     options = [item for item in items if mode == 'all' or item['mode'] == mode]
     others = [item for item in options if item['path'] != current]
     if not options:
@@ -160,7 +176,7 @@ def main(argv=None):
         if name == 'apply':
             command.add_argument('path')
         if name == 'random':
-            command.add_argument('--mode', choices=('all',) + MODES, default='all')
+            command.add_argument('--mode', choices=('auto', 'all') + MODES, default='auto')
     sub.add_parser('folder')
     sub.add_parser('reset-folder')
     sub.add_parser('choose-folder').add_argument('title')

@@ -123,6 +123,39 @@ class WallpaperPickerTests(unittest.TestCase):
         self.assertIn(chosen, light)
         self.assertEqual(self.log.read_text().splitlines(), [f'set_env background {chosen}', 'wallpaper '])
 
+    def test_random_follows_the_theme_in_use_unless_told_otherwise(self):
+        module = load()
+        items = module.listing(self.root)
+        state = Path(self.temp.name) / 'state-home'
+        (state / 'hypr-theme').mkdir(parents=True)
+        old = os.environ.get('XDG_STATE_HOME')
+        self.addCleanup(lambda: os.environ.__setitem__('XDG_STATE_HOME', old) if old is not None else os.environ.pop('XDG_STATE_HOME', None))
+        os.environ['XDG_STATE_HOME'] = str(state)
+        modes = {item['path']: item['mode'] for item in items}
+        for theme, expected in (('light', 'light'), ('dark', 'dark')):
+            (state / 'hypr-theme/current.json').write_text(json.dumps({'mode': theme}))
+            self.assertEqual(module.theme_mode(), theme)
+            for _ in range(30):
+                self.assertEqual(modes[module.pick(items, '', 'auto')], expected)
+        # The explicit modes ignore the theme, and so does an unreadable or odd state.
+        (state / 'hypr-theme/current.json').write_text(json.dumps({'mode': 'light'}))
+        self.assertEqual({modes[module.pick(items, '', 'dark')] for _ in range(30)}, {'dark'})
+        for broken in ('{', json.dumps({'mode': 'sepia'}), json.dumps([1])):
+            (state / 'hypr-theme/current.json').write_text(broken)
+            self.assertEqual(module.theme_mode(), '')
+            self.assertIn(modes[module.pick(items, '', 'auto')], {'light', 'dark', ''})
+        (state / 'hypr-theme/current.json').unlink()
+        self.assertEqual(module.theme_mode(), '')
+        # A theme with no image of its mode falls back to every image.
+        only_dark = [item for item in items if item['mode'] == 'dark']
+        (state / 'hypr-theme/current.json').write_text(json.dumps({'mode': 'light'}))
+        self.assertIn(module.pick(only_dark, '', 'auto'), {item['path'] for item in only_dark})
+
+        env = {**self.env, 'XDG_STATE_HOME': str(state)}
+        result = self.run_with(env, 'random')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(modes[result.stdout.strip()], 'light')
+
     def test_random_reports_a_missing_folder_and_an_empty_mode(self):
         result = self.run_script('random', '--root', str(self.root / 'nope'))
         self.assertEqual(result.returncode, 1)

@@ -6,9 +6,9 @@ import QtQuick
 import "../core"
 import "../widgets"
 
-// Picks the wallpaper from an arc of previews, on the focused monitor. It has
-// its own search and knows nothing about the universal search: scripts/
-// wallpaper-picker.py lists the images and sets the one chosen.
+// Picks the wallpaper from an arc of previews floating over the desktop, on the
+// focused monitor. It has its own search and knows nothing about the universal
+// search: scripts/wallpaper-picker.py lists the images and sets the one chosen.
 PanelWindow {
     id: picker
 
@@ -76,35 +76,24 @@ PanelWindow {
 
         onClicked: picker.visible = false
     }
-    GlassSurface {
+    // No window behind the arc: the cards and two small pills float over the desktop.
+    WallpaperArc {
+        id: arc
+
         anchors.centerIn: parent
-        height: Math.min(470, picker.screen.height - 120)
-        radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : 24)
-        width: Math.min(1080, picker.screen.width - 48)
+        current: picker.current
+        error: picker.error
+        height: Math.min(fittingHeight, picker.screen.height - 40)
+        items: picker.items
+        loading: picker.loading
+        width: Math.min(1600, picker.screen.width)
 
-        Keys.onEscapePressed: picker.visible = false
-
-        // Clicks on the panel stay on the panel.
-        MouseArea {
-            anchors.fill: parent
+        onApplyRequested: (path, close) => {
+            Language.execDetached(["python3", Paths.script("wallpaper-picker.py"), "apply", path]);
+            picker.current = path;
+            if (close)
+                picker.visible = false;
         }
-        WallpaperArc {
-            id: arc
-
-            anchors.fill: parent
-            anchors.margins: 20
-            current: picker.current
-            error: picker.error
-            items: picker.items
-            loading: picker.loading
-
-            onApplyRequested: (path, close) => {
-                Language.execDetached(["python3", Paths.script("wallpaper-picker.py"), "apply", path]);
-                picker.current = path;
-                if (close)
-                    picker.visible = false;
-            }
-            onCloseRequested: picker.visible = false
-        }
+        onCloseRequested: picker.visible = false
     }
 }

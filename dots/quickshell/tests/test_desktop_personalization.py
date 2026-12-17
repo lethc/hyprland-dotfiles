@@ -335,6 +335,22 @@ TestCase {
   field.text="";wait(100);compare(arc.shown.length,6);verify(!findChild(arc,"wallpaper-notice").visible);
   compare(findChild(arc,"wallpaper-group"),null);
  }
+ // Tab and Shift+Tab walk the wallpapers of the theme in use, which is what it opens on.
+ function test_wallpaper_arc_tab_and_shift_tab_walk_the_wallpapers_of_the_theme(){
+  for(const mode of ["light","dark"]){
+   Theme.mode=mode;
+   const arc=createTemporaryObject(arcComponent,test,{width:900,height:380,items:arcItems(),current:""});verify(arc);
+   arc.open();wait(150);
+   compare(arc.tab,mode);
+   const ring=names(arc);verify(ring.length>=2);
+   compare(arc.focused.name,ring[0]);
+   keyClick(Qt.Key_Tab);wait(300);compare(arc.focused.name,ring[1]);
+   keyClick(Qt.Key_Tab,Qt.ShiftModifier);wait(300);compare(arc.focused.name,ring[0]);
+   keyClick(Qt.Key_Backtab);wait(300);compare(arc.focused.name,ring[ring.length-1]);
+   keyClick(Qt.Key_Tab);wait(300);compare(arc.focused.name,ring[0]);
+   arc.destroy();
+  }
+ }
  function test_wallpaper_arc_applies_closes_and_picks_at_random(){
   Theme.mode="dark";
   const arc=createTemporaryObject(arcComponent,test,{width:900,height:380,items:arcItems()});verify(arc);
@@ -346,7 +362,9 @@ TestCase {
   compare(applied.count,1);verify(arc.shown.some(i=>i.path===applied.signalArguments[0][0]));compare(applied.signalArguments[0][1],false);
   compare(arc.current,applied.signalArguments[0][0]);compare(arc.focused.path,arc.current);
   keyClick(Qt.Key_Return);compare(applied.count,2);compare(applied.signalArguments[1][1],true);compare(applied.signalArguments[1][0],arc.focused.path);
-  keyClick(Qt.Key_Tab);compare(arc.tab,"all");keyClick(Qt.Key_Tab);compare(arc.tab,"light");keyClick(Qt.Key_Tab,Qt.ShiftModifier);compare(arc.tab,"all");
+  arc.tab="all";wait(100);
+  keyClick(Qt.Key_Down);compare(arc.tab,"light");keyClick(Qt.Key_Down);compare(arc.tab,"dark");keyClick(Qt.Key_Down);compare(arc.tab,"all");keyClick(Qt.Key_Up);compare(arc.tab,"dark");
+  keyClick(Qt.Key_Up);keyClick(Qt.Key_Up);compare(arc.tab,"all");wait(100);
   const before=findChild(arc,"wallpaper-arc").currentIndex;keyClick(Qt.Key_Right);wait(300);compare(findChild(arc,"wallpaper-arc").currentIndex,(before+1)%arc.shown.length);
   keyClick(Qt.Key_R,Qt.ControlModifier);wait(50);compare(applied.count,3);
   keyClick(Qt.Key_Escape);compare(closing.count,1);
