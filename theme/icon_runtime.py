@@ -1,5 +1,6 @@
 """Desktop icon selection and inherited name lookup, without user-state edits."""
 import configparser
+import hashlib
 import os
 from pathlib import Path
 
@@ -112,3 +113,42 @@ def icon_map(theme):
 
     visit(theme)
     return result
+
+
+def icon_fingerprint(theme):
+    """A short string that changes when icons are added, removed or moved in THEME or in
+    any theme it inherits. Walking every icon takes seconds; this only looks at the
+    theme files and the directories that hold the icons, so a caller can keep the last
+    icon_map() for as long as it stays the same."""
+    roots = icon_roots()
+    visited = set()
+    parts = []
+
+    def stamp(path):
+        try:
+            link, target = os.lstat(path), os.stat(path)
+        except OSError:
+            return 'missing'
+        # A directory swapped for another, or a link pointed elsewhere, changes one of the three.
+        return f'{link.st_mtime_ns}:{target.st_mtime_ns}:{target.st_ino}'
+
+    def visit(name):
+        if not name or name in visited or '/' in name or name in ('.', '..'):
+            return
+        visited.add(name)
+        base = next((root/name for root in roots if (root/name/'index.theme').is_file()), None)
+        if base is None:
+            parts.append(f'{name}:absent')
+            return
+        index = configparser.ConfigParser(interpolation=None, strict=False)
+        index.read(base/'index.theme')
+        parts.append(f'{base}:{stamp(base/"index.theme")}')
+        listed = (index.get('Icon Theme', 'Directories', fallback='').split(',') +
+                  index.get('Icon Theme', 'ScaledDirectories', fallback='').split(','))
+        for directory in sorted({d for d in listed if d and '..' not in Path(d).parts and not Path(d).is_absolute()}):
+            parts.append(f'{base/directory}:{stamp(base/directory)}')
+        for inherited in index.get('Icon Theme', 'Inherits', fallback='').split(','):
+            visit(inherited.strip())
+
+    visit(theme)
+    return hashlib.sha1('\n'.join(parts).encode()).hexdigest()

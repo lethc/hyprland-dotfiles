@@ -71,6 +71,48 @@ class IconRuntimeTests(unittest.TestCase):
             self.assertIn('/Child/apps/256/same.png', result['same'])
             self.assertIn('/Parent/apps/16/inherited.png', result['inherited'])
 
+    def test_the_fingerprint_changes_only_when_the_icons_of_the_chain_change(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for theme, parent in (('Child', 'Parent'), ('Parent', '')):
+                base = root/'icons'/theme
+                (base/'apps/16').mkdir(parents=True)
+                (base/'apps/16/one.png').write_bytes(b'png')
+                (base/'index.theme').write_text(f'[Icon Theme]\nDirectories=apps/16\nInherits={parent}\n[apps/16]\nSize=16\n')
+            (root/'icons/Elsewhere/apps/16').mkdir(parents=True)
+            (root/'icons/Elsewhere/index.theme').write_text('[Icon Theme]\nDirectories=apps/16\n')
+
+            def stamp():
+                with patch.dict(os.environ, {'XDG_DATA_HOME': str(root)}):
+                    return icon_runtime.icon_fingerprint('Child')
+
+            first = stamp()
+            self.assertEqual(stamp(), first)
+            # Reading an icon, or touching a theme outside the chain, changes nothing.
+            (root/'icons/Child/apps/16/one.png').read_bytes()
+            (root/'icons/Elsewhere/apps/16/x.png').write_bytes(b'png')
+            self.assertEqual(stamp(), first)
+            # An icon added to, or removed from, the theme or one it inherits does.
+            seen = {first}
+            for change in (lambda: (root/'icons/Child/apps/16/two.png').write_bytes(b'png'),
+                           lambda: (root/'icons/Parent/apps/16/three.png').write_bytes(b'png'),
+                           lambda: (root/'icons/Parent/apps/16/three.png').unlink(),
+                           lambda: (root/'icons/Child/apps/16/link.png').symlink_to('one.png')):
+                change()
+                now = stamp()
+                self.assertNotIn(now, seen)
+                seen.add(now)
+            # So does retargeting a link, and the theme file itself.
+            (root/'icons/Child/apps/16/link.png').unlink()
+            (root/'icons/Child/apps/16/link.png').symlink_to('two.png')
+            self.assertNotIn(stamp(), seen)
+            before = stamp()
+            (root/'icons/Parent/index.theme').write_text('[Icon Theme]\nDirectories=apps/16\n[apps/16]\nSize=16\n')
+            self.assertNotEqual(stamp(), before)
+            # A theme that is not installed still gives a stamp (and another one once it is).
+            with patch.dict(os.environ, {'XDG_DATA_HOME': str(root)}):
+                self.assertNotEqual(icon_runtime.icon_fingerprint('Nowhere'), icon_runtime.icon_fingerprint('Child'))
+
     def test_index_priority_symlinks_and_previous_theme(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

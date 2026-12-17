@@ -274,7 +274,7 @@ class Manager:
     def _apply(self, theme_id, settings, force, busy):
         theme_id = self.resolve(theme_id)
         sys.path.insert(0, str(self.config))
-        from icon_runtime import (selected_theme, managed_theme, icon_map, family_for, default_family,
+        from icon_runtime import (selected_theme, managed_theme, icon_map, icon_fingerprint, family_for, default_family,
                                   adaptive_folders, available_families)
         preferences = read_json(self.config.parent / 'dots/quickshell/state/appearance.json', {})
         style = preferences.get('desktopStyle', 'current')
@@ -297,7 +297,23 @@ class Manager:
         if force or not all(current.get(key) == value for key, value in new.items()):
             busy.start()
         outputs = self.outputs(profile)
-        outputs['icon-map.json'] = json.dumps(icon_map(icon_theme) if managed_theme(icon_theme) else {}, ensure_ascii=False) + '\n'
+        # Walking the icon theme takes seconds of CPU and the scheduler ticks every few seconds, so
+        # the last map is kept for as long as the theme and the folders that hold its icons look the same.
+        icon_stamp = None
+        if not managed_theme(icon_theme):
+            outputs['icon-map.json'] = '{}\n'
+        else:
+            icon_stamp = {'theme': icon_theme, 'fingerprint': icon_fingerprint(icon_theme)}
+            saved_map = self.state / 'generated' / 'icon-map.json'
+            if not force and saved_map.is_file() and read_json(self.state / 'icon-map-stamp.json', {}) == icon_stamp:
+                outputs['icon-map.json'] = saved_map.read_text()
+            else:
+                outputs['icon-map.json'] = json.dumps(icon_map(icon_theme), ensure_ascii=False) + '\n'
+
+        def remember_icon_map():
+            # Only once the map is on disk: a stamp without its map would keep a stale one.
+            if icon_stamp and read_json(self.state / 'icon-map-stamp.json', {}) != icon_stamp:
+                json_write(self.state / 'icon-map-stamp.json', icon_stamp)
         # KDE's read-only GTK3 colorreload module monitors this exact file. A
         # symlink is not monitored when its target changes, so this one live
         # palette output must be a regular file in the user GTK configuration.
@@ -313,6 +329,7 @@ class Manager:
         previous_runtime = read_json(self.state / 'last-apply.json', {})
         runtime_failed = not self.no_runtime and bool(previous_runtime.get('warnings'))
         if not force and not missing_or_changed and not gtk3_changed and not runtime_failed and all(current.get(key) == value for key, value in new.items()):
+            remember_icon_map()
             return current
         busy.start()
         for filename, content in outputs.items():
@@ -320,6 +337,7 @@ class Manager:
             if target.is_absolute() or '..' in target.parts:
                 raise ValueError('Unsafe generated filename')
             atomic_write(self.state / 'generated' / target, content)
+        remember_icon_map()
         if gtk3_managed:
             atomic_write(gtk3_live, outputs['gtk3-palette.css'], replace_symlink=True)
         json_write(self.state / 'settings.json', settings)

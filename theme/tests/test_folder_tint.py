@@ -1,6 +1,7 @@
 """Folders follow the accent through a generated theme that inherits from the selected one."""
 import colorsys
 import importlib.util
+import json
 import os
 from pathlib import Path
 import re
@@ -284,6 +285,45 @@ class ManagerTests(ManagerFixture, unittest.TestCase):
         # Another accent selects the other name; the same palette again changes nothing.
         self.assertEqual(self.manager.change('set', 'rose-dawn')['iconTheme'], 'Nirvana-Accent-B')
         self.assertIn('Inherits=Nirvana-Light', (self.icons / 'Nirvana-Accent-B/index.theme').read_text())
+
+    def test_a_tick_that_changes_nothing_does_not_walk_the_icon_theme_again(self):
+        import icon_runtime
+        self.manager.change('set', 'revolution-dark')
+        generated = self.state / 'generated/icon-map.json'
+        first = generated.read_text()
+        with patch('icon_runtime.icon_map', wraps=icon_runtime.icon_map) as walk:
+            for _ in range(3):
+                self.manager.change('tick')
+            self.assertEqual(walk.call_count, 0)
+            self.assertEqual(generated.read_text(), first)
+            # An icon that appears in the theme in use is picked up by the next tick, once.
+            (self.icons / 'Nirvana-Dark/places/scalable/brand-new.svg').write_text('<svg/>')
+            self.manager.change('tick')
+            self.assertEqual(walk.call_count, 1)
+            self.assertIn('"brand-new"', generated.read_text())
+            self.manager.change('tick')
+            self.assertEqual(walk.call_count, 1)
+            # Forcing a refresh, a missing map or another icon theme walk it again.
+            self.manager.change('set', 'revolution-dark', force=True)
+            self.assertEqual(walk.call_count, 2)
+            generated.unlink()
+            self.manager.change('tick')
+            self.assertEqual(walk.call_count, 3)
+            self.assertTrue(generated.is_file())
+            before = walk.call_count
+            self.manager.change('set', 'rose-dawn')
+            self.assertGreater(walk.call_count, before)
+            self.assertIn('Nirvana-Accent', json.loads(generated.read_text())['folder'])
+
+    def test_a_stamp_from_another_icon_theme_never_keeps_the_map(self):
+        import icon_runtime
+        self.manager.change('set', 'revolution-dark')
+        stamp = self.state / 'icon-map-stamp.json'
+        manager_module.json_write(stamp, {'theme': 'Something-Else', 'fingerprint': 'x'})
+        with patch('icon_runtime.icon_map', wraps=icon_runtime.icon_map) as walk:
+            self.manager.change('tick')
+        self.assertEqual(walk.call_count, 1)
+        self.assertEqual(manager_module.read_json(stamp)['theme'], self.manager.status()['iconTheme'])
 
     def test_the_original_blue_palettes_keep_the_plain_theme(self):
         self.assertEqual(self.manager.change('set', 'deepin-dark')['iconTheme'], 'Nirvana-Dark')
