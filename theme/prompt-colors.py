@@ -27,10 +27,18 @@ def luminance(value):
     return sum(c*w for c, w in zip(linear, (.2126, .7152, .0722)))
 
 
+def contrast(a, b):
+    a, b = sorted((luminance(a), luminance(b)))
+    return (b+.05)/(a+.05)
+
+
+def path_colour(bg, text):
+    """The directory is the strongest text of the prompt: white on dark terminals, and on
+    light ones the palette's own text colour (black when even that does not read)."""
+    return next(fg for fg in ('#ffffff', text, '#000000') if contrast(fg, bg) >= 4.5)
+
+
 def readable(fg, bg, text, minimum=4.5):
-    def contrast(a, b):
-        a, b = sorted((luminance(a), luminance(b)))
-        return (b+.05)/(a+.05)
     if contrast(fg, bg) >= minimum:
         return fg
     for step in range(1, 21):
@@ -41,18 +49,20 @@ def readable(fg, bg, text, minimum=4.5):
 
 
 def colours(palette, preferences):
-    if preferences.get('archLogoMode') == 'original':
-        return KALI.copy()
     tokens = palette.get('colors', {})
     if not isinstance(tokens, dict):
         tokens = {}
     bg = colour(tokens.get('background'), '#16171a')
     text = colour(tokens.get('text'), '#eeeeee')
+    path = path_colour(bg, text)
+    if preferences.get('archLogoMode') == 'original':
+        # Kali's own blues stay; only its white path has to follow a light terminal.
+        return KALI[:2] + [path] + KALI[3:]
     accent = readable(colour(tokens.get('accent'), '#78abff'), bg, text)
     frame = readable(colour(tokens.get('muted'), '#a7adba'), bg, text, 3)
     git = readable(colour(tokens.get('blue'), accent), bg, text)
     error = readable(colour(tokens.get('red'), '#ff6478'), bg, text)
-    return [frame, accent, '#ffffff', git, error]
+    return [frame, accent, path, git, error]
 
 
 if __name__ == '__main__':

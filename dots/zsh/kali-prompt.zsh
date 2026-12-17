@@ -15,14 +15,15 @@ zstyle ':vcs_info:*' check-for-changes false
 
 typeset -g _hypr_kali_signature=''
 typeset -g _hypr_kali_frame='#81b3b2' _hypr_kali_accent='#2f8bfe'
-typeset -g _hypr_kali_path_style='%F{#ffffff}' _hypr_kali_git_colour='#5f87af' _hypr_kali_error='#ff0000'
+typeset -g _hypr_kali_path_style='%F{default}' _hypr_kali_git_colour='#5f87af' _hypr_kali_error='#ff0000'
 typeset -g _hypr_kali_git='' _hypr_kali_yazi=''
 
 _hypr_kali_root_colours() {
     # Root never reads another user's palette or executes a user-owned helper.
     _hypr_kali_frame='#3d68b2'
     _hypr_kali_accent='#d01020'
-    _hypr_kali_path_style='%F{#ffffff}'
+    # The terminal's own text colour follows the theme, so it reads on light and dark.
+    _hypr_kali_path_style='%F{default}'
     _hypr_kali_git_colour='#3d68b2'
     _hypr_kali_error='#d01020'
     return 0

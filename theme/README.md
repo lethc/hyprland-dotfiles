@@ -349,18 +349,21 @@ Las pruebas utilizan estado temporal y no cambian la paleta activa ni las prefer
 ## Prompt Zsh inspirado en Kali
 
 `dots/zsh/kali-prompt.zsh` reemplaza Powerlevel10k con un prompt de dos líneas:
-usuario@equipo, ruta blanca y rama de Git en la primera; `$` (`#` para root) en la segunda.
+usuario@equipo, ruta y rama de Git en la primera; `$` (`#` para root) en la segunda.
 Un comando fallido muestra su código de salida. Conserva el indicador de Yazi,
 los atajos Vim, Atuin y los plugins de sugerencias y resaltado de `.zshrc`.
 La referencia visual es [Kali-Like](https://github.com/clamy54/kali-like-zsh-theme);
 el código del prompt y su integración con las paletas son propios.
+
+La ruta es blanca en las paletas oscuras; en las claras usa el color de texto de la
+paleta (negro si ese tampoco se leyera), en cualquier tema y también con el azul original.
 
 El menú del icono de Arch también controla estos colores:
 
 - **Color del tema**: consume `hypr-theme/current.json` y adapta el contraste del
   acento, marco, Git y errores a la paleta clara u oscura.
 - **Azul original de Arch**: usa el azul `#2f8bfe` y cian `#81b3b2`, aproximados de la captura
-  de referencia de Kali, con la ruta blanca. No cambia la paleta de las demás aplicaciones.
+  de referencia de Kali. No cambia la paleta de las demás aplicaciones.
 
 La preferencia se lee de `quickshell/state/appearance.json`. Los cambios aparecen
 al siguiente prompt; no se escribe ninguna preferencia desde Zsh. `zstat` evita
@@ -386,7 +389,7 @@ cuando se desactiva P10k al recargar una terminal que ya estaba abierta.
 ## Variante de root e instalación en otras PC
 
 El prompt de root usa siempre rojo `#d01020` para el usuario, `#` y directorios,
-marco azul `#3d68b2` y ruta blanca. No consulta las
+marco azul `#3d68b2` y la ruta en el color de texto de la terminal. No consulta las
 preferencias del escritorio ni ejecuta el adaptador Python de colores como root.
 
 `dots/install-script` enlaza `.zshrc` para el usuario y ejecuta el instalador de
