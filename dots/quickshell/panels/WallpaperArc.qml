@@ -38,6 +38,8 @@ Item {
     property bool settling: false
     // all, light or dark.
     property string tab: "all"
+    // The tab to go back to when the search is cleared; empty when not searching.
+    property string tabBeforeSearch: ""
 
     signal applyRequested(string path, bool close)
     signal closeRequested
@@ -82,6 +84,7 @@ Item {
     }
     // A fresh start each time the picker opens: the mode the desktop has now.
     function open() {
+        tabBeforeSearch = "";
         search.text = "";
         focusPath = "";
         pickTab = true;
@@ -109,14 +112,37 @@ Item {
     }
     function refilter() {
         const words = fold(search.text.trim()).split(/\s+/).filter(word => word.length);
+        // The tabs count what the search finds, not the whole folder.
+        const found = prepared.filter(entry => words.every(word => entry.key.includes(word)));
         counts = {
-            "all": prepared.length,
-            "dark": prepared.filter(entry => entry.item.mode === "dark").length,
-            "light": prepared.filter(entry => entry.item.mode === "light").length
+            "all": found.length,
+            "dark": found.filter(entry => entry.item.mode === "dark").length,
+            "light": found.filter(entry => entry.item.mode === "light").length
         };
         settling = true;
-        shown = prepared.filter(entry => (tab === "all" || entry.item.mode === tab) && words.every(word => entry.key.includes(word))).sort((a, b) => a.rank - b.rank || a.order - b.order).map(entry => entry.item);
+        shown = found.filter(entry => tab === "all" || entry.item.mode === tab).sort((a, b) => a.rank - b.rank || a.order - b.order).map(entry => entry.item);
         Qt.callLater(centre);
+    }
+    // A search looks through the light and the dark wallpapers alike, by name only:
+    // the tab moves to All while there is a query and goes back when it is cleared,
+    // unless it was changed by hand in the meantime.
+    function searchEdited() {
+        const searching = search.text.trim().length > 0;
+        if (searching && !tabBeforeSearch) {
+            tabBeforeSearch = tab;
+            if (tab !== "all") {
+                tab = "all";
+                return;
+            }
+        } else if (!searching && tabBeforeSearch) {
+            const back = tabBeforeSearch;
+            tabBeforeSearch = "";
+            if (tab === "all" && back !== "all") {
+                tab = back;
+                return;
+            }
+        }
+        refilter();
     }
     function tint(mode) {
         return mode === "light" ? Theme.yellow : Theme.purple;
@@ -127,7 +153,7 @@ Item {
                     "item": item,
                     "order": order,
                     "rank": item.mode === "dark" ? 0 : item.mode === "light" ? 2 : 1,
-                    "key": fold([item.name, item.mode === "light" ? "claro light" : item.mode === "dark" ? "oscuro dark" : ""].join(" "))
+                    "key": fold(item.name)
                 }));
         chooseTab();
         refilter();
@@ -442,7 +468,7 @@ Item {
                         }
                         event.accepted = true;
                     }
-                    onTextChanged: picker.refilter()
+                    onTextChanged: picker.searchEdited()
                 }
             }
             Rectangle {

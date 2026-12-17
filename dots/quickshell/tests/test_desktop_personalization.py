@@ -330,10 +330,32 @@ TestCase {
   compare(names(arc),["Night one","Café Mañana","Eren","Odd one","Sunrise","Sunset"]);
   const field=findChild(arc,"wallpaper-search");
   field.text="cafe";wait(100);compare(names(arc),["Café Mañana"]);
-  field.text="oscuro eren";wait(100);compare(names(arc),["Eren"]);
+  field.text="eren";wait(100);compare(names(arc),["Eren"]);
+  field.text="claro";wait(100);compare(arc.shown.length,0);field.text="oscuro";wait(100);compare(arc.shown.length,0);
   field.text="zzz";wait(100);compare(arc.shown.length,0);verify(findChild(arc,"wallpaper-notice").visible);
   field.text="";wait(100);compare(arc.shown.length,6);verify(!findChild(arc,"wallpaper-notice").visible);
   compare(findChild(arc,"wallpaper-group"),null);
+ }
+ // A search ignores light and dark: it finds both, counts them per mode, and gives the tab back.
+ function test_wallpaper_arc_search_does_not_tell_light_from_dark(){
+  Theme.mode="light";
+  const arc=createTemporaryObject(arcComponent,test,{width:900,height:380,items:arcItems(),current:""});verify(arc);
+  arc.open();wait(150);
+  compare(arc.tab,"light");compare(names(arc),["Sunrise","Sunset"]);
+  const field=findChild(arc,"wallpaper-search");
+  field.text="e";wait(150);
+  compare(arc.tab,"all");compare(names(arc),["Night one","Café Mañana","Eren","Odd one","Sunrise","Sunset"]);
+  compare(findChild(arc,"wallpaper-tab-all").text,"Todos 6");compare(findChild(arc,"wallpaper-tab-light").text,"Claros 2");compare(findChild(arc,"wallpaper-tab-dark").text,"Oscuros 3");
+  field.text="ere";wait(150);compare(names(arc),["Eren"]);compare(findChild(arc,"wallpaper-tab-all").text,"Todos 1");compare(findChild(arc,"wallpaper-tab-light").text,"Claros 0");
+  field.text="";wait(150);
+  compare(arc.tab,"light");compare(names(arc),["Sunrise","Sunset"]);compare(findChild(arc,"wallpaper-tab-all").text,"Todos 6");
+  // Narrowing by hand while searching is a choice of its own: it stays when the search is cleared.
+  field.text="n";wait(150);compare(arc.tab,"all");compare(arc.shown.length,6);
+  mouseClick(findChild(arc,"wallpaper-tab-dark"));wait(150);compare(arc.tab,"dark");compare(names(arc),["Night one","Café Mañana","Eren"]);
+  field.text="";wait(150);compare(arc.tab,"dark");compare(arc.shown.length,3);
+  // Starting from All, a search and its clearing leave All.
+  arc.tab="all";wait(100);field.text="sun";wait(150);compare(arc.tab,"all");field.text="";wait(150);compare(arc.tab,"all");
+  arc.open();wait(150);compare(arc.tab,"light");
  }
  // Tab and Shift+Tab walk the wallpapers of the theme in use, which is what it opens on.
  function test_wallpaper_arc_tab_and_shift_tab_walk_the_wallpapers_of_the_theme(){
@@ -440,7 +462,7 @@ class SettingsWindowTests(unittest.TestCase):
             (root / 'tst_settings.qml').write_text(TEST)
             result = subprocess.run([str(RUNNER), '-import', str(root / 'imports'), '-input', str(root / 'tst_settings.qml')],
                                     env={**os.environ, 'QT_QPA_PLATFORM': 'offscreen'},
-                                    capture_output=True, text=True, timeout=60)
+                                    capture_output=True, text=True, errors='replace', timeout=60)
             self.assertEqual(result.returncode, 0, result.stdout[-6000:] + result.stderr[-4000:])
 
 
