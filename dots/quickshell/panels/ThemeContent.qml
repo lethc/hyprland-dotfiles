@@ -230,7 +230,7 @@ Flickable {
             font.family: Appearance.uiFont
             font.pixelSize: 11
             text: (Theme.adaptive ? Language.tr("Cambia los colores del fondo entre claro y oscuro.", "Switches the wallpaper colours between light and dark.")
-                    : Language.tr("Usa el tema marcado como predeterminado de día o de noche.", "Uses the theme marked as the day or night default."))
+                    : Language.tr("Usa el tema elegido para el modo claro o el oscuro.", "Uses the theme chosen for light or dark mode."))
                 + (Theme.automatic ? Language.tr(" Desactiva el horario automático.", " Turns off the automatic schedule.") : "")
             width: parent.width
             wrapMode: Text.Wrap
@@ -259,7 +259,7 @@ Flickable {
             color: Theme.muted
             font.family: Appearance.uiFont
             font.pixelSize: 11
-            text: Language.t("Nombre: aplicar ahora · Casilla: usar en el horario.")
+            text: Language.tr("Tarjeta: aplicar ahora · Círculo: usar en el modo claro u oscuro y en el horario.", "Card: apply now · Circle: use in light or dark mode and in the schedule.")
             width: parent.width
             wrapMode: Text.Wrap
         }
@@ -334,21 +334,27 @@ Flickable {
             wrapMode: Text.Wrap
         }
     }
+    // The light or the dark themes as a wrapping row of cards, each with a
+    // preview of its colours. A card applies its theme now; the circle on it
+    // picks the theme light (or dark) mode and the schedule use.
     component ThemeSection: Column {
         id: section
 
+        readonly property var defaultProfile: profiles.find(profile => profile.id === defaultId) || null
         readonly property string defaultId: mode === "light" ? Theme.dayTheme : Theme.nightTheme
         required property string mode
         readonly property var profiles: Theme.palettes.filter(profile => profile.mode === mode)
         required property string title
 
-        spacing: 2
+        spacing: 6
 
         Item {
             height: 22
             width: parent.width
 
             Row {
+                id: heading
+
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 7
@@ -371,9 +377,13 @@ Flickable {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 color: Theme.muted
+                elide: Text.ElideRight
                 font.family: Appearance.uiFont
-                font.pixelSize: 10
-                text: Language.t("Predeterminado")
+                font.pixelSize: 11
+                horizontalAlignment: Text.AlignRight
+                objectName: "theme-default-" + section.mode
+                text: section.defaultProfile ? (section.mode === "light" ? Language.tr("Modo claro: ", "Light mode: ") : Language.tr("Modo oscuro: ", "Dark mode: ")) + Language.t(section.defaultProfile.name) : ""
+                width: Math.min(implicitWidth, parent.width - heading.width - 8)
             }
         }
         Text {
@@ -383,115 +393,125 @@ Flickable {
             text: section.mode === "light" ? Language.t("Día · ") + Theme.dayStart + "–" + Theme.nightStart : Language.t("Noche · ") + Theme.nightStart + "–" + Theme.dayStart
             width: parent.width
         }
-        Repeater {
-            model: section.profiles
+        Flow {
+            id: grid
 
-            Rectangle {
-                id: option
+            readonly property real cardWidth: Math.floor((width - (columns - 1) * spacing) / columns)
+            readonly property int columns: Math.max(2, Math.floor((width + spacing) / (88 + spacing)))
 
-                required property var modelData
-                readonly property bool scheduledDefault: modelData.id === section.defaultId
-                readonly property bool selected: modelData.id === Theme.themeId
+            spacing: 8
+            width: parent.width
 
-                color: selected ? Appearance.selection : mouse.containsMouse ? Appearance.hover : "transparent"
-                height: 28
-                opacity: Theme.busy ? 0.6 : 1
-                radius: DesktopStyle.i3 ? 0 : 5
-                width: section.width
+            Repeater {
+                model: section.profiles
 
-                Row {
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 7
-                    width: parent.width - 62
-                    x: 6
+                Rectangle {
+                    id: card
 
-                    Text {
-                        color: Theme.text
-                        font.family: "Material Symbols Rounded"
-                        font.pixelSize: 15
-                        text: option.selected ? "check" : ""
-                        width: 20
+                    Accessible.name: Language.t(modelData.name)
+                    Accessible.role: Accessible.Button
+                    border.color: selected ? Theme.accent : Appearance.divider
+                    border.width: selected ? 2 : cardHover.hovered ? 1 : 0
+                    color: selected ? Appearance.selection : cardHover.hovered ? Appearance.hover : "transparent"
+                    height: 84
+                    objectName: "theme-card-" + modelData.id
+                    opacity: Theme.busy ? 0.6 : 1
+                    radius: DesktopStyle.i3 ? 0 : 8
+                    required property var modelData
+                    readonly property bool scheduledDefault: modelData.id === section.defaultId
+                    readonly property bool selected: modelData.id === Theme.themeId
+                    width: grid.cardWidth
+
+                    PaletteSwatch {
+                        height: 44
+                        paletteId: card.modelData.id
+                        width: parent.width - 10
+                        x: 5
+                        y: 5
                     }
-                    Text {
-                        color: Theme.text
-                        elide: Text.ElideRight
-                        font.family: Appearance.uiFont
-                        font.pixelSize: 12
-                        text: Language.t(option.modelData.name)
-                        width: parent.width - 27
+                    // "Family · variant": the family, then the variant under it.
+                    Column {
+                        readonly property var parts: Language.t(card.modelData.name).split(" · ")
+
+                        width: parent.width - 10
+                        x: 5
+                        y: 54
+
+                        Text {
+                            color: Theme.text
+                            elide: Text.ElideRight
+                            font.family: Appearance.uiFont
+                            font.pixelSize: 11
+                            font.weight: card.selected ? Font.DemiBold : Font.Normal
+                            horizontalAlignment: Text.AlignHCenter
+                            text: parent.parts[0]
+                            width: parent.width
+                        }
+                        Text {
+                            color: Theme.muted
+                            elide: Text.ElideRight
+                            font.family: Appearance.uiFont
+                            font.pixelSize: 11
+                            horizontalAlignment: Text.AlignHCenter
+                            text: parent.parts.slice(1).join(" · ")
+                            visible: text.length > 0
+                            width: parent.width
+                        }
                     }
-                }
-                MouseArea {
-                    id: mouse
-
-                    anchors.fill: parent
-                    anchors.rightMargin: 36
-                    cursorShape: Qt.PointingHandCursor
-                    enabled: !Theme.busy
-                    hoverEnabled: true
-
-                    onClicked: Theme.setTheme(option.modelData.id)
-                }
-                CheckBox {
-                    id: defaultChoice
-
-                    Accessible.name: text
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    checked: option.scheduledDefault
-                    enabled: !Theme.busy
-                    implicitHeight: 28
-                    implicitWidth: 36
-                    objectName: "scheduled-theme-" + option.modelData.id
-                    padding: 0
-                    text: Language.t("Usar ") + option.modelData.name + Language.t(" como tema ") + (section.mode === "light" ? Language.t("claro") : Language.t("oscuro")) + Language.t(" del horario")
-
-                    contentItem: Item {
+                    HoverHandler {
+                        id: cardHover
                     }
-                    indicator: Rectangle {
-                        border.color: defaultChoice.checked ? Theme.accent : option.selected ? Theme.text : Theme.muted
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        enabled: !Theme.busy
+
+                        onClicked: Theme.setTheme(card.modelData.id)
+                    }
+                    // A radio button over the preview: the theme the mode uses.
+                    Rectangle {
+                        id: badge
+
+                        Accessible.checked: chosen
+                        Accessible.name: tip.text
+                        Accessible.role: Accessible.RadioButton
+                        readonly property bool chosen: card.scheduledDefault
+                        border.color: Qt.rgba(1, 1, 1, chosen || badgeMouse.containsMouse ? 0.95 : 0.7)
                         border.width: 1
-                        color: defaultChoice.checked ? Theme.accent : "transparent"
-                        height: 14
-                        radius: DesktopStyle.i3 ? 0 : 4
-                        width: 14
-                        x: 12
-                        y: (defaultChoice.height - height) / 2
+                        color: chosen ? Theme.accent : Qt.rgba(0, 0, 0, badgeMouse.containsMouse ? 0.7 : 0.5)
+                        height: 18
+                        objectName: "scheduled-theme-" + card.modelData.id
+                        opacity: chosen || cardHover.hovered ? 1 : 0.6
+                        radius: DesktopStyle.i3 ? 0 : 9
+                        width: 18
+                        x: card.width - width - 9
+                        y: 9
 
                         Text {
                             anchors.centerIn: parent
-                            color: Theme.onAccent
+                            color: badge.chosen ? Theme.onAccent : "white"
                             font.family: "Material Symbols Rounded"
                             font.pixelSize: 12
-                            text: "check"
-                            visible: defaultChoice.checked
+                            opacity: badge.chosen || badgeMouse.containsMouse ? 1 : 0
+                            text: section.mode === "light" ? "light_mode" : "dark_mode"
                         }
-                    }
+                        MouseArea {
+                            id: badgeMouse
 
-                    // Only persisted choices change the marker, including on errors.
-                    onClicked: {
-                        checked = Qt.binding(() => option.scheduledDefault);
-                        Theme.setScheduledTheme(section.mode, option.modelData.id);
-                    }
+                            anchors.fill: parent
+                            anchors.margins: -4
+                            cursorShape: Qt.PointingHandCursor
+                            enabled: !Theme.busy
+                            hoverEnabled: true
 
-                    ToolTip {
-                        id: choiceTip
-
-                        delay: 450
-                        parent: defaultChoice
-                        text: option.scheduledDefault ? Language.t("Predeterminado del horario") : Language.t("Elegir para ") + (section.mode === "light" ? Language.t("el día") : Language.t("la noche"))
-                        visible: defaultChoice.hovered
-
-                        background: Rectangle {
-                            border.color: Appearance.hairline
-                            color: Appearance.panel
-                            radius: DesktopStyle.i3 ? 0 : 7
+                            onClicked: Theme.setScheduledTheme(section.mode, card.modelData.id)
                         }
-                        contentItem: Text {
-                            color: Theme.text
-                            font.family: Appearance.uiFont
-                            font.pixelSize: 12
-                            text: choiceTip.text
+                        ControlToolTip {
+                            id: tip
+
+                            text: badge.chosen ? (section.mode === "light" ? Language.tr("Se usa en el modo claro", "Used in light mode") : Language.tr("Se usa en el modo oscuro", "Used in dark mode"))
+                                : (section.mode === "light" ? Language.tr("Usar en el modo claro", "Use in light mode") : Language.tr("Usar en el modo oscuro", "Use in dark mode"))
+                            visible: badgeMouse.containsMouse
                         }
                     }
                 }

@@ -353,7 +353,7 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | `panels/BatteryPopup.qml` | Carga, salud y consumo de la batería, con el selector de perfil de energía. |
 | `panels/SystemStatsMenu.qml` | Clic derecho en CPU/RAM/disco para elegir su presentación en la barra. |
 | `panels/TaskMenu.qml` | Acciones sobre una ventana concreta. |
-| `panels/ThemePopup.qml` | Temas separados en claros/oscuros y elección del tema para cada tramo del horario. |
+| `panels/ThemePopup.qml` | Temas claros y oscuros como tarjetas en fila con la vista de sus colores. La tarjeta aplica el tema; el círculo de la tarjeta elige el que usan el modo claro, el modo oscuro y el horario. |
 | `panels/TrayMenu.qml` | Menús D-Bus de aplicaciones de la bandeja. |
 | `panels/PowerMenu.qml` | Panel centrado de sesión y energía: Ctrl+Alt+Suprimir lo abre; Escape cancela; segundo clic confirma cada acción. |
 

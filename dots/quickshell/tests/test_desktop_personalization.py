@@ -28,8 +28,10 @@ STUBS = {
  property var iconFamilies:[{id:"nirvana",label:"Nirvana"},{id:"sevi",label:"SeviDDE"}]
  property string themeId:"night";property string dayTheme:"day";property string nightTheme:"night";property string dayStart:"07:00";property string nightStart:"17:00"
  function setTheme(id){themeId=id} function toggleAutomatic(){automatic=!automatic} function setScheduledTheme(m,id){if(m==="light")dayTheme=id;else nightTheme=id}
+ property string adaptiveId:"wallpaper";property color selectionInk:"#fff"
  function alpha(c,a){return Qt.rgba(c.r,c.g,c.b,a)}''',
     'Appearance': '''readonly property bool light:Theme.mode==="light"
+ property color panel:"#202226";property string uiFont:"sans"
  property int controlRadius:8;property color menuAccentInk:"white"
  readonly property color hover:Theme.alpha(Theme.text,.1)
  readonly property color control:Theme.alpha(Theme.text,.06)
@@ -50,7 +52,7 @@ STUBS = {
  function setAdaptiveFolders(value){if(ready && !Theme.busy)Theme.adaptiveFolders=value}
  function setDesktopStyle(value){if(ready && ["current","bottom","deepin","kali"].includes(value))desktopStyle=value}''',
     'DesktopStyle': 'readonly property bool kali:AppearanceSettings.desktopStyle==="kali";property bool deepin:AppearanceSettings.desktopStyle==="deepin"',
-    'Language': '''property bool english:false;function tr(es,en){return english?en:es}
+    'Language': '''property bool english:false;function tr(es,en){return english?en:es} function t(s){return s}
  property string code:"es";property string displayName:"Español";property bool busy:false;property bool translateTerminal:true;property string error:""
  property var locale:Qt.locale("es_PE");function select(v){code=v}function setTerminalTranslation(v){translateTerminal=v}''',
     'DockConfig': '''property bool ready:true;property bool enabled:true;property string position:"bottom";property string monitor:"all";property bool autoHide:true
@@ -251,6 +253,28 @@ TestCase {
   test.width=680;test.height=460;tryCompare(page,"width",680);open("personalization/theme");
   verify(page.sidebarWidth<200);
  }
+ Component{id:themesComponent;ThemeContent{}}
+ // The preset themes are cards in rows: a card applies its theme, the circle
+ // on it picks the one light (or dark) mode uses.
+ function test_theme_cards_apply_and_pick_the_theme_of_each_mode(){
+  Theme.mode="light";Theme.busy=false;Theme.automatic=false;Theme.adaptive=false;Theme.dayTheme="day";Theme.nightTheme="night";Theme.themeId="day";
+  const panel=createTemporaryObject(themesComponent,test,{width:320,height:900});verify(panel);wait(120);
+  const day=findChild(panel,"theme-card-day"),night=findChild(panel,"theme-card-night"),ocean=findChild(panel,"theme-card-ocean");
+  verify(day&&night&&ocean);
+  compare(night.y,ocean.y);verify(ocean.x>night.x);verify(night.width>=90&&night.height>=70);
+  verify(day.mapToItem(panel,0,0).y<night.mapToItem(panel,0,0).y);
+  compare(findChild(panel,"theme-default-light").text,"Modo claro: Day");compare(findChild(panel,"theme-default-dark").text,"Modo oscuro: Night");
+  compare(findChild(panel,"scheduled-theme-night").chosen,true);compare(findChild(panel,"scheduled-theme-ocean").chosen,false);
+  mouseClick(findChild(panel,"scheduled-theme-ocean"));
+  compare(Theme.nightTheme,"ocean");compare(Theme.themeId,"day");compare(Theme.dayTheme,"day");
+  compare(findChild(panel,"scheduled-theme-ocean").chosen,true);compare(findChild(panel,"scheduled-theme-night").chosen,false);
+  compare(findChild(panel,"theme-default-dark").text,"Modo oscuro: Ocean");
+  mouseClick(night);compare(Theme.themeId,"night");compare(Theme.nightTheme,"ocean");
+  Theme.busy=true;mouseClick(ocean);compare(Theme.themeId,"night");mouseClick(findChild(panel,"scheduled-theme-night"));compare(Theme.nightTheme,"ocean");
+  Theme.busy=false;
+  panel.width=180;wait(120);const narrow=findChild(panel,"theme-card-ocean");verify(narrow.x+narrow.width<=panel.width&&narrow.width>=80);
+  Theme.themeId="night";Theme.nightTheme="night";
+ }
 }
 '''
 
@@ -279,7 +303,7 @@ class SettingsWindowTests(unittest.TestCase):
             (root / 'core').mkdir()
             shutil.copytree(ROOT / 'widgets', root / 'widgets')
             shutil.copytree(ROOT / 'panels/settings', root / 'panels/settings')
-            for name in ['DesktopPersonalization', 'BarDefaultsPage']:
+            for name in ['DesktopPersonalization', 'BarDefaultsPage', 'ThemeContent']:
                 shutil.copyfile(ROOT / 'panels' / f'{name}.qml', root / 'panels' / f'{name}.qml')
             for name in ['ClockFormat.js', 'HyprSettingsLogic.js', 'DesktopStyles.js']:
                 shutil.copyfile(ROOT / 'core' / name, root / 'core' / name)
