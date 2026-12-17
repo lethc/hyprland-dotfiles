@@ -354,6 +354,7 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | `panels/SystemStatsMenu.qml` | Clic derecho en CPU/RAM/disco para elegir su presentación en la barra. |
 | `panels/TaskMenu.qml` | Acciones sobre una ventana concreta. |
 | `panels/ThemePopup.qml` | Temas claros y oscuros como tarjetas en fila con la vista de sus colores. La tarjeta aplica el tema; el círculo de la tarjeta elige el que usan el modo claro, el modo oscuro y el horario. |
+| `panels/WallpaperPicker.qml` / `panels/WallpaperArc.qml` | Selector de fondos de pantalla (`Ctrl + P`, o `quickshell ipc call wallpaper toggle`). Muestra las imágenes en un arco: las oscuras a la izquierda del centro y las claras a la derecha, con una insignia de sol o luna. Tiene su propio buscador (sin tildes ni mayúsculas, por nombre y grupo), pestañas Todos/Claros/Oscuros (empieza en el modo actual), un interruptor para Yeagerists y un botón Aleatorio (`Ctrl + R`) que elige entre lo que se ve y lo aplica sin cerrar. Flechas o rueda para moverse, Enter aplica y cierra, Esc cierra. No usa el buscador universal. |
 | `panels/TrayMenu.qml` | Menús D-Bus de aplicaciones de la bandeja. |
 | `panels/PowerMenu.qml` | Panel centrado de sesión y energía: Ctrl+Alt+Suprimir lo abre; Escape cancela; segundo clic confirma cada acción. |
 
@@ -398,6 +399,7 @@ Los scripts Python siguen siendo ejecutables independientes: consultan el sistem
 | `scripts/wifi-control.py` | Consultas y operaciones de Wi-Fi. |
 | `scripts/vpn-control.py` | Consultas y operaciones de VPN. |
 | `scripts/sunset-control.py` | Control y persistencia del filtro hyprsunset. |
+| `scripts/wallpaper-picker.py` | `list` devuelve las imágenes de `~/Pictures/wallpapers/Wallpapers` con su modo (por la carpeta `light` o `dark`) y su grupo, y el fondo actual; `apply RUTA` lo fija igual que el buscador universal (`set_env background` y `wallpaper`). Ignora vídeos y comprueba que la ruta esté dentro de la carpeta. |
 
 ## Flujo de datos y acciones
 

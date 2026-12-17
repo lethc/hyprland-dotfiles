@@ -60,3 +60,5 @@ CalendarYear 1.0 CalendarYear.qml
 CalendarHabit 1.0 CalendarHabit.qml
 CalendarTaskSheet 1.0 CalendarTaskSheet.qml
 CalendarToken 1.0 CalendarToken.qml
+WallpaperArc 1.0 WallpaperArc.qml
+WallpaperPicker 1.0 WallpaperPicker.qml

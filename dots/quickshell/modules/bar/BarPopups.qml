@@ -204,6 +204,11 @@ Scope {
         hidePanels([appLauncher, windowSwitcher, quickSettings, themePopup, trayMenu, archLogoMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, bluetoothPopup, notificationCenter, powerMenu, taskMenu]);
         shortcutGuide.visible = !wasVisible;
     }
+    function toggleWallpaperPicker() {
+        const wasVisible = wallpaperPicker.visible;
+        hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, bluetoothPopup, notificationCenter, powerMenu, taskMenu]);
+        wallpaperPicker.visible = !wasVisible;
+    }
     function toggleLauncher() {
         if (scriptMenu.opened)
             scriptMenu.cancel();
@@ -343,6 +348,10 @@ Scope {
         id: shortcutGuide
         barWindow: popups.barWindow
     }
+    WallpaperPicker {
+        id: wallpaperPicker
+        barWindow: popups.barWindow
+    }
     BarSettingsMenu {
         id: barSettingsMenu
         barWindow: popups.barWindow
@@ -467,6 +476,13 @@ Scope {
                 popups.togglePower();
             else
                 powerMenu.shown = false;
+        }
+        function onToggleWallpaperPicker() {
+            appSwitcher.visible=false;
+            if (popups.barWindow.isFocused)
+                popups.toggleWallpaperPicker();
+            else
+                wallpaperPicker.visible = false;
         }
         function onToggleShortcuts() {
             appSwitcher.visible=false;

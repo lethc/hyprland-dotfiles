@@ -23,6 +23,7 @@ ShellRoot {
     signal openSettings(string page)
     signal closeSettings
     signal toggleShortcuts
+    signal toggleWallpaperPicker
     signal togglePower
     signal toggleWindows
     signal cycleApps(string token, int direction, bool windowMode)
@@ -230,6 +231,12 @@ ShellRoot {
         target: "shortcuts"
         function toggle(): void {
             shell.toggleShortcuts();
+        }
+    }
+    IpcHandler {
+        target: "wallpaper"
+        function toggle(): void {
+            shell.toggleWallpaperPicker();
         }
     }
     // The normal workspace and monitor focus already update through Quickshell's

@@ -17,7 +17,7 @@ STUBS = {
  readonly property color muted:mode==="light"?"#556070":"#a0acba"
  readonly property color surface:mode==="light"?"white":"#252830"
  readonly property color surfaceAlt:mode==="light"?"#e7eaf0":"#343846"
- property color accent:"#1f6ee7";property color blue:"#4e89d6";property color purple:"#7655a9";property color border:"#555"
+ property color accent:"#1f6ee7";property color blue:"#4e89d6";property color purple:"#7655a9";property color yellow:"#e8b04a";property color border:"#555"
  readonly property color onAccent:Qt.rgba(1,1,1,1);property color pressed:"#1556af";property color accentHover:"#367cde"
  property bool busy:false;property string error:"";property color red:"red";property bool automatic:false;property string displayName:"Test palette"
  property var palettes:available;property var available:[{id:"day",name:"Day",mode:"light"},{id:"night",name:"Night",mode:"dark"},{id:"ocean",name:"Ocean",mode:"dark"}]
@@ -51,7 +51,7 @@ STUBS = {
  function setDesktopIcons(value){if(ready && !Theme.busy)Theme.iconFamily=value}
  function setAdaptiveFolders(value){if(ready && !Theme.busy)Theme.adaptiveFolders=value}
  function setDesktopStyle(value){if(ready && ["current","bottom","deepin","kali"].includes(value))desktopStyle=value}''',
-    'DesktopStyle': 'readonly property bool kali:AppearanceSettings.desktopStyle==="kali";property bool deepin:AppearanceSettings.desktopStyle==="deepin"',
+    'DesktopStyle': 'readonly property bool kali:AppearanceSettings.desktopStyle==="kali";property bool deepin:AppearanceSettings.desktopStyle==="deepin";property bool i3:false',
     'Language': '''property bool english:false;function tr(es,en){return english?en:es} function t(s){return s}
  property string code:"es";property string displayName:"Español";property bool busy:false;property bool translateTerminal:true;property string error:""
  property var locale:Qt.locale("es_PE");function select(v){code=v}function setTerminalTranslation(v){translateTerminal=v}''',
@@ -275,6 +275,54 @@ TestCase {
   panel.width=180;wait(120);const narrow=findChild(panel,"theme-card-ocean");verify(narrow.x+narrow.width<=panel.width&&narrow.width>=80);
   Theme.themeId="night";Theme.nightTheme="night";
  }
+ Component{id:arcComponent;WallpaperArc{}}
+ Component{id:spyComponent;SignalSpy{}}
+ function arcItems(){return [
+  {path:"/w/a.jpg",name:"Night one",mode:"dark",group:""},
+  {path:"/w/b.jpg",name:"Café Mañana",mode:"dark",group:""},
+  {path:"/w/c.jpg",name:"Eren",mode:"dark",group:"Yeagerists"},
+  {path:"/w/d.jpg",name:"Sunrise",mode:"light",group:""},
+  {path:"/w/e.jpg",name:"Sunset",mode:"light",group:"Yeagerists"},
+  {path:"/w/f.jpg",name:"Odd one",mode:"",group:""}]}
+ function names(arc){return arc.shown.map(i=>i.name)}
+ // The wallpaper picker has its own search: mode tabs, words, accents and a group switch.
+ function test_wallpaper_arc_filters_by_mode_search_and_group(){
+  Theme.mode="light";
+  const arc=createTemporaryObject(arcComponent,test,{width:900,height:380,items:arcItems(),current:"/w/e.jpg"});verify(arc);
+  arc.open();wait(150);
+  compare(arc.tab,"light");compare(names(arc),["Sunrise","Sunset"]);
+  compare(findChild(arc,"wallpaper-tab-light").text,"Claros 2");compare(findChild(arc,"wallpaper-tab-all").text,"Todos 6");
+  compare(findChild(arc,"wallpaper-arc").currentIndex,1);
+  compare(findChild(arc,"wallpaper-name").text,"Sunset");compare(findChild(arc,"wallpaper-info").text,"Claro · Yeagerists · 2 / 2");
+  verify(findChild(arc,"wallpaper-current-1").visible);verify(!findChild(arc,"wallpaper-current-0").visible);
+  mouseClick(findChild(arc,"wallpaper-tab-all"));wait(100);
+  compare(names(arc),["Night one","Café Mañana","Eren","Odd one","Sunrise","Sunset"]);
+  const field=findChild(arc,"wallpaper-search");
+  field.text="cafe";wait(100);compare(names(arc),["Café Mañana"]);
+  field.text="oscuro yeager";wait(100);compare(names(arc),["Eren"]);
+  field.text="zzz";wait(100);compare(arc.shown.length,0);verify(findChild(arc,"wallpaper-notice").visible);
+  field.text="";wait(100);compare(arc.shown.length,6);verify(!findChild(arc,"wallpaper-notice").visible);
+  mouseClick(findChild(arc,"wallpaper-group"));wait(100);
+  compare(names(arc),["Night one","Café Mañana","Odd one","Sunrise"]);compare(findChild(arc,"wallpaper-tab-all").text,"Todos 4");
+ }
+ function test_wallpaper_arc_applies_closes_and_picks_at_random(){
+  Theme.mode="dark";
+  const arc=createTemporaryObject(arcComponent,test,{width:900,height:380,items:arcItems()});verify(arc);
+  const applied=createTemporaryObject(spyComponent,test,{target:arc,signalName:"applyRequested"});
+  const closing=createTemporaryObject(spyComponent,test,{target:arc,signalName:"closeRequested"});
+  arc.open();wait(150);
+  compare(arc.tab,"dark");compare(arc.shown.length,3);
+  mouseClick(findChild(arc,"wallpaper-random"));wait(50);
+  compare(applied.count,1);verify(arc.shown.some(i=>i.path===applied.signalArguments[0][0]));compare(applied.signalArguments[0][1],false);
+  compare(arc.current,applied.signalArguments[0][0]);compare(arc.focused.path,arc.current);
+  keyClick(Qt.Key_Return);compare(applied.count,2);compare(applied.signalArguments[1][1],true);compare(applied.signalArguments[1][0],arc.focused.path);
+  keyClick(Qt.Key_Tab);compare(arc.tab,"all");keyClick(Qt.Key_Tab);compare(arc.tab,"light");keyClick(Qt.Key_Tab,Qt.ShiftModifier);compare(arc.tab,"all");
+  const before=findChild(arc,"wallpaper-arc").currentIndex;keyClick(Qt.Key_Right);wait(300);compare(findChild(arc,"wallpaper-arc").currentIndex,(before+1)%arc.shown.length);
+  keyClick(Qt.Key_R,Qt.ControlModifier);wait(50);compare(applied.count,3);
+  keyClick(Qt.Key_Escape);compare(closing.count,1);
+  arc.items=[];wait(50);compare(arc.shown.length,0);
+  mouseClick(findChild(arc,"wallpaper-random"));compare(applied.count,3);
+ }
 }
 '''
 
@@ -303,7 +351,7 @@ class SettingsWindowTests(unittest.TestCase):
             (root / 'core').mkdir()
             shutil.copytree(ROOT / 'widgets', root / 'widgets')
             shutil.copytree(ROOT / 'panels/settings', root / 'panels/settings')
-            for name in ['DesktopPersonalization', 'BarDefaultsPage', 'ThemeContent']:
+            for name in ['DesktopPersonalization', 'BarDefaultsPage', 'ThemeContent', 'WallpaperArc']:
                 shutil.copyfile(ROOT / 'panels' / f'{name}.qml', root / 'panels' / f'{name}.qml')
             for name in ['ClockFormat.js', 'HyprSettingsLogic.js', 'DesktopStyles.js']:
                 shutil.copyfile(ROOT / 'core' / name, root / 'core' / name)
