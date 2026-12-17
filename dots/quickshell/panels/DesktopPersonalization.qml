@@ -320,6 +320,7 @@ Item {
                         theme: themePage,
                         colors: colorsPage,
                         desktop: desktopPage,
+                        wallpaper: wallpaperPage,
                         dock: dockPage,
                         effects: effectsPage,
                         layout: layoutPage,
@@ -348,6 +349,7 @@ Item {
     Component { id: themePage; ThemePage { onI3OptionsRequested: page.open("personalization/i3bar") } }
     Component { id: colorsPage; ColorsPage {} }
     Component { id: desktopPage; DesktopPage { desktopFiles: page.desktopFiles } }
+    Component { id: wallpaperPage; WallpaperPage {} }
     Component { id: dockPage; DockPage {} }
     Component { id: gesturesPage; GesturesPage {} }
     Component { id: i3BarPage; I3BarPage {} }

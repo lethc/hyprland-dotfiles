@@ -21,7 +21,7 @@ Item {
     property string current: ""
     property string error: ""
     readonly property var focused: shown.length ? shown[Math.max(0, Math.min(shown.length - 1, arc.currentIndex))] : null
-    // {path, name, mode, group}; mode is "light", "dark" or "" when unknown.
+    // {path, name, mode}; mode is "light", "dark" or "" when unknown.
     property var items: []
     property string focusPath: ""
     property bool loading: false
@@ -32,7 +32,6 @@ Item {
     property bool settling: false
     // all, light or dark.
     property string tab: "all"
-    property bool withGroup: true
 
     signal applyRequested(string path, bool close)
     signal closeRequested
@@ -78,7 +77,6 @@ Item {
     // A fresh start each time the picker opens: the mode the desktop has now.
     function open() {
         search.text = "";
-        withGroup = true;
         focusPath = "";
         pickTab = true;
         chooseTab();
@@ -105,14 +103,13 @@ Item {
     }
     function refilter() {
         const words = fold(search.text.trim()).split(/\s+/).filter(word => word.length);
-        const base = prepared.filter(entry => withGroup || !entry.item.group);
         counts = {
-            "all": base.length,
-            "dark": base.filter(entry => entry.item.mode === "dark").length,
-            "light": base.filter(entry => entry.item.mode === "light").length
+            "all": prepared.length,
+            "dark": prepared.filter(entry => entry.item.mode === "dark").length,
+            "light": prepared.filter(entry => entry.item.mode === "light").length
         };
         settling = true;
-        shown = base.filter(entry => (tab === "all" || entry.item.mode === tab) && words.every(word => entry.key.includes(word))).sort((a, b) => a.rank - b.rank || a.order - b.order).map(entry => entry.item);
+        shown = prepared.filter(entry => (tab === "all" || entry.item.mode === tab) && words.every(word => entry.key.includes(word))).sort((a, b) => a.rank - b.rank || a.order - b.order).map(entry => entry.item);
         Qt.callLater(centre);
     }
     function tint(mode) {
@@ -124,15 +121,14 @@ Item {
                     "item": item,
                     "order": order,
                     "rank": item.mode === "dark" ? 0 : item.mode === "light" ? 2 : 1,
-                    "key": fold([item.name, item.group, item.mode === "light" ? "claro light" : item.mode === "dark" ? "oscuro dark" : ""].join(" "))
+                    "key": fold([item.name, item.mode === "light" ? "claro light" : item.mode === "dark" ? "oscuro dark" : ""].join(" "))
                 }));
         chooseTab();
         refilter();
     }
     onTabChanged: refilter()
-    onWithGroupChanged: refilter()
 
-    // Search, mode tabs, group switch and the random button.
+    // Search, mode tabs and the random button.
     Item {
         id: header
 
@@ -475,7 +471,7 @@ Item {
             font.family: Appearance.uiFont
             font.pixelSize: 12
             objectName: "wallpaper-info"
-            text: picker.focused ? [picker.modeLabel(picker.focused.mode), picker.focused.group, (arc.currentIndex + 1) + " / " + picker.shown.length].filter(part => part).join(" · ") : ""
+            text: picker.focused ? [picker.modeLabel(picker.focused.mode), (arc.currentIndex + 1) + " / " + picker.shown.length].filter(part => part).join(" · ") : ""
             y: 22
         }
         Text {
@@ -493,17 +489,6 @@ Item {
             text: Language.tr("← oscuros · claros →", "← dark · light →")
             visible: picker.tab === "all" && picker.counts.light > 0 && picker.counts.dark > 0
             y: 42
-        }
-        ChoiceChip {
-            anchors.bottom: parent.bottom
-            anchors.right: parent.right
-            chosen: picker.withGroup
-            focusPolicy: Qt.NoFocus
-            implicitHeight: 24
-            objectName: "wallpaper-group"
-            text: Language.tr("Incluir Yeagerists", "Include Yeagerists")
-
-            onClicked: picker.withGroup = !picker.withGroup
         }
     }
 }

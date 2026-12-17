@@ -19,6 +19,7 @@ var sections = [
         {id: "bar", icon: "toolbar", title: ["Barra superior", "Top bar"], detail: ["Valores de cada elemento de la barra", "Values for each bar element"], words: "barra bar reloj logo espacios workspaces actualizaciones updates material"},
         {id: "controls", icon: "tune", title: ["Controles", "Controls"], detail: ["Qué hay en la barra y en Ajustes rápidos", "What appears in the bar and Quick Settings"], words: "controles controls quick ajustes rapidos panel ordenar"},
         {id: "desktop", icon: "desktop_windows", title: ["Escritorio", "Desktop"], detail: ["Iconos sobre el fondo de pantalla", "Icons over the wallpaper"], words: "escritorio desktop iconos icons widget fondo wallpaper ordenar"},
+        {id: "wallpaper", icon: "wallpaper", title: ["Fondos de pantalla", "Wallpapers"], detail: ["Carpeta de la que elige el selector de fondos", "Folder the wallpaper picker chooses from"], words: "fondo fondos wallpaper wallpapers carpeta folder directorio directory imagenes images selector picker claro oscuro light dark aleatorio random"},
         {id: "dock", icon: "space_dashboard", title: ["Dock", "Dock"], detail: ["Posición, tamaño y ocultación automática", "Position, size and auto-hide"], words: "dock iconos posicion position ocultar hide ampliacion magnification"}
     ]},
     {id: "windows", icon: "select_window", title: ["Ventanas", "Windows"], pages: [

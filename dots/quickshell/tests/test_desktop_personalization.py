@@ -245,8 +245,39 @@ TestCase {
   for(const edge of edges){const grip=findChild(test,"resize-edge-"+edge);mouseClick(grip);compare(nativeWindow.edges[nativeWindow.edges.length-1],edge);}
   mouseClick(findChild(page,"desktop-settings-close"));compare(closed.count,1);
  }
+ // The folder the wallpaper picker reads is chosen in Settings; the script does the work.
+ function test_wallpaper_page_shows_and_changes_the_folder(){
+  const wall=open("personalization/wallpaper");verify(wall);
+  const helper=findChild(wall,"wallpaper-helper");verify(helper);
+  const info={root:"/pics/Wallpapers",default:"/pics/Wallpapers",custom:false,exists:true,count:5,light:2,dark:2,error:""};
+  wall.info=info;wait(20);
+  compare(findChild(wall,"wallpaper-folder").detail,"/pics/Wallpapers");
+  verify(!findChild(wall,"wallpaper-folder-reset").visible);verify(!findChild(wall,"wallpaper-folder-error").visible);
+  verify(findChild(wall,"wallpaper-folder-count").visible);
+  compare(findChild(wall,"wallpaper-folder-count").title,"5 imágenes");
+  compare(findChild(wall,"wallpaper-folder-count").detail,"2 claras · 2 oscuras · 1 sin clasificar");
+  helper.running=false;
+  mouseClick(findChild(wall,"wallpaper-folder-choose"));
+  verify(helper.running);compare(helper.command.slice(-2),["choose-folder","Elegir carpeta de fondos"]);
+  verify(helper.command[1].endsWith("scripts/wallpaper-picker.py"));
+  helper.running=false;
+  wall.info={root:"/gone",default:"/pics/Wallpapers",custom:true,exists:false,count:0,light:0,dark:0,error:""};wait(20);
+  verify(findChild(wall,"wallpaper-folder-reset").visible);verify(findChild(wall,"wallpaper-folder-error").visible);
+  verify(!findChild(wall,"wallpaper-folder-count").visible);
+  mouseClick(findChild(wall,"wallpaper-folder-reset"));
+  compare(helper.command.slice(-1),["reset-folder"]);
+  helper.running=false;wall.info={root:"/pics/x",default:"/pics/Wallpapers",custom:true,exists:true,count:1,light:0,dark:0,error:"zenity"};wait(20);
+  verify(findChild(wall,"wallpaper-folder-error").visible);compare(findChild(wall,"wallpaper-folder-count").title,"1 imagen");
+  Language.english=true;wait(20);compare(findChild(wall,"wallpaper-folder-count").title,"1 image");Language.english=false;
+ }
+ function test_the_settings_search_finds_the_wallpaper_page(){
+  const input=findChild(page,"personalization-search");
+  input.text="fondos carpeta";settle();compare(page.results.map(r=>r.path),["personalization/wallpaper"]);
+  mouseClick(findChild(page,"settings-result-personalization/wallpaper"));compare(page.path,"personalization/wallpaper");
+  input.clear();
+ }
  function test_every_page_renders_in_light_dark_and_narrow(){
-  for(const path of ["system/account","system/display","system/language","system/datetime","personalization/theme","personalization/colors","personalization/dock","personalization/desktop","windows/effects","windows/layout","devices/keyboard","devices/mouse","devices/gestures","search/sources"]){
+  for(const path of ["system/account","system/display","system/language","system/datetime","personalization/theme","personalization/colors","personalization/dock","personalization/desktop","personalization/wallpaper","windows/effects","windows/layout","devices/keyboard","devices/mouse","devices/gestures","search/sources"]){
    const item=open(path);verify(item,path);verify(item.contentItem.children.length>0,path);
   }
   for(const mode of ["light","dark"]){Theme.mode=mode;waitForPolish(page);verify(grabImage(page).width===940);}
@@ -278,32 +309,31 @@ TestCase {
  Component{id:arcComponent;WallpaperArc{}}
  Component{id:spyComponent;SignalSpy{}}
  function arcItems(){return [
-  {path:"/w/a.jpg",name:"Night one",mode:"dark",group:""},
-  {path:"/w/b.jpg",name:"Café Mañana",mode:"dark",group:""},
-  {path:"/w/c.jpg",name:"Eren",mode:"dark",group:"Yeagerists"},
-  {path:"/w/d.jpg",name:"Sunrise",mode:"light",group:""},
-  {path:"/w/e.jpg",name:"Sunset",mode:"light",group:"Yeagerists"},
-  {path:"/w/f.jpg",name:"Odd one",mode:"",group:""}]}
+  {path:"/w/a.jpg",name:"Night one",mode:"dark"},
+  {path:"/w/b.jpg",name:"Café Mañana",mode:"dark"},
+  {path:"/w/c.jpg",name:"Eren",mode:"dark"},
+  {path:"/w/d.jpg",name:"Sunrise",mode:"light"},
+  {path:"/w/e.jpg",name:"Sunset",mode:"light"},
+  {path:"/w/f.jpg",name:"Odd one",mode:""}]}
  function names(arc){return arc.shown.map(i=>i.name)}
- // The wallpaper picker has its own search: mode tabs, words, accents and a group switch.
- function test_wallpaper_arc_filters_by_mode_search_and_group(){
+ // The wallpaper picker has its own search: mode tabs, words and accents.
+ function test_wallpaper_arc_filters_by_mode_and_search(){
   Theme.mode="light";
   const arc=createTemporaryObject(arcComponent,test,{width:900,height:380,items:arcItems(),current:"/w/e.jpg"});verify(arc);
   arc.open();wait(150);
   compare(arc.tab,"light");compare(names(arc),["Sunrise","Sunset"]);
   compare(findChild(arc,"wallpaper-tab-light").text,"Claros 2");compare(findChild(arc,"wallpaper-tab-all").text,"Todos 6");
   compare(findChild(arc,"wallpaper-arc").currentIndex,1);
-  compare(findChild(arc,"wallpaper-name").text,"Sunset");compare(findChild(arc,"wallpaper-info").text,"Claro · Yeagerists · 2 / 2");
+  compare(findChild(arc,"wallpaper-name").text,"Sunset");compare(findChild(arc,"wallpaper-info").text,"Claro · 2 / 2");
   verify(findChild(arc,"wallpaper-current-1").visible);verify(!findChild(arc,"wallpaper-current-0").visible);
   mouseClick(findChild(arc,"wallpaper-tab-all"));wait(100);
   compare(names(arc),["Night one","Café Mañana","Eren","Odd one","Sunrise","Sunset"]);
   const field=findChild(arc,"wallpaper-search");
   field.text="cafe";wait(100);compare(names(arc),["Café Mañana"]);
-  field.text="oscuro yeager";wait(100);compare(names(arc),["Eren"]);
+  field.text="oscuro eren";wait(100);compare(names(arc),["Eren"]);
   field.text="zzz";wait(100);compare(arc.shown.length,0);verify(findChild(arc,"wallpaper-notice").visible);
   field.text="";wait(100);compare(arc.shown.length,6);verify(!findChild(arc,"wallpaper-notice").visible);
-  mouseClick(findChild(arc,"wallpaper-group"));wait(100);
-  compare(names(arc),["Night one","Café Mañana","Odd one","Sunrise"]);compare(findChild(arc,"wallpaper-tab-all").text,"Todos 4");
+  compare(findChild(arc,"wallpaper-group"),null);
  }
  function test_wallpaper_arc_applies_closes_and_picks_at_random(){
   Theme.mode="dark";

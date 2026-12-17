@@ -35,8 +35,8 @@ class WallpaperPickerTests(unittest.TestCase):
         self.root = Path(self.temp.name) / 'Wallpapers'
         files = {
             'light/Sunrise.jpg': b'jpg', 'light/Café Mañana.PNG': png(), 'dark/Night.png': png(),
-            'Yeagerists/dark/Eren.jpg': b'jpg', 'Yeagerists/light/Mikasa.webp': b'webp',
-            'Yeagerists/dark/odd.jpg!d': png(), 'light/clip.mp4': b'video', 'dark/loop.webm': b'video',
+            'sub/folder/dark/Deep dark.jpg': b'jpg', 'sub/folder/light/Deep light.webp': b'webp',
+            'sub/folder/dark/odd.jpg!d': png(), 'light/clip.mp4': b'video', 'dark/loop.webm': b'video',
             'dark/notes.txt': b'text', 'loose.jpg': b'jpg', 'dark/.hidden.jpg': b'jpg',
         }
         for name, data in files.items():
@@ -57,21 +57,22 @@ class WallpaperPickerTests(unittest.TestCase):
     def run_script(self, *args):
         return subprocess.run([sys.executable, str(SCRIPT), *args], env=self.env, capture_output=True, text=True, timeout=30)
 
-    def test_lists_images_with_mode_and_group(self):
+    def test_lists_every_image_under_the_folder_with_the_mode_of_its_directory(self):
         result = self.run_script('list')
         self.assertEqual(result.returncode, 0, result.stderr)
         data = json.loads(result.stdout)
         self.assertEqual(data['root'], str(self.root))
-        rows = {Path(item['path']).relative_to(self.root).as_posix(): (item['mode'], item['group'], item['name']) for item in data['items']}
+        rows = {Path(item['path']).relative_to(self.root).as_posix(): (item['mode'], item['name']) for item in data['items']}
         self.assertEqual(rows, {
-            'light/Sunrise.jpg': ('light', '', 'Sunrise'),
-            'light/Café Mañana.PNG': ('light', '', 'Café Mañana'),
-            'dark/Night.png': ('dark', '', 'Night'),
-            'Yeagerists/dark/Eren.jpg': ('dark', 'Yeagerists', 'Eren'),
-            'Yeagerists/light/Mikasa.webp': ('light', 'Yeagerists', 'Mikasa'),
-            'Yeagerists/dark/odd.jpg!d': ('dark', 'Yeagerists', 'odd.jpg!d'),
-            'loose.jpg': ('', '', 'loose'),
+            'light/Sunrise.jpg': ('light', 'Sunrise'),
+            'light/Café Mañana.PNG': ('light', 'Café Mañana'),
+            'dark/Night.png': ('dark', 'Night'),
+            'sub/folder/dark/Deep dark.jpg': ('dark', 'Deep dark'),
+            'sub/folder/light/Deep light.webp': ('light', 'Deep light'),
+            'sub/folder/dark/odd.jpg!d': ('dark', 'odd.jpg!d'),
+            'loose.jpg': ('', 'loose'),
         })
+        self.assertTrue(all(set(item) == {'path', 'name', 'mode'} for item in data['items']))
         names = [item['name'].casefold() for item in data['items']]
         self.assertEqual(names, sorted(names))
 
@@ -132,6 +133,70 @@ class WallpaperPickerTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn('No wallpapers to choose from', result.stderr)
         self.assertFalse(self.log.exists())
+
+    def settings_env(self):
+        """The environment of someone who picked a folder in Settings: no forced root."""
+        env = {key: value for key, value in self.env.items() if key != 'WALLPAPER_PICKER_ROOT'}
+        env['WALLPAPER_PICKER_STATE'] = str(Path(self.temp.name) / 'state/wallpaper-picker.json')
+        return env
+
+    def run_with(self, env, *args):
+        return subprocess.run([sys.executable, str(SCRIPT), *args], env=env, capture_output=True, text=True, timeout=30)
+
+    def test_the_folder_chosen_in_settings_is_the_one_listed_applied_and_picked_from(self):
+        env = self.settings_env()
+        other = Path(self.temp.name) / 'elsewhere'
+        (other / 'dark').mkdir(parents=True)
+        (other / 'dark/Only.png').write_bytes(png())
+        (other / 'plain.png').write_bytes(png())
+
+        result = self.run_with(env, 'set-folder', str(other))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        info = json.loads(result.stdout)
+        self.assertEqual((info['root'], info['custom'], info['exists'], info['count'], info['dark'], info['light'], info['error']), (str(other), True, True, 2, 1, 0, ''))
+        self.assertEqual(json.loads(self.run_with(env, 'folder').stdout)['root'], str(other))
+
+        listed = json.loads(self.run_with(env, 'list').stdout)
+        self.assertEqual(listed['root'], str(other))
+        self.assertEqual({item['name']: item['mode'] for item in listed['items']}, {'Only': 'dark', 'plain': ''})
+        chosen = self.run_with(env, 'random', '--mode', 'dark')
+        self.assertEqual(chosen.stdout.strip(), str(other / 'dark/Only.png'), chosen.stderr)
+        self.assertEqual(self.run_with(env, 'apply', str(self.root / 'dark/Night.png')).returncode, 1)
+        self.assertEqual(self.run_with(env, 'apply', str(other / 'plain.png')).returncode, 0)
+
+        reset = json.loads(self.run_with(env, 'reset-folder').stdout)
+        self.assertFalse(reset['custom'])
+        self.assertEqual(reset['root'], reset['default'])
+        self.assertFalse(Path(env['WALLPAPER_PICKER_STATE']).exists())
+
+    def test_a_folder_that_does_not_exist_is_not_saved(self):
+        env = self.settings_env()
+        info = json.loads(self.run_with(env, 'set-folder', str(self.root / 'nowhere')).stdout)
+        self.assertEqual((info['error'], info['custom']), ('missing', False))
+        self.assertFalse(Path(env['WALLPAPER_PICKER_STATE']).exists())
+        # A saved folder that is later removed is reported, and nothing is listed from it.
+        gone = Path(self.temp.name) / 'gone'
+        gone.mkdir()
+        self.run_with(env, 'set-folder', str(gone))
+        gone.rmdir()
+        info = json.loads(self.run_with(env, 'folder').stdout)
+        self.assertEqual((info['exists'], info['count'], info['custom']), (False, 0, True))
+        self.assertEqual(self.run_with(env, 'list').returncode, 1)
+
+    def test_the_folder_dialog_changes_nothing_when_cancelled_or_missing(self):
+        env = self.settings_env()
+        bin_dir = Path(self.temp.name) / 'zbin'
+        bin_dir.mkdir()
+        env['PATH'] = str(bin_dir)
+        self.assertEqual(json.loads(self.run_with(env, 'choose-folder', 'Pick').stdout)['error'], 'zenity')
+        zenity = bin_dir / 'zenity'
+        zenity.write_text('#!/bin/sh\nexit 1\n')
+        zenity.chmod(0o755)
+        info = json.loads(self.run_with(env, 'choose-folder', 'Pick').stdout)
+        self.assertEqual((info['error'], info['custom']), ('', False))
+        zenity.write_text(f'#!/bin/sh\necho "{self.root}/dark"\n')
+        info = json.loads(self.run_with(env, 'choose-folder', 'Pick').stdout)
+        self.assertEqual((info['root'], info['custom'], info['count']), (str(self.root / 'dark'), True, 1))
 
     def test_the_current_wallpaper_comes_from_awww_or_the_saved_file(self):
         module = load()
