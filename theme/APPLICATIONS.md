@@ -11,7 +11,7 @@ replace files there.
 | Ghostty | `config-file` for the generated palette | Reload config action or new windows |
 | Rofi | Existing `dark-colors.rasi` becomes a palette link | Next invocation |
 | Television | Custom `hypr-dynamic` theme | Next invocation |
-| Zen Browser | Profile `chrome/userChrome.css` is the generated `zen-userChrome.css` (or `@import`s it, keeping a user's own file); `user.js` enables userChrome | Reopen Zen: it reads userChrome only at startup |
+| Zen Browser | Profile `chrome/userChrome.css` is the generated `zen-userChrome.css` (or `@import`s it, keeping a user's own file); `user.js` enables userChrome | Reopen Zen once to load it; after that it follows palette, wallpaper and light/dark changes live, because the file holds system colour keywords that Gecko resolves from the GTK theme (see "Firefox / Zen" below) |
 | Yazi | `theme.toml` selects the generated `hypr-dynamic` flavor; icons stay in `theme.toml` | Next start; needs a terminal that reports its background (Kitty, Foot) |
 | Tmux | Final `source-file` | Source the generated palette in existing servers |
 | Herdr | Generated config from editable `templates/herdr-base.toml` | `herdr server reload-config` |

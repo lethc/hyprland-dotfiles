@@ -1,70 +1,99 @@
-/* Zen Browser colours from the shared palette, filled by theme/adapters.py
+/* Zen Browser colours that follow the desktop palette live.
  * (generated as state/generated/zen-userChrome.css and linked as the
  * profile's chrome/userChrome.css by theme/app_integration.py).
- * Zen reads this file at startup: reopen Zen after a palette change.
+ *
+ * Zen reads this file once, at startup, so it holds no colour of its own: every
+ * role is a system colour keyword. Gecko resolves those from the GTK theme in use,
+ * and theme-manager rewrites that theme (and renames it, so Gecko drops its cache)
+ * on every palette change, wallpaper change and light/dark switch. Zen restyles
+ * itself then, with no restart.
+ *
+ * What the GTK theme gives Gecko, checked against the palette:
+ *   Canvas            background          GrayText          muted
+ *   CanvasText        text                Highlight         selection
+ *   AccentColorText   accent: Gecko takes the foreground of the theme's
+ *                     suggested-action button, which is the accent here. AccentColor
+ *                     (the button's background) is not the accent.
+ * Gecko has no keyword for surface, surfaceAlt, border or the accent hover, so they
+ * are mixed from those, with ratios fitted to every palette: within a few steps of
+ * the exact colour, in light and dark.
  *
  * Zen sets its workspace gradient and accent as inline styles on several
  * elements, so the roles are forced on every chrome element. A user
  * !important rule wins over those inline values. */
 
+:root {
+  --hypr-bg: Canvas;
+  --hypr-text: CanvasText;
+  --hypr-muted: GrayText;
+  --hypr-selection: Highlight;
+  --hypr-accent: AccentColorText;
+  --hypr-on-accent: Canvas;
+  --hypr-surface: color-mix(in srgb, var(--hypr-bg) 94%, var(--hypr-text));
+  --hypr-surface-alt: color-mix(in srgb, var(--hypr-bg) 97%, var(--hypr-text));
+  --hypr-border: color-mix(in srgb, var(--hypr-bg) 65%, var(--hypr-muted));
+  --hypr-accent-hover: color-mix(in srgb, var(--hypr-accent) 65%, var(--hypr-text));
+}
+
 :root, :root * {
-  color-scheme: {{MODE}} !important;
+  /* Both schemes are supported, so Zen picks the one the system is in. */
+  color-scheme: light dark !important;
 
   /* Accent: Zen derives its primary/secondary/tertiary/hover shades from it. */
-  --zen-primary-color: {{accent}} !important;
-  --zen-branding-bg: {{background}} !important;
-  --zen-branding-bg-reverse: {{text}} !important;
+  --zen-primary-color: var(--hypr-accent) !important;
+  --zen-branding-bg: var(--hypr-bg) !important;
+  --zen-branding-bg-reverse: var(--hypr-text) !important;
 
   /* Window and sidebar background (Zen's workspace gradient). */
-  --zen-main-browser-background: {{background}} !important;
-  --zen-main-browser-background-toolbar: {{background}} !important;
-  --zen-themed-toolbar-bg-transparent: {{background}} !important;
-  --zen-dialog-background: {{surface}} !important;
+  --zen-main-browser-background: var(--hypr-bg) !important;
+  --zen-main-browser-background-toolbar: var(--hypr-bg) !important;
+  --zen-themed-toolbar-bg-transparent: var(--hypr-bg) !important;
+  --zen-dialog-background: var(--hypr-surface) !important;
 
   /* Text and icons on the toolbar and sidebar. */
-  --toolbox-textcolor: {{text}} !important;
-  --toolbox-textcolor-inactive: {{muted}} !important;
-  --toolbar-color: {{text}} !important;
-  --toolbarbutton-icon-fill: {{text}} !important;
-  --zen-sidebar-themed-icon-fill: {{muted}} !important;
+  --toolbox-textcolor: var(--hypr-text) !important;
+  --toolbox-textcolor-inactive: var(--hypr-muted) !important;
+  --toolbar-color: var(--hypr-text) !important;
+  --toolbarbutton-icon-fill: var(--hypr-text) !important;
+  --zen-sidebar-themed-icon-fill: var(--hypr-muted) !important;
 
   /* Address bar and other fields. */
-  --zen-colors-input-bg: {{surface}} !important;
-  --toolbar-field-background-color: {{surface}} !important;
-  --toolbar-field-focus-background-color: {{surfaceAlt}} !important;
-  --toolbar-field-color: {{text}} !important;
-  --toolbar-field-focus-color: {{text}} !important;
-  --zen-colors-border: {{border}} !important;
+  --zen-colors-input-bg: var(--hypr-surface) !important;
+  --toolbar-field-background-color: var(--hypr-surface) !important;
+  --toolbar-field-focus-background-color: var(--hypr-surface-alt) !important;
+  --toolbar-field-color: var(--hypr-text) !important;
+  --toolbar-field-focus-color: var(--hypr-text) !important;
+  --zen-colors-border: var(--hypr-border) !important;
 
   /* Fields, buttons and tab backgrounds drawn as "toolbar elements". */
-  --zen-toolbar-element-bg: {{surface}} !important;
-  --zen-toolbar-element-bg-hover: {{selection}} !important;
+  --zen-toolbar-element-bg: var(--hypr-surface) !important;
+  --zen-toolbar-element-bg-hover: var(--hypr-selection) !important;
 
   /* Tabs. */
-  --tab-selected-bgcolor: {{selection}} !important;
-  --tab-selected-textcolor: {{text}} !important;
-  --tab-hover-background-color: {{surface}} !important;
+  --tab-selected-bgcolor: var(--hypr-selection) !important;
+  --tab-selected-textcolor: var(--hypr-text) !important;
+  --tab-hover-background-color: var(--hypr-surface) !important;
 
   /* Menus and popups drawn by Gecko. */
-  --arrowpanel-background: {{surface}} !important;
-  --arrowpanel-color: {{text}} !important;
-  --arrowpanel-border-color: {{border}} !important;
-  --panel-separator-color: {{border}} !important;
-  --button-primary-bgcolor: {{accent}} !important;
-  --button-primary-hover-bgcolor: {{accentHover}} !important;
-  --button-primary-color: {{onAccent}} !important;
-  --focus-outline-color: {{accent}} !important;
+  --arrowpanel-background: var(--hypr-surface) !important;
+  --arrowpanel-color: var(--hypr-text) !important;
+  --arrowpanel-border-color: var(--hypr-border) !important;
+  --panel-separator-color: var(--hypr-border) !important;
+  --button-primary-bgcolor: var(--hypr-accent) !important;
+  --button-primary-hover-bgcolor: var(--hypr-accent-hover) !important;
+  --button-primary-color: var(--hypr-on-accent) !important;
+  --focus-outline-color: var(--hypr-accent) !important;
 }
 
 /* The web content frame around pages. */
 #tabbrowser-tabbox, #browser {
-  background-color: {{background}} !important;
+  background-color: var(--hypr-bg) !important;
 }
 
 /* The selected tab in the sidebar. */
 .tabbrowser-tab:is([visuallyselected], [multiselected]) > .tab-stack > .tab-background {
-  background: {{selection}} !important;
+  background: var(--hypr-selection) !important;
 }
 .tabbrowser-tab:is([visuallyselected], [multiselected]) .tab-label {
-  color: {{text}} !important;
+  color: var(--hypr-text) !important;
 }

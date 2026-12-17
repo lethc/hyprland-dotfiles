@@ -324,8 +324,12 @@ class ThemeTests(unittest.TestCase):
             self.assertEqual(yazi['mgr']['cwd']['fg'], profile['colors']['accent'])
             self.assertEqual(yazi['mode']['normal_main']['bg'], profile['colors']['accent'])
             zen = (generated / 'zen-userChrome.css').read_text()
-            self.assertIn(f"--zen-primary-color: {profile['colors']['accent']} !important", zen)
-            self.assertIn(f"color-scheme: {profile['mode']} !important", zen)
+            # Zen reads this file once, so it holds no colour: the roles are system colours that
+            # Gecko resolves from the GTK theme, which changes with every palette, wallpaper and mode.
+            self.assertIn('--zen-primary-color: var(--hypr-accent) !important', zen)
+            self.assertIn('--hypr-accent: AccentColorText;', zen)
+            self.assertIn('color-scheme: light dark !important', zen)
+            self.assertNotRegex(zen, r'#[0-9a-fA-F]{6}\b')
             self.assertNotIn('{{', zen)
 
     def test_color_validation_and_new_profile_discovery(self):

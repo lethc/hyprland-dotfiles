@@ -213,6 +213,31 @@ La misma variable lleva `colorreload-gtk-module` (de `kde-gtk-config`) si está
 instalado, para que las ventanas GTK 3 abiertas tomen los colores al cambiar de
 tema: GTK 3 ignora `GTK_MODULES` y `gtk-modules` cuando existe `GTK3_MODULES`.
 
+## Zen Browser
+
+Zen lee `userChrome.css` una sola vez, al arrancar, así que el archivo no lleva ningún color
+escrito: cada rol es una palabra de color del sistema que Gecko resuelve desde el tema GTK en uso
+(`templates/zen-userChrome.css`). El gestor reescribe ese tema y le cambia el nombre en cada cambio de
+paleta, de fondo de pantalla o de modo, y Zen se repinta solo, sin reiniciar. Hace falta reabrir Zen
+una vez para cargar el CSS y que se abra con el módulo `colorreload` (véase `APPLICATIONS.md`).
+
+| Rol | Palabra de color | Origen |
+|---|---|---|
+| fondo | `Canvas` | exacto |
+| texto | `CanvasText` | exacto |
+| atenuado | `GrayText` | exacto |
+| selección | `Highlight` | exacto |
+| acento | `AccentColorText` | exacto; ver abajo |
+| superficie, superficie alterna, borde, acento al señalar | `color-mix()` de las anteriores | aproximado: 6 % y 3 % de texto, 35 % de atenuado, 35 % de texto |
+
+Gecko no tiene palabra para la superficie, el borde ni el acento al señalar; las proporciones salen de
+ajustarlas a todas las paletas y quedan a pocos puntos del color exacto, en claro y en oscuro. El
+acento llega como `AccentColorText` y no como `AccentColor`: Gecko toma el primer plano del botón
+`suggested-action` del tema, que aquí es el acento. Si un cambio de ese botón en
+`gtk-3.0/widgets.css` o una actualización de Zen mueve el reparto, hay que repetir la comprobación:
+abrir un Zen con un perfil temporal y una hoja que pinte franjas con cada palabra
+(`--no-remote --profile <carpeta>`) y comparar con la paleta.
+
 ## Paletas disponibles
 
 Rosa · medianoche (`rose-midnight`), Rosa · amanecer (`rose-dawn`), Océano ·
