@@ -8,15 +8,16 @@
  * on every palette change, wallpaper change and light/dark switch. Zen restyles
  * itself then, with no restart.
  *
- * What the GTK theme gives Gecko, checked against the palette:
- *   Canvas            background          GrayText          muted
- *   CanvasText        text                Highlight         selection
- *   AccentColorText   accent: Gecko takes the foreground of the theme's
- *                     suggested-action button, which is the accent here. AccentColor
- *                     (the button's background) is not the accent.
- * Gecko has no keyword for surface, surfaceAlt, border or the accent hover, so they
- * are mixed from those, with ratios fitted to every palette: within a few steps of
- * the exact colour, in light and dark.
+ * What the GTK theme gives Gecko, checked against the palette in light and dark:
+ *   Canvas       background          GrayText     muted
+ *   CanvasText   text                Highlight    selection
+ *   LinkText     accent hover
+ *   AccentColor and AccentColorText are the accent and the ink on it, but Gecko hands
+ *   them out the other way round in dark (the button's foreground is the accent
+ *   there), so light-dark() picks the right one for each scheme.
+ * Gecko has no keyword for surface, surfaceAlt or border, so they are mixed from
+ * those, with ratios fitted to every palette: within a few steps of the exact
+ * colour, in light and dark.
  *
  * Zen sets its workspace gradient and accent as inline styles on several
  * elements, so the roles are forced on every chrome element. A user
@@ -27,12 +28,13 @@
   --hypr-text: CanvasText;
   --hypr-muted: GrayText;
   --hypr-selection: Highlight;
-  --hypr-accent: AccentColorText;
-  --hypr-on-accent: Canvas;
-  --hypr-surface: color-mix(in srgb, var(--hypr-bg) 94%, var(--hypr-text));
+  --hypr-accent: light-dark(AccentColor, AccentColorText);
+  --hypr-on-accent: light-dark(AccentColorText, AccentColor);
+  /* Palettes put the surface above the background: lighter in light, darker in dark. */
+  --hypr-surface: light-dark(color-mix(in srgb, var(--hypr-bg) 36%, white), color-mix(in srgb, var(--hypr-bg) 94%, var(--hypr-text)));
   --hypr-surface-alt: color-mix(in srgb, var(--hypr-bg) 97%, var(--hypr-text));
   --hypr-border: color-mix(in srgb, var(--hypr-bg) 65%, var(--hypr-muted));
-  --hypr-accent-hover: color-mix(in srgb, var(--hypr-accent) 65%, var(--hypr-text));
+  --hypr-accent-hover: LinkText;
 }
 
 :root, :root * {

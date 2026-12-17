@@ -327,7 +327,7 @@ class ThemeTests(unittest.TestCase):
             # Zen reads this file once, so it holds no colour: the roles are system colours that
             # Gecko resolves from the GTK theme, which changes with every palette, wallpaper and mode.
             self.assertIn('--zen-primary-color: var(--hypr-accent) !important', zen)
-            self.assertIn('--hypr-accent: AccentColorText;', zen)
+            self.assertIn('--hypr-accent: light-dark(AccentColor, AccentColorText);', zen)
             self.assertIn('color-scheme: light dark !important', zen)
             self.assertNotRegex(zen, r'#[0-9a-fA-F]{6}\b')
             self.assertNotIn('{{', zen)
