@@ -97,10 +97,7 @@ ShellRoot {
     // ~/Desktop icons over the wallpaper; one worker for every monitor.
     DesktopFilesState {
         id: desktopFiles
-        onWallpaperRequested: {
-            launcherStore.universal.pendingOpen = "wallpaper";
-            launcherStore.universal.openRequested("wallpaper");
-        }
+        onWallpaperRequested: shell.toggleWallpaperPicker()
     }
 
     Variants {
