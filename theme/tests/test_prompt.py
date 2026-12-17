@@ -115,6 +115,32 @@ print -P -- "$PROMPT"
             self.assertIn('style=%F{#ffffff}', shown['dark'])
             self.assertIn('\x1b[38;2;255;255;255m', shown['dark'])
 
+    @unittest.skipUnless(shutil.which('zsh'), 'Zsh unavailable')
+    def test_a_shell_that_is_already_open_notices_a_new_colour_helper(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory);config = base / 'config';state = base / 'state'
+            helper = config / 'hypr/theme/prompt-colors.py';helper.parent.mkdir(parents=True)
+            shutil.copy(ROOT / 'theme/prompt-colors.py', helper)
+            palette = state / 'hypr-theme/current.json';palette.parent.mkdir(parents=True)
+            palette.write_text(json.dumps({'colors': {'background': '#f2f3f5', 'text': '#1c242c'}}))
+            newer = base / 'newer.py'
+            newer.write_text("print('#111111\\n#222222\\n#333333\\n#444444\\n#555555')\n")
+            env = {**os.environ, 'XDG_CONFIG_HOME': str(config), 'XDG_STATE_HOME': str(state)}
+            script = '''source "$1"
+_hypr_kali_precmd
+print -r -- "before=$_hypr_kali_path_style"
+_hypr_kali_precmd
+print -r -- "same=$_hypr_kali_path_style"
+mv "$2" "$3"
+_hypr_kali_precmd
+print -r -- "after=$_hypr_kali_path_style"
+'''
+            result = subprocess.run(['zsh', '-dfc', script, 'test', str(ROOT / 'dots/zsh/kali-prompt.zsh'), str(newer), str(helper)],
+                                    cwd=ROOT, env=env, text=True, capture_output=True, check=True)
+            self.assertIn('before=%F{#1c242c}', result.stdout)
+            self.assertIn('same=%F{#1c242c}', result.stdout)
+            self.assertIn('after=%F{#333333}', result.stdout)
+
     @unittest.skipUnless(shutil.which('zsh') and shutil.which('lsd'), 'Zsh/lsd unavailable')
     def test_directory_colours_preserve_other_rules_and_reach_lsd(self):
         env = {**os.environ, 'TERM': 'xterm-256color', 'COLORTERM': 'truecolor'}

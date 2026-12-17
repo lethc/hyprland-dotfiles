@@ -40,7 +40,9 @@ _hypr_kali_colours() {
     local signature='' item output
     local -A metadata
     local -a colours
-    for item in "$palette_file" "$preferences_file"; do
+    # The helper is part of the signature: a terminal that stays open for days (herdr keeps its
+    # shells running) must not keep the colours of an older helper.
+    for item in "$palette_file" "$preferences_file" "$colour_helper"; do
         metadata=()
         if zstat -H metadata -- "$item" 2>/dev/null; then
             signature+="$item:$metadata[inode]:$metadata[mtime]:$metadata[size];"

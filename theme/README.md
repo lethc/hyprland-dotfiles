@@ -365,8 +365,9 @@ El menú del icono de Arch también controla estos colores:
 - **Azul original de Arch**: usa el azul `#2f8bfe` y cian `#81b3b2`, aproximados de la captura
   de referencia de Kali. No cambia la paleta de las demás aplicaciones.
 
-La preferencia se lee de `quickshell/state/appearance.json`. Los cambios aparecen
-al siguiente prompt; no se escribe ninguna preferencia desde Zsh. `zstat` evita
+La preferencia se lee de `quickshell/state/appearance.json`. Los cambios de la paleta, de la
+preferencia o de `theme/prompt-colors.py` aparecen al siguiente prompt, también en shells que
+llevan días abiertas (herdr las conserva); no se escribe ninguna preferencia desde Zsh. `zstat` evita
 releer y analizar los JSON cuando no han cambiado. `theme/prompt-colors.py` solo
 emite colores validados; nunca se ejecuta código procedente de esos archivos.
 
