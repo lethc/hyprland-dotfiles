@@ -299,6 +299,6 @@ run(system, super .. " + F1", "Mostrar todos los atajos de Hyprland", ipc .. "sh
 run(system, shift .. " + B", "Reiniciar Quickshell de forma segura", config.hypr_scripts .. "restartBar quickshell")
 run(system, shift .. " + O", "Editar configuraciones", ipc .. "search open config")
 run(system, ctrl .. " + P", "Elegir fondo de pantalla", ipc .. "wallpaper toggle")
-run(system, super .. " + Z", "Aplicar fondo aleatorio", config.scripts .. "utils/wallpaper/random_wall all")
+run(system, super .. " + Z", "Aplicar fondo aleatorio", "python3 ~/.config/hypr/dots/quickshell/scripts/wallpaper-picker.py random")
 run(system, "SUPER + ALT + C", "Mostrar fecha y hora", config.scripts .. "utils/notifySend date")
 run(system, "SUPER + ALT + B", "Mostrar estado de batería", config.scripts .. "utils/notifySend battery")

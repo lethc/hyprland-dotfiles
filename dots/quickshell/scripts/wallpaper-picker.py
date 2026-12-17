@@ -6,12 +6,16 @@
       its mode (light or dark, from the folder it lives in) and its group.
   wallpaper-picker.py apply PATH [--root DIR]
       Sets PATH as the wallpaper, the same way the universal search does.
+  wallpaper-picker.py random [--mode all|light|dark] [--root DIR]
+      Sets a random image other than the one shown now, as the picker's Random
+      button does, and prints its path.
 
 Videos are left out: awww draws still images and GIFs only.
 """
 import argparse
 import json
 import os
+import random
 import re
 import subprocess
 import sys
@@ -87,20 +91,37 @@ def apply(path, root):
     subprocess.run([str(SCRIPTS / 'wallpaper')], check=True, timeout=20, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def pick(items, current, mode='all'):
+    """A random image of the mode asked for, other than the current one."""
+    options = [item for item in items if mode == 'all' or item['mode'] == mode]
+    others = [item for item in options if item['path'] != current]
+    if not options:
+        raise ValueError('No wallpapers to choose from')
+    return random.choice(others or options)['path']
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest='command', required=True)
-    for name in ('list', 'apply'):
+    for name in ('list', 'apply', 'random'):
         command = sub.add_parser(name)
         command.add_argument('--root', type=Path, default=ROOT)
         if name == 'apply':
             command.add_argument('path')
+        if name == 'random':
+            command.add_argument('--mode', choices=('all',) + MODES, default='all')
     args = parser.parse_args(argv)
     try:
         if args.command == 'list':
             if not args.root.is_dir():
                 raise ValueError(f'No wallpaper folder: {args.root}')
             print(json.dumps({'root': str(args.root), 'current': current_wallpaper(), 'items': listing(args.root)}, ensure_ascii=False))
+        elif args.command == 'random':
+            if not args.root.is_dir():
+                raise ValueError(f'No wallpaper folder: {args.root}')
+            chosen = pick(listing(args.root), current_wallpaper(), args.mode)
+            apply(chosen, args.root)
+            print(chosen)
         else:
             apply(args.path, args.root)
     except (ValueError, OSError, subprocess.SubprocessError) as error:

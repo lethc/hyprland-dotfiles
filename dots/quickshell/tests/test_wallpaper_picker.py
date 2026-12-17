@@ -97,6 +97,42 @@ class WallpaperPickerTests(unittest.TestCase):
             self.assertIn('Invalid wallpaper', result.stderr)
         self.assertFalse(self.log.exists())
 
+    def test_random_picks_another_image_of_the_mode_and_applies_it(self):
+        module = load()
+        items = module.listing(self.root)
+        dark = {item['path'] for item in items if item['mode'] == 'dark'}
+        light = {item['path'] for item in items if item['mode'] == 'light'}
+        self.assertTrue(dark and light)
+        current = sorted(dark)[0]
+        for _ in range(40):
+            self.assertIn(module.pick(items, '', 'dark'), dark)
+            self.assertIn(module.pick(items, '', 'light'), light)
+            self.assertNotEqual(module.pick(items, current, 'all'), current)
+            self.assertNotEqual(module.pick(items, current, 'dark'), current)
+        only = [item for item in items if item['mode'] == 'light'][:1]
+        self.assertEqual(module.pick(only, only[0]['path'], 'all'), only[0]['path'])
+        with self.assertRaises(ValueError):
+            module.pick(items, '', 'sepia')
+        with self.assertRaises(ValueError):
+            module.pick([], '')
+
+        result = self.run_script('random', '--mode', 'light')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        chosen = result.stdout.strip()
+        self.assertIn(chosen, light)
+        self.assertEqual(self.log.read_text().splitlines(), [f'set_env background {chosen}', 'wallpaper '])
+
+    def test_random_reports_a_missing_folder_and_an_empty_mode(self):
+        result = self.run_script('random', '--root', str(self.root / 'nope'))
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('No wallpaper folder', result.stderr)
+        empty = Path(self.temp.name) / 'empty'
+        (empty / 'dark').mkdir(parents=True)
+        result = self.run_script('random', '--root', str(empty), '--mode', 'light')
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('No wallpapers to choose from', result.stderr)
+        self.assertFalse(self.log.exists())
+
     def test_the_current_wallpaper_comes_from_awww_or_the_saved_file(self):
         module = load()
         module.SCRIPTS = self.scripts

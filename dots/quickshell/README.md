@@ -399,7 +399,7 @@ Los scripts Python siguen siendo ejecutables independientes: consultan el sistem
 | `scripts/wifi-control.py` | Consultas y operaciones de Wi-Fi. |
 | `scripts/vpn-control.py` | Consultas y operaciones de VPN. |
 | `scripts/sunset-control.py` | Control y persistencia del filtro hyprsunset. |
-| `scripts/wallpaper-picker.py` | `list` devuelve las imágenes de `~/Pictures/wallpapers/Wallpapers` con su modo (por la carpeta `light` o `dark`) y su grupo, y el fondo actual; `apply RUTA` lo fija igual que el buscador universal (`set_env background` y `wallpaper`). Ignora vídeos y comprueba que la ruta esté dentro de la carpeta. |
+| `scripts/wallpaper-picker.py` | `list` devuelve las imágenes de `~/Pictures/wallpapers/Wallpapers` con su modo (por la carpeta `light` o `dark`) y su grupo, y el fondo actual; `apply RUTA` lo fija igual que el buscador universal (`set_env background` y `wallpaper`). `random [--mode all|light|dark]` aplica uno al azar distinto del actual (es lo que hace `Super + Z`). Ignora vídeos y comprueba que la ruta esté dentro de la carpeta. |
 
 ## Flujo de datos y acciones
 
