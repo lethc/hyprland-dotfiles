@@ -33,7 +33,9 @@ class StylesheetTests(unittest.TestCase):
             self.assertTrue(css.startswith(buttons.HEADER))
             # three buttons x normal/hover/pressed, each a lit gradient plus a thin ring
             self.assertEqual(css.count('radial-gradient'), 9)
-            self.assertEqual(css.count('inset 0 0 0 1px'), 9)
+            self.assertEqual(css.count(f'inset 0 0 0 {buttons.RING}'), 9)
+            # Half a pixel: a full-pixel ring makes a 14 px circle look jagged on a low-resolution screen.
+            self.assertEqual(buttons.RING, '0.5px')
             self.assertEqual(css.count(':hover'), 3)
             self.assertEqual(css.count(':active'), 3)
             self.assertNotIn('transparent', css)

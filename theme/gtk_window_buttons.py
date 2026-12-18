@@ -27,6 +27,11 @@ PLAIN = ':not(.suggested-action):not(.destructive-action)'
 
 # Shade of the face for each state, the way the theme tints hover and pressed.
 STATES = (('', 1.0), (':hover', 1.08), (':active', 0.9))
+# The ring is half a pixel wide. A 14 px circle drawn at scale 1 (a 1366x768 laptop screen) has so few
+# pixels that a full-pixel dark ring reads as a jagged outline; at half a pixel the rim keeps its
+# definition and the edge antialiases cleanly (a blur does not help: below 0.5 px it does nothing and
+# above it the circle bleeds). A HiDPI screen still draws it as one physical pixel.
+RING = '0.5px'
 
 
 def glossy_rules(version: int) -> str:
@@ -39,7 +44,7 @@ def glossy_rules(version: int) -> str:
                       else f'button.{name}.titlebutton{PLAIN}{state}')
             rules.append(f'{target} {{\n'
                          f'  background-image: radial-gradient(circle at 50% 30%, mix({base}, white, 0.3), {base} 55%, shade({base}, 0.78));\n'
-                         f'  box-shadow: inset 0 0 0 1px alpha(shade({base}, 0.45), 0.9);\n}}\n')
+                         f'  box-shadow: inset 0 0 0 {RING} alpha(shade({base}, 0.45), 0.9);\n}}\n')
     return ''.join(rules)
 
 
