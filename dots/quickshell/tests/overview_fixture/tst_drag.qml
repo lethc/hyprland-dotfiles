@@ -57,7 +57,8 @@ TestCase {
         function movePayload(payload, destination) { lastMove = {address: payload.address, workspace: destination}; }
         function swapPayload(source, target) { lastSwap = {source: source.address, target: target.address}; }
         function showWorkspaceList(name) {}
-        function activateWorkspace(name) {}
+        property string activatedWorkspace: ""
+        function activateWorkspace(name) { activatedWorkspace = name; }
         function activate(window) { activatedWindow = window; }
     }
     Flickable {
@@ -141,6 +142,12 @@ TestCase {
         mouseClick(tile, tile.width / 2, tile.height / 2, Qt.LeftButton);
         compare(controller.activatedWindow, test.modelWindow);
         compare(controller.lastMove, null);
+    }
+    function test_single_click_on_workspace_card_switches_to_it() {
+        controller.activatedWorkspace = "";
+        // The empty strip of the card, away from the window tiles and the list button.
+        mouseClick(targetCard, targetCard.width / 2, targetCard.height - 6, Qt.LeftButton);
+        compare(controller.activatedWorkspace, "2");
     }
     function test_right_click_selects_for_move_button() {
         const tile = findTile(sourceCard);
