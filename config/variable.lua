@@ -12,13 +12,13 @@ config.focused_hyprbar_color = palette.hex("background")
 config.hyprbar_color0 = palette.hex("text")
 -- The window buttons come from theme-manager (theme/adapters.py window_buttons), which GTK's
 -- title bars use too: vivid in a light theme, dimmed for the Deepin/UOS dark palette. A colors.lua
--- written before that existed still gets the palette's own red, yellow and green.
+-- written before that existed still gets the palette's own red, yellow and green (macOS: close, minimize, maximize).
 local function button_color(key, role)
     return palette.colors[key] and palette.hex(key) or palette.hex(role)
 end
 config.hyprbar_color1 = button_color("windowClose", "red")
-config.hyprbar_color2 = button_color("windowMaximize", "yellow")
-config.hyprbar_color3 = button_color("windowMinimize", "green")
+config.hyprbar_color2 = button_color("windowMaximize", "green")
+config.hyprbar_color3 = button_color("windowMinimize", "yellow")
 -- Preserve each circle's hue, using only 22% of its RGB intensity for the glyph.
 local function dark_symbol(color)
     return (color:gsub("%x%x", function(channel)

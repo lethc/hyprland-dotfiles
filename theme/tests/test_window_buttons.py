@@ -23,7 +23,7 @@ class WindowButtonTests(unittest.TestCase):
         self.assertTrue(light)
         for name, profile in light.items():
             colors = adapters.window_buttons(profile['colors'], 'light', name)
-            for action, role in (('close', 'red'), ('maximize', 'yellow'), ('minimize', 'green')):
+            for action, role in (('close', 'red'), ('minimize', 'yellow'), ('maximize', 'green')):
                 with self.subTest(theme=name, action=action):
                     self.assertGreater(lightness(colors[action]), 0.68)
                     before = oklch(*(channel / 255 for channel in adapters.rgb(profile['colors'][role])))[2]
@@ -35,7 +35,7 @@ class WindowButtonTests(unittest.TestCase):
             if profile['mode'] != 'dark':
                 continue
             colors = adapters.window_buttons(profile['colors'], 'dark', name)
-            for action, role in (('close', 'red'), ('maximize', 'yellow'), ('minimize', 'green')):
+            for action, role in (('close', 'red'), ('minimize', 'yellow'), ('maximize', 'green')):
                 with self.subTest(theme=name, action=action):
                     expected = profile['colors'][role]
                     if name == 'deepin-dark':

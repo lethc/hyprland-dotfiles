@@ -31,7 +31,8 @@ if hl.plugin and hl.plugin.hyprbars then
 				bar_padding = 10,
 				bar_part_of_window = true,
 				bar_precedence_over_border = true,
-				bar_buttons_alignment = "right",
+				-- macOS: the traffic lights sit at the left, closest to the corner first.
+				bar_buttons_alignment = "left",
 
 				bar_color = "rgb(" .. config.hyprbar_color .. ")",
 				-- bar_blur = false,
@@ -43,6 +44,8 @@ if hl.plugin and hl.plugin.hyprbars then
 		},
 	})
 
+	-- Added in the order they appear from the left edge: close (red), minimize (yellow),
+	-- maximize (green), like macOS. The colours come from theme/adapters.py window_buttons.
 	hl.plugin.hyprbars.add_button({
 		bg_color = "rgb(" .. config.hyprbar_color1 .. ")",
 		fg_color = "rgb(" .. config.hyprbar_symbol1 .. ")",
@@ -52,19 +55,19 @@ if hl.plugin and hl.plugin.hyprbars then
 	})
 
 	hl.plugin.hyprbars.add_button({
-		bg_color = "rgb(" .. config.hyprbar_color2 .. ")",
-		fg_color = "rgb(" .. config.hyprbar_symbol2 .. ")",
-		size = 14,
-		icon = "󰹟",
-		action = "hyprctl eval 'require(\"config.window_geometry\").maximize(hl.get_window(\"activewindow\"))'",
-	})
-
-	hl.plugin.hyprbars.add_button({
 		bg_color = "rgb(" .. config.hyprbar_color3 .. ")",
 		fg_color = "rgb(" .. config.hyprbar_symbol3 .. ")",
 		size = 14,
 		icon = "─",
         action = "quickshell ipc -p ~/.config/quickshell call dock minimizeActive",
+	})
+
+	hl.plugin.hyprbars.add_button({
+		bg_color = "rgb(" .. config.hyprbar_color2 .. ")",
+		fg_color = "rgb(" .. config.hyprbar_symbol2 .. ")",
+		size = 14,
+		icon = "󰹟",
+		action = "hyprctl eval 'require(\"config.window_geometry\").maximize(hl.get_window(\"activewindow\"))'",
 	})
 
 	-- Disable bar on Tiled

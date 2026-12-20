@@ -39,9 +39,11 @@ LIGHT_WINDOW_BUTTONS = {"red": (0.70, 0.19), "yellow": (0.84, 0.16), "green": (0
 
 
 def window_buttons(c: dict[str, str], mode: str, profile_id: str = "") -> dict[str, str]:
-    """Colours of the minimize, maximize and close buttons, shared by Hyprbar and GTK."""
+    """Colours of the minimize, maximize and close buttons, shared by Hyprbar and GTK.
+
+    The macOS traffic lights: red closes, yellow minimizes, green maximizes."""
     colors = {}
-    for action, role in (("minimize", "green"), ("maximize", "yellow"), ("close", "red")):
+    for action, role in (("minimize", "yellow"), ("maximize", "green"), ("close", "red")):
         color = c[role]
         if mode == "light":
             lightness, chroma = LIGHT_WINDOW_BUTTONS[role]
