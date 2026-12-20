@@ -20,37 +20,55 @@ Item {
         return Quickshell.iconPath(item?.dir ? "folder" : "text-x-generic");
     }
 
-    Image {
-        id: image
+    // The pile turns its files a few degrees, and Qt Quick does not smooth the
+    // edge of a rotated item: it showed as stair steps that shimmer while the dock
+    // animates. The file is drawn flat into a layer with a transparent margin and
+    // the layer is what gets rotated, so its edge is filtered instead of cut.
+    Item {
+        id: flat
+
+        readonly property real margin: 2
 
         anchors.fill: parent
-        asynchronous: true
-        fillMode: Image.PreserveAspectFit
-        mipmap: true
-        source: thumb.preview
-        sourceSize.height: 192
-        sourceSize.width: 192
-        visible: thumb.showsPreview
+        anchors.margins: -margin
+        layer.enabled: true
+        layer.smooth: true
+        layer.textureSize: Qt.size(width * 2, height * 2)
 
-        // A thin paper edge keeps dark or transparent previews visible.
-        Rectangle {
-            anchors.centerIn: parent
-            border.color: Theme.alpha(Theme.text, 0.3)
-            border.width: 1
-            color: "transparent"
-            height: image.paintedHeight
-            visible: image.status === Image.Ready
-            width: image.paintedWidth
+        Image {
+            id: image
+
+            anchors.fill: parent
+            anchors.margins: flat.margin
+            asynchronous: true
+            fillMode: Image.PreserveAspectFit
+            mipmap: true
+            source: thumb.preview
+            sourceSize.height: 192
+            sourceSize.width: 192
+            visible: thumb.showsPreview
+
+            // A thin paper edge keeps dark or transparent previews visible.
+            Rectangle {
+                anchors.centerIn: parent
+                border.color: Theme.alpha(Theme.text, 0.3)
+                border.width: 1
+                color: "transparent"
+                height: image.paintedHeight
+                visible: image.status === Image.Ready
+                width: image.paintedWidth
+            }
         }
-    }
-    Image {
-        anchors.fill: parent
-        asynchronous: true
-        fillMode: Image.PreserveAspectFit
-        mipmap: true
-        source: thumb.showsPreview ? "" : thumb.themeIcon
-        sourceSize.height: 128
-        sourceSize.width: 128
-        visible: !thumb.showsPreview
+        Image {
+            anchors.fill: parent
+            anchors.margins: flat.margin
+            asynchronous: true
+            fillMode: Image.PreserveAspectFit
+            mipmap: true
+            source: thumb.showsPreview ? "" : thumb.themeIcon
+            sourceSize.height: 128
+            sourceSize.width: 128
+            visible: !thumb.showsPreview
+        }
     }
 }
