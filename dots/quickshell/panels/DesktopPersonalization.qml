@@ -367,6 +367,20 @@ Item {
             trail: SettingsGroup {
                 title: Language.tr("Botones de la barra de título", "Title-bar buttons")
                 SettingsRow {
+                    title: Language.tr("Posición de los botones", "Button position")
+                    detail: Language.tr("A la derecha: minimizar, maximizar y cerrar. A la izquierda: cerrar, minimizar y maximizar, como en macOS. Las apps abiertas lo siguen al reabrirlas; Zen al reiniciarlo.", "On the right: minimize, maximize and close. On the left: close, minimize and maximize, as in macOS. Open apps follow when reopened; Zen at its next start.")
+                    SettingsCombo {
+                        objectName: "window-buttons-side"
+                        enabled: HyprSettings.stateReady
+                        options: [
+                            {value: "right", label: Language.tr("Derecha", "Right")},
+                            {value: "left", label: Language.tr("Izquierda", "Left")}
+                        ]
+                        value: HyprSettings.windowButtonsSide
+                        onPicked: v => HyprSettings.setWindowButtonsSide(v)
+                    }
+                }
+                SettingsRow {
                     title: Language.tr("Mostrar solo el símbolo del botón señalado", "Show only the pointed button's symbol")
                     detail: Language.tr("Por defecto el plugin muestra los tres símbolos al señalar cualquiera. Activa un plugin parcheado que muestra solo el del botón bajo el cursor. Las apps GTK y GNOME lo siguen al volver a abrirlas.", "By default the plugin shows all three symbols when you point at any button. This loads a patched plugin that shows only the one under the cursor. GTK and GNOME apps follow it when reopened.")
                     DesktopSwitch {

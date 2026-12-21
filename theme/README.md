@@ -181,12 +181,19 @@ python3 ~/.config/hypr/theme/theme-manager.py schedule \
 
 ## Botones de las ventanas GTK
 
-**Orden y funciones (como macOS).** Los tres botones van a la izquierda: rojo cierra, amarillo minimiza y verde
-maximiza, en ese orden desde la esquina. Hyprbar lo fija en `config/plugin/bar.lua`
-(`bar_buttons_alignment = "left"` y el orden de los `add_button`); GTK, con
-`gtk-decoration-layout=close,minimize,maximize:` en las plantillas `templates/gtk{3,4}-settings.ini`. GTK 4 y
-libadwaita toman antes el valor de gsettings (`org.gnome.desktop.wm.preferences button-layout`), que debe
-llevar el mismo texto.
+**Posición.** Ajustes > Ventanas > Efectos > "Posición de los botones" guarda `windowButtonsSide` en
+`quickshell/state/hyprland.json` y ejecuta `window_buttons_side.py`. Por defecto es `right`: minimizar, maximizar
+y cerrar a la derecha. Con `left` van a la izquierda en el orden de macOS: cerrar, minimizar, maximizar. Los
+colores son los mismos en ambos lados (rojo cierra, amarillo minimiza, verde maximiza).
+
+- Hyprbar: `config/plugin/bar.lua` lee el lado (`user_settings.window_buttons_side()`), fija
+  `bar_buttons_alignment` y añade los botones empezando por el más cercano al borde. El script recarga la
+  configuración, así que cambia al instante.
+- GTK 3 y 4: `gtk-decoration-layout` en las plantillas `templates/gtk{3,4}-settings.ini` (`{{DECORATION_LAYOUT}}`,
+  `:minimize,maximize,close` o `close,minimize,maximize:`). GTK 4 y libadwaita toman antes el valor de gsettings
+  (`org.gnome.desktop.wm.preferences button-layout`), que el script deja con el mismo texto. Las apps abiertas lo
+  siguen al reabrirlas.
+- Zen y Firefox siguen el layout de GTK al arrancar.
 
 **Colores.** Hyprbar y GTK pintan los mismos tres: `window_buttons()` en `adapters.py` los calcula,
 `theme-manager.py` los escribe en `colors.lua` (`windowMinimize`, `windowMaximize`, `windowClose`,

@@ -1,5 +1,9 @@
 local config = require("config.variable")
 local geometry = require("config.window_geometry")
+local user_settings = require("config.user_settings")
+
+-- Settings picks the side. Hyprbars places the first added button nearest the edge.
+local side = user_settings.window_buttons_side()
 
 if hl.plugin and hl.plugin.hyprbars then
 	-- PLUGINS
@@ -31,8 +35,7 @@ if hl.plugin and hl.plugin.hyprbars then
 				bar_padding = 10,
 				bar_part_of_window = true,
 				bar_precedence_over_border = true,
-				-- macOS: the traffic lights sit at the left, closest to the corner first.
-				bar_buttons_alignment = "left",
+				bar_buttons_alignment = side,
 
 				bar_color = "rgb(" .. config.hyprbar_color .. ")",
 				-- bar_blur = false,
@@ -44,31 +47,35 @@ if hl.plugin and hl.plugin.hyprbars then
 		},
 	})
 
-	-- Added in the order they appear from the left edge: close (red), minimize (yellow),
-	-- maximize (green), like macOS. The colours come from theme/adapters.py window_buttons.
-	hl.plugin.hyprbars.add_button({
-		bg_color = "rgb(" .. config.hyprbar_color1 .. ")",
-		fg_color = "rgb(" .. config.hyprbar_symbol1 .. ")",
-		size = 14,
-		icon = "󱎘",
-		action = "hyprctl dispatch 'hl.dsp.window.close()'",
-	})
-
-	hl.plugin.hyprbars.add_button({
-		bg_color = "rgb(" .. config.hyprbar_color3 .. ")",
-		fg_color = "rgb(" .. config.hyprbar_symbol3 .. ")",
-		size = 14,
-		icon = "─",
-        action = "quickshell ipc -p ~/.config/quickshell call dock minimizeActive",
-	})
-
-	hl.plugin.hyprbars.add_button({
-		bg_color = "rgb(" .. config.hyprbar_color2 .. ")",
-		fg_color = "rgb(" .. config.hyprbar_symbol2 .. ")",
-		size = 14,
-		icon = "󰹟",
-		action = "hyprctl eval 'require(\"config.window_geometry\").maximize(hl.get_window(\"activewindow\"))'",
-	})
+	-- Colours come from theme/adapters.py window_buttons. Each button is added nearest the edge first:
+	-- at the right that gives minimize, maximize, close; at the left, close, minimize, maximize (macOS).
+	local buttons = {
+		close = {
+			bg_color = "rgb(" .. config.hyprbar_color1 .. ")",
+			fg_color = "rgb(" .. config.hyprbar_symbol1 .. ")",
+			size = 14,
+			icon = "󱎘",
+			action = "hyprctl dispatch 'hl.dsp.window.close()'",
+		},
+		minimize = {
+			bg_color = "rgb(" .. config.hyprbar_color3 .. ")",
+			fg_color = "rgb(" .. config.hyprbar_symbol3 .. ")",
+			size = 14,
+			icon = "─",
+			action = "quickshell ipc -p ~/.config/quickshell call dock minimizeActive",
+		},
+		maximize = {
+			bg_color = "rgb(" .. config.hyprbar_color2 .. ")",
+			fg_color = "rgb(" .. config.hyprbar_symbol2 .. ")",
+			size = 14,
+			icon = "󰹟",
+			action = "hyprctl eval 'require(\"config.window_geometry\").maximize(hl.get_window(\"activewindow\"))'",
+		},
+	}
+	local order = side == "left" and { "close", "minimize", "maximize" } or { "close", "maximize", "minimize" }
+	for _, name in ipairs(order) do
+		hl.plugin.hyprbars.add_button(buttons[name])
+	end
 
 	-- Disable bar on Tiled
 	geometry.hyprbar_rule({

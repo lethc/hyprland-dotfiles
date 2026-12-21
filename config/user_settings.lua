@@ -188,6 +188,14 @@ function M.default_layout(state)
     return M.effective_layout(M.LAYOUTS[layout] and layout or "auto")
 end
 
+-- Which edge of a title bar holds the window buttons: "right" (minimize, maximize,
+-- close; the default) or "left" (close, minimize, maximize, like macOS).
+function M.window_buttons_side(state)
+    -- Read fresh: a config reload must see the choice just made in Settings.
+    state = state or read_json(M.state_path)
+    return state and state.windowButtonsSide == "left" and "left" or "right"
+end
+
 local cached_state
 function M.state()
     if cached_state == nil then cached_state = read_json(M.state_path) or false end

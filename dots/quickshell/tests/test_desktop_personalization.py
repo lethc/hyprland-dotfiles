@@ -70,7 +70,7 @@ STUBS = {
  function set(k,v){saved=Object.assign({},saved,{options:Object.assign({},saved.options,{[k]:v})});calls=calls.concat([[k,v]]);return true}
  function reset(k){const o=Object.assign({},saved.options);delete o[k];saved=Object.assign({},saved,{options:o});calls=calls.concat([[k,"reset"]])}
  function refresh(){}
- property string defaultLayout:"auto";property bool stateReady:true;function setDefaultLayout(m){defaultLayout=m}
+ property string defaultLayout:"auto";property bool stateReady:true;function setDefaultLayout(m){defaultLayout=m}property string windowButtonsSide:"right";function setWindowButtonsSide(v){windowButtonsSide=v}
  function changeMonitor(n,p){pendingMonitor={name:n,patch:p};revertSeconds=15;monitorCalls=monitorCalls.concat([[n,p]])}
  function keepMonitor(){pendingMonitor=null} function revertMonitor(){pendingMonitor=null} function resetMonitor(n){}''',
 }
@@ -183,6 +183,11 @@ TestCase {
   const wifi=findChild(bar,"i3-module-wireless");mouseClick(wifi);compare(I3StatusState.settings.modules[1].enabled,false);
   const time=findChild(bar,"i3-format-tztime");time.text="%H:%M:%S";time.editingFinished();compare(I3StatusState.settings.modules[2].format,"%H:%M:%S");
   const reset=findChild(bar,"i3-reset");verify(reset.enabled);mouseClick(reset);verify(!I3StatusState.customized);
+ }
+ function test_window_buttons_side_defaults_to_the_right_and_can_move_left(){
+  const effects=open("windows/effects");const side=findChild(effects,"window-buttons-side");verify(side.visible);
+  compare(side.value,"right");side.picked("left");compare(HyprSettings.windowButtonsSide,"left");
+  side.picked("right");compare(HyprSettings.windowButtonsSide,"right");
  }
  function test_desktop_page_toggles_the_desktop(){
   const desktop=open("personalization/desktop");const toggle=findChild(desktop,"desktop-enabled-switch");

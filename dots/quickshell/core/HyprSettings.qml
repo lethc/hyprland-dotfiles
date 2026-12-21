@@ -56,6 +56,18 @@ Scope {
         hyprbarSwitcher.running = true;
     }
 
+    // Which edge of a window's title bar holds the close, minimize and maximize buttons:
+    // "right" (minimize, maximize, close; the default) or "left" (close, minimize, maximize).
+    // theme/window_buttons_side.py applies it to Hyprbars, GTK and, at its next start, Zen.
+    readonly property string windowButtonsSide: saved.windowButtonsSide === "left" ? "left" : "right"
+    function setWindowButtonsSide(side) {
+        if (!stateReady || !["left", "right"].includes(side) || side === windowButtonsSide)
+            return;
+        error = "";
+        write(Object.assign({}, saved, {windowButtonsSide: side}));
+        sideApplier.running = true;
+    }
+
     function option(key) {
         return Logic.option(schema, key);
     }
@@ -193,6 +205,15 @@ Scope {
     }
 
     Process {
+        id: sideApplier
+        command: ["python3", (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/hypr/theme/window_buttons_side.py"]
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0 || exitStatus !== 0)
+                hypr.error = Language.tr("No se pudo mover los botones de la ventana.", "Could not move the window buttons.");
+        }
+    }
+
+    Process {
         id: gestureWriter
         stdout: StdioCollector { id: gestureReply }
         onExited: (exitCode, exitStatus) => {
@@ -265,7 +286,8 @@ Scope {
                     gestureActions: data.gestureActions && typeof data.gestureActions === "object" ? data.gestureActions : {},
                     workspaceLayout: typeof data.workspaceLayout === "string" ? data.workspaceLayout : "auto",
                     hyprbarsIndividualHover: data.hyprbarsIndividualHover === true,
-                    hyprbarsGlossyButtons: data.hyprbarsGlossyButtons === true
+                    hyprbarsGlossyButtons: data.hyprbarsGlossyButtons === true,
+                    windowButtonsSide: data.windowButtonsSide === "left" ? "left" : "right"
                 };
                 hypr.stateReady = true;
             } catch (e) {

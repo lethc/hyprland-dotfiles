@@ -652,8 +652,9 @@ ln -s "$HOME/.config/hypr/dots/gtk/RoseMidnight/gtk-4.0" "$HOME/.config/"
 sudo pacman -S --noconfirm dconf-editor
 
 # Go to  org > gnome > desktop > wm > preferences > button-layout
-# AND  Under "custom value" write the macOS order: close,minimize,maximize:
-#      (buttons on the left; the same value as gtk-decoration-layout in the settings.ini files)
+# AND  Under "custom value" write :minimize,maximize,close (buttons on the right, the default)
+#      or close,minimize,maximize: (macOS order on the left). Settings > Effects switches it
+#      and keeps this value equal to gtk-decoration-layout in the settings.ini files.
 
 echo "#############################################"
 echo "#####   Installation NVIM dependencies  #####"
