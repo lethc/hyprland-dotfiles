@@ -64,5 +64,23 @@ class WindowButtonTests(unittest.TestCase):
             self.assertIn(f'  window{action.capitalize()} = "{color}",', lua)
 
 
+    def test_zen_buttons_are_the_same_traffic_lights(self):
+        profile = dict(PALETTES['rose-dawn'], id='rose-dawn')
+        css = adapters.render(profile)['zen-userChrome.css']
+        self.assertNotIn('{{', css)
+        buttons = adapters.window_buttons(profile['colors'], 'light', 'rose-dawn')
+        # Gecko wants each button's colours written out per rule (see the template), so
+        # check every rule carries its own action's face, and the macOS mapping holds.
+        for selector, action in (('titlebar-close', 'close'), ('titlebar-min', 'minimize'),
+                                 ('titlebar-max', 'maximize'), ('titlebar-restore', 'maximize')):
+            start = css.index(f'.{selector} > .toolbarbutton-icon {{')
+            rule = css[start:css.index('}', start)]
+            self.assertIn(f'background-color: {buttons[action]} !important', rule, selector)
+            self.assertIn(adapters.blend(buttons[action], '#ffffff', 0.3), rule, selector)
+        self.assertIn('width: 14px !important', css)
+        self.assertIn('border-radius: 999px !important', css)
+        self.assertGreater(len({buttons['close'], buttons['minimize'], buttons['maximize']}), 2)
+
+
 if __name__ == '__main__':
     unittest.main()

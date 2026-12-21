@@ -296,7 +296,16 @@ def render(profile: dict, template_dir: str | Path | None = None) -> dict[str, s
     # Yazi reads it as the "hypr-dynamic" flavor (dots/yazi/theme.toml).
     files["yazi-flavor.toml"] = _template(template_dir / "yazi-flavor.toml", c)
     # Zen Browser's userChrome.css (linked into each profile by app_integration).
-    files["zen-userChrome.css"] = _template(template_dir / "zen-userChrome.css", dict(c, MODE=profile["mode"]))
+    zen = dict(c, MODE=profile["mode"])
+    for action, color in window_buttons(c, profile["mode"], profile.get("id", "")).items():
+        zen[f"WINDOW_{action.upper()}"] = color
+        zen[f"WINDOW_{action.upper()}_INK"] = blend(color, "#000000", 0.78)
+        # Gecko drops a gradient that nests color-mix() and var(), so the lit and dark
+        # stops and the ring are worked out here, the way glossy.patch does for Hyprbar.
+        zen[f"WINDOW_{action.upper()}_LIT"] = blend(color, "#ffffff", 0.3)
+        zen[f"WINDOW_{action.upper()}_SHADE"] = blend(color, "#000000", 0.22)
+        zen[f"WINDOW_{action.upper()}_RING"] = blend(color, "#000000", 0.55)
+    files["zen-userChrome.css"] = _template(template_dir / "zen-userChrome.css", zen)
     values = dict(c, DARK="true" if profile["mode"] == "dark" else "false")
     files["HyprDynamic.kvconfig"] = _template(template_dir / "kvantum.kvconfig", values)
     files["HyprDynamic.svg"] = _template(template_dir / "kvantum.svg", values)

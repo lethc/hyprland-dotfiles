@@ -329,7 +329,11 @@ class ThemeTests(unittest.TestCase):
             self.assertIn('--zen-primary-color: var(--hypr-accent) !important', zen)
             self.assertIn('--hypr-accent: light-dark(AccentColor, AccentColorText);', zen)
             self.assertIn('color-scheme: light dark !important', zen)
-            self.assertNotRegex(zen, r'#[0-9a-fA-F]{6}\b')
+            # The only colours written out are the window buttons' (below the marker): Gecko has no
+            # system keyword for them, so they are baked in and follow the palette at the next start.
+            palette_part, buttons_part = zen.split('/* Window buttons:')
+            self.assertNotRegex(palette_part, r'#[0-9a-fA-F]{6}\b')
+            self.assertRegex(buttons_part, r'#[0-9a-fA-F]{6}\b')
             self.assertNotIn('{{', zen)
 
     def test_color_validation_and_new_profile_discovery(self):

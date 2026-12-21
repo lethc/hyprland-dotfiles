@@ -208,6 +208,11 @@ versionado) para que aparezca solo el del botón bajo el cursor. Las apps leen
 el cambio al volver a abrirse (las que quedan en segundo plano, como Nautilus
 con `nautilus -q`).
 
+Zen Browser pinta los suyos con el mismo aspecto desde `templates/zen-userChrome.css` (círculos de
+14 px, cara iluminada, aro fino y el símbolo al señalar el grupo). Su CSS se lee al arrancar Zen, así que los colores
+de los botones, a diferencia del resto de la paleta, se actualizan en el siguiente arranque. Siempre llevan la cara
+brillante; no siguen el interruptor de Ajustes → Efectos. Firefox no está integrado.
+
 GTK 4 y libadwaita no necesitan nada más. GTK 3 solo marca el botón señalado,
 no su grupo, así que `gtk-window-buttons/module.c` es un módulo mínimo que
 añade la clase `window-buttons-hover`. `gtk_window_buttons.py` lo compila (hace

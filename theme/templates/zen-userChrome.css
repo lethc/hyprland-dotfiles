@@ -99,3 +99,56 @@
 .tabbrowser-tab:is([visuallyselected], [multiselected]) .tab-label {
   color: var(--hypr-text) !important;
 }
+
+/* Window buttons: the same traffic lights as Hyprbar and the GTK apps (14 px
+ * circles 9 px apart, lit face, thin ring, symbol only while the pointer is over
+ * the group). Gecko has no system colour keyword for them, so they are the one
+ * place with colours written out: a palette change reaches them the next time Zen
+ * starts. Each rule spells its colours out (Gecko drops a gradient or colour read
+ * through var()). The symbol is the icon's background-image, drawn in its text
+ * colour, so it hides by turning that colour transparent. The order and side come
+ * from gtk-decoration-layout. */
+.titlebar-buttonbox {
+  --titlebar-button-size: 14px !important;
+  --titlebar-button-spacing: 4.5px !important;
+  --titlebar-button-end-spacing: 4.5px !important;
+}
+.titlebar-button > .toolbarbutton-icon {
+  width: 14px !important;
+  height: 14px !important;
+  border-radius: 999px !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  background-size: 8px 8px, auto !important;
+  transition: none !important;
+}
+.titlebar-close > .toolbarbutton-icon {
+  background-color: {{WINDOW_CLOSE}} !important;
+  background-image: -moz-symbolic-icon(window-close-symbolic), radial-gradient(circle at 50% 30%, {{WINDOW_CLOSE_LIT}}, {{WINDOW_CLOSE}} 55%, {{WINDOW_CLOSE_SHADE}}) !important;
+  box-shadow: inset 0 0 0 0.5px {{WINDOW_CLOSE_RING}} !important;
+  color: transparent !important;
+}
+.titlebar-buttonbox:hover .titlebar-close > .toolbarbutton-icon { color: {{WINDOW_CLOSE_INK}} !important; }
+.titlebar-min > .toolbarbutton-icon {
+  background-color: {{WINDOW_MINIMIZE}} !important;
+  background-image: -moz-symbolic-icon(window-minimize-symbolic), radial-gradient(circle at 50% 30%, {{WINDOW_MINIMIZE_LIT}}, {{WINDOW_MINIMIZE}} 55%, {{WINDOW_MINIMIZE_SHADE}}) !important;
+  box-shadow: inset 0 0 0 0.5px {{WINDOW_MINIMIZE_RING}} !important;
+  color: transparent !important;
+}
+.titlebar-buttonbox:hover .titlebar-min > .toolbarbutton-icon { color: {{WINDOW_MINIMIZE_INK}} !important; }
+.titlebar-max > .toolbarbutton-icon {
+  background-color: {{WINDOW_MAXIMIZE}} !important;
+  background-image: -moz-symbolic-icon(window-maximize-symbolic), radial-gradient(circle at 50% 30%, {{WINDOW_MAXIMIZE_LIT}}, {{WINDOW_MAXIMIZE}} 55%, {{WINDOW_MAXIMIZE_SHADE}}) !important;
+  box-shadow: inset 0 0 0 0.5px {{WINDOW_MAXIMIZE_RING}} !important;
+  color: transparent !important;
+}
+.titlebar-buttonbox:hover .titlebar-max > .toolbarbutton-icon { color: {{WINDOW_MAXIMIZE_INK}} !important; }
+.titlebar-restore > .toolbarbutton-icon {
+  background-color: {{WINDOW_MAXIMIZE}} !important;
+  background-image: -moz-symbolic-icon(window-restore-symbolic), radial-gradient(circle at 50% 30%, {{WINDOW_MAXIMIZE_LIT}}, {{WINDOW_MAXIMIZE}} 55%, {{WINDOW_MAXIMIZE_SHADE}}) !important;
+  box-shadow: inset 0 0 0 0.5px {{WINDOW_MAXIMIZE_RING}} !important;
+  color: transparent !important;
+}
+.titlebar-buttonbox:hover .titlebar-restore > .toolbarbutton-icon { color: {{WINDOW_MAXIMIZE_INK}} !important; }
+.titlebar-button:hover > .toolbarbutton-icon { filter: brightness(1.08); }
+.titlebar-button:hover:active > .toolbarbutton-icon { filter: brightness(0.9); }
