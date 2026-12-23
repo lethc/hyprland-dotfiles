@@ -281,8 +281,8 @@ run(
 	"wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
 	{ locked = true }
 )
-run(media, super .. " + F9", "Bajar volumen (alternativa)", "pw-volume change -5%")
-run(media, super .. " + F10", "Subir volumen (alternativa)", "pw-volume change +5%")
+run(media, super .. " + F9", "Bajar volumen (alternativa)", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-")
+run(media, super .. " + F10", "Subir volumen (alternativa)", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+")
 run(media, "XF86AudioPlay", "Reproducir o pausar", "playerctl play-pause", { locked = true })
 run(media, "XF86AudioPrev", "Pista anterior", "playerctl previous", { locked = true })
 run(media, "XF86AudioNext", "Pista siguiente", "playerctl next", { locked = true })
