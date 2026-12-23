@@ -1,6 +1,5 @@
 """Place explicit windows into snap zones, validating identities and scope."""
 import json
-from pathlib import Path
 import subprocess
 import sys
 import re
@@ -10,35 +9,6 @@ import time
 
 def query(name):
     return json.loads(subprocess.check_output(['hyprctl','-j',name],text=True,timeout=5))
-
-
-def single_snap(request):
-    address=request.get('address','')
-    if not re.fullmatch(r'0x[0-9a-fA-F]+',address):
-        raise ValueError('Dirección de ventana inválida.')
-    layouts=json.loads((Path(__file__).resolve().parents[1]/'assets/SnapLayouts.json').read_text())['layouts']
-    index,zone=request.get('layout'),request.get('zone')
-    if type(index) is not int or not 0 <= index < len(layouts) or type(zone) is not int or not 0 <= zone < len(layouts[index]['zones']):
-        raise ValueError('Zona de distribución inválida.')
-    window=next((w for w in query('clients') if w['address'].lower()==address.lower()),None)
-    monitor=next((m for m in query('monitors') if m['name']==request.get('monitor')),None)
-    if not window or not monitor or not window.get('mapped') or window.get('hidden') or window['workspace']['name']=='special:quickshell-dock':
-        raise ValueError('La ventana o el monitor ya no están disponibles.')
-    if type(request.get('expectedPid')) is not int or window['pid']!=request['expectedPid'] or int(window['stableId'],16)!=request.get('stableId'):
-        raise ValueError('La ventana cambió durante el arrastre.')
-    x,y,w,h=layouts[index]['zones'][zone]
-    selector=json.dumps('address:'+address)
-    name=json.dumps(monitor['name'])
-    workspace=json.dumps(window['workspace']['name'])
-    code=(f'local w=hl.get_window({selector}); local m=hl.get_monitor({name}); '
-          f'if w and m and w.mapped and w.pid=={window["pid"]} and (w.stable_id=={request["stableId"]} or (type(w.stable_id)=="string" and tonumber(w.stable_id,16)=={request["stableId"]})) '
-          f'and w.monitor and w.monitor.id=={window["monitor"]} and w.workspace and w.workspace.name=={workspace} then '
-          f'if w.monitor.id~=m.id then hl.dispatch(hl.dsp.window.move({{window={selector},monitor={name},follow=false}}));hl.exec_scheduled_prop_refresh_immediately() end; '
-          f'require("config.window_geometry").snap(w,m,{x},{y},{w},{h});hl.dispatch(hl.dsp.focus({{window={selector}}})) end')
-    result=subprocess.check_output(['hyprctl','eval',code],text=True,timeout=5).strip()
-    if result!='ok':
-        raise RuntimeError(result)
-    return {'ok':True}
 
 
 def identity(window):
@@ -54,33 +24,6 @@ def eligible(window, monitor, workspace):
     return (window.get('mapped') and not window.get('hidden') and not window.get('pinned')
             and window.get('acceptsInput', True) and window.get('workspace', {}).get('name') == workspace
             and workspace != 'special:quickshell-dock' and window.get('monitor') == monitor['id'])
-
-
-def inspect(request):
-    layouts=json.loads((Path(__file__).resolve().parents[1]/'assets/SnapLayouts.json').read_text())['layouts']
-    index,zone=request.get('layout'),request.get('zone')
-    if type(index) is not int or not 0 <= index < len(layouts) or type(zone) is not int or not 0 <= zone < len(layouts[index]['zones']):
-        raise ValueError('Diseño inválido.')
-    clients=query('clients')
-    anchor=next((w for w in clients if w['address']==request.get('address')),None)
-    monitor=next((m for m in query('monitors') if m['name']==request.get('monitor')),None)
-    if not monitor or not matches_identity(anchor,request):
-        raise ValueError('La ventana colocada ya no está disponible.')
-    workspace=anchor['workspace']['name']
-    if not eligible(anchor,monitor,workspace):
-        return {'ok':True,'context':None}
-    rect=layouts[index]['zones'][zone]
-    if rect == [0,0,1,1]:
-        return {'ok':True,'context':None}
-    candidates=[w for w in clients if w['address'] != anchor['address'] and eligible(w,monitor,workspace)]
-    candidates.sort(key=lambda w: w.get('focusHistoryID',-1) if w.get('focusHistoryID',-1)>=0 else 1000000)
-    if not candidates:
-        return {'ok':True,'context':None}
-    return {'ok':True,'context':{
-        'monitor':monitor['name'],'monitorId':monitor['id'],'workspace':workspace,
-        'anchor':dict(identity(anchor),at=anchor['at'],size=anchor['size'],title=anchor.get('title',''),appId=anchor.get('class','')),
-        'anchorRect':rect,'baseZones':layouts[index]['zones'],
-        'candidates':[dict(identity(w),title=w.get('title',''),appId=w.get('class','')) for w in candidates]}}
 
 
 def rectangle(value):
@@ -157,7 +100,7 @@ def complete(request):
         variable='w'+str(i);guard(window,variable);code.append('targets['+str(i+1)+']='+variable+';')
     for i,(window,rect) in enumerate(chosen):
         code.append('require("config.window_geometry").snap(targets['+str(i+1)+'],m,'+','.join(str(v) for v in rect)+');')
-    code.append('hl.dispatch(hl.dsp.focus({window='+json.dumps('address:'+chosen[-1][0]['address'])+'}));')
+    code.append('hl.dispatch(hl.dsp.focus({window='+json.dumps('address:'+chosen[0][0]['address'])+'}));')
     result=subprocess.check_output(['hyprctl','eval',' '.join(code)],text=True,timeout=5).strip()
     if result!='ok':raise RuntimeError(result)
     # Geometry can settle after GTK constraints are refreshed. Keep a snapshot of
@@ -198,10 +141,8 @@ def native_maximize(request):
 
 
 def apply(request):
-    action=request.get('action','snap')
+    action=request.get('action')
     if action in ('maximize','unmaximize','toggle-maximize'):return native_maximize(request)
-    if action=='snap':return single_snap(request)
-    if action=='inspect':return inspect(request)
     if action=='assist':return complete(request)
     raise ValueError('Acción desconocida.')
 

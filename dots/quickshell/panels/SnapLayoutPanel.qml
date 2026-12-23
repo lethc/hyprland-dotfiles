@@ -30,32 +30,38 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     mask: Region {}
-    visible: state.shown && state.monitorName === outputName
+    // It stays until it has faded out: the window lands in its zone under the preview.
+    readonly property bool open: state.shown && state.monitorName === outputName
+    visible: open || chooser.opacity > 0 || zonePreview.opacity > 0
 
     Rectangle {
+        id: zonePreview
+        // The first zone appears in place; only going from one to another slides.
+        readonly property bool slides: opacity > 0.05
         visible: opacity > 0
         opacity: panel.preview ? 1 : 0
         x: panel.area.x + (panel.lastPreview?.x || 0)
         y: panel.area.y + (panel.lastPreview?.y || 0)
         width: Math.max(1, panel.lastPreview?.width || panel.area.width)
         height: Math.max(1, panel.lastPreview?.height || panel.area.height)
-        scale: panel.preview ? 1 : 0.96
+        scale: panel.preview || !panel.open ? 1 : 0.96
         radius: DesktopStyle.i3 ? 0 : 10
         color: Theme.alpha(Theme.accent, 0.17)
         border.width: 2
         border.color: Theme.alpha(Theme.accent, 0.85)
-        Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-        Behavior on y { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-        Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-        Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on x { enabled: zonePreview.slides; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on y { enabled: zonePreview.slides; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on width { enabled: zonePreview.slides; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on height { enabled: zonePreview.slides; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
         Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-        Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: panel.open ? 120 : 200; easing.type: Easing.OutCubic } }
     }
     GlassSurface {
+        id: chooser
         x: panel.picker.x
-        y: panel.picker.y + (panel.state.shown ? 0 : -12)
-        opacity: panel.state.shown ? 1 : 0
-        scale: panel.state.shown ? 1 : 0.97
+        y: panel.picker.y + (panel.open ? 0 : -12)
+        opacity: panel.open ? 1 : 0
+        scale: panel.open ? 1 : 0.97
         transformOrigin: Item.Top
         Behavior on y { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
         Behavior on opacity { NumberAnimation { duration: 120 } }

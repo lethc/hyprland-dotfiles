@@ -24,10 +24,12 @@ Scope {
     property var assist: null
     property int activeSlot: 0
     property int serial: 0
-    property var inspectRequest: null
-    readonly property bool busy: worker.running || nativeWorker.running || nativeQueue.length > 0
+    property var dropRequest: null
+    readonly property bool busy: dropper.running || worker.running || nativeWorker.running || nativeQueue.length > 0
     readonly property var candidates: assist?.candidates || []
     readonly property var zones: assist ? Assist.remaining(assist.anchorRect, assist.baseZones, assist.fixed) : []
+    // The zones whose window is on its way: Snap Assist leaves them clear.
+    readonly property var filling: worker.running && pending ? pending.placements.map(item => item.rect) : []
     readonly property var automaticPlacement: Assist.automaticPlacement(assist)
     onAssistChanged: Qt.callLater(completeLastWindow)
     onBusyChanged: if (!busy) Qt.callLater(completeLastWindow)
@@ -109,17 +111,29 @@ Scope {
             action: "assist",
             serial: serial,
             context: assist,
-            placements: [Object.assign({}, window, {rect: zones[activeSlot]})]
+            placements: Assist.placements(assist, window, zones[activeSlot])
         };
         worker.running = true;
     }
 
     function startNativeRequest() {
-        if (nativeWorker.running || worker.running || !nativeQueue.length)
+        if (nativeWorker.running || worker.running || dropper.running || !nativeQueue.length)
             return;
         nativeRequest = nativeQueue[0];
         nativeQueue = nativeQueue.slice(1);
         nativeWorker.running = true;
+    }
+    function luaRect(rect) {
+        return "{" + rect.map(Number).join(",") + "}";
+    }
+    // In one step inside Hyprland, so that the windows start moving in the same frame.
+    function dropCode(request) {
+        if (!request || !/^0x[0-9a-fA-F]+$/.test(request.address))
+            return "return ''";
+        return 'return require("config.snap_layout").drop({address=' + JSON.stringify(request.address)
+            + ",pid=" + Number(request.expectedPid) + ",stable=" + Number(request.stableId)
+            + ",monitor=" + JSON.stringify(request.monitor) + ",zone=" + luaRect(request.zone)
+            + ",zones={" + request.zones.map(luaRect).join(",") + "}})";
     }
     function consume(data) {
         const native = NativeMaximize.request(data);
@@ -147,11 +161,13 @@ Scope {
             const width = m ? (m.transform % 2 ? m.height : m.width) / m.scale : 0;
             const dropped = m ? Logic.drop(layouts, width, Number(values[6]) - m.x, Number(values[7]) - m.y, shown) : null;
             if (shown && dropped && Logic.sameDrag(drag, next) && monitorName === next.monitor && !state.busy) {
-                pending = Object.assign({}, next, dropped, {
-                    layout: layouts[dropped.layout].sourceIndex,
+                const zones = layouts[dropped.layout].zones;
+                dropRequest = Object.assign({}, next, {
+                    zone: zones[dropped.zone],
+                    zones: zones,
                     serial: serial
                 });
-                worker.running = true;
+                dropper.running = true;
             }
             shown = false;
             selection = null;
@@ -241,19 +257,24 @@ Scope {
         }
     }
     Process {
-        id: inspector
-        command: ["python3", Paths.script("snap-window.py")]
-        stdinEnabled: true
-        onStarted: write(JSON.stringify(state.inspectRequest) + "\n")
+        id: dropper
+        command: ["hyprctl", "repl", state.dropCode(state.dropRequest)]
+        onExited: Qt.callLater(state.startNativeRequest)
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
                     const result = JSON.parse(text);
-                    if (result.ok && result.context && state.inspectRequest.serial === state.serial && !state.drag)
+                    state.error = result.error || "";
+                    if (result.ok && result.context && state.dropRequest.serial === state.serial && !state.drag)
                         state.openAssist(result.context);
+                    Hyprland.refreshToplevels();
+                    Hyprland.refreshMonitors();
                 } catch (e) {
-                    console.warn(Language.t("No se pudo consultar las ventanas para completar el diseño."));
+                    state.error = "No se pudo ajustar la ventana.";
+                    console.warn(text.trim());
                 }
+                if (state.error)
+                    console.warn(state.error);
             }
         }
     }
@@ -268,15 +289,8 @@ Scope {
                 try {
                     const r = JSON.parse(text);
                     state.error = r.error || "";
-                    if (r.ok && state.pending.action === "assist") {
-                        if (state.assist && state.pending.serial === state.serial)
-                            state.openAssist(r.context);
-                    } else if (r.ok && !inspector.running && state.pending.serial === state.serial) {
-                        state.inspectRequest = Object.assign({}, state.pending, {
-                            action: "inspect"
-                        });
-                        inspector.running = true;
-                    }
+                    if (r.ok && state.assist && state.pending.serial === state.serial)
+                        state.openAssist(r.context);
                     Hyprland.refreshToplevels();
                     Hyprland.refreshMonitors();
                 } catch (e) {

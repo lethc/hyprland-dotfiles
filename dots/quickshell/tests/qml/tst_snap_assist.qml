@@ -20,6 +20,13 @@ TestCase {
         compare(Assist.remaining(halves[0], halves, [{rect: halves[1]}]), []);
         compare(Assist.remaining([0,0,1,1], [[0,0,1,1]], []), []);
     }
+    function test_the_last_window_goes_along_with_the_choice() {
+        const thirds = [[0,0,1/3,1],[1/3,0,1/3,1],[2/3,0,1/3,1]], b = {address: "0xb"}, c = {address: "0xc"}, d = {address: "0xd"};
+        const context = candidates => ({anchorRect: thirds[0], baseZones: thirds, candidates: candidates});
+        compare(Assist.placements(context([b, c]), b, thirds[2]), [{address: "0xb", rect: thirds[2]}, {address: "0xc", rect: thirds[1]}]);
+        compare(Assist.placements(context([b, c, d]), b, thirds[2]), [{address: "0xb", rect: thirds[2]}]);
+        compare(Assist.placements(context([b]), b, thirds[1]), [{address: "0xb", rect: thirds[1]}]);
+    }
     function test_thumbnail_grid_stays_inside_zone_and_scrolls_when_crowded() {
         for (const width of [280, 440, 680, 940])
             for (const height of [220, 360, 1000])

@@ -610,7 +610,7 @@ Las ventanas minimizadas en `special:quickshell-dock` quedan fuera; se restauran
 
 ### Distribuciones al arrastrar al borde superior
 
-Arrastra una ventana por Hyprbar, por su barra propia o con Super y el botón izquierdo hasta los primeros 24 px del monitor. Baja al selector, elige una zona y suelta el botón: mitades, proporciones 1/3–2/3, tercios, cuadrantes, área completa y dos variantes para tres ventanas (una mitad completa a la izquierda o a la derecha y dos cuartos apilados al lado contrario). La vista previa respeta la barra, el dock y la barra de título; alejarse hacia abajo o soltar fuera de las zonas cancela. Cada monitor usa sus propias coordenadas, sin nombres de pantalla fijos.
+Arrastra una ventana por Hyprbar, por su barra propia o con Super y el botón izquierdo hasta los primeros 24 px del monitor. Baja al selector, elige una zona y suelta el botón: mitades, una ventana arriba y otra abajo, proporciones 1/3–2/3, tercios, cuadrantes, área completa y dos variantes para tres ventanas (una mitad completa a la izquierda o a la derecha y dos cuartos apilados al lado contrario). La vista previa respeta la barra, el dock y la barra de título; alejarse hacia abajo o soltar fuera de las zonas cancela. Cada monitor usa sus propias coordenadas, sin nombres de pantalla fijos.
 
 En Ajustes → Ventanas → Distribución está **Snap sin márgenes**. Es una preferencia global opcional, desactivada inicialmente,
 guardada en `state/appearance.json`. Solo las ventanas ajustadas mediante Snap o
@@ -624,16 +624,21 @@ a una recarga de configuración mediante etiquetas, sin guardar datos en Git.
 El selector superior de Snap deja **Completa al extremo derecho**. Filtra los otros
 diseños según el área útil del monitor del arrastre (escala, rotación y reservas
 incluidas): cada zona debe disponer de al menos 480 × 240 píxeles lógicos. Así,
-en 1366 × 768 ofrece cinco diseños y en 1920 × 1080 los ocho actuales. El panel
-se estrecha cuando hay menos opciones. Los índices originales se conservan al
-enviar el diseño al adaptador; el ajuste Completa al soltar arriba sigue activo.
+en 1366 × 768 ofrece seis diseños y en 1920 × 1080 los nueve actuales. El panel
+se estrecha cuando hay menos opciones. El ajuste
+Completa al soltar arriba sigue activo.
+
+Al soltar, `config/snap_layout.lua` coloca la ventana dentro de Hyprland en un solo paso; si queda
+una única ventana y una única zona, las dos se mueven a la vez y el foco sigue en la arrastrada. El
+movimiento usa el muelle `geometrySpring` de `config/animation.lua`, y el selector y la vista previa
+se funden mientras las ventanas llegan.
 
 
 Snap Assist completa automáticamente el último hueco de cualquier disposición
 cuando queda una sola ventana candidata y una sola zona libre. No muestra una
 selección redundante; si quedan varias ventanas o destinos posibles, mantiene
-la elección manual. La colocación automática usa la misma cola y las mismas
-validaciones de identidad, monitor, workspace y geometría que la manual; un
+la elección manual, y la última ventana acompaña a la penúltima que se elige.
+La colocación automática usa las mismas validaciones de identidad, monitor, workspace y geometría que la manual; un
 error no provoca reintentos automáticos en bucle.
 
 `SnapState` escucha un puente nativo que consulta los arrastres reales de Hyprland; no captura los clics ni crea atajos globales. El módulo `config/window_drag_geometry.lua` de Hyprland recupera el tamaño libre al extraer una ventana y redistribuye las restantes. El puente permite reanclar únicamente el arrastre MOVE flotante actual, con dirección/PID/identidad estable validados, tras ese cambio de tamaño; usa la API pública del controlador sin iniciar gestos. También asocia cada MOVE flotante al botón físico que lo inició: al soltar ese mismo botón, finaliza únicamente el arrastre verificado si Hyprland todavía lo mantiene activo y entrega a Snap la posición exacta de la suelta. Así no hace falta un segundo clic sobre el selector. Los clics sin superar el umbral de arrastre, las sueltas de otros botones y las identidades reutilizadas no provocan un Snap. La identidad de arrastre normaliza el ID hexadecimal de Lua y el entero del puente nativo (Hyprland 0.57); una celda sin márgenes también se reconoce tras recargar. El selector no recibe entrada ni toma el foco. El puente se compila en la caché con GCC y los headers de `pkg-config hyprland`, comprueba el ABI antes de cargar y se recompila si cambian el código o la versión instalada. `qs ipc call snap status` muestra disponibilidad y errores. Los movimientos finales validan dirección, PID, identidad estable y monitor. Ese mismo puente observa las solicitudes nativas de minimizar de Wayland y XWayland y las envía a la cola del dock; los botones propios de las aplicaciones utilizan así el aparcamiento, la animación y la restauración existentes. Véase [Minimizar y restaurar](modules/dock/README.md#minimizar-y-restaurar-en-hyprland). Las solicitudes nativas de maximizar/restaurar se entregan a Snap: usan su zona Completa flotante y recuperan el tamaño anterior al restaurar. Hyprbar utiliza la misma operación; los atajos nativos de Hyprland permanecen disponibles.

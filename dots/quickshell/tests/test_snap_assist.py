@@ -24,7 +24,6 @@ class SnapAssistTests(unittest.TestCase):
         self.clients = [self.anchor, self.b, self.c, client('0xddd',104,'ddd',workspace='3'),
                         client('0xeee',105,'eee',monitor=0), client('0xfff',106,'fff',workspace='special:quickshell-dock')]
         self.monitor = {'id': 1, 'name': 'HDMI-A-1'}
-        self.request = dict(action='inspect', address='0xaaa', expectedPid=101, stableId=0xaaa, monitor='HDMI-A-1', layout=0, zone=1)
         query = patch.object(snap, 'query', side_effect=lambda name: self.clients if name=='clients' else [self.monitor])
         query.start(); self.addCleanup(query.stop)
         sleep = patch.object(snap.time, 'sleep')
@@ -32,21 +31,18 @@ class SnapAssistTests(unittest.TestCase):
         output = patch.object(snap.subprocess, 'check_output', return_value='ok')
         self.execute = output.start(); self.addCleanup(output.stop)
 
+    def context(self, quadrants=False):
+        # What config/snap_layout.lua returns after a drop on the right half or the top right corner.
+        zones = [[0,0,.5,.5],[.5,0,.5,.5],[0,.5,.5,.5],[.5,.5,.5,.5]] if quadrants else [[0,0,.5,1],[.5,0,.5,1]]
+        describe = lambda w: dict(snap.identity(w), title=w['title'], appId=w['class'])
+        return {'monitor': 'HDMI-A-1', 'monitorId': 1, 'workspace': '2', 'anchorRect': zones[1], 'baseZones': zones,
+                'anchor': dict(describe(self.anchor), at=list(self.anchor['at']), size=list(self.anchor['size'])),
+                'candidates': [describe(self.b), describe(self.c)]}
+
     def request_complete(self):
-        context = snap.apply(self.request)['context']
+        context = self.context()
         placements = [dict(context['candidates'][0], rect=[0,0,.5,.5]), dict(context['candidates'][1], rect=[0,.5,.5,.5])]
         return dict(action='assist', context=copy.deepcopy(context), placements=placements)
-
-    def test_suggestions_only_include_same_workspace_and_monitor(self):
-        context = snap.apply(self.request)['context']
-        self.assertEqual([w['address'] for w in context['candidates']], ['0xbbb','0xccc'])
-        self.assertEqual(context['anchorRect'], [.5,0,.5,1])
-        self.execute.assert_not_called()
-
-    def test_no_assistant_for_full_area_or_no_other_windows(self):
-        self.assertIsNone(snap.apply(dict(self.request,layout=5,zone=0))['context'])
-        self.clients = [self.anchor]
-        self.assertIsNone(snap.apply(self.request)['context'])
 
     def test_all_guards_run_before_any_move_and_anchor_is_not_resized(self):
         result = snap.apply(self.request_complete())
@@ -58,6 +54,8 @@ class SnapAssistTests(unittest.TestCase):
         self.assertIn('w0.stable_id==3003',code)
         self.assertIn('.snap(targets[1],m,0,0,0.5,0.5)',code)
         self.assertIn('.snap(targets[2],m,0,0.5,0.5,0.5)',code)
+        # The window the user chose keeps the focus, not the one that came along.
+        self.assertIn('hl.dsp.focus({window="address:0xbbb"})',code)
 
     def test_stale_identity_prevents_entire_batch(self):
         request = self.request_complete()
@@ -94,7 +92,7 @@ class SnapAssistTests(unittest.TestCase):
         self.execute.assert_not_called()
 
     def test_each_click_places_only_one_and_returns_unplaced_candidates(self):
-        context = snap.apply(dict(self.request, layout=4, zone=1))['context']
+        context = self.context(quadrants=True)
         result = snap.apply(dict(action='assist', context=context,
                                 placements=[dict(context['candidates'][0], rect=[0,0,.5,.5])]))
         self.assertEqual(result['placed'], 1)
@@ -115,7 +113,7 @@ class SnapAssistTests(unittest.TestCase):
         self.assertEqual(next_result['context']['candidates'], [])
 
     def test_already_placed_window_is_guarded_between_clicks(self):
-        context = snap.apply(dict(self.request, layout=4, zone=1))['context']
+        context = self.context(quadrants=True)
         result = snap.apply(dict(action='assist', context=context,
                                 placements=[dict(context['candidates'][0], rect=[0,0,.5,.5])]))
         self.execute.reset_mock()
@@ -131,7 +129,7 @@ class SnapAssistTests(unittest.TestCase):
         self.execute.assert_not_called()
 
     def test_a_filled_zone_cannot_be_selected_again(self):
-        context = snap.apply(dict(self.request, layout=4, zone=1))['context']
+        context = self.context(quadrants=True)
         result = snap.apply(dict(action='assist', context=context,
                                 placements=[dict(context['candidates'][0], rect=[0,0,.5,.5])]))
         self.execute.reset_mock()

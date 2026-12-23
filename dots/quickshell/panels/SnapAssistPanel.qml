@@ -16,6 +16,7 @@ PanelWindow {
     readonly property var context: state.assist
     readonly property var availableArea: Snap.area(state.monitorData, AppearanceSettings.snapFlush)
     property int highlighted: 0
+    property bool revealed: false
     WlrLayershell.namespace: "quickshell-snap-assist"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
@@ -28,7 +29,10 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     visible: context !== null && context.monitor === outputName && (!state.automaticPlacement || state.error.length > 0)
-    onVisibleChanged: if (visible) {
+    onVisibleChanged: {
+        revealed = visible;
+        if (!visible)
+            return;
         highlighted = 0;
         keyboard.forceActiveFocus();
     }
@@ -70,6 +74,10 @@ PanelWindow {
             y: panel.availableArea.y + box.y
             width: box.width
             height: box.height
+            // Clear while its window arrives.
+            readonly property bool filling: panel.state.filling.some(rect => Assist.overlap(rect, modelData))
+            opacity: panel.revealed && !filling ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: zone.filling ? 90 : 180; easing.type: Easing.OutCubic } }
             radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 6 : 20)
             color: Theme.alpha(Theme.surface, chosen ? 0.76 : 0.48)
             border.color: chosen ? Theme.alpha(Theme.text, 0.3) : Appearance.hairline

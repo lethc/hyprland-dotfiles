@@ -1,12 +1,12 @@
     property var catalog: [] // Injected from the production JSON by test_snap_picker.py.
     function test_monitor_options_keep_complete_last_and_backend_indices() {
-        verify(catalog.length === 8);
+        verify(catalog.length === 9);
         for (const sample of [
-            {width:1366,height:768,scale:1,transform:0,count:5},
-            {width:1920,height:1080,scale:1,transform:0,count:8},
-            {width:2732,height:1536,scale:2,transform:0,count:5},
-            {width:1080,height:1920,scale:1,transform:1,count:8},
-            {width:768,height:1366,scale:1,transform:0,count:1},
+            {width:1366,height:768,scale:1,transform:0,count:6},
+            {width:1920,height:1080,scale:1,transform:0,count:9},
+            {width:2732,height:1536,scale:2,transform:0,count:6},
+            {width:1080,height:1920,scale:1,transform:1,count:9},
+            {width:768,height:1366,scale:1,transform:0,count:2},
             {width:960,height:500,scale:1,transform:0,count:1}
         ]) {
             const options=Logic.options(catalog,Object.assign({reserved:[0,24,0,0]},sample));
@@ -28,8 +28,8 @@
             const full=Logic.drop(options,width,width/2,0,true);
             compare(options[full.layout].sourceIndex,Logic.complete(catalog).layout);
         }
-        compare(catalog[5].name,"Completa"); // Presentation must not reorder the adapter's definitions.
+        compare(catalog[1].zones,[[0,0,1,.5],[0,.5,1,.5]]); // One above the other, next to the halves.
         const reserved=Logic.options(catalog,{width:1920,height:1080,scale:1,transform:0,reserved:[300,24,300,0]});
-        compare(reserved.length,5);
+        compare(reserved.length,6);
         compare(Logic.options(catalog,null).length,1);
     }

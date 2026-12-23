@@ -17,6 +17,17 @@ function automaticPlacement(context) {
     return zones.length === 1 ? {window: context.candidates[0], rect: zones[0]} : null;
 }
 
+// The placements of a choice: when it leaves a single window and a single zone, that
+// window goes along, so that both move together.
+function placements(context, window, rect) {
+    const placed = Object.assign({}, window, {rect: rect});
+    const last = automaticPlacement(Object.assign({}, context, {
+        candidates: context.candidates.filter(other => other.address !== window.address),
+        fixed: (context.fixed || []).concat([placed])
+    }));
+    return last ? [placed, Object.assign({}, last.window, {rect: last.rect})] : [placed];
+}
+
 // Center each row. Crowded zones scroll instead of making thumbnails illegible.
 function thumbnails(count, width, height) {
     if (count < 1) return {height: 0, boxes: []};

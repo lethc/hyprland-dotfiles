@@ -15,7 +15,7 @@ function options(layouts, monitor) {
     return selected.concat(full);
 }
 function picker(width, count) {
-    const w = Math.max(1, Math.min(820, width - 32, 32 + count*100 + (count-1)*10));
+    const w = Math.max(1, Math.min(1040, width - 32, 32 + count*100 + (count-1)*10));
     return {x: (width-w)/2, y: 40, width: w, height: 124, cardWidth: (w-32-(count-1)*10)/count};
 }
 function zoneBox(zone, width, height, gap) {
