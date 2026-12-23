@@ -23,9 +23,12 @@ from oklch import from_oklch, oklch
 PREFIX = 'Nirvana-Accent-'
 SLOTS = ('A', 'B')
 MARKER = '.hypr-theme-generated'
-REVISION = '9'
+REVISION = '10'
 # The folder family: folder, folder-open, folder-documents, inode-directory, user-home...
 FAMILY = re.compile(r'^(folder|inode-directory$|user-home$|user-desktop$)')
+# The colours a folder can be given one by one (Dolphin's "New folder" dialog). They stay as drawn, and go
+# along with the generated theme: Qt gives up on `folder-green` at its `folder` before looking further.
+PRESETS = re.compile(r'^folder-(black|blue|brown|cyan|green|grey|magenta|orange|red|violet|yellow)$')
 # The monochrome symbols of the Places sidebar (Dolphin, GTK file choosers). The generated theme comes
 # first in the lookup, so its coloured `user-home` & co would shadow them; carrying the symbolic ones
 # along, painted in the accent, keeps the sidebar monochrome and still adaptive.
@@ -109,10 +112,8 @@ def accent_symbolic(text, accent):
     return re.sub(r'#[0-9a-fA-F]{6}\b|currentColor', colour, text)
 
 
-def symbolic_places(base, accent):
-    """The accent-painted SVG of every sidebar symbol that `base` provides."""
-    from icon_runtime import icon_map
-    found = icon_map(base)
+def symbolic_places(found, accent):
+    """The accent-painted SVG of every sidebar symbol among the icons `found`."""
     files = {}
     for name in SYMBOLIC_PLACES + PLAIN_SYMBOLS:
         uri = found.get(name)
@@ -146,13 +147,12 @@ def theme_chain_of(base):
                 queue.extend(part.strip() for part in line.split('=', 1)[1].split(','))
 
 
-def small_devices(base, accent):
+def small_devices(base, found, accent):
     """The sidebar-sized drive symbols painted in the accent, and the large artwork to keep.
 
     Nirvana draws drives as mono symbols at 16-24 px and in full colour above that, under one name.
     Returns {(size, name): svg} and {name: path of the large artwork}.
     """
-    from icon_runtime import icon_map
     small = {}
     for theme in theme_chain_of(base):
         for size in SMALL_SIZES:
@@ -165,7 +165,7 @@ def small_devices(base, accent):
                     continue
                 if 'current-color-scheme' in text:
                     small[(size, path.stem)] = accent_symbolic(text, accent)
-    found, large = icon_map(base), {}
+    large = {}
     for name in {name for _, name in small}:
         uri = found.get(name)
         path = Path(unquote(urlparse(uri).path)) if uri else None
@@ -174,10 +174,9 @@ def small_devices(base, accent):
     return small, large
 
 
-def classic_icons(base, files):
+def classic_icons(found, files):
     """{new name: original artwork} for every plain name the accent symbols took over."""
-    from icon_runtime import icon_map
-    found, classic = icon_map(base), {}
+    classic = {}
     for name, original in CLASSIC.items():
         uri = found.get(original)
         if original in files and uri:
@@ -185,8 +184,31 @@ def classic_icons(base, files):
     return classic
 
 
+def preset_folders(found):
+    """The folders in a colour of their own, as they are drawn. A copy each, also of the one that is a
+    link to `folder`: a link would lead to the tinted folder."""
+    files = {}
+    for name, uri in found.items():
+        path = Path(unquote(urlparse(uri).path))
+        # Only full drawings: some themes have just a small outline under these names.
+        if PRESETS.match(name) and path.suffix == '.svg' and path.parent.name == 'scalable':
+            files[name] = path.read_text(errors='replace')
+    return files
+
+
 def stamp(base, accent):
     return f'{base}|{accent.lower()}|{REVISION}'
+
+
+def installation(base):
+    """Changes when `base` is installed again, whose drawings may be others; empty while it is not there."""
+    from icon_runtime import icon_roots
+    for root in icon_roots():
+        try:
+            return str((root / base / 'index.theme').stat().st_ctime_ns)
+        except OSError:
+            continue
+    return ''
 
 
 def read_stamp(theme):
@@ -199,12 +221,11 @@ def read_stamp(theme):
     return None
 
 
-def tinted_folders(base, rotation, factor):
-    """The recoloured SVG of every folder name of `base` that has blue in it, plus its aliases."""
-    from icon_runtime import icon_map
+def tinted_folders(found, rotation, factor):
+    """The recoloured SVG of every folder name among `found` that has blue in it, plus its aliases."""
     files, links, done = {}, {}, {}
-    for name, uri in sorted(icon_map(base).items()):
-        if not (FAMILY.match(name) or FILE_MANAGERS.match(name)) or name.endswith('-symbolic'):
+    for name, uri in sorted(found.items()):
+        if not (FAMILY.match(name) or FILE_MANAGERS.match(name)) or PRESETS.match(name) or name.endswith('-symbolic'):
             continue
         path = Path(unquote(urlparse(uri).path))
         if path.suffix != '.svg':
@@ -282,21 +303,31 @@ def ensure(base, accent, current=None, icons=None, before_write=None):
     `before_write` is called just before a theme is generated, for callers that report slow work.
     """
     icons = icons or icons_home()
-    wanted = stamp(base, accent)
+    installed = installation(base)
+    wanted = stamp(base, accent) + '|' + installed
     for slot in SLOTS:
         theme = icons / (PREFIX + slot)
-        if (theme / MARKER).is_file() and read_stamp(theme) == wanted:
+        if not (theme / MARKER).is_file():
+            continue
+        # While an installer swaps `base` for a new copy, what is in use stays.
+        written = read_stamp(theme) or ''
+        if written == wanted or not installed and written.startswith(wanted):
             return PREFIX + slot
+    from icon_runtime import icon_map
+    # Every icon of `base` by name. Walking the themes takes seconds, so it is done once.
+    found = icon_map(base)
     rotation, factor = accent_shift(accent)
-    files, links = tinted_folders(base, rotation, factor)
+    files, links = tinted_folders(found, rotation, factor)
     if not files:
         return base
-    files.update(symbolic_places(base, accent))
+    files.update(symbolic_places(found, accent))
+    files.update(preset_folders(found))
     slot = 'B' if current == PREFIX + 'A' else 'A'
     target = icons / (PREFIX + slot)
     if (target.exists() or target.is_symlink()) and not (target / MARKER).is_file():
         return base
     if before_write:
         before_write()
-    write_theme(target, base, wanted, slot, files, links, *small_devices(base, accent), classic_icons(base, files))
+    write_theme(target, base, wanted, slot, files, links, *small_devices(base, found, accent),
+                classic_icons(found, files))
     return PREFIX + slot

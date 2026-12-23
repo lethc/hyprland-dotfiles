@@ -98,6 +98,7 @@ class ThemeFixture:
         (scalable / 'inode-directory.svg').symlink_to('folder.svg')
         (scalable / 'folder-documents.svg').write_text(svg(BLUE, '#ffffff'))
         (scalable / 'folder-red.svg').write_text(svg('#d62d2d'))
+        (scalable / 'folder-blue.svg').symlink_to('folder.svg')
         (scalable / 'folder-symbolic.svg').write_text(svg(BLUE))
         (scalable / 'user-trash.svg').write_text(svg(BLUE))
         for symbol in ('user-home-symbolic', 'folder-downloads-symbolic', 'user-trash-symbolic'):
@@ -121,7 +122,7 @@ class GeneratedThemeTests(ThemeFixture, unittest.TestCase):
         self.assertEqual(name, 'Nirvana-Accent-A')
         theme = self.icons / name
         files = sorted(path.name for path in (theme / 'places/scalable').iterdir())
-        self.assertEqual(files, ['folder-documents.svg', 'folder-downloads-symbolic.svg', 'folder.svg', 'inode-directory.svg', 'user-home-symbolic.svg', 'user-trash-classic.svg', 'user-trash-symbolic.svg', 'user-trash.svg'])
+        self.assertEqual(files, ['folder-blue.svg', 'folder-documents.svg', 'folder-downloads-symbolic.svg', 'folder-red.svg', 'folder.svg', 'inode-directory.svg', 'user-home-symbolic.svg', 'user-trash-classic.svg', 'user-trash-symbolic.svg', 'user-trash.svg'])
         self.assertTrue((theme / 'places/scalable/inode-directory.svg').is_symlink())
         self.assertNotEqual((theme / 'places/scalable/folder.svg').read_text(), svg(BLUE, SKY))
         index = (theme / 'index.theme').read_text()
@@ -130,6 +131,24 @@ class GeneratedThemeTests(ThemeFixture, unittest.TestCase):
         self.assertTrue((theme / folder_tint.MARKER).is_file())
         # The original theme is never edited.
         self.assertEqual((self.icons / 'Base/places/scalable/folder.svg').read_text(), svg(BLUE, SKY))
+
+    def test_a_folder_with_its_own_colour_keeps_it(self):
+        base = self.icons / 'Base/places'
+        (base / 'scalable/folder-cyan.svg').write_text(svg('#22b8cf'))
+        (base / '16').mkdir()
+        (base / '16/folder-green.svg').write_text(SYMBOL)
+        index = self.icons / 'Base/index.theme'
+        index.write_text(index.read_text().replace('apps/scalable\n\n', 'apps/scalable,places/16\n\n', 1) + '[places/16]\nSize=16\nContext=Places\n')
+        name = folder_tint.ensure('Base', '#ff3b2f')
+        places = self.icons / name / 'places/scalable'
+        self.assertEqual((places / 'folder-cyan.svg').read_text(), svg('#22b8cf'))
+        self.assertEqual((places / 'folder-red.svg').read_text(), svg('#d62d2d'))
+        # The blue one is a link to the plain folder there, but not to the tinted one here.
+        self.assertFalse((places / 'folder-blue.svg').is_symlink())
+        self.assertEqual((places / 'folder-blue.svg').read_text(), svg(BLUE, SKY))
+        self.assertNotEqual((places / 'folder.svg').read_text(), svg(BLUE, SKY))
+        # A small outline is not a coloured folder.
+        self.assertFalse((places / 'folder-green.svg').exists())
 
     def test_sidebar_symbols_stay_monochrome_and_take_the_accent(self):
         name = folder_tint.ensure('Base', '#ff3b2f')
@@ -214,8 +233,21 @@ class GeneratedThemeTests(ThemeFixture, unittest.TestCase):
         name = folder_tint.ensure('Base', '#ff3b2f')
         found = icon_map(name)
         self.assertIn(name + '/places/scalable/folder.svg', found['folder'])
-        self.assertIn('Base/places/scalable/folder-red.svg', found['folder-red'])
+        self.assertIn(name + '/places/scalable/folder-red.svg', found['folder-red'])
+        self.assertIn('Base/apps/scalable/firefox.svg', found['firefox'])
         self.assertIn(name + '/places/scalable/user-trash.svg', found['user-trash'])
+
+    def test_installing_the_icons_again_brings_their_new_drawings(self):
+        base = self.icons / 'Base'
+        first = folder_tint.ensure('Base', '#ff3b2f')
+        away = self.icons / 'being-replaced'
+        base.rename(away)
+        self.assertEqual(folder_tint.ensure('Base', '#ff3b2f', current=first), first)
+        shutil.copytree(away, base, symlinks=True)
+        (base / 'places/scalable/folder-cyan.svg').write_text(svg('#22b8cf'))
+        second = folder_tint.ensure('Base', '#ff3b2f', current=first)
+        self.assertNotEqual(second, first)
+        self.assertTrue((self.icons / second / 'places/scalable/folder-cyan.svg').is_file())
 
     def test_the_same_accent_keeps_its_name_and_is_not_rewritten(self):
         first = folder_tint.ensure('Base', '#ff3b2f')

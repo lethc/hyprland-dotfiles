@@ -66,13 +66,15 @@ generado, `Nirvana-Accent-A` o `-B`, que hereda de `Nirvana-Light`/`Nirvana-Dark
 oculto en los selectores y se guarda en `$XDG_DATA_HOME/icons`; los temas originales no se
 modifican. Como GTK y Dolphin solo recargan iconos cuando cambia el *nombre* del tema, cada
 acento nuevo se escribe en el nombre que no está en uso y se selecciona; el mismo acento
-conserva su nombre. Con el azul original de Deepin (`deepin-dark`, `deepin-light`) se usa
-el tema normal. Escritorio, GTK, Dolphin y los demás leen el nombre del tema seleccionado
+conserva su nombre, salvo que se vuelvan a instalar los iconos, para tomar sus dibujos
+nuevos. Con el azul original de Deepin (`deepin-dark`, `deepin-light`) se usa el tema normal. Escritorio, GTK, Dolphin y los demás leen el nombre del tema seleccionado
 (`iconTheme`), así que no requieren ajustes propios.
 
 Solo cambia los iconos que Nirvana dibuja en azul: las carpetas amarillas de Sevi
 (`folder-open`, `folder-download`, `folder-home`, `folder-image`…) y los demás iconos
-conservan su color.
+conservan su color. Tampoco cambian las carpetas a las que se da un color propio (`folder-red`,
+`folder-green`, `folder-blue`…, las del diálogo «Crear nueva carpeta» de Dolphin): el tema
+generado lleva una copia de cada una tal como la dibuja Nirvana.
 
 ### Iconos de cada estilo
 
