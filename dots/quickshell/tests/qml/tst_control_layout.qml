@@ -91,11 +91,11 @@ TestCase {
         }
     }
     function test_drop_regions_handle_different_monitor_offsets() {
-        const regions={external:{bar:{x:0,y:0,width:1920,height:24},panel:{x:1552,y:80,width:344,height:800}},laptop:{bar:{x:1920,y:515,width:1366,height:24},panel:{x:2918,y:609,width:344,height:480}}};
-        compare(Controls.dropTarget(regions,3000,525),{place:"bar",output:"laptop"});
-        compare(Controls.dropTarget(regions,3000,700),{place:"panel",output:"laptop"});
+        const regions={external:{bar:{x:0,y:0,width:1920,height:24},panel:{x:1552,y:80,width:344,height:800}},laptop:{bar:{x:1920,y:156,width:1366,height:24},panel:{x:2918,y:250,width:344,height:480}}};
+        compare(Controls.dropTarget(regions,3000,166),{place:"bar",output:"laptop"});
+        compare(Controls.dropTarget(regions,3000,341),{place:"panel",output:"laptop"});
         compare(Controls.dropTarget(regions,1600,700),{place:"panel",output:"external"});
-        compare(Controls.dropTarget(regions,2100,850).place,"gallery");
+        compare(Controls.dropTarget(regions,2100,491).place,"gallery");
         compare(Controls.dropTarget(regions,1900,500).place,"gallery");
     }
     function test_resize_gesture_and_bilingual_registry() {

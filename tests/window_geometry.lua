@@ -104,7 +104,7 @@ local latest=make('31','normal-app',1200,700,500);geometry.on_open(latest);same(
 print('PASS: explicit placement survives opening, auxiliary fallback and later normal reflow')
 -- Normal openings never resize existing windows, even at three/four and
 -- beyond the bottom/right cascade boundary. Cover both screens and rotation.
-local outputs={monitor,{id=0,width=1366,height=768,scale=1,transform=0,x=1920,y=515,reserved={left=0,top=24,right=0,bottom=0}},
+local outputs={monitor,{id=0,width=1366,height=768,scale=1,transform=0,x=1920,y=156,reserved={left=0,top=24,right=0,bottom=0}},
  {id=2,width=1920,height=1080,scale=1.5,transform=1,x=-800,y=0,reserved={left=0,top=24,right=0,bottom=0}}}
 for _,output in ipairs(outputs) do
  windows={};geometry=dofile('config/window_geometry.lua')
@@ -165,7 +165,7 @@ print('PASS: small manually resized owners stay accessible; proportional cascade
 
 -- Flush Snap is opt-in and affects only explicit cells, never auxiliary/free windows.
 windows={};geometry=dofile('config/window_geometry.lua')
-monitor={id=1,width=1366,height=768,scale=1,transform=0,x=1920,y=515,reserved={left=0,top=24,right=0,bottom=0}}
+monitor={id=1,width=1366,height=768,scale=1,transform=0,x=1920,y=156,reserved={left=0,top=24,right=0,bottom=0}}
 local a=make('401','normal-app',6001,500,400)
 local b=make('402','normal-app',6002,500,400)
 local child=make('403','dialog',6003,320,240);child.parent_address=a.address
@@ -173,13 +173,13 @@ geometry.on_open(child);local child_before=save(child)
 geometry.snap(a,monitor,0,0,.5,1)
 geometry.snap(b,monitor,.5,0,.5,1)
 geometry.set_snap_flush(true)
-same(a,{1920,539,683,744});same(b,{2603,539,683,744});same(child,child_before)
+same(a,{1920,180,683,744});same(b,{2603,180,683,744});same(child,child_before)
 local function tagged(w)
  for _,tag in ipairs(w.tags) do if tag=='geometry-snap-flush' then return true end end
  return false
 end
 assert(tagged(a) and tagged(b) and not tagged(child))
-geometry.snap(a,monitor,0,0,1,1);same(a,{1920,539,1366,744})
+geometry.snap(a,monitor,0,0,1,1);same(a,{1920,180,1366,744})
 geometry.center(a);assert(not tagged(a));local free=save(a)
 geometry.set_snap_flush(false);same(a,free);assert(not tagged(b));same(child,child_before)
 assert(b.at.x>2603 and b.size.x<683)
@@ -187,8 +187,8 @@ print('PASS: flush Snap cells, complete zone, per-window corner tag, free/dialog
 
 geometry.set_snap_flush(true);geometry.snap(b,monitor,0,0,1,1)
 geometry=dofile('config/window_geometry.lua');geometry.set_snap_flush(true)
-same(b,{1920,539,1366,744});assert(tagged(b));same(a,free);same(child,child_before)
-geometry.set_snap_flush(false);assert(not tagged(b));assert(b.at.x==1929 and b.at.y==548)
+same(b,{1920,180,1366,744});assert(tagged(b));same(a,free);same(child,child_before)
+geometry.set_snap_flush(false);assert(not tagged(b));assert(b.at.x==1929 and b.at.y==189)
 print('PASS: explicit cell tags survive reload and preferences remain reversible')
 
 -- Whole or partial, every edge-to-edge cell has rounded corners unless Settings asks for square ones.
@@ -203,7 +203,7 @@ geometry.snap(c,monitor,0,0,.5,1);geometry.snap(d,monitor,.5,0,.5,1)
 geometry.set_snap_flush(true)
 assert(geometry.snap_corners()=='rounded','Rounded corners are the default')
 assert(has(c,'geometry-snap-flush') and not has(c,'geometry-snap-square') and has(d,'geometry-snap-flush') and not has(d,'geometry-snap-square'),'Partial cells are rounded like a whole one')
-geometry.snap(c,monitor,0,0,1,1);same(c,{1920,539,1366,744})
+geometry.snap(c,monitor,0,0,1,1);same(c,{1920,180,1366,744})
 assert(has(c,'geometry-snap-flush') and not has(c,'geometry-snap-square'),'A whole-area cell stays rounded by default')
 local before=save(c)
 geometry.set_snap_flush(true,'square')

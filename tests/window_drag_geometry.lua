@@ -1,7 +1,7 @@
 -- Run from ~/.config/hypr: lua tests/window_drag_geometry.lua
 package.path='./?.lua;'..package.path
 local windows,timers,operations={},{},{}
-local monitor={id=0,width=1366,height=768,scale=1,transform=0,x=1920,y=515,reserved={left=0,top=24,right=0,bottom=0}}
+local monitor={id=0,width=1366,height=768,scale=1,transform=0,x=1920,y=156,reserved={left=0,top=24,right=0,bottom=0}}
 hl={plugin={},dsp={window={}}}
 function hl.get_window(s) return windows[s:gsub('^address:','')] end
 function hl.get_windows() local list={};for _,w in pairs(windows) do if w.mapped then list[#list+1]=w end end;return list end
@@ -25,7 +25,7 @@ end
 local g
 local function reset() windows={};timers={};operations={};g=dofile('config/window_geometry.lua') end
 local function make(id,class)
- local w={address=tostring(id),pid=100+id,stable_id=id,class=class or 'normal-app',mapped=true,monitor=monitor,workspace={name='2'},tags={},at={x=2200,y=650},size={x=700,y=500},fullscreen=0,floating=true}
+ local w={address=tostring(id),pid=100+id,stable_id=id,class=class or 'normal-app',mapped=true,monitor=monitor,workspace={name='2'},tags={},at={x=2200,y=291},size={x=700,y=500},fullscreen=0,floating=true}
  windows[w.address]=w;return w
 end
 local function save(w) return {w.at.x,w.at.y,w.size.x,w.size.y} end

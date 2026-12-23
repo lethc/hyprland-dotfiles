@@ -119,13 +119,13 @@ class DockWindowTests(unittest.TestCase):
                 run.assert_not_called()
 
     def test_minimize_saves_exact_geometry_and_monitor_origin(self):
-        window=self.window(at=[2070,640],size=[900,540],floating=True,monitor=0,stableId="1ab",tags=["geometry-free-floating"],fullscreenClient=1)
+        window=self.window(at=[2070,281],size=[900,540],floating=True,monitor=0,stableId="1ab",tags=["geometry-free-floating"],fullscreenClient=1)
         def query(name):
-            return [window] if name=="clients" else [{"id":0,"name":"eDP-1","x":1920,"y":515}]
+            return [window] if name=="clients" else [{"id":0,"name":"eDP-1","x":1920,"y":156}]
         with patch.object(dock,"query",side_effect=query),patch.object(dock,"hypr"),patch.object(dock,"wait_workspace"):
             record=dock.act({"action":"minimize","address":"abc"})["record"]
         self.assertEqual(record["stableId"],"1ab")
-        self.assertEqual(record["geometry"],{"at":[2070,640],"size":[900,540],"floating":True,"freeFloating":True,"fullscreen":0,"fullscreenClient":1,"monitorName":"eDP-1","monitorOrigin":[1920,515]})
+        self.assertEqual(record["geometry"],{"at":[2070,281],"size":[900,540],"floating":True,"freeFloating":True,"fullscreen":0,"fullscreenClient":1,"monitorName":"eDP-1","monitorOrigin":[1920,156]})
 
     @unittest.skipUnless(shutil.which('lua'), 'Lua interpreter unavailable')
     def test_real_lua_dock_guard_accepts_hex_ids_without_accepting_recycled_windows(self):
@@ -144,11 +144,11 @@ assert(called=={expected},"dock identity mismatch")
 
     def test_restore_applies_saved_geometry_after_move_before_focus(self):
         window=self.window(workspace={"name":dock.PARKING_WORKSPACE},stableId="1ab")
-        record={"pid":123,"stableId":"1ab","workspace":"2","geometry":{"at":[2070,640],"size":[900,540],"monitorOrigin":[1920,515],"floating":True,"freeFloating":True,"fullscreen":0,"fullscreenClient":1}}
+        record={"pid":123,"stableId":"1ab","workspace":"2","geometry":{"at":[2070,281],"size":[900,540],"monitorOrigin":[1920,156],"floating":True,"freeFloating":True,"fullscreen":0,"fullscreenClient":1}}
         with patch.object(dock,"query",return_value=[window]),patch.object(dock,"hypr") as run,patch.object(dock,"wait_workspace"):
             dock.act({"action":"restore","address":"abc","record":record})
         code=run.call_args.args[1]
-        self.assertIn('restore_dock(w,2070,640,900,540,1920,515,true,true)',code)
+        self.assertIn('restore_dock(w,2070,281,900,540,1920,156,true,true)',code)
         self.assertLess(code.index('hl.dsp.window.move'),code.index('restore_dock'))
         self.assertLess(code.index('restore_dock'),code.index('hl.dsp.focus'))
         self.assertIn('internal=0,client=1',code)

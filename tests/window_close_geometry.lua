@@ -54,7 +54,7 @@ reset();a=make(1);b=make(2);local c=make(3);geometry.remember_existing();close(c
 close(b);flush();full(a)
 reset();a=make(1);b=make(2);c=make(3);geometry.remember_existing();close(c);close(b);flush();full(a)
 -- Other workspace/monitor, pinned utilities, and minimized windows do not move.
-reset();a=make(1);b=make(2);local other=make(3,'3');local otherMonitor={id=0,width=1366,height=768,scale=1,transform=0,x=1920,y=515,reserved={left=0,top=24,right=0,bottom=0}}
+reset();a=make(1);b=make(2);local other=make(3,'3');local otherMonitor={id=0,width=1366,height=768,scale=1,transform=0,x=1920,y=156,reserved={left=0,top=24,right=0,bottom=0}}
 local remote=make(4,'2',otherMonitor);local minimized=make(5,'special:quickshell-dock');local pinned=make(6);pinned.pinned=true
 geometry.remember_existing();close(b);flush();full(a);unchanged(other);unchanged(remote);unchanged(minimized);unchanged(pinned)
 -- Fullscreen viewers block automatic placement, and explicitly tiled survivors remain tiled.

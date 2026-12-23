@@ -1,7 +1,7 @@
 -- Run from ~/.config/hypr: lua tests/window_drag_geometry.lua
 package.path='./?.lua;'..package.path
 local windows,timers,operations={},{},{}
-local monitor={id=0,width=1366,height=768,scale=1,transform=0,x=1920,y=515,reserved={left=0,top=24,right=0,bottom=0}}
+local monitor={id=0,width=1366,height=768,scale=1,transform=0,x=1920,y=156,reserved={left=0,top=24,right=0,bottom=0}}
 hl={plugin={},dsp={window={}}}
 function hl.get_window(s) return windows[s:gsub('^address:','')] end
 function hl.get_windows() local list={};for _,w in pairs(windows) do if w.mapped then list[#list+1]=w end end;return list end
@@ -25,21 +25,21 @@ end
 local g
 local function reset() windows={};timers={};operations={};g=dofile('config/window_geometry.lua') end
 local function make(id,class)
- local w={address=tostring(id),pid=100+id,stable_id=id,class=class or 'normal-app',mapped=true,monitor=monitor,workspace={name='2'},tags={},at={x=2200,y=650},size={x=700,y=500},fullscreen=0,floating=true}
+ local w={address=tostring(id),pid=100+id,stable_id=id,class=class or 'normal-app',mapped=true,monitor=monitor,workspace={name='2'},tags={},at={x=2200,y=291},size={x=700,y=500},fullscreen=0,floating=true}
  windows[w.address]=w;return w
 end
 local function save(w) return {w.at.x,w.at.y,w.size.x,w.size.y} end
 local function same(w,r) assert(w.at.x==r[1] and w.at.y==r[2] and w.size.x==r[3] and w.size.y==r[4]) end
 
 reset();local a,b=make(1),make(2);local neighbour=save(b)
-g.restore_dock(a,2110,650,820,510,1920,515,true,true)
-assert(a.at.x==2110 and a.at.y==650 and a.size.x==820 and a.size.y==510 and a.floating)
+g.restore_dock(a,2110,291,820,510,1920,156,true,true)
+assert(a.at.x==2110 and a.at.y==291 and a.size.x==820 and a.size.y==510 and a.floating)
 same(b,neighbour);assert(not g.is_arranged(a))
 -- A moved monitor preserves relative coordinates, and unplugged output geometry fits.
 a.monitor={id=1,width=1920,height=1080,scale=1,transform=0,x=0,y=0,reserved={left=0,top=24,right=0,bottom=0}}
-g.restore_dock(a,2110,650,820,510,1920,515,true,true)
+g.restore_dock(a,2110,291,820,510,1920,156,true,true)
 assert(a.at.x==190 and a.at.y==135 and a.size.x==820)
-g.restore_dock(a,5000,-100,4000,3000,1920,515,true,true)
+g.restore_dock(a,5000,-100,4000,3000,1920,156,true,true)
 local area=g.area(a.monitor);assert(a.at.x>=area.x and a.at.y>=area.y and a.at.x+a.size.x<=area.x+area.width and a.at.y+a.size.y<=area.y+area.height)
 -- Title-bar height is included in bounds but saved client coordinates stay exact.
 hl.plugin.hyprbars={};hl.get_config=function(k) if k=='plugin:hyprbars:enabled' then return true elseif k=='plugin:hyprbars:bar_height' then return 40 elseif k=='general:border_size' then return 1 end return 0 end
