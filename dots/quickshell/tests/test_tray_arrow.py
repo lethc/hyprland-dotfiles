@@ -1,0 +1,117 @@
+"""The arrow that folds the bar's tray icons: where it sits, what it hides and what it remembers."""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+RUNNER = Path('/usr/lib/qt6/bin/qmltestrunner')
+
+SINGLETONS = {
+    'Theme': 'property color text: "white"; property color accent: "blue"; property color muted: "gray"; property color orange: "orange"; property color red: "red"; property bool busy: false; property string displayName: ""; function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) } function cycle() {}',
+    'Appearance': 'property color hover: "gray"; property color pressed: "gray"; property color selection: "blue"; property int barControlHeight: 20; property int barControlSpacing: 8; property string uiFont: "sans"',
+    'DesktopStyle': 'property bool i3: false; property bool kali: false; property bool deepin: false',
+    'Language': 'function t(s) { return s } function tr(es, en) { return es }',
+    'BarLayout': 'property bool unlocked: false; property var saved: []; property var moved: []; property var preview: []; function arrange(keys) { return saved.filter(k => keys.includes(k)).concat(keys.filter(k => !saved.includes(k))) } function arrangeOutput(keys) { return keys } function publishPreview(output, side, items) { preview = items } function move(key, before, keys) { moved = keys }',
+    'ControlCenter': 'property var drag: null; signal geometryRequested; signal barDrop(string id, string output, real globalX); function managed(k) { return false } function inBar(id) { return ["vpn", "volume", "clock"].includes(id) } function barIdsFor(o) { return [] } function barKey(id) { return id } function arrangeBar(keys) { return keys } function controlIdForKey(k) { return k } function setRegion() {}',
+    'AppearanceSettings': 'property string systemStatsMode: "compact"; property bool trayExpanded: true; function setTrayExpanded(v) { trayExpanded = v }',
+    'PresentationMode': 'property bool active: false; property string description: ""',
+    'UPower': 'property var displayDevice: ({isLaptopBattery: false, percentage: 0, state: 0}); property bool onBattery: false',
+    'UPowerDeviceState': 'property int charging: 1',
+    'SystemTray': 'property var list: []; readonly property var items: ({values: list})',
+}
+TEST = '''import QtQuick
+import QtTest
+import "core"
+import "bar"
+import "core/BarDefaults.js" as Defaults
+TestCase {
+ id: test; name: "TrayArrow"; when: windowShown; visible: true; width: 600; height: 40
+ QtObject { id: bar; property var screen: ({name: "eDP-1"}); property var monitor: null; property int width: 1366; property Item contentItem: test }
+ QtObject { id: desktop; property string audioIcon: "volume_up"; property var audioStatus: ({percentage: 5}); property string memory: "1"; property string cpu: "1"; property var disk: null; property var networkTraffic: null }
+ QtObject { id: service; property bool busy: false; property bool active: false; property var state: ({}); property bool available: false; property string summary: "off"; property bool enabled: false; property string error: ""; property bool upgrading: false; property string barIcon: ""; property string barLabel: ""; property string tooltip: ""; property var status: ({icon: "wifi"}); property bool shown: false; function dataFor(id) { return {} } }
+ StatusModules { id: status; x: 100; barWindow: bar; desktop: desktop; hub: null; network: service; updates: service; sunset: service; vpn: service; bluetooth: service; controlProvider: service }
+ function init() {
+  BarLayout.unlocked = false; BarLayout.saved = []; DesktopStyle.deepin = false; AppearanceSettings.trayExpanded = true;
+  SystemTray.list = [{id: "a", title: ""}, {id: "blueberry", title: ""}, {id: "b", title: ""}];
+  settle();
+ }
+ function settle() { tryVerify(() => status.trayReveal === (status.trayFolded ? 0 : 1)); waitForPolish(test); wait(30) }
+ function slots() { return status.children.filter(c => c.reorderKey !== undefined && c.visible).sort((a, b) => a.x - b.x) }
+ function keys() { return slots().map(c => c.reorderKey) }
+ function arrow() { return slots().find(c => c.reorderKey === "tray-toggle") }
+ function test_a_click_hides_the_icons_and_another_brings_them_back() {
+  compare(keys(), ["tray:a%3A", "tray:b%3A", "tray-toggle", "vpn", "volume", "clock"]);
+  const wide = status.width, right = arrow().x + arrow().width; compare(arrow().control.icon, "chevron_right");
+  mouseClick(arrow(), 8, 8); compare(AppearanceSettings.trayExpanded, false); settle();
+  compare(keys(), ["tray-toggle", "vpn", "volume", "clock"]); compare(arrow().control.icon, "chevron_left");
+  // Two 14 px icons and their gaps; nothing of them is left behind.
+  compare(arrow().x, 0); compare(wide - status.width, 2 * (14 + 8));
+  mouseClick(arrow(), 8, 8); compare(AppearanceSettings.trayExpanded, true); settle();
+  compare(status.width, wide); compare(arrow().x + arrow().width, right); compare(slots()[0].opacity, 1);
+ }
+ function test_the_icons_slide_instead_of_jumping() {
+  const wide = status.width; AppearanceSettings.trayExpanded = false; wait(60);
+  verify(status.trayReveal > 0 && status.trayReveal < 1); waitForPolish(test);
+  verify(status.width < wide && status.width > wide - 44); settle();
+ }
+ function test_it_follows_the_last_icon_where_the_user_put_them() {
+  BarLayout.saved = ["volume", "tray:b%3A", "vpn", "tray:a%3A", "clock"]; settle();
+  compare(keys(), ["volume", "tray:b%3A", "vpn", "tray:a%3A", "tray-toggle", "clock"]);
+  AppearanceSettings.trayExpanded = false; settle(); compare(keys(), ["volume", "vpn", "tray-toggle", "clock"]);
+ }
+ function test_no_icons_no_arrow() {
+  SystemTray.list = [{id: "blueberry", title: ""}]; settle(); compare(keys(), ["vpn", "volume", "clock"]);
+ }
+ function test_editing_the_bar_shows_the_tray_and_never_saves_the_arrow() {
+  AppearanceSettings.trayExpanded = false; settle(); BarLayout.unlocked = true; settle();
+  compare(keys(), ["tray:a%3A", "tray:b%3A", "vpn", "volume", "clock"]);
+  status.drop("tray:a%3A", 500); tryVerify(() => BarLayout.moved.length > 0); verify(!BarLayout.moved.includes("tray-toggle"));
+  verify(!BarLayout.preview.some(item => item.key === "tray-toggle"));
+ }
+ function test_deepin_keeps_its_own_arrow() {
+  DesktopStyle.deepin = true; settle(); compare(keys(), ["vpn", "volume", "clock"]);
+  status.deepinExpanded = true; settle(); compare(keys(), ["tray:a%3A", "tray:b%3A", "vpn", "volume", "clock"]); status.deepinExpanded = false;
+ }
+}
+'''
+
+
+class TrayArrowTests(unittest.TestCase):
+    @unittest.skipUnless(RUNNER.exists(), 'Qt Quick Test is unavailable')
+    def test_arrow(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for folder in ('core', 'widgets', 'bar'):
+                (root / folder).mkdir()
+            for name, body in SINGLETONS.items():
+                (root / f'core/{name}.qml').write_text(f'pragma Singleton\nimport QtQuick\nQtObject {{ {body} }}\n')
+            (root / 'core/qmldir').write_text(''.join(f'singleton {name} 1.0 {name}.qml\n' for name in SINGLETONS))
+            for name in ('BarDefaults', 'BluetoothLogic', 'NetworkRate'):
+                shutil.copyfile(ROOT / f'core/{name}.js', root / f'core/{name}.js')
+            for name in ('BarTile', 'StatusTile', 'BarReorderItem'):
+                shutil.copyfile(ROOT / f'widgets/{name}.qml', root / f'widgets/{name}.qml')
+            for name, body in {'SurfaceEdge': 'property real radius; property real strength',
+                               'BarTooltip': 'property var target; property string text; property bool hovered',
+                               'BusyCursor': 'property bool busy', 'ControlCenterGlyph': '',
+                               'BatteryGlyph': 'property bool charging; property real percentage; property bool plugged',
+                               'RingMetric': 'property string metricKey; property string title; property string label; property string symbol; property string tooltipText; property real value; signal clicked; signal rightClicked'}.items():
+                (root / f'widgets/{name}.qml').write_text(f'import QtQuick\nItem {{ {body} }}\n')
+            (root / 'bar/TrayItem.qml').write_text('import QtQuick\nItem { property var item; property var barWindow; signal menuRequested(var item, real positionX); implicitWidth: 14; implicitHeight: 20 }\n')
+            (root / 'bar/BarClock.qml').write_text('import QtQuick\nItem { property bool compact; signal calendarRequested(var item); signal notificationsRequested(var item); signal pointed(string tab); signal menuRequested(var item); implicitWidth: 60; implicitHeight: 20 }\n')
+            source = (ROOT / 'modules/bar/StatusModules.qml').read_text()
+            for line in ('import Quickshell\n', 'import Quickshell.Services.UPower\n', 'import Quickshell.Services.SystemTray\n'):
+                source = source.replace(line, '')
+            source = source.replace('"../../', '"../').replace('model: SystemTray.items\n', 'model: SystemTray.items.values\n')
+            (root / 'bar/StatusModules.qml').write_text(source)
+            (root / 'tst_tray.qml').write_text(TEST)
+            result = subprocess.run([str(RUNNER), '-input', str(root / 'tst_tray.qml')], text=True, capture_output=True, timeout=30,
+                                    env={**os.environ, 'QT_QPA_PLATFORM': 'offscreen', 'QT_QUICK_BACKEND': 'software'})
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertNotIn('TypeError', result.stdout + result.stderr)
+
+
+if __name__ == '__main__':
+    unittest.main()

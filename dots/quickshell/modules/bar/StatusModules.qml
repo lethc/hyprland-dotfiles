@@ -40,15 +40,25 @@ GridLayout {
     signal clockMenuRequested(var item)
 
     property bool deepinExpanded:false
-    // Deepin's arrow folds only the tray icons; every other control stays
-    // in the bar. Editing the bar shows the tray so it can be arranged.
-    readonly property bool compactDeepin:DesktopStyle.deepin && !deepinExpanded && !BarLayout.unlocked
+    // The arrow folds only the tray icons; every other control stays in the bar. Editing the
+    // bar shows the tray, without the arrow, so it can be arranged. Deepin has its own arrow,
+    // left of all the controls (BarWindow).
+    readonly property bool trayFolded: !BarLayout.unlocked && !(DesktopStyle.deepin ? deepinExpanded : AppearanceSettings.trayExpanded)
+    readonly property bool trayArrow: !DesktopStyle.deepin && !BarLayout.unlocked
+    property real trayReveal: trayFolded ? 0 : 1
+    readonly property bool trayShown: trayReveal > 0
+    Behavior on trayReveal {
+        NumberAnimation {
+            duration: 180
+            easing.type: Easing.OutCubic
+        }
+    }
     function showControl(id) {
         return (id === "presentation" && PresentationMode.active) || ControlCenter.inBar(id, barWindow.screen.name);
     }
     readonly property var extraControls: ControlCenter.barIdsFor(barWindow.screen.name).filter(id => !Defaults.status.includes(id))
     readonly property var defaultKeys: {
-        const keys = Defaults.right(SystemTray.items.values.map((item, index) => Defaults.trayHidden(item) ? "" : trayKey(item, index)).filter(key => key && !compactDeepin)).filter(key => key.startsWith("tray:") || status.showControl(key));
+        const keys = Defaults.right(SystemTray.items.values.map((item, index) => Defaults.trayHidden(item) ? "" : trayKey(item, index)).filter(key => key)).filter(key => key.startsWith("tray:") || status.showControl(key));
         const extras = extraControls.map(id => ControlCenter.barKey(id));
         keys.splice(Math.max(0, keys.indexOf("clock")), 0, ...extras);
         return keys;
@@ -58,10 +68,11 @@ GridLayout {
     // slots so per-monitor placements and drag targets keep their identities.
     readonly property string groupedMetricKey: AppearanceSettings.systemStatsMode === "grouped" && !BarLayout.unlocked
         ? arrangedKeys.find(key => Defaults.systemMetrics.includes(key)) || "" : ""
-    readonly property var orderedKeys: groupedMetricKey
+    readonly property var controlKeys: groupedMetricKey
         ? arrangedKeys.filter(key => key === groupedMetricKey || !Defaults.systemMetrics.includes(key))
         : arrangedKeys
-    readonly property var previewItems: orderedKeys.map(key => {
+    readonly property var orderedKeys: Defaults.foldTray(controlKeys, trayShown).filter(key => trayArrow || key !== Defaults.trayToggle)
+    readonly property var previewItems: controlKeys.map(key => {
         if (key.startsWith("tray:")) {
             const index = SystemTray.items.values.findIndex((item, index) => trayKey(item, index) === key), item = SystemTray.items.values[index];
             return {
@@ -171,7 +182,7 @@ GridLayout {
         Qt.callLater(() => {
             if (ControlCenter.managed(key))
                 ControlCenter.moveBarControl(barWindow.screen.name, ControlCenter.controlIdForKey(key), ControlCenter.controlIdForKey(before));
-            BarLayout.move(key, before, status.orderedKeys, "right", barWindow.screen.name);
+            BarLayout.move(key, before, status.controlKeys, "right", barWindow.screen.name);
         });
     }
     Repeater {
@@ -180,7 +191,12 @@ GridLayout {
             id: traySlot
             required property var modelData
             required property int index
-            visible: !status.compactDeepin && !Defaults.trayHidden(modelData)
+            visible: status.trayShown && !Defaults.trayHidden(modelData)
+            // They slide into the arrow, each with its gap.
+            opacity: status.trayReveal
+            clip: status.trayReveal < 1
+            Layout.preferredWidth: implicitWidth * status.trayReveal
+            Layout.rightMargin: -status.columnSpacing * (1 - status.trayReveal)
             reorderKey: status.trayKey(modelData, index)
             column: status.columnFor(reorderKey)
             reorderSurface: status
@@ -190,6 +206,21 @@ GridLayout {
                 barWindow: status.barWindow
                 onMenuRequested: (item, positionX) => status.trayRequested(item, positionX)
             }
+        }
+    }
+    BarReorderItem {
+        reorderKey: Defaults.trayToggle
+        visible: status.orderedKeys.includes(reorderKey)
+        column: status.columnFor(reorderKey)
+        reorderSurface: status
+        control: StatusTile {
+            anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: 18
+            icon: AppearanceSettings.trayExpanded ? "chevron_right" : "chevron_left"
+            interactive: true
+            tooltipText: AppearanceSettings.trayExpanded ? Language.tr("Ocultar los iconos de la bandeja", "Hide the tray icons") : Language.tr("Mostrar los iconos de la bandeja", "Show the tray icons")
+            Accessible.name: tooltipText
+            onClicked: AppearanceSettings.setTrayExpanded(!AppearanceSettings.trayExpanded)
         }
     }
     BarReorderItem {

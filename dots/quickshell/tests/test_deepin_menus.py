@@ -179,11 +179,12 @@ TestCase {
         extra = source[source.index('readonly property var extraControls'):source.index('\n', source.index('readonly property var extraControls'))]
         # Controls never depend on the arrow or the style.
         for line in (show, extra):
-            self.assertNotIn('compactDeepin', line)
+            self.assertNotIn('trayFolded', line)
             self.assertNotIn('deepin', line.lower())
         # Collapsed, every tray icon is hidden; expanded, all of them show.
-        self.assertIn('visible:!status.compactDeepin\n', source)
-        self.assertIn('.filter(() => !compactDeepin)', source)
+        self.assertIn('DesktopStyle.deepin ? deepinExpanded :', source)
+        self.assertIn('visible: status.trayShown && !Defaults.trayHidden(modelData)', source)
+        self.assertIn('Defaults.foldTray(controlKeys, trayShown)', source)
         bar = (ROOT / 'modules/bar/BarWindow.qml').read_text()
         self.assertIn('visible:DesktopStyle.deepin && SystemTray.items.values.length > 0', bar)
 

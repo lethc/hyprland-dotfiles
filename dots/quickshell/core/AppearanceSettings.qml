@@ -18,6 +18,8 @@ Scope {
     readonly property bool workspaceNameItalic: snapshot.workspaceNameItalic === true
     readonly property bool workspaceNameOutline: snapshot.workspaceNameOutline === true
     readonly property string systemStatsMode: ["grouped", "rings"].includes(snapshot.systemStatsMode) ? snapshot.systemStatsMode : "compact"
+    // The bar's tray, unfolded or behind its arrow; Deepin's has its own.
+    readonly property bool trayExpanded: snapshot.trayExpanded !== false
     readonly property string updatesCountMode: snapshot.updatesCountMode === "sources" ? "sources" : "total"
     readonly property string webSearchEngine: typeof snapshot.webSearchEngine === "string" ? snapshot.webSearchEngine : "g"
     readonly property var clock: ClockFormat.settings(snapshot)
@@ -100,6 +102,14 @@ Scope {
         if (!ready || !["compact", "rings", "grouped"].includes(mode)) return;
         error = "";
         snapshot = Object.assign({}, snapshot, {version: 1, systemStatsMode: mode});
+        storage.setText(JSON.stringify(snapshot, null, 2));
+    }
+
+    function setTrayExpanded(expanded) {
+        if (!ready || typeof expanded !== "boolean")
+            return;
+        error = "";
+        snapshot = Object.assign({}, snapshot, {version: 1, trayExpanded: expanded});
         storage.setText(JSON.stringify(snapshot, null, 2));
     }
 
