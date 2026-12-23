@@ -269,7 +269,7 @@ GridLayout {
             anchors.verticalCenter: parent.verticalCenter
             emphasized: status.sunset.enabled
             busy: status.sunset.busy
-            icon: status.sunset.error ? "warning" : status.sunset.enabled ? "visibility_off" : "visibility"
+            icon: status.sunset.error ? "warning" : status.sunset.enabled ? "bedtime" : "light_mode"
             ink: Theme.text
             interactive: true
             scrollable: true
