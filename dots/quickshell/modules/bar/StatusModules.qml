@@ -35,6 +35,8 @@ GridLayout {
     signal vpnRequested
     signal bluetoothRequested(var item)
     signal calendarRequested(var item)
+    signal notificationsRequested(var item)
+    signal clockPointed(string tab)
     signal clockMenuRequested(var item)
 
     property bool deepinExpanded:false
@@ -601,6 +603,8 @@ GridLayout {
         control: BarClock {
             compact: status.barWindow.width < 1500
             onCalendarRequested: item => status.calendarRequested(item)
+            onNotificationsRequested: item => status.notificationsRequested(item)
+            onPointed: tab => status.clockPointed(tab)
             onMenuRequested: item => status.clockMenuRequested(item)
         }
     }

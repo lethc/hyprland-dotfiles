@@ -34,12 +34,22 @@ Scope {
     property int exitDuration: 180
     property real dismissedAt: 0
 
+    // An outside click closed the popup moments ago.
+    function justDismissed(within = 350) {
+        return Date.now() - dismissedAt < within;
+    }
+    // Opens even then, for a control that changes what the popup shows.
+    function reopen() {
+        dismissedAt = 0;
+        visible = true;
+    }
+
     onVisibleChanged: {
         if (visible) {
             // A click on the icon that opened the popup first clears the grab
             // (closing it) and then reaches the icon, whose toggle would open
             // it again. Treat that pair as a single close.
-            if (Date.now() - dismissedAt < 350) {
+            if (justDismissed()) {
                 visible = false;
                 return;
             }

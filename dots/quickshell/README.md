@@ -314,7 +314,7 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | `widgets/WorkspaceStar.qml` | Dibujo del símbolo del workspace activo. |
 | `modules/bar/Taskbar.qml` | Aplicaciones abiertas en el workspace visible; emite las solicitudes de menú. |
 | `widgets/AppIcon.qml` / `assets/AppIcons.json` | Imagen con fallback y correspondencias de iconos de aplicaciones. |
-| `modules/bar/BarClock.qml` | Fecha/hora configurable, día de la semana y acceso al panel de notificaciones/calendario. |
+| `modules/bar/BarClock.qml` | Fecha/hora configurable, día de la semana y acceso al panel de la fecha: clic en la mitad izquierda, notificaciones; en la derecha, calendario. |
 | `modules/bar/DesktopMenuModel.qml` | Menús del escritorio cuando no hay una ventana enfocada; acciones y carpetas XDG. |
 | `modules/bar/StatusModules.qml` | VPN, filtro de luz azul, volumen, batería, RAM, Wi-Fi, ajustes rápidos, temas y energía. |
 | `modules/bar/I3Bar.qml` | Barra inferior del estilo i3: botones de workspaces, línea de estado y bandeja; bloques e iconos se reordenan en modo edición. |
@@ -417,10 +417,10 @@ DesktopState → scripts/audio-command.py status → audioStatus
 Ejemplo con el calendario:
 
 ```text
-BarClock.calendarRequested(item)
+BarClock.calendarRequested(item)  (mitad derecha; la izquierda, notificationsRequested)
     → BarWindow conecta la señal
-    → BarPopups.toggleCalendar(item)
-    → NotificationCenter muestra la pestaña de historial; la otra, CalendarContent
+    → BarPopups.toggleDate("calendar")
+    → NotificationCenter muestra CalendarContent; con "notifications", el historial
 ```
 
 Los datos de larga duración se crean una sola vez en `shell.qml`. Las ventanas y menús se crean una vez por pantalla. Un componente visual no necesita conocer los identificadores privados de los menús de otro archivo.

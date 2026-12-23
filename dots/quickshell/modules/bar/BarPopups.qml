@@ -192,6 +192,26 @@ Scope {
         if(DesktopStyle.deepin)deepinCalendar.visible=!wasVisible;
         else notificationCenter.visible=!wasVisible;
     }
+    // The two halves of the clock. The half of the tab on screen closes the panel;
+    // the other half changes the tab and leaves it open.
+    function toggleDate(tab) {
+        const panel = DesktopStyle.deepin && tab === "calendar" ? deepinCalendar : notificationCenter;
+        const open = panel.visible || panel.justDismissed();
+        const close = open && (panel === deepinCalendar || popups.hub.dateTab === tab);
+        hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, bluetoothPopup, notificationCenter, powerMenu, taskMenu]);
+        if (close)
+            return;
+        if (panel === notificationCenter)
+            popups.hub.dateTab = tab;
+        panel.reopen();
+    }
+    // With the panel open, Hyprland spends a click on the clock on closing the panel: the
+    // bar gets no click, only the pointer coming back at once. That is the other half's cue.
+    function clockPointed(tab) {
+        const shown = deepinCalendar.justDismissed(100) ? "calendar" : notificationCenter.justDismissed(100) ? popups.hub.dateTab : "";
+        if (shown && shown !== tab)
+            toggleDate(tab);
+    }
     function toggleDetails(menu, tile) {
         popups.hidePanels([themePopup, trayMenu]);
         const wasVisible = menu.visible;

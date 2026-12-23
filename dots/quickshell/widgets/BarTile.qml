@@ -13,6 +13,8 @@ Rectangle {
     property color hoverFill: Appearance.hover
     property color hoverInk: Theme.text
     readonly property bool hovered: mouse.containsMouse
+    // Where the pointer is, for a tile whose halves do different things.
+    readonly property alias pointerX: mouse.mouseX
     property string icon: ""
     property int iconSize: 16
     property color ink: Theme.text

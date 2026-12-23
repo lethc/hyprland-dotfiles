@@ -12,6 +12,15 @@ BarTile {
     property bool compact: false
 
     signal calendarRequested(var item)
+    signal notificationsRequested(var item)
+    // The pointer came in over the half of that tab.
+    signal pointed(string tab)
+
+    // Not a binding: `hovered` changes before the position's own signal, so one would still
+    // hold the half the pointer left.
+    function pointedTab() {
+        return pointerX < width / 2 ? "notifications" : "calendar";
+    }
     signal menuRequested(var item)
 
     Accessible.name: Language.t("Calendario: ") + label
@@ -32,8 +41,15 @@ BarTile {
     textSize: 12
     tooltipText: Language.tr("Notificaciones y calendario · ", "Notifications and calendar · ") + clock.date.toLocaleDateString(Language.locale, Language.tr("dddd d 'de' MMMM", "dddd d MMMM"))
 
-    onClicked: calendarRequested(tile)
+    // One button to the eye, two to the pointer: notifications at the left half, calendar at the right.
+    onClicked: {
+        if (pointedTab() === "notifications")
+            notificationsRequested(tile);
+        else
+            calendarRequested(tile);
+    }
     onRightClicked: menuRequested(tile)
+    onHoveredChanged: if (hovered) pointed(pointedTab())
 
     SystemClock {
         id: clock
