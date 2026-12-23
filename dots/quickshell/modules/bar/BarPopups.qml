@@ -43,6 +43,10 @@ Scope {
         id:deepinCalendar;barWindow:popups.barWindow
         onFullViewRequested:{popups.hub.dateTab="notifications";notificationCenter.visible=true;}
     }
+    function openColours() {
+        desktopSettings.page = "personalization/colors";
+        openDesktopSettings();
+    }
     function openDesktopSettings() {
         hidePanels([appLauncher,windowSwitcher,shortcutGuide,quickSettings,themePopup,trayMenu,notificationCenter,powerMenu,cpuPopup, ramPopup, diskPopup, networkPopup,batteryPopup, bluetoothPopup]);
         desktopSettings.visible=true;
@@ -645,6 +649,7 @@ Scope {
         onSystemRequested: id => {
             if(id==="search"){popups.openUniversal();return;}
             if(id==="account"){desktopSettings.page="system/account";popups.openDesktopSettings();return;}
+            if(id==="colors"){popups.openColours();return;}
             if(id==="clipboard"){
                 popups.hidePanels([quickSettings,notificationCenter,powerMenu]);
                 appLauncher.requestedMode="clipboard";appLauncher.opened=true;return;
@@ -688,6 +693,7 @@ Scope {
         id: themePopup
 
         barWindow: popups.barWindow
+        onSettingsRequested: popups.openColours()
     }
     TrayMenu {
         id: trayMenu

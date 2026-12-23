@@ -739,6 +739,7 @@ PanelWindow {
                     width: parent.width - 32
                     height: parent.height - y - 16
                     visible: panel.themeOpen
+                    onSettingsRequested: panel.systemRequested("colors")
                 }
                 Column {
                     id: presentationPane

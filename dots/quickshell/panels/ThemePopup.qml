@@ -8,6 +8,7 @@ AnimatedPopup {
     id: popup
     required property var barWindow
     property real positionX: 0
+    signal settingsRequested
     anchor.rect.x: Math.max(8, Math.min(positionX, barWindow.width - implicitWidth - 12))
     anchor.rect.y: DesktopStyle.popupY(barWindow.height, implicitHeight, 6)
     anchor.window: barWindow
@@ -25,6 +26,7 @@ AnimatedPopup {
             id: content
             anchors.fill: parent
             anchors.margins: 20
+            onSettingsRequested: popup.settingsRequested()
         }
         BusyCursor { busy: Theme.busy }
     }

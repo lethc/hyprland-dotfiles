@@ -48,6 +48,8 @@ SettingsRow 1.0 SettingsRow.qml
 SettingsLink 1.0 SettingsLink.qml
 SettingsCombo 1.0 SettingsCombo.qml
 SettingsSlider 1.0 SettingsSlider.qml
+SwitchRow 1.0 SwitchRow.qml
+AdaptiveVariants 1.0 AdaptiveVariants.qml
 PaletteSwatch 1.0 PaletteSwatch.qml
 BusyCursor 1.0 BusyCursor.qml
 MetricStat 1.0 MetricStat.qml

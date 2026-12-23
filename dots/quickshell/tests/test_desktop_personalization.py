@@ -306,26 +306,35 @@ TestCase {
   verify(page.sidebarWidth<200);
  }
  Component{id:themesComponent;ThemeContent{}}
- // The preset themes are cards in rows: a card applies its theme, the circle
- // on it picks the one light (or dark) mode uses.
- function test_theme_cards_apply_and_pick_the_theme_of_each_mode(){
-  Theme.mode="light";Theme.busy=false;Theme.automatic=false;Theme.adaptive=false;Theme.dayTheme="day";Theme.nightTheme="night";Theme.themeId="day";
-  const panel=createTemporaryObject(themesComponent,test,{width:320,height:900});verify(panel);wait(120);
-  const day=findChild(panel,"theme-card-day"),night=findChild(panel,"theme-card-night"),ocean=findChild(panel,"theme-card-ocean");
-  verify(day&&night&&ocean);
+ // The short panel: the wallpaper, light or dark, and the palettes of the mode in use.
+ function test_the_colours_panel_is_short(){
+  Theme.mode="dark";Theme.busy=false;Theme.automatic=false;Theme.adaptive=false;Theme.adaptiveVariants=[];Theme.dayTheme="day";Theme.nightTheme="night";Theme.themeId="night";Theme.calls=[];
+  const panel=createTemporaryObject(themesComponent,test,{width:300,height:900});verify(panel);wait(120);
+  const night=findChild(panel,"theme-card-night"),ocean=findChild(panel,"theme-card-ocean"),note=findChild(panel,"colours-schedule-note");
+  verify(night&&ocean);verify(!findChild(panel,"theme-card-day"));verify(night.selected);
   compare(night.y,ocean.y);verify(ocean.x>night.x);verify(night.width>=90&&night.height>=70);
-  verify(day.mapToItem(panel,0,0).y<night.mapToItem(panel,0,0).y);
-  compare(findChild(panel,"theme-default-light").text,"Modo claro: Day");compare(findChild(panel,"theme-default-dark").text,"Modo oscuro: Night");
-  compare(findChild(panel,"scheduled-theme-night").chosen,true);compare(findChild(panel,"scheduled-theme-ocean").chosen,false);
-  mouseClick(findChild(panel,"scheduled-theme-ocean"));
-  compare(Theme.nightTheme,"ocean");compare(Theme.themeId,"day");compare(Theme.dayTheme,"day");
-  compare(findChild(panel,"scheduled-theme-ocean").chosen,true);compare(findChild(panel,"scheduled-theme-night").chosen,false);
-  compare(findChild(panel,"theme-default-dark").text,"Modo oscuro: Ocean");
-  mouseClick(night);compare(Theme.themeId,"night");compare(Theme.nightTheme,"ocean");
-  Theme.busy=true;mouseClick(ocean);compare(Theme.themeId,"night");mouseClick(findChild(panel,"scheduled-theme-night"));compare(Theme.nightTheme,"ocean");
-  Theme.busy=false;
-  panel.width=180;wait(120);const narrow=findChild(panel,"theme-card-ocean");verify(narrow.x+narrow.width<=panel.width&&narrow.width>=80);
-  Theme.themeId="night";Theme.nightTheme="night";
+  mouseClick(ocean);compare(Theme.themeId,"ocean");compare(Theme.nightTheme,"night");
+  Theme.busy=true;mouseClick(night);compare(Theme.themeId,"ocean");Theme.busy=false;
+  verify(!note.visible);Theme.automatic=true;verify(note.visible);Theme.automatic=false;
+  const mode=findChild(panel,"colour-mode"),follow=findChild(panel,"adaptive-theme");
+  mouseClick(findChild(panel,"colour-mode-switch"));compare(Theme.calls[0],["mode","light"]);compare(Theme.mode,"light");wait(120);
+  verify(findChild(panel,"theme-card-day"));verify(!findChild(panel,"theme-card-ocean"));
+  mouseClick(mode,40,16);compare(Theme.mode,"dark");verify(mode.on);verify(findChild(panel,"colour-mode-switch").checked);
+  verify(!findChild(panel,"adaptive-variants").visible);mouseClick(follow,40,16);compare(Theme.calls[2],["adaptive"]);wait(20);
+  verify(findChild(panel,"adaptive-variants").visible);mouseClick(findChild(panel,"adaptive-variant-1"));compare(Theme.adaptiveVariant,1);
+  const spy=createTemporaryObject(spyComponent,test,{target:panel,signalName:"settingsRequested"});
+  wait(120);mouseClick(findChild(panel,"colours-settings"));compare(spy.count,1);
+  Theme.adaptive=false;Theme.adaptiveVariants=[];Theme.adaptiveVariant=0;panel.width=180;wait(120);
+  const narrow=findChild(panel,"theme-card-ocean");verify(narrow.x+narrow.width<=panel.width&&narrow.width>=80);
+  Theme.themeId="night";Theme.calls=[];
+ }
+ // Each mode has a palette, with or without the schedule: Dark mode uses it too.
+ function test_the_palette_of_each_mode_is_chosen_in_settings(){
+  Theme.adaptive=false;Theme.automatic=false;Theme.dayTheme="day";Theme.nightTheme="night";
+  const colors=open("personalization/colors"),dark=findChild(colors,"dark-palette"),row=findChild(colors,"dark-palette-row");
+  verify(row.visible);verify(findChild(colors,"light-palette-row").visible);compare(dark.value,"night");
+  dark.picked("ocean");compare(Theme.nightTheme,"ocean");compare(Theme.dayTheme,"day");
+  Theme.adaptive=true;verify(!row.visible);Theme.adaptive=false;Theme.nightTheme="night";
  }
  Component{id:arcComponent;WallpaperArc{}}
  Component{id:spyComponent;SignalSpy{}}

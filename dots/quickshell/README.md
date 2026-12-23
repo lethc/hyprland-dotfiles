@@ -373,7 +373,7 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | `panels/BatteryPopup.qml` | Carga, salud y consumo de la batería, con el selector de perfil de energía. |
 | `panels/SystemStatsMenu.qml` | Clic derecho en CPU/RAM/disco para elegir su presentación en la barra. |
 | `panels/TaskMenu.qml` | Acciones sobre una ventana concreta. |
-| `panels/ThemePopup.qml` | Temas claros y oscuros como tarjetas en fila con la vista de sus colores. La tarjeta aplica el tema; el círculo de la tarjeta elige el que usan el modo claro, el modo oscuro y el horario. |
+| `panels/ThemePopup.qml` | Colores a mano (`ThemeContent.qml`, también en Ajustes rápidos): seguir el fondo de pantalla, modo oscuro y las paletas del modo en uso como tarjetas. «Horario y más opciones…» abre Ajustes → Personalización → Colores (`panels/settings/ColorsPage.qml`), donde están el horario, la paleta de cada modo y todas las paletas. |
 | `panels/WallpaperPicker.qml` / `panels/WallpaperArc.qml` | Selector de fondos de pantalla (`Ctrl + P`, el «Cambiar fondo» del menú del escritorio o `quickshell ipc call wallpaper toggle`). Sin ventana detrás: las imágenes flotan sobre el escritorio en un arco (las oscuras a la izquierda del centro y las claras a la derecha, con una insignia de sol o luna), y debajo hay dos píldoras de cristal: una con el nombre y la posición, y otra con el buscador propio (por nombre, sin tildes ni mayúsculas, y sin distinguir entre claros y oscuros: al escribir pasa a Todos y las pestañas cuentan lo que encuentra, y al borrar vuelve a la pestaña de antes), las pestañas Todos/Claros/Oscuros y el botón Aleatorio (`Ctrl + R`, elige entre lo que se ve y lo aplica sin cerrar). Se abre en la pestaña del tema en uso (claro u oscuro) y centrado en el fondo actual. Teclas: `Tab` / `Shift + Tab` o las flechas izquierda y derecha pasan al fondo siguiente o anterior, `Re Pág` / `Av Pág` saltan cinco, `↑` / `↓` cambian de pestaña, `Enter` aplica y cierra, `Esc` cierra. También funciona la rueda. No usa el buscador universal. |
 | `panels/settings/WallpaperPage.qml` | Ajustes → Personalización → Fondos de pantalla: la carpeta de la que leen el selector y `Super + Z` (selector de carpetas con `zenity`, «Restablecer» vuelve a `~/Pictures/wallpapers/Wallpapers`) y cuántas imágenes encuentra. |
 | `panels/TrayMenu.qml` | Menús D-Bus de aplicaciones de la bandeja. |
@@ -499,7 +499,7 @@ Para revisar sintaxis y formato, utiliza las herramientas de **Qt 6** instaladas
 
 `qmlformat` sin `-i` solo imprime el resultado. El análisis estático de `qmllint` puede advertir sobre tipos dinámicos de Quickshell y `PanelWindow` aunque la configuración cargue correctamente; contrasta las advertencias con el registro del motor real.
 
-Al comprobar un cambio de estructura, revisa ambas pantallas, los atajos de launcher/ventanas/ajustes, la bandeja, el calendario, el selector de temas, las notificaciones y el menú contextual de tareas. Una recarga sin errores no sustituye esa comprobación de comportamiento.
+Al comprobar un cambio de estructura, revisa ambas pantallas, los atajos de launcher/ventanas/ajustes, la bandeja, el calendario, el panel de colores, las notificaciones y el menú contextual de tareas. Una recarga sin errores no sustituye esa comprobación de comportamiento.
 
 
 ## Menú global de aplicaciones
@@ -533,7 +533,7 @@ El blur lo realiza Hyprland, no un filtro QML sobre el contenido: `config/layer_
 
 ### Controles de escritorio y logo de Arch
 
-Clic izquierdo en el logo: abrir el launcher. Clic derecho: elegir **Seguir el tema** (predeterminado) o **Azul original de Arch**. La preferencia se guarda en `state/appearance.json`, compartida por ambas pantallas y separada de las paletas y del horario. `core/AppearanceSettings.qml` preserva otras preferencias del archivo y solo guarda después de una lectura válida o de confirmar que no existe.
+Clic izquierdo en el logo: abrir el launcher. Clic derecho: elegir **Seguir los colores** (predeterminado) o **Azul original de Arch**. La preferencia se guarda en `state/appearance.json`, compartida por ambas pantallas y separada de las paletas y del horario. `core/AppearanceSettings.qml` preserva otras preferencias del archivo y solo guarda después de una lectura válida o de confirmar que no existe.
 
 En los estilos distintos de Skyline, el nombre del workspace también tiene un menú con clic derecho (en Skyline, el color y el estilo del número están en Ajustes → Personalización → Barra superior): **Neutro (blanco/negro)** sigue `Theme.text` y **Acento del tema** sigue `Theme.accent`. La elección predeterminada es neutra; se guarda como `workspaceNameMode` en `state/appearance.json`, compartida por los monitores y conservando las demás preferencias. El mismo menú permite activar o desactivar **Negrita**, **Cursiva** y **Contorno de las letras** de forma independiente, con efecto inmediato y persistencia en `workspaceNameBold`, `workspaceNameItalic` y `workspaceNameOutline`. Por defecto la negrita está activada y la cursiva y el contorno, desactivados. Estas opciones mantienen el menú abierto para poder combinarlas.
 
@@ -543,7 +543,7 @@ Al activar «Editar la barra…», los módulos de ambos lados de la barra se ba
 
 `widgets/BarReveal.qml` anima la entrada de las ventanas que abre la barra (menús, calendario, notificaciones, Ajustes rápidos, energía…): se colocan dentro de la superficie y la deslizan desde el borde de la barra mientras aparece, hacia abajo con la barra arriba y hacia arriba con la barra abajo (`DesktopStyle.bottom`, estilos «Groundwork» y «Deepin/UOS»). La animación empieza con el primer fotograma que pinta la ventana. `widgets/ViewSlide.qml` desliza las vistas de Ajustes rápidos: desde la derecha al entrar en un detalle (Wi-Fi, VPN, mezclador…) y desde la izquierda al volver; la galería y las opciones de un control entran desde la columna. Al cerrarse (clic de nuevo en el icono, clic en el escritorio o fuera, Escape) hacen el camino inverso hacia la barra. Para poder animar el cierre, los menús de la barra usan `widgets/AnimatedPopup.qml` en lugar de `PopupWindow` con `grabFocus`: un grab de xdg_popup se destruye en el instante del clic exterior. AnimatedPopup conserva la API (`visible`, `anchor`, tamaños), mantiene la ventana unos 180 ms tras cerrarse y detecta los clics exteriores con `HyprlandFocusGrab`, que deja el teclado en el menú. Ajustes rápidos y el menú de energía usan `shown` como estado lógico: su ventana sigue visible, sin teclado ni entrada, durante la salida.
 
-El calendario conserva Año/Mes/Semana/Día y comparte el panel de la fecha con las notificaciones. El calendario, el resumen del sistema, la batería y los ajustes rápidos comparten superficies suaves sin contornos; los menús contextuales usan listas con marca de selección. El selector de temas conserva la selección independiente de los predeterminados claro/oscuro.
+El calendario conserva Año/Mes/Semana/Día y comparte el panel de la fecha con las notificaciones. El calendario, el resumen del sistema, la batería y los ajustes rápidos comparten superficies suaves sin contornos; los menús contextuales usan listas con marca de selección. Elegir una paleta en Colores no cambia la que usan el modo claro, el oscuro y el horario, que se elige en Ajustes.
 
 En modo **siempre visible**, el dock reserva espacio de trabajo en su borde para que las ventanas en mosaico o maximizadas no lo invadan. En fullscreen se oculta y libera esa reserva, independientemente del ocultamiento automático; al salir recupera su estado. El modo automático sigue sin reservar espacio.
 
@@ -718,7 +718,7 @@ g++ -std=c++20 tests/snap_drag_release.cpp -o /tmp/snap-drag-release-test
 
 ## Actualizaciones de Arch Linux
 
-El módulo de actualizaciones aparece junto a CPU y antes del selector de tema; se puede mover como los demás módulos sin restablecer el orden guardado. Muestra el total de paquetes pendientes de los repositorios y AUR. Clic abre la lista con versiones actual/nueva y fuente; clic derecho abre las opciones del contador y «Comprobar ahora» fuerza una consulta. Se traduce con el idioma de la interfaz.
+El módulo de actualizaciones aparece junto a CPU y antes del botón de colores; se puede mover como los demás módulos sin restablecer el orden guardado. Muestra el total de paquetes pendientes de los repositorios y AUR. Clic abre la lista con versiones actual/nueva y fuente; clic derecho abre las opciones del contador y «Comprobar ahora» fuerza una consulta. Se traduce con el idioma de la interfaz.
 
 `services/UpdatesState.qml` comparte una sola comprobación entre monitores. `scripts/arch-updates.py` usa `checkupdates --nocolor` (`pacman-contrib`, incluido en `dots/install-script`) con una base independiente bajo `$XDG_CACHE_HOME/quickshell/arch-updates/`. Para AUR consulta `yay -Qua` o `paru -Qua` si existe alguno; no instala paquetes ni ejecuta una actualización del sistema. Comprueba cada 30 minutos, reutiliza la caché al recargar la barra y detecta cambios de la base local después de instalar o actualizar paquetes. La salida vacía con código 1 de `yay -Qua` indica que no quedan actualizaciones de AUR y limpia los resultados anteriores. Ante un error real conserva la última lista disponible y muestra el fallo; no presenta un fallo de red como cero actualizaciones. AUR figura como no disponible si no hay helper.
 
@@ -1148,7 +1148,7 @@ En la misma página, **Colores de Kali** permite elegir **Originales de Kali** o
 **Paleta compartida**. Al volver a otro escritorio o a la paleta compartida se
 restauran los colores y el horario previos. Elegir otra paleta manualmente marca
 el origen como compartido; los presets Kali siguen disponibles en Colores y en
-el selector de temas. Los adaptadores existentes propagan la paleta a terminales
+su panel rápido. Los adaptadores existentes propagan la paleta a terminales
 y aplicaciones compatibles; no hay paquetes adicionales que instalar.
 
 Las preferencias siguen en el estado privado ignorado por Git. Las paletas son
