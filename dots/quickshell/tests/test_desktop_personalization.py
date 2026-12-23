@@ -229,14 +229,23 @@ TestCase {
  }
  function test_bar_and_controls_pages(){
   const material={target:"appearance",key:"barMaterial",type:"choice",value:"none",defaultRaw:"glass",options:[{value:"glass",label:"Cristal"},{value:"none",label:"Sin efecto"}]};
-  page.barReport=[{id:"bar",title:"Apariencia de la barra",rows:[{id:"barMaterial",label:"Material",defaultValue:"Cristal",currentValue:"Sin efecto",changed:true,edit:material}]}];
+  page.barReport=[{id:"bar",title:"Apariencia de la barra",rows:[{id:"barMaterial",label:"Fondo",defaultValue:"Cristal",currentValue:"Sin efecto",changed:true,edit:material}]}];
   page.path="personalization/bar";waitForPolish(page);const barPage=findChild(page,"bar-defaults-page");verify(barPage.visible);
   const picker=findChild(barPage,"bar-defaults-choice-barMaterial");picker.activated(0);compare(barEdits.count,1);compare(barEdits.signalArguments[0][1],"glass");
   const themed={target:"appearance",key:"barTheme",type:"choice",value:"glass",defaultRaw:"glass",options:[]};
   verify(!findChild(barPage,"bar-themes").visible);
-  page.barReport=[{id:"bar",title:"Apariencia de la barra",rows:[{id:"barTheme",label:"Tema",defaultValue:"Vidrio",currentValue:"Vidrio",changed:false,edit:themed}]}];settle();
+  page.barReport=[{id:"bar",title:"Apariencia de la barra",rows:[{id:"barTheme",label:"Tema",defaultValue:"Clásica",currentValue:"Clásica",changed:false,edit:themed}]}];settle();
   verify(findChild(barPage,"bar-themes").visible);verify(findChild(barPage,"bar-theme-glass").selected);verify(!findChild(barPage,"bar-theme-mix").selected);
   mouseClick(findChild(barPage,"bar-theme-mix"));compare(barEdits.count,2);compare(barEdits.signalArguments[1][0].key,"barTheme");compare(barEdits.signalArguments[1][1],"mix");
+  // Restoring an order asks first; a double click is not an answer.
+  const all={target:"orders",key:"orders",type:"reset",value:null,defaultRaw:null,options:[],outputs:["eDP-1"]},left={target:"order",key:"leftOrder",type:"reset",value:null,defaultRaw:null,options:[]};
+  page.barReport=[{id:"order",title:"Orden de los elementos",reset:all,rows:[{id:"order:left",label:"Lado izquierdo",defaultValue:"Predeterminado",currentValue:"Personalizado",changed:true,edit:left}]}];settle();
+  const reset=findChild(barPage,"bar-defaults-reset-order");verify(reset.visible);const calm=reset.text;
+  mouseClick(reset);mouseClick(reset);verify(reset.armed);verify(reset.text!==calm);compare(barEdits.count,2);
+  wait(400);mouseClick(reset);compare(barEdits.count,3);compare(barEdits.signalArguments[2][0].outputs,["eDP-1"]);verify(!reset.armed);
+  const one=findChild(barPage,"bar-defaults-restore-order:left");mouseClick(one);compare(barEdits.count,3);wait(400);mouseClick(one);compare(barEdits.count,4);compare(barEdits.signalArguments[3][0].key,"leftOrder");
+  page.barReport=[{id:"order",title:"Orden de los elementos",reset:null,rows:[]},{id:"bar",title:"Apariencia de la barra",rows:[{id:"barMaterial",label:"Fondo",defaultValue:"Cristal",currentValue:"Sin efecto",changed:true,edit:material}]}];settle();
+  mouseClick(findChild(barPage,"bar-defaults-restore-barMaterial"));compare(barEdits.count,5);
   page.path="personalization/controls";waitForPolish(page);verify(page.controlsActive);verify(controlsContent.visible);verify(!barPage.visible);
   compare(controlsContent.width,page.width-page.sidebarWidth);verify(findChild(page,"desktop-settings-close").visible);
   compare(findChild(page,"desktop-settings-crumb-section").text,"Personalización");compare(findChild(page,"desktop-settings-crumb-page").text,"Controles");

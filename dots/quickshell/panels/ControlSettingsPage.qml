@@ -180,14 +180,15 @@ Item {
                         font.family: Appearance.uiFont
                         font.pixelSize: 12
                     }
-                    DesktopButton {
+                    ConfirmButton {
+                        objectName: "monitor-reset-" + card.modelData.name
                         anchors.right: parent.right
                         anchors.rightMargin: 6
                         y: 5
-                        flat: true
-                        text: Language.tr("Restablecer", "Reset")
+                        flat: !armed
+                        label: Language.tr("Restablecer", "Reset")
                         font.pixelSize: 10
-                        onClicked: {
+                        onConfirmed: {
                             ControlCenter.resetMonitorBar(card.modelData.name);
                             BarLayout.resetMonitor(card.modelData.name);
                         }

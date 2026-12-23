@@ -43,6 +43,10 @@ FloatingWindow {
         case "order":
             BarLayout.update({[key]: []});
             break;
+        case "orders":
+            BarLayout.resetOrder();
+            (edit.outputs || []).forEach(output => BarLayout.resetMonitor(output));
+            break;
         case "monitorBars":
             (edit.outputs || []).forEach(output => ControlCenter.resetMonitorBar(output));
             break;

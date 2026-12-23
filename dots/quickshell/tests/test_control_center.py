@@ -22,7 +22,7 @@ class ControlCenterTests(unittest.TestCase):
             source='\n'.join(line for line in source.splitlines() if not line.startswith('import Quickshell'))
             source=source.replace('Scope {','Item {',1).replace('FileViewError.FileNotFound','2').replace('id: storage','id: storage\n        objectName:"storage"')
             (root/'core/ControlCenter.qml').write_text(source)
-            for name in ['SurfaceEdge','ControlTile','ControlGrid','ControlHandle','ControlToolTip','BarReorderItem','BarTile','BarPlate','GlassSurface','MenuSurface','ChoiceChip','DesktopButton','SettingsBarPreview','SettingsBarPreviewRow','BarInkLayer','BarInkShader','DeepinControlFace','DeepinCalendar']:
+            for name in ['SurfaceEdge','ControlTile','ControlGrid','ControlHandle','ControlToolTip','BarReorderItem','BarTile','BarPlate','GlassSurface','MenuSurface','ChoiceChip','DesktopButton','ConfirmButton','SettingsBarPreview','SettingsBarPreviewRow','BarInkLayer','BarInkShader','DeepinControlFace','DeepinCalendar']:
                 shutil.copyfile(ROOT/'widgets'/f'{name}.qml',root/'widgets'/f'{name}.qml')
             for name in ['ControlGallery','ControlSettingsPage']:
                 shutil.copyfile(ROOT/'panels'/f'{name}.qml',root/'panels'/f'{name}.qml')
@@ -204,6 +204,12 @@ TestCase {
   mouseDrag(moved,15,15,back.x-15,back.y-15,Qt.LeftButton);
   tryVerify(()=>!ControlCenter.inBar("bluetooth","HDMI-A-1"));
   settingsPage.visible=false;
+ }
+ function test_resetting_a_monitor_asks_first(){
+  ControlCenter.moveBarControl("eDP-1","screenshot");settingsPage.visible=true;waitForPolish(settingsPage);wait(30);
+  const button=findChild(settingsPage,"monitor-reset-eDP-1");verify(!!button);
+  mouseClick(button);mouseClick(button);verify(button.armed);verify(ControlCenter.inBar("screenshot","eDP-1"));
+  wait(400);mouseClick(button);verify(!button.armed);verify(!ControlCenter.inBar("screenshot","eDP-1"));
  }
  function test_preview_left_reorder_is_local_locked_and_reorder_only(){
   settingsPage.visible=true;wait(30);waitForPolish(settingsPage);

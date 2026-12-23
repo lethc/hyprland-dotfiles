@@ -47,11 +47,6 @@ AnimatedPopup {
                         icon: BarLayout.unlocked ? "lock" : "edit",
                         name: BarLayout.unlocked ? Language.tr("Terminar de editar", "Finish editing") : Language.tr("Editar la barra…", "Edit the bar…"),
                         action: BarLayout.unlocked ? "finish" : "edit"
-                    },
-                    {
-                        icon: "restart_alt",
-                        name: Language.t("Restablecer el orden"),
-                        action: "reset"
                     }
                 ]
                 Rectangle {
@@ -91,13 +86,8 @@ AnimatedPopup {
                                 if (action === "desktop") menu.settingsRequested();
                                 else if (action === "edit")
                                     menu.editRequested();
-                                else if (action === "finish")
+                                else
                                     ControlCenter.finishEditing();
-                                else {
-                                    ControlCenter.resetMonitorBar(barWindow.screen.name);
-                                    BarLayout.resetMonitor(barWindow.screen.name);
-                                    BarLayout.resetOrder();
-                                }
                             });
                         }
                     }

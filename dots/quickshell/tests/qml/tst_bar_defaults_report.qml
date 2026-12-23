@@ -90,6 +90,14 @@ TestCase {
         compare(ids({skyline: true, appearance: {workspaceNameShown: true}}).length, 5);
         compare(ids({skyline: false}).length, 5);
     }
+    function test_order_group_restores_every_order_at_once() {
+        const group = layout => Report.report({layout: layout}, false, []).find(item => item.id === "order");
+        compare(group({}).reset, null);
+        const reset = group({leftOrder: ["left:menu", "left:arch"], monitorOrders: {"eDP-1": {order: []}}}).reset;
+        compare(reset.target, "orders"); compare(reset.outputs, ["eDP-1"]);
+        const i3 = group({i3Order: ["i3:a"]});
+        compare(i3.reset.outputs, []); verify(i3.rows.some(item => item.id === "order:i3" && item.edit.key === "i3Order"));
+    }
     function test_per_monitor_overrides_are_reported() {
         const rows = rowsById(Report.report({controls: {monitorBars: {"eDP-1": ["clock"]}}, layout: {monitorOrders: {"eDP-1": {order: []}}}}, false, []));
         compare(rows["control:monitors"].currentValue, "Propios en eDP-1");

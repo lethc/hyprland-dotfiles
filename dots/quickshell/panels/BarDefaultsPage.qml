@@ -167,6 +167,14 @@ Item {
                         Item {
                             width: rows.width
                             height: 26
+                            ConfirmButton {
+                                objectName: "bar-defaults-reset-" + card.modelData.id
+                                visible: !!card.modelData.reset
+                                anchors.right: parent.right
+                                flat: !armed
+                                label: Language.t("Restablecer el orden")
+                                onConfirmed: page.editRequested(card.modelData.reset, null)
+                            }
                             Text {
                                 width: parent.width * .32
                                 elide: Text.ElideRight
@@ -340,8 +348,10 @@ Item {
                                         onToggled: page.editRequested(line.edit, checked)
                                         Accessible.name: line.modelData.label
                                     }
-                                    DesktopButton {
+                                    ConfirmButton {
                                         objectName: "bar-defaults-restore-" + line.modelData.id
+                                        // An order or the controls of a monitor cannot be picked again from a list.
+                                        asks: line.edit?.type === "reset"
                                         // Keep the slot so editors line up whether or not a row changed.
                                         visible: !!line.edit
                                         enabled: line.modelData.changed
@@ -350,15 +360,16 @@ Item {
                                         height: 28
                                         leftPadding: 0
                                         rightPadding: 0
-                                        flat: true
-                                        text: "restart_alt"
+                                        flat: !armed
+                                        label: "restart_alt"
+                                        question: "check"
                                         font.family: "Material Symbols Rounded"
                                         font.pixelSize: 18
-                                        onClicked: page.editRequested(line.edit, line.edit.defaultRaw)
+                                        onConfirmed: page.editRequested(line.edit, line.edit.defaultRaw)
                                         Accessible.name: Language.tr("Restaurar valor predeterminado", "Restore default")
                                         ToolTip.visible: hovered
                                         ToolTip.delay: 500
-                                        ToolTip.text: Language.tr("Restaurar: ", "Restore: ") + line.modelData.defaultValue
+                                        ToolTip.text: armed ? Language.tr("Pulsa otra vez para confirmar", "Click again to confirm") : Language.tr("Restaurar: ", "Restore: ") + line.modelData.defaultValue
                                     }
                                 }
                             }

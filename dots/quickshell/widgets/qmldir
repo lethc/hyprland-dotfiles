@@ -1,5 +1,6 @@
 GlassSurface 1.0 GlassSurface.qml
 ArchLogo 1.0 ArchLogo.qml
+ConfirmButton 1.0 ConfirmButton.qml
 DesktopButton 1.0 DesktopButton.qml
 DesktopSwitch 1.0 DesktopSwitch.qml
 AppIcon 1.0 AppIcon.qml

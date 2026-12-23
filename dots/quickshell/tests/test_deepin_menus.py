@@ -111,7 +111,7 @@ TestCase {
  }
  function test_one_entry_starts_and_finishes_editing_the_bar(){
   barMenu.visible=true;waitForPolish(barMenu);compare(ControlCenter.touches["menu:test"],true);
-  verify(!label(barMenu,"Finish editing"));verify(!label(barMenu,"Allow moving items"));verify(!label(barMenu,"Add controls to menu bar…"));
+  verify(!label(barMenu,"Finish editing"));verify(!label(barMenu,"Allow moving items"));verify(!label(barMenu,"Reset order"));verify(!label(barMenu,"Add controls to menu bar…"));
   mouseClick(label(barMenu,"Edit the bar…").parent,45,13);tryCompare(test,"edits",1);
   verify(!barMenu.visible);compare(ControlCenter.touches["menu:test"],false);
   BarLayout.unlocked=true;barMenu.visible=true;waitForPolish(barMenu);wait(30);verify(!label(barMenu,"Edit the bar…"));

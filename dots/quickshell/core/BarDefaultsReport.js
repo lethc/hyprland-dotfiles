@@ -10,11 +10,12 @@
 // keep both in sync when a preference or its default changes.
 //
 // report(state, english, engines) -> [{id, title, rows: [{id, label,
-//     defaultValue, currentValue, changed, edit}]}]
+//     defaultValue, currentValue, changed, edit}], reset}]
 // edit says how Settings changes the row: {target, key, type, value,
 //     defaultRaw, options}. type is "choice" (options: [{value, label}]),
 //     "toggle" (booleans) or "reset" (only restoring the default).
-// state: {appearance, controls, layout, blocked}: the AppearanceSettings, ControlCenter
+// reset: only in the order group, the edit that restores every order; null with nothing to restore.
+// state: {appearance, controls, layout, blocked, skyline}: the AppearanceSettings, ControlCenter
 //        and BarLayout snapshots; blocked maps an appearance key to the values that cannot be
 //        chosen now ({barMaterial: ["none"]}), shown disabled (the bar's "gradient" or "none"). engines: [{value, label}] for
 //        web search. skyline: the Skyline style is in use; it only names a workspace when its
@@ -104,8 +105,8 @@ function appearanceGroups(snapshot, english, engines, blocked, skyline) {
             named(pick(logoModes, "archLogoMode"), tr(english, "Color", "Colour"))]},
         {id: "workspace-name", title: tr(english, "Nombre del espacio", "Workspace name"), rows: [
             flag("workspaceNameShown", tr(english, "Mostrar el número en Skyline", "Show the number in Skyline")),
-            flag("workspaceNameBold", tr(english, "Negrita", "Bold")),
             named(pick(nameModes, "workspaceNameMode"), tr(english, "Color", "Colour")),
+            flag("workspaceNameBold", tr(english, "Negrita", "Bold")),
             flag("workspaceNameItalic", tr(english, "Cursiva", "Italic")),
             flag("workspaceNameOutline", tr(english, "Contorno de las letras", "Letter outline"))]
             .filter(item => item.id === "workspaceNameShown" || !skyline || c.workspaceNameShown)},
@@ -178,7 +179,10 @@ function orderGroup(snapshot, english) {
     ];
     if (outputs.length)
         rows.push(row("order:monitors", tr(english, "Orden por monitor", "Per-monitor order"), tr(english, "Igual en todos", "Same on all"), tr(english, "Propio en ", "Custom on ") + outputs.join(", "), Object.assign(resetEdit("monitorOrders", "monitorOrders"), {outputs: outputs})));
-    return {id: "order", title: tr(english, "Orden de los elementos", "Item order"), rows: rows};
+    if ((s.i3Order || []).length)
+        rows.push(row("order:i3", tr(english, "Barra i3", "i3 bar"), standard, custom, resetEdit("order", "i3Order")));
+    return {id: "order", title: tr(english, "Orden de los elementos", "Item order"), rows: rows,
+        reset: rows.some(item => item.changed) ? Object.assign(resetEdit("orders", "orders"), {outputs: outputs}) : null};
 }
 
 function report(state, english, engines) {

@@ -112,7 +112,7 @@ Devuélvelo a la galería o elige «Quitar de esta barra» en el menú contextua
 su icono para quitarlo de esa barra. Un clic en un control de la galería lo añade al monitor
 seleccionado. Los cambios se aplican inmediatamente a la barra real; cada monitor
 conserva su composición por separado, incluso después de desconectarlo. Cada
-vista previa permite restablecer únicamente la composición de ese monitor.
+vista previa permite restablecer únicamente la composición de ese monitor, tras un segundo clic que lo confirma.
 Estos arrastres ocurren dentro de Ajustes; para arrastrar directamente a las
 barras reales siguen disponibles las galerías originales y el modo edición.
 
@@ -586,11 +586,11 @@ Atajos principales: `Super+Espacio` aplicaciones, `Super+Tab` ventanas, `Super+Q
 
 ### Reordenar la barra derecha
 
-Clic derecho en una zona vacía de la barra → **Editar la barra…**. Arrastra con el botón izquierdo cualquiera de los controles de la derecha, incluido el reloj y cada icono de bandeja. En el lado izquierdo también puedes ordenar el logo de Arch, los espacios y los bloques de aplicaciones y menú global. Cada lado conserva su orden independiente. Durante la edición el arrastre sustituye al clic normal de esos controles. El mismo menú permite **Terminar de editar** y **Restablecer el orden**. Por defecto está bloqueada, y vuelve a bloquearse sola al dejar de usarla. El orden y el bloqueo se comparten entre monitores y se guardan en `state/bar-layout.json`, separado de los temas. Las posiciones de iconos de bandeja ausentes se conservan al reconectarlos.
+Clic derecho en una zona vacía de la barra → **Editar la barra…**. Arrastra con el botón izquierdo cualquiera de los controles de la derecha, incluido el reloj y cada icono de bandeja. En el lado izquierdo también puedes ordenar el logo de Arch, los espacios y los bloques de aplicaciones y menú global. Cada lado conserva su orden independiente. Durante la edición el arrastre sustituye al clic normal de esos controles. El mismo menú permite **Terminar de editar**; **Restablecer el orden** está en Ajustes → Personalización → Barra superior → Orden de los elementos y pide un segundo clic. Por defecto está bloqueada, y vuelve a bloquearse sola al dejar de usarla. El orden y el bloqueo se comparten entre monitores y se guardan en `state/bar-layout.json`, separado de los temas. Las posiciones de iconos de bandeja ausentes se conservan al reconectarlos.
 
 ### Reordenar la barra inferior (estilo i3)
 
-En el estilo i3 la barra de abajo se ordena igual que la de Skyline: clic derecho en una zona vacía → **Editar la barra…** (sin galería: sus bloques no son controles), y se arrastran los bloques de la línea de estado (fecha, volumen, red, batería…) y cada icono de la bandeja, que pueden quedar mezclados. Los botones de workspaces siguen fijos a la izquierda. El menú ofrece también **Terminar de editar** y **Restablecer el orden**. El orden se guarda por monitor como `i3Order` en `state/bar-layout.json`, aparte de los de Skyline, así que cambiar de estilo no lo altera. Cada bloque se identifica por su módulo (`i3:cpu_temperature`, `i3:tztime`…; un módulo repetido lleva `#1`, `#2`) y los iconos con las mismas claves que en Skyline. Los huecos de un módulo que desaparece se conservan hasta que vuelve. Con la barra desbloqueada el arrastre sustituye al clic de cada elemento; clic derecho sobre uno abre el menú de la barra.
+En el estilo i3 la barra de abajo se ordena igual que la de Skyline: clic derecho en una zona vacía → **Editar la barra…** (sin galería: sus bloques no son controles), y se arrastran los bloques de la línea de estado (fecha, volumen, red, batería…) y cada icono de la bandeja, que pueden quedar mezclados. Los botones de workspaces siguen fijos a la izquierda. El menú ofrece también **Terminar de editar**; el orden se restablece en la misma página de Ajustes. El orden se guarda por monitor como `i3Order` en `state/bar-layout.json`, aparte de los de Skyline, así que cambiar de estilo no lo altera. Cada bloque se identifica por su módulo (`i3:cpu_temperature`, `i3:tztime`…; un módulo repetido lleva `#1`, `#2`) y los iconos con las mismas claves que en Skyline. Los huecos de un módulo que desaparece se conservan hasta que vuelve. Con la barra desbloqueada el arrastre sustituye al clic de cada elemento; clic derecho sobre uno abre el menú de la barra.
 
 ### Vista de ventanas y espacios
 
