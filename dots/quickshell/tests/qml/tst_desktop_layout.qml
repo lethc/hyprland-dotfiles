@@ -75,17 +75,15 @@ TestCase {
 
     function test_partition_only_when_organized() {
         const items = [item("p.png", {kind: "pictures"}), item("s.mp3", {kind: "music"}), item("z.zip", {kind: "others"}), item("app", {kind: "apps"})];
-        let parts = Layout.partition(items, {organizer: true, organized: false});
+        let parts = Layout.partition(items, {organized: false});
         compare(parts.collections.length, 0);
         compare(parts.loose.length, 4);
-        parts = Layout.partition(items, {organizer: true, organized: true});
+        parts = Layout.partition(items, {organized: true});
         compare(parts.collections.map(c => c.id), ["pictures", "music"]);
         compare(parts.loose.map(i => i.name), ["z.zip", "app"]);
-        parts = Layout.partition(items, {organizer: true, organized: true, excluded: ["s.mp3"], categories: {apps: true}});
+        parts = Layout.partition(items, {organized: true, excluded: ["s.mp3"], categories: {apps: true}});
         compare(parts.collections.map(c => c.id), ["apps", "pictures"]);
         compare(parts.loose.map(i => i.name), ["s.mp3", "z.zip"]);
-        parts = Layout.partition(items, {organizer: false, organized: true});
-        compare(parts.collections.length, 0);
     }
 
     function test_collections_stack_from_right_and_share_height() {

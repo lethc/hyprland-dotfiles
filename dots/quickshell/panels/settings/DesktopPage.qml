@@ -79,14 +79,49 @@ SettingsPage {
                 onPicked: v => page.desktopFiles.setMonitor(v)
             }
         }
+    }
+    SettingsGroup {
+        visible: page.ready && page.desktopFiles.enabled
+        title: Language.tr("Colecciones", "Collections")
         SettingsRow {
+            objectName: "desktop-group"
             title: Language.tr("Agrupar por tipo", "Group by type")
-            detail: Language.tr("Reúne los archivos en colecciones", "Gathers files into collections")
+            detail: Language.tr("Reúne los archivos en colecciones a la derecha del escritorio", "Gathers files into collections on the right of the desktop")
             DesktopSwitch {
+                objectName: "desktop-group-switch"
                 anchors.verticalCenter: parent.verticalCenter
                 checked: !!page.desktopFiles?.organized
                 onToggled: checked ? page.desktopFiles.organize() : page.desktopFiles.ungroup()
+                Accessible.name: Language.tr("Agrupar por tipo", "Group by type")
             }
         }
+        DesktopCategories {
+            objectName: "desktop-categories"
+            visible: !!page.desktopFiles?.organized
+            desktopFiles: page.desktopFiles
+        }
+        SettingsRow {
+            objectName: "desktop-hide-shortcut"
+            visible: !!page.desktopFiles?.organized
+            title: Language.tr("Poder ocultarlas con Alt+O", "Allow hiding them with Alt+O")
+            detail: Language.tr("También desde el clic derecho del escritorio", "Also from the desktop's right-click menu")
+            DesktopSwitch {
+                objectName: "desktop-hide-shortcut-switch"
+                anchors.verticalCenter: parent.verticalCenter
+                checked: page.desktopFiles?.hideShortcut ?? true
+                onToggled: page.desktopFiles.setHideShortcut(checked)
+                Accessible.name: Language.tr("Poder ocultarlas con Alt+O", "Allow hiding them with Alt+O")
+            }
+        }
+    }
+    Text {
+        objectName: "desktop-error"
+        visible: text !== ""
+        width: parent.width
+        wrapMode: Text.Wrap
+        text: page.desktopFiles?.error ?? ""
+        color: Theme.red
+        font.family: Appearance.uiFont
+        font.pixelSize: 11
     }
 }

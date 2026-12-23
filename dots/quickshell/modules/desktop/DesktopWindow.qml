@@ -134,7 +134,6 @@ PanelWindow {
         id: builder
         store: desktop.store
         surface: surface
-        onSettingsRequested: settings.active = true
     }
 
     DesktopMenu {
@@ -149,29 +148,6 @@ PanelWindow {
             // Keyboard actions (F2 rename, Delete…) follow the menu; a menu
             // action that opened a window releases it again via activewindowv2.
             desktop.claimKeyboard();
-        }
-    }
-
-    Loader {
-        id: settings
-        active: false
-        onLoaded: item.show()
-        sourceComponent: DesktopSettingsDialog {
-            store: desktop.store
-            screen: desktop.screen
-            onVisibleChanged: if (!visible)
-                Qt.callLater(() => {
-                    if (settings.item && !settings.item.visible)
-                        settings.active = false;
-                })
-        }
-    }
-
-    Connections {
-        target: desktop.store
-        function onSettingsRequested(name) {
-            if (name === desktop.screen.name)
-                settings.active = true;
         }
     }
 }

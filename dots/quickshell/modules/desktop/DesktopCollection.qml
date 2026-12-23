@@ -5,7 +5,7 @@ import "../../core"
 import "../../widgets"
 import "../../services/DesktopLayout.js" as Layout
 
-// A translucent group created by "Organise desktop"; scrolls when it holds
+// A translucent group created by "Group by type"; scrolls when it holds
 // more files than fit.
 Rectangle {
     id: collection

@@ -102,6 +102,7 @@ ShellRoot {
     DesktopFilesState {
         id: desktopFiles
         onWallpaperRequested: shell.toggleWallpaperPicker()
+        onSettingsRequested: shell.openSettings("desktop-widget")
     }
 
     Variants {

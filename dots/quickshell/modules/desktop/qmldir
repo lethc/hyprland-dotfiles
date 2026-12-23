@@ -6,5 +6,3 @@ DesktopDragGhost 1.0 DesktopDragGhost.qml
 DesktopMenu 1.0 DesktopMenu.qml
 DesktopMenuView 1.0 DesktopMenuView.qml
 DesktopMenus 1.0 DesktopMenus.qml
-DesktopSettingsDialog 1.0 DesktopSettingsDialog.qml
-DesktopSettingsContent 1.0 DesktopSettingsContent.qml

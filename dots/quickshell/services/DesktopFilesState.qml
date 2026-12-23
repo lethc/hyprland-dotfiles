@@ -25,16 +25,15 @@ Scope {
     signal created(string name, bool rename, var cell)
     signal renamed(string from, string to)
     signal pasted(var names, var cell)
-    signal settingsRequested(string screenName)
+    signal settingsRequested()
     signal wallpaperRequested()
 
     // The whole desktop (icons and the right-click menu over the wallpaper).
     readonly property bool enabled: preferences.enabled !== false
     readonly property bool autoArrange: preferences.autoArrange === true
     readonly property int iconSizeIndex: Number.isInteger(preferences.iconSize) ? Math.max(0, Math.min(4, preferences.iconSize)) : 1
-    // The organizer is available by default; nothing is grouped until requested.
-    readonly property bool organizer: preferences.organizer !== false
-    readonly property bool organized: organizer && preferences.organized === true
+    // Nothing is grouped until requested.
+    readonly property bool organized: preferences.organized === true
     readonly property var categories: Object.assign({}, Layout.DEFAULT_CATEGORIES, preferences.categories || {})
     readonly property bool hideShortcut: preferences.hideShortcut !== false
     // How the names read over the wallpaper: macOS-style with a plate behind them (the default
@@ -51,7 +50,6 @@ Scope {
     // Icons live on one monitor: the chosen one, else Hyprland's first monitor.
     readonly property string iconScreen: monitorNames.includes(monitorPreference) ? monitorPreference : monitorNames[0] || ""
     readonly property var settings: ({
-            organizer: organizer,
             organized: organized,
             categories: categories,
             excluded: excluded
@@ -67,9 +65,6 @@ Scope {
     function setEnabled(value) { update({enabled: !!value}); }
     function setAutoArrange(value) { update({autoArrange: !!value}); }
     function setIconSize(index) { update({iconSize: Math.max(0, Math.min(4, Math.round(index)))}); }
-    function setOrganizer(value) {
-        update(value ? {organizer: true} : {organizer: false, organized: false, collectionsHidden: false});
-    }
     function setCategory(id, value) {
         if (!Layout.CATEGORIES.includes(id))
             return;
@@ -84,10 +79,7 @@ Scope {
         // A new sort order rearranges every icon, as on other desktops.
         update({sort: value, positions: {}, order: []});
     }
-    function organize() {
-        if (organizer)
-            update({organized: true, excluded: [], collectionsHidden: false});
-    }
+    function organize() { update({organized: true, excluded: [], collectionsHidden: false}); }
     function ungroup() { update({organized: false, excluded: [], collectionsHidden: false}); }
     function toggleCollections() {
         if (organized && hideShortcut)
@@ -316,10 +308,10 @@ Scope {
         function organize(): void { store.organize(); }
         function ungroup(): void { store.ungroup(); }
         function toggleCollections(): void { store.toggleCollections(); }
-        function settings(): void { store.settingsRequested(Hyprland.focusedMonitor?.name || store.iconScreen); }
+        function settings(): void { store.settingsRequested(); }
         function status(): string {
             return JSON.stringify({enabled: store.enabled, ready: store.ready, directory: store.directory, items: store.items.length,
-                organizer: store.organizer, organized: store.organized, hidden: store.collectionsHidden,
+                organized: store.organized, hidden: store.collectionsHidden,
                 screen: store.iconScreen, error: store.error});
         }
     }

@@ -22,8 +22,7 @@ QtObject {
     property string error: ""
     readonly property bool autoArrange: preferences.autoArrange === true
     readonly property int iconSizeIndex: 1
-    readonly property bool organizer: preferences.organizer !== false
-    readonly property bool organized: organizer && preferences.organized === true
+    readonly property bool organized: preferences.organized === true
     readonly property var categories: Object.assign({}, Layout.DEFAULT_CATEGORIES, preferences.categories || {})
     readonly property bool hideShortcut: true
     readonly property string labelStyle: preferences.labelStyle || "classic"
@@ -35,7 +34,8 @@ QtObject {
     readonly property var excluded: preferences.excluded || []
     readonly property var monitorNames: ["DP-1"]
     readonly property string iconScreen: "DP-1"
-    readonly property var settings: ({organizer: organizer, organized: organized, categories: categories, excluded: excluded})
+    readonly property var settings: ({organized: organized, categories: categories, excluded: excluded})
+    signal settingsRequested()
     signal created(string name, bool rename, var cell)
     signal renamed(string from, string to)
     signal pasted(var names, var cell)
@@ -180,6 +180,21 @@ TestCase {
         compare(requests[1].kind, "item");
         compare(desk.selectedNames(), ["a.png"]);
         desk.menuRequested.disconnect(handler);
+    }
+    DesktopMenus { id: menus; store: store; surface: desk }
+    SignalSpy { id: settingsAsked; target: store; signalName: "settingsRequested" }
+    function test_menu_groups_and_leads_to_settings() {
+        const named = (rows, text) => rows.find(row => row.text === text);
+        const before = settingsAsked.count;
+        verify(!named(menus.desktopRows(null), "Ungroup"));
+        named(menus.desktopRows(null), "Group by type").run();
+        verify(store.organized);
+        verify(!named(menus.desktopRows(null), "Group by type"));
+        for (const rows of [menus.desktopRows(null), menus.collectionRows("pictures")])
+            named(rows, "Desktop icons…").run();
+        compare(settingsAsked.count, before + 2);
+        named(menus.collectionRows("pictures"), "Ungroup").run();
+        verify(!store.organized);
     }
     function test_organise_only_on_request_and_alt_o() {
         compare(desk.collectionGeometry.rects.length, 0);

@@ -197,7 +197,7 @@ function enabledCategories(settings) {
 
 // Split items between collections and the free desktop grid.
 function partition(items, settings) {
-    const organized = !!(settings && settings.organizer !== false && settings.organized);
+    const organized = !!(settings && settings.organized);
     const excluded = {};
     for (const name of (settings && settings.excluded) || []) excluded[name] = true;
     const groups = {};

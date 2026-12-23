@@ -87,6 +87,8 @@ TestCase {
  id:test;name:"Settings";when:windowShown;visible:true;width:940;height:680
  Rectangle{anchors.fill:parent;color:Theme.background}
  QtObject{id:desktopStore;property bool preferencesReady:true;property bool enabled:true;property int iconSizeIndex:1;property string sort:"name";property bool autoArrange:false;property var monitorNames:["eDP-1"];property string iconScreen:"eDP-1";property bool organized:false
+  property var categories:({documents:true,pictures:true,apps:false});property bool hideShortcut:true;property string error:""
+  function organize(){organized=true}function ungroup(){organized=false}function setHideShortcut(v){hideShortcut=v}function setCategory(id,v){categories=Object.assign({},categories,{[id]:v})}
   function setEnabled(value){enabled=value}function setIconSize(v){iconSizeIndex=v}function setSort(v){sort=v}function setAutoArrange(v){autoArrange=v}}
  QtObject{id:universal;property bool preferencesReady:true;property var enabledSources:["apps","files","web"];property bool indexing:false;property int reindexed:0
   function toggleSource(s){enabledSources=enabledSources.includes(s)?enabledSources.filter(x=>x!==s):enabledSources.concat([s])}function reindex(){reindexed++}}
@@ -194,6 +196,18 @@ TestCase {
   const desktop=open("personalization/desktop");const toggle=findChild(desktop,"desktop-enabled-switch");
   verify(toggle.checked);mouseClick(toggle);verify(!desktopStore.enabled);mouseClick(toggle);verify(desktopStore.enabled);
   desktopStore.preferencesReady=false;verify(!toggle.enabled);
+ }
+ function test_grouping_the_desktop_is_one_switch_with_its_kinds_beneath(){
+  const desktop=open("personalization/desktop");const group=findChild(desktop,"desktop-group-switch"),kinds=findChild(desktop,"desktop-categories"),hide=findChild(desktop,"desktop-hide-shortcut");
+  verify(!group.checked);verify(!kinds.visible);verify(!hide.visible);
+  group.toggle();group.toggled();verify(desktopStore.organized);settle();verify(kinds.visible);verify(hide.visible);
+  const apps=findChild(kinds,"desktop-category-apps"),documents=findChild(kinds,"desktop-category-documents");
+  verify(!apps.checked);verify(documents.checked);
+  desktop.contentItem.contentY=Math.max(0,desktop.contentHeight-desktop.height);waitForPolish(page);
+  mouseClick(apps);verify(desktopStore.categories.apps);verify(apps.checked);mouseClick(documents);verify(!desktopStore.categories.documents);
+  const shortcut=findChild(hide,"desktop-hide-shortcut-switch");mouseClick(shortcut);verify(!desktopStore.hideShortcut);
+  const error=findChild(desktop,"desktop-error");verify(!error.visible);desktopStore.error="x";verify(error.visible);desktopStore.error="";
+  group.toggle();group.toggled();verify(!desktopStore.organized);verify(!kinds.visible);
  }
  function test_hyprland_rows_set_and_restore(){
   const effects=open("windows/effects");

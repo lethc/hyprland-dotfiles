@@ -2,13 +2,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "../../core"
 
-// Menu rows for the desktop, its files and organiser collections.
+// Menu rows for the desktop, its files and collections.
 QtObject {
     id: menus
 
     required property var store
     required property var surface
-    signal settingsRequested()
 
     readonly property var sortRows: [
         {id: "name", text: Language.tr("Nombre", "Name")},
@@ -42,16 +41,16 @@ QtObject {
             {text: Language.tr("Actualizar", "Refresh"), icon: "refresh", shortcut: "F5", run: () => store.refresh()},
             separator()
         ];
-        if (store.organizer && !store.organized)
-            rows.push({text: Language.tr("Organizar escritorio", "Organise desktop"), icon: "dashboard_customize", run: () => store.organize()});
+        if (!store.organized)
+            rows.push({text: Language.tr("Agrupar por tipo", "Group by type"), icon: "dashboard_customize", run: () => store.organize()});
         if (store.organized) {
             rows.push({text: store.collectionsHidden ? Language.tr("Mostrar colecciones", "Show collections") : Language.tr("Ocultar colecciones", "Hide collections"),
                        icon: store.collectionsHidden ? "visibility" : "visibility_off", shortcut: store.hideShortcut ? "Alt+O" : "",
                        enabled: store.hideShortcut, run: () => store.toggleCollections()});
-            rows.push({text: Language.tr("Desagrupar escritorio", "Ungroup desktop"), icon: "grid_view", run: () => store.ungroup()});
+            rows.push({text: Language.tr("Desagrupar", "Ungroup"), icon: "grid_view", run: () => store.ungroup()});
         }
         rows.push({text: Language.tr("Ordenar por", "Sort by"), icon: "sort", children: sortMenu()});
-        rows.push({text: Language.tr("Iconos del escritorio…", "Desktop icons…"), icon: "tune", run: () => menus.settingsRequested()});
+        rows.push({text: Language.tr("Iconos del escritorio…", "Desktop icons…"), icon: "tune", run: () => store.settingsRequested()});
         rows.push(separator());
         rows.push({text: Language.tr("Abrir en el terminal", "Open in terminal"), icon: "terminal", run: () => store.openTerminal("")});
         rows.push({text: Language.tr("Abrir la carpeta Escritorio", "Open Desktop folder"), icon: "folder_open", run: () => store.openFolder()});
@@ -92,8 +91,8 @@ QtObject {
             {text: Language.tr("Ordenar por", "Sort by"), icon: "sort", children: sortMenu()},
             separator(),
             {text: Language.tr("Ocultar colecciones", "Hide collections"), icon: "visibility_off", shortcut: store.hideShortcut ? "Alt+O" : "", enabled: store.hideShortcut, run: () => store.toggleCollections()},
-            {text: Language.tr("Desagrupar escritorio", "Ungroup desktop"), icon: "grid_view", run: () => store.ungroup()},
-            {text: Language.tr("Iconos del escritorio…", "Desktop icons…"), icon: "tune", run: () => menus.settingsRequested()}
+            {text: Language.tr("Desagrupar", "Ungroup"), icon: "grid_view", run: () => store.ungroup()},
+            {text: Language.tr("Iconos del escritorio…", "Desktop icons…"), icon: "tune", run: () => store.settingsRequested()}
         ];
     }
 }
