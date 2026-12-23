@@ -37,15 +37,12 @@ Item {
     signal activationRequested
     signal contextMenuRequested(var target, real positionX)
 
-    // The plans of the "mix" theme already have the icons: the active one is only its name.
-    readonly property bool iconless: Appearance.barLook === "mix"
-
     function appName(window) {
         return DesktopEntries.heuristicLookup(window?.appId ?? "")?.name || window?.appId || Language.t("Aplicación");
     }
     function itemWidth(window) {
         // Reserve the bold width even when inactive, so focus never shifts labels.
-        return Math.min(195, Math.ceil(nameMetrics.advanceWidth(appName(window))) + Fit.nameExtra - (iconless ? Fit.iconSpace : 0));
+        return Math.min(195, Math.ceil(nameMetrics.advanceWidth(appName(window))) + Fit.nameExtra);
     }
 
     FontMetrics {
@@ -105,7 +102,6 @@ Item {
             }
             AppIcon {
                 id: appIcon
-                visible: !tasks.iconless || !app.named
                 x: app.named ? 7 : (app.width - width) / 2
                 anchors.verticalCenter: parent.verticalCenter
                 width: 14
@@ -117,7 +113,7 @@ Item {
                 visible: app.named
                 renderType: Text.CurveRendering
                 anchors.fill: parent
-                anchors.leftMargin: tasks.iconless ? 26 - Fit.iconSpace : 26
+                anchors.leftMargin: 26
                 anchors.rightMargin: 5
                 color: Theme.text
                 font.family: Appearance.uiFont

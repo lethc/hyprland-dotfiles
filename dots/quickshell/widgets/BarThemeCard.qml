@@ -59,14 +59,6 @@ AbstractButton {
                     height: 11
                     radius: 3
                     color: plan.current && index === 0 ? Theme.accent : Theme.alpha(Theme.text, .42)
-                    Rectangle {
-                        visible: card.mix
-                        anchors.centerIn: parent
-                        width: 7
-                        height: 7
-                        radius: 2
-                        color: Theme.background
-                    }
                 }
             }
         }

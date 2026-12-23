@@ -84,9 +84,8 @@ Scope {
     function windowsOn(name) {
         return Hyprland.toplevels.values.filter(window => window.workspace?.name === name).map(window => {
             const ipc = window.lastIpcObject ?? {};
-            const app = window.wayland?.appId ?? ipc.class ?? "";
             return {
-                app: app, address: ipc.address, at: ipc.at, size: ipc.size, floating: ipc.floating, fullscreen: ipc.fullscreen > 0,
+                address: ipc.address, at: ipc.at, size: ipc.size, floating: ipc.floating, fullscreen: ipc.fullscreen > 0,
                 hidden: ipc.hidden === true, order: ipc.focusHistoryID, active: window.wayland?.activated ?? false
             };
         });

@@ -4,10 +4,9 @@ import "../../core"
 import "../../core/WorkspaceMap.js" as Plan
 import "../../widgets"
 
-// A workspace of the Skyline bar: the plan of its windows, the focused one in the accent and,
-// in the "mix" theme, each with the icon of its application. A click goes to the window under
-// the pointer. The special ones have an icon instead of a plan. The layout, with its menu, is
-// in WorkspaceLayoutPiece.
+// A workspace of the Skyline bar: the plan of its windows, the focused one in the accent. A
+// click goes to the window under the pointer. The special ones have an icon instead of a plan.
+// The layout, with its menu, is in WorkspaceLayoutPiece.
 BarTile {
     id: map
 
@@ -20,7 +19,6 @@ BarTile {
     readonly property var pieces: JSON.parse(plan)
 
     Accessible.name: selected && !special ? Language.tr("Ventanas y espacios", "Windows and workspaces") : group.describe(workspace)
-    readonly property bool icons: Appearance.barLook === "mix"
     // Glass around the plan: more where its ends are round.
     readonly property int margin: Appearance.barIslands ? 3 : 4
     readonly property int numeralWidth: numeral.visible ? Math.ceil(numeral.implicitWidth) + 5 : 0
@@ -82,7 +80,7 @@ BarTile {
         visible: !map.special
         x: map.margin + map.numeralWidth
         y: 4
-        width: map.icons ? 40 : Appearance.barIslands ? 28 : 30
+        width: Appearance.barIslands ? 28 : 30
         height: map.height - 8
 
         Repeater {
@@ -119,17 +117,6 @@ BarTile {
                     radius: Math.min(3, height / 2)
                     // Opaque: a see-through one would show the window under it.
                     color: map.selected && piece.place?.active ? Theme.accent : Qt.tint(Theme.background, Theme.alpha(Theme.text, map.selected ? .60 : .45))
-                }
-                AppIcon {
-                    // A little taller than a low window rather than too small to tell.
-                    readonly property int size: (piece.place?.height ?? 0) < 6 ? 0 : Math.min(10, (piece.place?.width ?? 0) - 1)
-
-                    anchors.centerIn: parent
-                    visible: map.icons && size >= 7
-                    width: size
-                    height: size
-                    sourceSize: Qt.size(28, 28)
-                    iconSource: visible ? map.group.desktop.windowIcon(piece.place?.app ?? "") : ""
                 }
             }
         }

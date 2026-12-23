@@ -127,12 +127,15 @@ TestCase {
   mouseMove(m[0], 8, 10); verify(m[0].tooltipText !== ""); mouseClick(m[0], 8, 10); compare(asked, ["windows"]); compare(m[0].tooltipText, "");
   mouseMove(test, 590, 35); verify(m[0].tooltipText !== "");
  }
- function icons(item) { let found = []; for (const c of item.children) { if (c.iconSource !== undefined && c.visible) found.push(c.iconSource); found = found.concat(icons(c)) } return found }
- function test_the_mix_shows_the_applications_and_islands_do_not() {
-  plans(three); compare(icons(maps()[0]), []);
-  Appearance.barLook = "mix"; waitForPolish(test); wait(250); let m = maps();
-  compare(m[0].width, 46); compare(icons(m[0]).sort(), ["icon:0xa", "icon:0xb"]); compare(icons(m[1]), ["icon:0xc"]); compare(m[0].lit, false); verify(m[0].fill.a > 0); compare(m[1].fill.a, 0);
-  Appearance.barLook = "islands"; waitForPolish(test); wait(250); m = maps(); compare(m[0].width, 34); compare(icons(m[0]), []);
+ function icons(item) { let found = []; for (const c of item.children) { if (c.iconSource !== undefined) found.push(c.iconSource); found = found.concat(icons(c)) } return found }
+ // With many windows the icons of their applications would be a jumble: no theme puts them in the plans.
+ function test_no_theme_puts_applications_in_the_plans() {
+  plans(three);
+  for (const look of [["glass", 38], ["islands", 34], ["mix", 34]]) {
+   Appearance.barLook = look[0]; waitForPolish(test); wait(250); const m = maps();
+   compare(m[0].width, look[1]); compare(m[0].pieces.length, 2); for (const one of m) compare(icons(one), []);
+  }
+  compare(maps()[0].lit, false); verify(maps()[0].fill.a > 0); compare(maps()[1].fill.a, 0);
  }
  function test_the_number_is_optional() {
   plans(three); AppearanceSettings.workspaceNameShown = true; waitForPolish(test); wait(50);
