@@ -32,3 +32,10 @@ recorre los espacios existentes del monitor, incluidos los que tienen nombre.
 La distancia predeterminada es de 300 px y el umbral de confirmación del 35 %.
 Los paneles conservan sus animaciones de apertura y cierre; Snap usa su
 transición de geometría y la minimización utiliza la animación del dock.
+
+## Espacios de cada monitor
+
+`config/workspace_homes.lua` reparte los espacios. Con el monitor externo conectado, el
+1–10 está siempre en él y el portátil se queda con los tres extra (`K:extra`, `L:extraOne`
+y `M:extraTwo`, en `Super + Alt + 1/2/3`). Sin él, el portátil los tiene todos. Al conectarlo,
+los demás espacios pasan solos al externo y el que se estaba usando sigue a la vista allí.

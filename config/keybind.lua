@@ -176,10 +176,10 @@ for i, name in ipairs(workspace_names) do
 		spaces,
 		shift .. " + " .. key,
 		"Mover ventana al espacio " .. i,
-		hl.dsp.window.move({ workspace = i, on_current_monitor = true })
+		hl.dsp.window.move({ workspace = i })
 	)
 end
-for i, name in ipairs({ "K:extra", "L:extraOne", "M:extraTwo" }) do
+for i, name in ipairs(require("config.workspace_homes").extras) do
 	bind(spaces, "SUPER + ALT + " .. i, "Ir al espacio " .. name, hl.dsp.focus({ workspace = "name:" .. name }))
 	bind(
 		spaces,

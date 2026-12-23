@@ -1,4 +1,5 @@
 local config = require("config.variable")
+require("config.workspace_homes").setup()
 
 -- WORKSPACES
 hl.workspace_rule({
