@@ -27,7 +27,6 @@ TestCase {
         property bool busy: false
         property var matches: [test.adjacentWindow, test.lowerWindow, test.modelWindow, test.otherWorkspaceWindow]
         property string query: ""
-        property string destinationName: "1"
         property var selectedWindow: null
         property var dragPayload: null
         property bool dragActive: false
@@ -60,6 +59,10 @@ TestCase {
         property string activatedWorkspace: ""
         function activateWorkspace(name) { activatedWorkspace = name; }
         function activate(window) { activatedWindow = window; }
+        readonly property bool menuOpen: tileMenu.opened
+        property var closedWindow: null
+        function closeWindow(window) { closedWindow = window; }
+        function openMenu(window, point) { selectWindow(window); tileMenu.open(window, point); }
     }
     Flickable {
         id: overview
@@ -79,6 +82,7 @@ TestCase {
         windowData: test.modelWindow
         listMode: true
     }
+    WindowTileMenu { id: tileMenu; controller: controller; z: 90 }
     Rectangle {
         id: proxy
         property var payload: controller.dragPayload
@@ -106,6 +110,8 @@ TestCase {
         controller.lastSwap = null;
         controller.activatedWindow = null;
         controller.selectedWindow = null;
+        controller.closedWindow = null;
+        tileMenu.close();
         controller.cancelDrag();
         overview.contentY = 0;
         test.modelWindow.lastIpcObject = test.leftFrame;
@@ -149,12 +155,47 @@ TestCase {
         mouseClick(targetCard, targetCard.width / 2, targetCard.height - 6, Qt.LeftButton);
         compare(controller.activatedWorkspace, "2");
     }
-    function test_right_click_selects_for_move_button() {
-        const tile = findTile(sourceCard);
+    function rightClick(tile) {
         mouseClick(tile, tile.width / 2, tile.height / 2, Qt.RightButton);
+    }
+    function choose(icon) {
+        const option = findChild(tileMenu, "option-" + icon);
+        verify(option !== null);
+        mouseClick(option, option.width / 2, option.height / 2, Qt.LeftButton);
+    }
+    function test_right_click_opens_a_menu_on_the_window() {
+        const tile = findTile(sourceCard);
+        rightClick(tile);
+        compare(tileMenu.windowData, test.modelWindow);
         compare(controller.selectedWindow, test.modelWindow);
+        const corner = tile.mapToItem(test, tile.width / 2, tile.height / 2);
+        verify(Math.abs(tileMenu.surface.x - corner.x) <= 1);
+        verify(tileMenu.surface.y <= corner.y && tileMenu.surface.y + tileMenu.surface.height <= test.height);
         compare(controller.activatedWindow, null);
-        compare(controller.lastMove, null);
+        compare(controller.closedWindow, null);
+    }
+    function test_menu_opens_or_closes_the_window() {
+        rightClick(findTile(sourceCard));
+        choose("open_in_new");
+        compare(controller.activatedWindow, test.modelWindow);
+        compare(controller.closedWindow, null);
+        verify(!tileMenu.opened);
+        controller.activatedWindow = null;
+        rightClick(listTile);
+        choose("close");
+        compare(controller.closedWindow, test.modelWindow);
+        compare(controller.activatedWindow, null);
+        verify(!tileMenu.opened);
+    }
+    function test_click_outside_only_dismisses_the_menu() {
+        rightClick(findTile(sourceCard));
+        const other = findTile(targetCard, test.otherWorkspaceWindow);
+        mouseClick(other, other.width - 4, 4, Qt.LeftButton);
+        verify(!tileMenu.opened);
+        compare(controller.activatedWindow, null);
+        rightClick(findTile(sourceCard));
+        rightClick(other);
+        compare(tileMenu.windowData, test.otherWorkspaceWindow);
     }
     function test_press_and_hold_then_drag_to_other_workspace() {
         const tile = findTile(sourceCard);

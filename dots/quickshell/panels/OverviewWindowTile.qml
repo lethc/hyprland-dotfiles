@@ -86,11 +86,11 @@ Rectangle {
         id: titleTip
         parent: tile
         delay: 450
-        visible: mouse.containsMouse && !tile.controller.dragActive
+        visible: mouse.containsMouse && !tile.controller.dragActive && !tile.controller.menuOpen
         text: tile.showWindowTitle ? tile.applicationName + "\n" + tile.windowTitle : tile.applicationName
         width: Math.min(380, implicitWidth)
         background: Rectangle {
-            color: Appearance.panel
+            color: Theme.alpha(Appearance.panel, .98)
             SurfaceEdge {
                 anchors.fill: parent
                 radius: parent.radius
@@ -152,7 +152,9 @@ Rectangle {
         }
         onCanceled: tile.controller.cancelDrag()
         onClicked: event => {
-            if (event.button === Qt.LeftButton && !suppressClick)
+            if (event.button === Qt.RightButton)
+                tile.controller.openMenu(tile.windowData, mapToItem(tile.controller.contentItem, event.x, event.y));
+            else if (!suppressClick)
                 tile.controller.activate(tile.windowData);
         }
     }

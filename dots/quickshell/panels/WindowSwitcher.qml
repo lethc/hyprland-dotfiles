@@ -17,10 +17,12 @@ PanelWindow {
     property bool overview: true
     property string workspaceFilter: ""
     property string selectedAddress: ""
-    property string destinationName: "1"
     property string error: ""
     property string message: ""
     property var pending: null
+    readonly property bool menuOpen: tileMenu.opened
+    // The window asked to close, which may stay to ask about unsaved work.
+    property var closing: null
     property bool dragActive: false
     property var dragPayload: null
     property string dragIcon: ""
@@ -47,7 +49,7 @@ PanelWindow {
     readonly property int cardGap: 14
     readonly property int sectionHeading: 28
     readonly property int contentTop: 108
-    readonly property int footerSpace: 86
+    readonly property int footerSpace: 64
     readonly property int columns: Math.max(2, Math.min(5, Math.floor((dialog.width - 48 + cardGap) / (236 + cardGap))))
 
     function windowAddress(window) {
@@ -130,7 +132,6 @@ PanelWindow {
     function movePayload(value, destination) {
         if (!value || !destination || destination === DockConfig.minimizedWorkspace || value.expectedWorkspace === destination || value.workspace === destination)
             return;
-        destinationName = destination;
         run(Object.assign({}, value, {
             action: "move",
             workspace: destination
@@ -146,8 +147,17 @@ PanelWindow {
             targetStableId: target.expectedStableId
         }));
     }
-    function moveSelected() {
-        movePayload(payload(selectedWindow), destinationName);
+    function openMenu(window, point) {
+        selectWindow(window);
+        if (!busy && payload(window))
+            tileMenu.open(window, point);
+    }
+    function closeWindow(window) {
+        const value = payload(window);
+        if (value)
+            run(Object.assign({}, value, {
+                action: "close"
+            }));
     }
     function prepareDrag(window, point) {
         dragPayload = payload(window);
@@ -205,15 +215,20 @@ PanelWindow {
         right: true
         top: true
     }
+    onAllWindowsChanged: {
+        if (tileMenu.opened && !allWindows.includes(tileMenu.windowData))
+            tileMenu.close();
+    }
     onVisibleChanged: {
         cancelDrag();
+        tileMenu.close();
+        closing = null;
         if (visible) {
             error = "";
             message = "";
             workspaceFilter = "";
             search.text = "";
             selectedAddress = windowAddress(Hyprland.activeToplevel);
-            destinationName = barWindow.taskWorkspaceName || "1";
             Hyprland.refreshToplevels();
             Hyprland.refreshMonitors();
             rules.running = true;
@@ -247,6 +262,9 @@ PanelWindow {
                         switcher.visible = false;
                     } else if (result.action === "swap") {
                         switcher.message = Language.t("Posiciones intercambiadas");
+                    } else if (result.action === "close") {
+                        switcher.closing = switcher.allWindows.find(window => switcher.windowAddress(window) === result.address) || null;
+                        stillOpen.restart();
                     } else {
                         switcher.message = Language.t("Ventana movida a ") + switcher.workspaceLabel(result.workspace);
                     }
@@ -260,6 +278,15 @@ PanelWindow {
         onExited: (code, status) => {
             if ((code !== 0 || status !== 0) && !switcher.error)
                 switcher.error = "El control de ventanas no pudo ejecutarse.";
+        }
+    }
+    Timer {
+        id: stillOpen
+        interval: 1200
+        onTriggered: {
+            if (switcher.closing && switcher.allWindows.includes(switcher.closing))
+                switcher.message = switcher.appName(switcher.closing) + Language.t(" sigue abierta: puede que pida confirmación");
+            switcher.closing = null;
         }
     }
     MouseArea {
@@ -347,7 +374,10 @@ PanelWindow {
                 clip: true
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_Escape) {
-                        switcher.visible = false;
+                        if (tileMenu.opened)
+                            tileMenu.close();
+                        else
+                            switcher.visible = false;
                         event.accepted = true;
                     } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                         switcher.activate(switcher.selectedWindow);
@@ -359,6 +389,7 @@ PanelWindow {
                 }
                 onTextChanged: {
                     switcher.cancelDrag();
+                    tileMenu.close();
                     switcher.selectedAddress = "";
                     list.contentY = 0;
                 }
@@ -487,8 +518,8 @@ PanelWindow {
         }
         Text {
             x: 24
-            y: parent.height - 64
-            width: Math.max(80, parent.width - 520)
+            y: parent.height - 48
+            width: parent.width - 48
             text: switcher.selectedWindow ? switcher.appName(switcher.selectedWindow) + " · " + switcher.workspaceLabel(switcher.workspaceName(switcher.selectedWindow)) : Language.t("Selecciona una ventana")
             textFormat: Text.PlainText
             elide: Text.ElideRight
@@ -496,103 +527,22 @@ PanelWindow {
             font.family: Appearance.uiFont
             font.pixelSize: 12
         }
-        ComboBox {
-            id: destination
-            anchors.right: moveButton.left
-            anchors.rightMargin: 8
-            y: parent.height - 72
-            width: Math.min(235, dialog.width * 0.27)
-            height: 30
-            model: switcher.workspaceList.map(record => record.label)
-            currentIndex: Math.max(0, switcher.workspaceList.findIndex(record => record.name === switcher.destinationName))
-            enabled: !switcher.busy
-            Accessible.name: Language.t("Espacio de destino")
-            onActivated: index => switcher.destinationName = switcher.workspaceList[index].name
-            background: Rectangle {
-                color: Appearance.uiControl
-                border.width: 0
-                radius: DesktopStyle.i3 ? 0 : 9
-            }
-            contentItem: Text {
-                text: destination.displayText
-                leftPadding: 9
-                rightPadding: 20
-                verticalAlignment: Text.AlignVCenter
-                color: Appearance.uiText
-                elide: Text.ElideRight
-                font.family: Appearance.uiFont
-                font.pixelSize: 12
-            }
-            indicator: Text {
-                x: destination.width - 18
-                anchors.verticalCenter: parent.verticalCenter
-                text: "⌄"
-                color: Appearance.uiMuted
-                font.pixelSize: 14
-            }
-            popup: Popup {
-                y: -height - 4
-                width: destination.width
-                implicitHeight: Math.min(300, destinationList.contentHeight + 12)
-                padding: 6
-                background: GlassSurface {
-                    radius: DesktopStyle.i3 ? 0 : DesktopStyle.kali ? 6 : 12
-                }
-                contentItem: ListView {
-                    id: destinationList
-                    clip: true
-                    implicitHeight: contentHeight
-                    model: destination.popup.visible ? destination.delegateModel : null
-                    currentIndex: destination.highlightedIndex
-                    ScrollBar.vertical: ScrollBar {
-                        policy: ScrollBar.AsNeeded
-                    }
-                }
-            }
-            delegate: ItemDelegate {
-                id: option
-                required property int index
-                required property string modelData
-                width: destination.width - 12
-                height: 32
-                highlighted: destination.highlightedIndex === index
-                background: Rectangle {
-                    color: option.highlighted ? Appearance.uiSelection : "transparent"
-                    radius: DesktopStyle.i3 ? 0 : 8
-                }
-                contentItem: Text {
-                    text: option.modelData
-                    color: Appearance.uiText
-                    elide: Text.ElideRight
-                    verticalAlignment: Text.AlignVCenter
-                    font.family: Appearance.uiFont
-                    font.pixelSize: 12
-                }
-            }
-        }
-        ChoiceChip {
-            id: moveButton
-            anchors.right: parent.right
-            anchors.rightMargin: 24
-            y: parent.height - 72
-            height: 30
-            width: 90
-            chosen: true
-            text: switcher.busy ? Language.t("Moviendo…") : Language.t("Mover")
-            enabled: !switcher.busy && switcher.selectedWindow !== null && switcher.workspaceName(switcher.selectedWindow) !== switcher.destinationName
-            onClicked: switcher.moveSelected()
-        }
         Text {
             x: 24
             y: parent.height - 27
             width: parent.width - 48
-            text: switcher.error || switcher.message || (switcher.showingOverview ? Language.t("Clic o Enter para activar · Mantén pulsado y arrastra para mover o intercambiar · Clic derecho para seleccionar · Esc para cerrar") : Language.t("Clic para activar · Clic derecho para seleccionar y mover · ↑ ↓ para recorrer · Esc para cerrar"))
+            text: switcher.error || switcher.message || (switcher.showingOverview ? Language.t("Clic o Enter para activar · Mantén pulsado y arrastra para mover o intercambiar · Clic derecho para abrir o cerrar · Esc para cerrar") : Language.t("Clic para activar · Clic derecho para abrir o cerrar · ↑ ↓ para recorrer · Esc para cerrar"))
             textFormat: Text.PlainText
             color: switcher.error ? Theme.red : Appearance.uiMuted
             elide: Text.ElideRight
             font.family: Appearance.uiFont
             font.pixelSize: 10
         }
+    }
+    WindowTileMenu {
+        id: tileMenu
+        controller: switcher
+        z: 90
     }
     Rectangle {
         id: dragPreview

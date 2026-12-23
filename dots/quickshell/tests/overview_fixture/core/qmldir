@@ -1,2 +1,3 @@
 singleton Theme 1.0 Theme.qml
 singleton Appearance 1.0 Appearance.qml
+singleton Language 1.0 Language.qml

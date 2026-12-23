@@ -52,8 +52,7 @@ Rectangle {
 
     MouseArea {
         anchors.fill: parent
-        // One click goes to the workspace (the switcher closes); the "Mover" menu
-        // still picks a destination for the selected window.
+        // One click goes to the workspace (the switcher closes).
         onClicked: card.controller.activateWorkspace(card.record.name)
     }
     Text {
