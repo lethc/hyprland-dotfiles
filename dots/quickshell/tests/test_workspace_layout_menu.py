@@ -14,7 +14,7 @@ SINGLETONS = {
     'Appearance': 'property color hover: "gray"; property color selection: "blue"; property color divider: "gray"; property string uiFont: "sans"; function menuFill(h, c) { return c } function menuInk(h, c) { return c }',
     'DesktopStyle': 'property bool i3: false; property bool deepin: false; property bool skyline: true; function popupY(a, b, c) { return 0 }',
     'Language': 'function t(s) { return s } function tr(es, en) { return es }',
-    'AppearanceSettings': 'property bool ready: true; property bool snapFlush: false; property bool workspaceNameShown: false; function setWorkspaceNameStyle(k, v) { if (k === "workspaceNameShown") workspaceNameShown = v } function setSnapFlush(v) { snapFlush = v }',
+    'AppearanceSettings': 'property bool ready: true; property bool workspaceNameShown: false; function setWorkspaceNameStyle(k, v) { if (k === "workspaceNameShown") workspaceNameShown = v }',
 }
 TEST = '''import QtQuick
 import QtTest
@@ -49,6 +49,9 @@ TestCase {
   open(true); grab().cleared(); verify(!menu.visible); verify(menu.justDismissed()); wait(400); verify(!menu.justDismissed());
  }
  function test_another_workspace_closes_it() { open(true); state.contextKey += "b"; verify(!menu.visible) }
+ function test_it_only_offers_layouts() {
+  open(true); verify(!find(menu, c => /snap/i.test(c.text || ""))); compare(row("Flotante").height, row("Dwindle").height);
+ }
  function test_the_number_is_for_the_plans_of_skyline() {
   open(true); const number = find(menu, c => c.objectName === "workspace-number"); verify(number.visible);
   mouseClick(number, 60, 10); verify(AppearanceSettings.workspaceNameShown); verify(menu.visible); mouseClick(number, 60, 10); verify(!AppearanceSettings.workspaceNameShown);

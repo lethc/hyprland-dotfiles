@@ -13,7 +13,6 @@ PopupWindow {
     required property var barWindow
     required property var state
     property real positionX: 8
-    property bool floatingOptions: false
     property bool triggerHovered: false
     property bool pinned: false
     property real dismissedAt: 0
@@ -94,7 +93,7 @@ PopupWindow {
                     required property var modelData
                     readonly property bool selected: menu.state.mode === modelData.id
                     width: content.width
-                    height: 46 + (modelData.id === "auto" && menu.floatingOptions ? 34 : 0)
+                    height: 46
                     radius: DesktopStyle.i3 ? 0 : (DesktopStyle.deepin ? 5 : 9)
                     color: Appearance.menuFill(mouse.containsMouse, mouse.containsMouse ? Appearance.hover : row.selected ? Appearance.selection : "transparent")
                     opacity: menu.state.busy ? 0.55 : 1
@@ -127,22 +126,6 @@ PopupWindow {
                             font.family: Appearance.uiFont
                             font.pixelSize: 10
                         }
-                    }
-                    DesktopButton {
-                        anchors.right: parent.right; anchors.rightMargin: 4
-                        y: 10; width: 26; height: 26
-                        visible: row.modelData.id === "auto"
-                        text: menu.floatingOptions ? "⌄" : "›"
-                        onClicked: menu.floatingOptions = !menu.floatingOptions
-                        z: 2
-                    }
-                    DesktopButton {
-                        x: 28; y: 46; width: parent.width-34; height: 30
-                        visible: row.modelData.id === "auto" && menu.floatingOptions
-                        enabled: AppearanceSettings.ready
-                        text: (AppearanceSettings.snapFlush ? "✓  " : "") + Language.tr("Snap sin márgenes", "Edge-to-edge Snap")
-                        onClicked: AppearanceSettings.setSnapFlush(!AppearanceSettings.snapFlush)
-                        z: 2
                     }
                     MouseArea {
                         id: mouse
