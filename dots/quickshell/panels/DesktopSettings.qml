@@ -32,10 +32,6 @@ FloatingWindow {
             else if (["workspaceNameShown", "workspaceNameBold", "workspaceNameItalic", "workspaceNameOutline"].includes(key)) AppearanceSettings.setWorkspaceNameStyle(key, value);
             else if (key === "systemStatsMode") AppearanceSettings.setSystemStatsMode(value);
             else if (key === "updatesCountMode") AppearanceSettings.setUpdatesCountMode(value);
-            else if (key === "webSearchEngine") AppearanceSettings.setWebSearchEngine(value);
-            break;
-        case "clock":
-            AppearanceSettings.setClockOption(key, value);
             break;
         case "control":
             ControlCenter.setLocation(key, value);
@@ -147,7 +143,7 @@ FloatingWindow {
             path: settings.page
             radius: DesktopStyle.i3 ? 0 : settings.cornerRadius
             // Built only while the page is open; the snapshots stay live.
-            barReport: barActive ? BarReport.report({appearance: AppearanceSettings.snapshot, controls: ControlCenter.snapshot, layout: BarLayout.snapshot, skyline: DesktopStyle.skyline, blocked: BarBackdropState.noneBlocked ? {barMaterial: ["none"]} : {}}, Language.english, settings.searchEngines) : []
+            barReport: barActive || locationsActive ? BarReport.report({appearance: AppearanceSettings.snapshot, controls: ControlCenter.snapshot, layout: BarLayout.snapshot, skyline: DesktopStyle.skyline, blocked: BarBackdropState.noneBlocked ? {barMaterial: ["none"]} : {}}, Language.english) : []
             desktopFiles: settings.desktopFiles
             sunset: settings.barWindow.sunset ?? null
             universal: settings.universal

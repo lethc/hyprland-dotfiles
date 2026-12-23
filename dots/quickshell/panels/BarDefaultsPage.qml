@@ -12,14 +12,18 @@ Item {
     id: page
 
     signal editRequested(var edit, var value)
+    signal linkRequested(string path)
 
     property var groups: []
+    // Cards at the end for what has a page of its own: [{path, icon, title, detail}].
+    property var links: []
     property bool changedOnly: false
     // The row of the report that holds the theme of the bar, for its cards.
     readonly property var themeRow: groups.reduce((found, group) => found || group.rows.find(row => row.id === "barTheme") || null, null)
     readonly property int changedCount: groups.reduce((total, group) => total + group.rows.filter(row => row.changed).length, 0)
     readonly property var visibleGroups: groups.map(group => Object.assign({}, group, {
-            rows: group.rows.filter(row => !page.changedOnly || row.changed)
+            // The theme has its cards, which leave with the rest while only the changes show.
+            rows: group.rows.filter(row => page.changedOnly ? row.changed : row.id !== "barTheme")
         })).filter(group => group.rows.length > 0)
 
     Rectangle {
@@ -375,6 +379,19 @@ Item {
                             }
                         }
                     }
+                }
+            }
+
+            Repeater {
+                model: page.changedOnly ? [] : page.links
+
+                SettingsLink {
+                    required property var modelData
+                    objectName: "bar-link-" + modelData.path
+                    symbol: modelData.icon
+                    title: modelData.title
+                    detail: modelData.detail
+                    onClicked: page.linkRequested(modelData.path)
                 }
             }
         }

@@ -41,8 +41,9 @@ STUBS = {
  readonly property color divider:Theme.alpha(Theme.text,.1)''',
     'AppearanceSettings': '''property string desktopStyle:"current";property bool ready:true
  property string desktopPaletteMode:"original";property string webSearchEngine:"g";property string archLogoMode:"theme"
- property var snapshot:({});readonly property var clock:({clock24Hour:snapshot.clock24Hour===true,clockShowTime:true,clockShowSeconds:false,clockShowPeriod:true,clockShowWeekday:true,clockWeekdayStyle:"long",clockShowDate:true,clockDateFormat:"text",clockShowYear:false,clockOrder:"date-time"})
- function setClockOption(k,v){snapshot=Object.assign({},snapshot,{[k]:v})}
+ property var snapshot:({});readonly property var clock:Clock.settings(snapshot)
+ function setClockOption(k,v){snapshot=Clock.validChange(snapshot,k,v)||snapshot}
+ function setClockChoice(part,v){snapshot=Clock.choose(snapshot,part,v)||snapshot} function resetClock(){snapshot=Clock.restored(snapshot)}
  function setWebSearchEngine(v){webSearchEngine=v}
  function setDesktopPaletteMode(value){desktopPaletteMode=value}
  property bool snapFlush:false;property string snapFullCorners:"rounded"
@@ -251,6 +252,29 @@ TestCase {
   compare(findChild(page,"desktop-settings-crumb-section").text,"Personalización");compare(findChild(page,"desktop-settings-crumb-page").text,"Controles");
   mouseClick(findChild(page,"desktop-settings-back"));compare(page.path,"personalization");page.path="personalization/controls";waitForPolish(page);
  }
+ function test_the_bar_page_leads_to_what_has_its_own_page(){
+  const place={target:"control",key:"vpn",type:"choice",value:"bar",defaultRaw:"both",options:[{value:"both",label:"Barra y panel"},{value:"bar",label:"Solo en la barra"}]};
+  page.barReport=[{id:"stats",title:"Indicadores",rows:[]},{id:"controls",title:"Controles en la barra",rows:[{id:"control:vpn",label:"VPN",defaultValue:"Barra y panel",currentValue:"Solo en la barra",changed:true,edit:place}]}];
+  page.path="personalization/bar";waitForPolish(page);const barPage=findChild(page,"bar-defaults-page");
+  compare(barPage.changedCount,0);compare(barPage.links.map(link=>link.path),["personalization/locations","personalization/controls","system/datetime"]);
+  mouseClick(findChild(barPage,"bar-link-system/datetime"));compare(page.path,"system/datetime");
+  page.path="personalization/bar";settle();mouseClick(findChild(barPage,"bar-link-personalization/locations"));compare(page.path,"personalization/locations");
+  const places=findChild(page,"settings-page-loader").item;compare(places.changedCount,1);compare(places.links.length,0);
+  const before=barEdits.count;findChild(places,"bar-defaults-choice-control:vpn").activated(0);compare(barEdits.count,before+1);compare(barEdits.signalArguments[before][1],"both");
+  page.back();compare(page.path,"personalization/bar");page.barReport=[];
+ }
+ function test_the_clock_is_three_choices(){
+  AppearanceSettings.snapshot={};const time=open("system/datetime");
+  const day=findChild(time,"clock-weekday"),date=findChild(time,"clock-date"),hour=findChild(time,"clock-time"),reset=findChild(time,"clock-reset");
+  compare([day.value,date.value,hour.value],["short","text","12h"]);verify(!reset.visible);compare(hour.options.length,4);
+  verify(hour.options.every(o=>o.label));verify(findChild(time,"clock-seconds").visible);verify(findChild(time,"clock-order").visible);
+  hour.picked("24h");compare(hour.value,"24h");verify(AppearanceSettings.clock.clock24Hour);verify(reset.visible);
+  hour.picked("none");verify(!findChild(time,"clock-seconds").visible);verify(!findChild(time,"clock-order").visible);
+  date.picked("none");verify(!findChild(time,"clock-year").visible);
+  // The only part left cannot be hidden.
+  verify(!day.options.some(o=>o.value==="none"));day.picked("none");compare(day.value,"short");
+  settle();mouseClick(reset);wait(400);mouseClick(reset);compare([day.value,date.value,hour.value],["short","text","12h"]);verify(!reset.visible);
+ }
  function test_icon_buttons_show_their_glyphs(){
   // The default 10 px padding of DesktopButton once elided the close glyph away.
   const img=grabImage(page);
@@ -457,7 +481,7 @@ class SettingsWindowTests(unittest.TestCase):
                 shutil.copyfile(ROOT / 'core' / name, root / 'core' / name)
             for name, body in STUBS.items():
                 body = body.replace('SCHEMA', json.dumps(schema))
-                (root / 'core' / f'{name}.qml').write_text('pragma Singleton\nimport QtQuick\nimport "."\nQtObject{' + body + '}')
+                (root / 'core' / f'{name}.qml').write_text('pragma Singleton\nimport QtQuick\nimport "."\nimport "ClockFormat.js" as Clock\nQtObject{' + body + '}')
             (root / 'core/qmldir').write_text(''.join(f'singleton {n} 1.0 {n}.qml\n' for n in STUBS))
             # Quickshell's plugins only load inside qs: stand-ins for what pages use.
             modules = root / 'imports'

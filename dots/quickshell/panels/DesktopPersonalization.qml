@@ -26,6 +26,7 @@ Item {
     readonly property var pageInfo: Catalog.page(path)
     readonly property bool controlsActive: path === "personalization/controls" && !searching
     readonly property bool barActive: path === "personalization/bar" && !searching
+    readonly property bool locationsActive: path === "personalization/locations" && !searching
     readonly property bool searching: search.text.trim() !== ""
     readonly property var results: Catalog.search(search.text, Language.english)
     property alias contentItem: body
@@ -298,7 +299,10 @@ Item {
                 anchors.fill: parent
                 anchors.bottomMargin: 24
                 visible: page.barActive
-                groups: page.barReport
+                groups: page.barReport.filter(group => group.id !== "controls")
+                links: ["personalization/locations", "personalization/controls", "system/datetime"].map(path => Object.assign({path: path}, Catalog.page(path)))
+                    .map(link => ({path: link.path, icon: link.icon, title: page.tr(link.title), detail: page.tr(link.detail)}))
+                onLinkRequested: path => page.open(path)
                 onEditRequested: (edit, value) => page.barEditRequested(edit, value)
             }
 
@@ -325,7 +329,8 @@ Item {
                         mouse: mousePage,
                         gestures: gesturesPage,
                         sources: searchPage,
-                        i3bar: i3BarPage
+                        i3bar: i3BarPage,
+                        locations: locationsPage
                     })[page.subpage] || null
             }
         }
@@ -343,6 +348,13 @@ Item {
     Component { id: dateTimePage; DateTimePage {} }
     Component { id: aboutPage; AboutPage {} }
     Component { id: accountPage; AccountPage {} }
+    Component {
+        id: locationsPage
+        BarDefaultsPage {
+            groups: page.barReport.filter(group => group.id === "controls")
+            onEditRequested: (edit, value) => page.barEditRequested(edit, value)
+        }
+    }
     Component { id: themePage; ThemePage { onI3OptionsRequested: page.open("personalization/i3bar") } }
     Component { id: colorsPage; ColorsPage {} }
     Component { id: desktopPage; DesktopPage { desktopFiles: page.desktopFiles } }

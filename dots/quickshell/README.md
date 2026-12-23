@@ -366,7 +366,7 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | `panels/QuickSettings.qml` | Ajustes rápidos; integra `panels/WifiPane.qml` y `panels/VpnPane.qml`. |
 | `panels/CalendarContent.qml` | Calendario compartido e incrustable con vistas Año/Mes/Semana/Día. |
 | `panels/CalendarPopup.qml` | Envoltura opcional del calendario independiente. |
-| `panels/ClockMenu.qml` | Clic derecho en la fecha: componentes visibles, formato y orden. |
+| `panels/ClockMenu.qml` | Clic derecho en la fecha: segundos, 24 horas y enlace a Ajustes → Sistema → Fecha y hora, donde está el resto (`panels/settings/DateTimePage.qml`). |
 | `panels/MetricPopup.qml` | Marco común de los paneles de CPU, RAM, disco y red: cabecera, scroll y lectura periódica de `scripts/metric-details.py`. |
 | `panels/CpuPopup.qml` / `panels/RamPopup.qml` / `panels/DiskPopup.qml` / `panels/NetworkPopup.qml` | Un panel por indicador, con sus propios datos. |
 | `panels/EmojiPane.qml` | Selector de emojis del buscador universal (modo Emoji, `Super + .`): categorías, cuadrícula, vista previa y tono de piel. |
@@ -991,11 +991,12 @@ pantallas pequeñas o 452 px en las mayores. La lista conserva su propio scroll;
 ampliar un grupo no desplaza el calendario. Escape o clic fuera cierran el panel.
 
 Por defecto la fecha incluye el nombre abreviado del día, día/mes y hora de
-12 horas con AM/PM en todos los monitores. Su clic derecho permite mostrar u
-ocultar día de la semana, día/mes, año, hora, segundos y AM/PM; escoger día completo
-o abreviado, fecha textual o numérica día/mes o mes/día, hora de 12/24 horas y hora
-antes/después de la fecha. Siempre queda al menos un componente visible para
-poder recuperar el menú. Las opciones se combinan sin cerrarlo y se guardan en
+12 horas con AM/PM en todos los monitores. Su clic derecho activa los segundos y
+las 24 horas, y **Más opciones del reloj…** abre Ajustes → Sistema → Fecha y hora.
+Allí el día de la semana, la fecha y la hora son una lista cada uno, con un ejemplo
+de cada formato y «No mostrar» (`choices` en `core/ClockFormat.js`); aparte están el
+año, los segundos y el orden. Siempre queda al menos un componente visible, y
+«Restablecer» vuelve a los valores por defecto. Las opciones se guardan en
 `state/appearance.json`, preservando las demás preferencias y el idioma. Los
 segundos activan el reloj por segundo solo mientras también se muestra la hora.
 
@@ -1059,8 +1060,9 @@ y lo comparte entre monitores.
 
 La página **Barra superior** (`settings open desktop-bar`) lista los valores
 por defecto de una instalación nueva: apariencia, logo de Arch, nombre del
-espacio, indicadores, actualizaciones, buscador web, fecha y hora, controles y
-orden. Cada opción distinta de la predeterminada muestra el valor actual
+espacio, indicadores, actualizaciones y orden. Al final enlaza con **Controles**,
+**Fecha y hora** y **Dónde está cada control** (en la barra, en Ajustes rápidos, en
+ambos u oculto). Cada opción distinta de la predeterminada muestra el valor actual
 («Ahora: …») y el interruptor **Solo cambios** oculta el resto. Cada fila se
 edita ahí mismo (lista o interruptor) y el botón ↺ restaura el valor
 predeterminado; el orden y los ajustes por monitor solo se restauran. Los
