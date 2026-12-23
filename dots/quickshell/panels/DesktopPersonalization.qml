@@ -377,7 +377,7 @@ Item {
                 title: Language.tr("Botones de la barra de título", "Title-bar buttons")
                 SettingsRow {
                     title: Language.tr("Posición de los botones", "Button position")
-                    detail: Language.tr("A la derecha: minimizar, maximizar y cerrar. A la izquierda: cerrar, minimizar y maximizar, como en macOS. Las apps abiertas lo siguen al reabrirlas; Zen al reiniciarlo.", "On the right: minimize, maximize and close. On the left: close, minimize and maximize, as in macOS. Open apps follow when reopened; Zen at its next start.")
+                    detail: Language.tr("A la derecha: minimizar, maximizar y cerrar. A la izquierda: cerrar, minimizar y maximizar. Las apps abiertas lo siguen al reabrirlas; Zen al reiniciarlo.", "On the right: minimize, maximize and close. On the left: close, minimize and maximize. Open apps follow when reopened; Zen at its next start.")
                     SettingsCombo {
                         objectName: "window-buttons-side"
                         enabled: HyprSettings.stateReady
@@ -402,7 +402,7 @@ Item {
                 }
                 SettingsRow {
                     title: Language.tr("Botones con relieve", "Glossy buttons")
-                    detail: Language.tr("Dibuja los botones con sombra, degradado y brillo, como los de macOS. Activa un plugin parcheado.", "Draws the buttons with a shadow, gradient and gloss, like macOS. This loads a patched plugin.")
+                    detail: Language.tr("Dibuja los botones con sombra, degradado y brillo. Activa un plugin parcheado.", "Draws the buttons with a shadow, gradient and gloss. This loads a patched plugin.")
                     DesktopSwitch {
                         objectName: "hyprbar-glossy-buttons"
                         anchors.verticalCenter: parent.verticalCenter

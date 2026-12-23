@@ -25,7 +25,7 @@ function base(english) {
       ["updates","Actualizaciones","Updates","deployed_code_update","Sistema","circle"],
       ["lock","Bloquear","Lock","lock","Sesión","circle"],
       ["power","Energía","Power","power_settings_new","Sesión","circle"],
-      ["launcher","Launchpad","Launchpad","apps","Aplicaciones","circle"],
+      ["launcher","Aplicaciones","Apps","apps","Aplicaciones","circle"],
       ["windows","Ventanas","Windows","grid_view","Sistema","circle"],
       ["settings","Ajustes rápidos","Quick settings","tune","Sistema","circle"],
       ["screenshot","Captura de pantalla","Screenshot","screenshot_region","Sistema","circle"],

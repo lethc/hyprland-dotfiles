@@ -67,7 +67,7 @@ PanelWindow {
             {
                 kind: "launchpad",
                 id: "launchpad",
-                name: "Launchpad",
+                name: Language.tr("Aplicaciones", "Apps"),
                 icon: "view-app-grid"
             }
         ].concat(state.pinnedItems, [

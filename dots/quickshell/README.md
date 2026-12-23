@@ -937,9 +937,9 @@ Los botones reservan el contorno para el foco de teclado. Actualizaciones conser
 los filtros Arch/AUR y su lista con scroll; energía conserva la confirmación con
 un segundo clic, y el selector de layouts conserva sus acciones y cierre por hover.
 
-### Launchpad y dock
+### Aplicaciones y dock
 
-El icono **Launchpad** del dock abre el buscador universal en modo **Apps**
+El icono **Aplicaciones** del dock abre el buscador universal en modo **Apps**
 en ese mismo monitor. Si ya está abierto en otra categoría, cambia a Apps;
 si ya muestra Apps, vuelve a cerrarlo. `qs ipc call launcher launchpad`
 conserva el mismo comportamiento en el monitor activo. La cuadrícula a pantalla

@@ -8,14 +8,14 @@ Dock integrado con la paleta del escritorio, disponible por defecto en ambas pan
 
 ## Secciones y controles
 
-1. **Launchpad:** acceso fijo al buscador universal en modo Apps, con búsqueda y navegación por teclado. No altera las fijadas.
+1. **Aplicaciones:** acceso fijo al buscador universal en modo Apps, con búsqueda y navegación por teclado. No altera las fijadas.
 2. **Fijadas:** al iniciarse por primera vez copia las aplicaciones fijadas del launcher. Después conserva su propia lista y orden.
 3. **Recientes:** aplicaciones usadas o abiertas, excluyendo las fijadas. El punto indica que siguen ejecutándose; las aplicaciones recientes cerradas pueden abrirse de nuevo.
 4. **Pila de carpeta, ventanas minimizadas y Papelera:** la pila (Descargas por defecto) inicia esta sección; cada ventana minimizada muestra una captura estática con el icono de su aplicación en la esquina inferior derecha. Papelera siempre queda al final.
 
 | Acción | Resultado |
 | --- | --- |
-| Clic en Launchpad | Abre/cierra el buscador universal en modo Apps en ese monitor; si estaba en otra categoría, cambia a Apps. Enter lanza la selección. |
+| Clic en Aplicaciones | Abre/cierra el buscador universal en modo Apps en ese monitor; si estaba en otra categoría, cambia a Apps. Enter lanza la selección. |
 | Clic en una aplicación | La abre si está cerrada o recupera su última ventana utilizada y la trae al frente si es flotante, conservando su tamaño y posición. Clics sucesivos recorren sus ventanas; en Telegram, un visor multimedia abierto conserva la prioridad sobre la ventana principal de su mismo proceso y workspace. |
 | Mayús + clic | Solicita otra ventana/instancia a la aplicación mediante su entrada de escritorio. Cada aplicación decide si permite otra instancia. |
 | Clic derecho | Abre el menú para fijar/quitar, activar o minimizar sus ventanas. |
@@ -232,7 +232,7 @@ La reserva usa el cuerpo del dock en reposo, su margen y 6 px de separación; no
 El menú de una aplicación termina con **Cerrar ventana**. Si hay varias, muestra una acción **Cerrar · título** por ventana al final de la lista, incluidas las minimizadas. Usa la petición normal de cierre y las comprobaciones de dirección/PID existentes; no termina a la fuerza todos los procesos de la aplicación.
 
 El material del dock sigue el fondo del tema con transparencia y sin contorno.
-Su radio predeterminado es 24 px. El botón Launchpad se dibuja con la paleta,
+Su radio predeterminado es 24 px. El botón Aplicaciones se dibuja con la paleta,
 por lo que no necesita un icono externo ni un paquete adicional. Las aplicaciones
 siguen ampliándose al pasar el cursor, y los destinos de minimizar/restaurar se
 resuelven por identificador, incluyendo el espacio del nuevo icono en la fila.
