@@ -387,7 +387,6 @@ var english = {
     "Alternar pantalla completa": "Toggle fullscreen",
     "Alternar maximizada": "Toggle maximised",
     "Centrar ventana al 80% (Center)": "Centre window at 80% (Centre)",
-    "Centrar al 80% (alternativa anterior)": "Centre at 80% (previous alternative)",
     "Alternar todas las ventanas del espacio: flotantes / mosaico": "Toggle all workspace windows: floating / tiled",
     "Alternar layout del espacio: scrolling / dwindle": "Toggle workspace layout: scrolling / dwindle",
     "Fijar ventana en todos los espacios (Pin)": "Pin window to all workspaces (Pin)",
