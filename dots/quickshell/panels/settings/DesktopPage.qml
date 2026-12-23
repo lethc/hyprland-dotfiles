@@ -40,8 +40,8 @@ SettingsPage {
             detail: Language.tr("Cómo se leen sobre el fondo de pantalla", "How they read over the wallpaper")
             SettingsCombo {
                 options: [
-                    {value: "pill", label: Language.tr("macOS con píldora", "macOS with plate")},
-                    {value: "macos", label: "macOS"},
+                    {value: "pill", label: Language.tr("Con píldora", "With plate")},
+                    {value: "macos", label: Language.tr("Con contorno", "With outline")},
                     {value: "classic", label: Language.tr("Clásico (sombra suave)", "Classic (soft shadow)")}
                 ]
                 value: page.desktopFiles?.labelStyle ?? "pill"
