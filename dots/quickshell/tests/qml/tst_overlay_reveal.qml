@@ -52,6 +52,7 @@ TestCase {
         reveal.shown = false;
         verify(reveal.progress <= midway);
         tryCompare(reveal, "progress", 0, 1000);
-        verify(!reveal.retained);
+        // A progress almost at 0 already compares equal to it.
+        tryCompare(reveal, "retained", false, 100);
     }
 }
