@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Which monitors show a window that fills the whole screen with rounded corners?
+"""Which corners at the foot of each monitor have the rounded corner of a window in them?
 
-Prints one JSON line, {"HDMI-A-1": true, "eDP-1": false}, whenever the answer changes. Such a
-window leaves a small gap of wallpaper outside each rounded corner, which the Skyline bar's fade
-fills (modules/bar/BarFade.qml). The window is the one that config/window_geometry.lua tags as a
-Snap cell for the whole area (a maximised window or the full zone), edge to edge
-(geometry-snap-flush) and not square (no geometry-snap-square).
+Prints one JSON line, {"HDMI-A-1": {"left": true, "right": false}}, whenever the answer changes.
+Such a window leaves a small gap of wallpaper outside its rounded corner, which the Skyline bar's
+fade fills (modules/bar/BarFade.qml). The window is one that config/window_geometry.lua tags as a
+Snap cell (maximised or any zone) that reaches that corner, edge to edge (geometry-snap-flush) and
+not square (no geometry-snap-square).
 
 Hyprland's event socket says when to look again; a slow poll catches what sends no event, such
 as a tag changing after the window was already placed.
@@ -41,30 +41,34 @@ def tag_zone(tag):
     return values if len(values) == 4 else None
 
 
-def is_whole_area(zone):
-    return zone is not None and zone[0] <= 0.001 and zone[1] <= 0.001 and zone[2] >= 0.999 and zone[3] >= 0.999
+def foot_corners(zone):
+    """The corners at the foot of the screen that a zone reaches: some of 'left' and 'right'."""
+    if zone is None or zone[1] + zone[3] < 0.999:
+        return set()
+    return {side for side, reached in (('left', zone[0] <= 0.001), ('right', zone[0] + zone[2] >= 0.999)) if reached}
 
 
-def rounded_full(client):
-    """A window edge to edge over the whole area whose corners are rounded."""
+def rounded_corners(client):
+    """The corners of the screen where an edge-to-edge window has a rounded corner of its own."""
     tags = [tag.rstrip('*') for tag in client.get('tags') or []]
-    return (bool(client.get('mapped')) and not client.get('hidden') and bool(client.get('floating'))
+    if not (client.get('mapped') and not client.get('hidden') and client.get('floating')
             and (client.get('fullscreen') or 0) < 2   # real fullscreen has no corners at all
-            and FLUSH in tags and SQUARE not in tags
-            and any(is_whole_area(tag_zone(tag)) for tag in tags))
+            and FLUSH in tags and SQUARE not in tags):
+        return set()
+    return set().union(*(foot_corners(tag_zone(tag)) for tag in tags))
 
 
 def covered(clients, monitors):
-    """{monitor name: whether a visible window fills it with rounded corners}."""
+    """{monitor name: {left, right: whether a visible window has a rounded corner there}}."""
     result = {}
     for monitor in monitors:
         visible = {(monitor.get('activeWorkspace') or {}).get('name'), (monitor.get('specialWorkspace') or {}).get('name')}
         visible.discard(None)
         visible.discard('')
-        result[monitor['name']] = any(
-            rounded_full(client) and client.get('monitor') == monitor.get('id')
-            and (client.get('workspace') or {}).get('name') in visible
-            for client in clients)
+        found = set().union(*(
+            rounded_corners(client) for client in clients
+            if client.get('monitor') == monitor.get('id') and (client.get('workspace') or {}).get('name') in visible))
+        result[monitor['name']] = {side: side in found for side in ('left', 'right')}
     return result
 
 

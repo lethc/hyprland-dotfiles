@@ -10,10 +10,10 @@ local maximized_frames = {}
 local snap_flush = false
 local snap_cells = {}
 local flush_tag = "geometry-snap-flush"
--- Edge-to-edge cells lose their border; their square corners are a second tag so that a cell
--- covering the whole area can keep its rounding (full_corners below).
+-- Edge-to-edge cells lose their border; square corners are a second tag, only when Settings asks
+-- for them (snap_corners below).
 local square_tag = "geometry-snap-square"
-local full_corners = "rounded"
+local snap_corners = "rounded"
 function geometry.install_snap_rule()
     -- TagMatchEngine compares literal names; unlike class/title, this is not RE2.
     hl.window_rule({name="quickshell-snap-flush",match={tag=flush_tag,float=true},border_size=0})
@@ -38,15 +38,11 @@ local function cell_tag(window, zone)
         hl.dispatch(hl.dsp.window.tag({window="address:"..window.address,tag="+"..marker}))
     end
 end
--- A Snap zone {x, y, width, height} (fractions of the usable area) that is the whole of it.
-local function full_zone(zone)
-    return zone ~= nil and zone[1] <= 0.001 and zone[2] <= 0.001 and zone[3] >= 0.999 and zone[4] >= 0.999
-end
--- Edge-to-edge cells have no border and square corners, except that a window filling the whole
--- area keeps its rounded corners unless Settings asks for square ones (full_corners).
-local function flush_style(window, enabled, full)
+-- Edge-to-edge cells have no border. Whole or partial, all of them have the same corners: rounded
+-- unless Settings asks for square ones.
+local function flush_style(window, enabled)
     local selector = "address:"..window.address
-    local square = enabled and not (full and full_corners == "rounded")
+    local square = enabled and snap_corners == "square"
     hl.dispatch(hl.dsp.window.tag({window=selector,tag=(enabled and "+" or "-")..flush_tag}))
     hl.dispatch(hl.dsp.window.tag({window=selector,tag=(square and "+" or "-")..square_tag}))
     hl.exec_scheduled_prop_refresh_immediately()
@@ -508,7 +504,7 @@ function geometry.snap(window, monitor, x, y, width, height, raise)
     if geometry.on_snap then geometry.on_snap(window) end
     snap_cells[window.address] = {pid=window.pid,stable_id=window.stable_id,monitor=monitor.id,workspace=window.workspace.name,zone={x,y,width,height}}
     cell_tag(window,{x,y,width,height})
-    flush_style(window,snap_flush,full_zone({x,y,width,height}))
+    flush_style(window,snap_flush)
     local area = geometry.area(monitor,snap_flush)
     local gap = snap_flush and 0 or gap
     local left = x > 0 and gap/2 or 0
@@ -533,7 +529,7 @@ end
 
 function geometry.snap_flush_enabled() return snap_flush end
 
-function geometry.full_corners() return full_corners end
+function geometry.snap_corners() return snap_corners end
 
 -- Whether a window still holds the Snap cell this record names.
 local function holds_cell(w, record)
@@ -541,8 +537,7 @@ local function holds_cell(w, record)
         and w.monitor.id==record.monitor and w.workspace.name==record.workspace and w.floating
 end
 
--- enabled: edge-to-edge cells. corners ("rounded" or "square", optional): what a cell that
--- covers the whole area does with its corners; the other cells are square when edge-to-edge.
+-- enabled: edge-to-edge cells. corners ("rounded" or "square", optional): the corners of those cells.
 function geometry.set_snap_flush(enabled, corners)
     assert(type(enabled)=="boolean")
     assert(corners==nil or corners=="rounded" or corners=="square")
@@ -560,14 +555,14 @@ function geometry.set_snap_flush(enabled, corners)
             end
         end
     end
-    local corners_changed = corners ~= nil and corners ~= full_corners
-    if corners then full_corners = corners end
+    local corners_changed = corners ~= nil and corners ~= snap_corners
+    if corners then snap_corners = corners end
     if snap_flush==enabled and not recovered then
-        -- Only the corners of whole-area cells changed: no window has to move.
+        -- Only the corners changed: no window has to move.
         if corners_changed and snap_flush then
             for address,record in pairs(snap_cells) do
                 local w=hl.get_window("address:"..address)
-                if holds_cell(w,record) and full_zone(record.zone) then flush_style(w,true,true) end
+                if holds_cell(w,record) then flush_style(w,true) end
             end
         end
         return
@@ -638,7 +633,7 @@ function geometry.restore_dock(window,x,y,width,height,origin_x,origin_y,floatin
             if tag:sub(1,#cell_prefix)==cell_prefix then snapped=true;zone=tag_zone(tag) or zone end
         end
     end
-    if snapped then flush_style(window,snap_flush,full_zone(zone)) end
+    if snapped then flush_style(window,snap_flush) end
     place(window,{x=window.monitor.x+x-origin_x,y=window.monitor.y+y-origin_y-bar,width=width,height=height+bar},false,arranged,snapped)
 end
 

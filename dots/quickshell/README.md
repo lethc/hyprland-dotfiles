@@ -615,7 +615,7 @@ Arrastra una ventana por Hyprbar, por su barra propia o con Super y el botón iz
 En Ajustes → Ventanas → Distribución está **Snap sin márgenes**. Es una preferencia global opcional, desactivada inicialmente,
 guardada en `state/appearance.json`. Solo las ventanas ajustadas mediante Snap o
 Completa reciben la etiqueta de estilo: ocupan el área útil sin separaciones ni
-borde del compositor y con esquinas rectas. Las flotantes libres y los diálogos
+borde del compositor. Las flotantes libres y los diálogos
 mantienen su apariencia; extraer o centrar una ventana elimina su etiqueta. Las
 reservas de la barra y de un dock fijo se respetan. Cambiar la opción reajusta las
 celdas existentes sin cambiar el foco ni elevar las ventanas; sus zonas sobreviven
@@ -643,24 +643,23 @@ error no provoca reintentos automáticos en bucle.
 
 `SnapState` escucha un puente nativo que consulta los arrastres reales de Hyprland; no captura los clics ni crea atajos globales. El módulo `config/window_drag_geometry.lua` de Hyprland recupera el tamaño libre al extraer una ventana y redistribuye las restantes. El puente permite reanclar únicamente el arrastre MOVE flotante actual, con dirección/PID/identidad estable validados, tras ese cambio de tamaño; usa la API pública del controlador sin iniciar gestos. También asocia cada MOVE flotante al botón físico que lo inició: al soltar ese mismo botón, finaliza únicamente el arrastre verificado si Hyprland todavía lo mantiene activo y entrega a Snap la posición exacta de la suelta. Así no hace falta un segundo clic sobre el selector. Los clics sin superar el umbral de arrastre, las sueltas de otros botones y las identidades reutilizadas no provocan un Snap. La identidad de arrastre normaliza el ID hexadecimal de Lua y el entero del puente nativo (Hyprland 0.57); una celda sin márgenes también se reconoce tras recargar. El selector no recibe entrada ni toma el foco. El puente se compila en la caché con GCC y los headers de `pkg-config hyprland`, comprueba el ABI antes de cargar y se recompila si cambian el código o la versión instalada. `qs ipc call snap status` muestra disponibilidad y errores. Los movimientos finales validan dirección, PID, identidad estable y monitor. Ese mismo puente observa las solicitudes nativas de minimizar de Wayland y XWayland y las envía a la cola del dock; los botones propios de las aplicaciones utilizan así el aparcamiento, la animación y la restauración existentes. Véase [Minimizar y restaurar](modules/dock/README.md#minimizar-y-restaurar-en-hyprland). Las solicitudes nativas de maximizar/restaurar se entregan a Snap: usan su zona Completa flotante y recuperan el tamaño anterior al restaurar. Hyprbar utiliza la misma operación; los atajos nativos de Hyprland permanecen disponibles.
 
-**Esquinas a pantalla completa (modo Libre).** Con **Snap sin márgenes** (Ajustes → Ventanas → Distribución → «Modo libre · pantalla completa»), las celdas de Snap
-llenan su zona sin margen ni borde y, salvo la zona completa, tienen las esquinas rectas. Una
-ventana que ocupa toda la pantalla (maximizada, o la zona completa de Snap) **conserva por defecto
-sus esquinas redondeadas**; el interruptor **Esquinas rectas a pantalla completa**
+**Esquinas de las ventanas ajustadas (modo Libre).** Con **Snap sin márgenes** (Ajustes → Ventanas → Distribución → «Modo libre · pantalla completa»), las celdas de Snap
+llenan su zona sin margen ni borde. Todas, ocupen la pantalla entera (maximizada o zona completa) o
+solo una parte, **conservan por defecto sus esquinas redondeadas**; el interruptor **Esquinas rectas en Snap**
 (`snapFullCorners: "square"` en `state/appearance.json`) las vuelve rectas. `SnapState` lo envía a
 Hyprland con `config.window_geometry.set_snap_flush(enabled, corners)`: la regla `quickshell-snap-flush`
 (etiqueta `geometry-snap-flush`) quita el borde y la regla `quickshell-snap-square` (etiqueta
-`geometry-snap-square`) quita el redondeo; la zona completa solo recibe la segunda cuando se piden
+`geometry-snap-square`) quita el redondeo; la segunda solo se pone cuando se piden
 esquinas rectas. Cambiar solo las esquinas no mueve ninguna ventana. La pantalla completa real
 (F11) la dibuja Hyprland sin esquinas y no depende de este ajuste.
 
-Con esquinas redondeadas a pantalla completa, fuera de cada esquina queda un hueco por donde se
+Con esquinas redondeadas, fuera de cada esquina queda un hueco por donde se
 ve el fondo de pantalla. Arriba lo cubre la franja del degradado de la barra (o la sombra del cristal)
 (`modules/bar/BarFadeTail.qml`), que se funde con la barra. Abajo, `modules/bar/BarFadeCorner.qml`
 pone en cada esquina el mismo degradado del revés (más oscuro en el borde de la pantalla); no
 reciben entrada. `scripts/screen-corners.py` (leído por `core/ScreenCornerState.qml`, que solo lo
-ejecuta mientras hace falta) avisa de qué monitores tienen una ventana así: la celda de zona
-completa con `geometry-snap-flush` y sin `geometry-snap-square`, visible y sin pantalla completa
+ejecuta mientras hace falta) avisa de qué esquinas inferiores de cada monitor tienen una ventana así: una celda que
+llega hasta ella, con `geometry-snap-flush` y sin `geometry-snap-square`, visible y sin pantalla completa
 real. Con «Sin efecto», con esquinas rectas o en los demás estilos no se dibuja nada.
 
 El puente incluye una capa nativa para el modelo de ventanas de Hyprland 0.57
@@ -1156,7 +1155,7 @@ los servicios, controles movibles, composiciones por monitor y Snap existentes,
 con una barra superior compacta de 32 px, controles rectangulares, superficies
 casi opacas y esquinas de 6 px. Los menús de clic derecho, tooltips, notificaciones,
 buscador universal y selectores derivados comparten sus radios discretos.
-Las ventanas en mosaico y los Snap sin márgenes conservan las esquinas cuadradas.
+Las ventanas en mosaico conservan las esquinas cuadradas.
 
 Al seleccionarlo se aplica `kali-dark` o `kali-light` según la apariencia vigente.
 En la misma página, **Colores de Kali** permite elegir **Originales de Kali** o

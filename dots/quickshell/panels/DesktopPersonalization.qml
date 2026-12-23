@@ -450,7 +450,7 @@ Item {
                 title: Language.tr("Modo libre · pantalla completa", "Free mode · full screen")
                 SettingsRow {
                     title: Language.tr("Snap sin márgenes", "Edge-to-edge Snap")
-                    detail: Language.tr("Las ventanas ajustadas con Snap llenan su zona sin márgenes ni borde. Las que ocupan solo una parte de la pantalla quedan con las esquinas rectas.", "Windows placed with Snap fill their zone with no margins or border. Those covering only part of the screen get square corners.")
+                    detail: Language.tr("Las ventanas ajustadas con Snap llenan su zona sin márgenes ni borde.", "Windows placed with Snap fill their zone with no margins or border.")
                     DesktopSwitch {
                         objectName: "snap-flush"
                         anchors.verticalCenter: parent.verticalCenter
@@ -460,8 +460,8 @@ Item {
                     }
                 }
                 SettingsRow {
-                    title: Language.tr("Esquinas rectas a pantalla completa", "Square corners at full screen")
-                    detail: Language.tr("Una ventana que ocupa toda la pantalla (maximizada o la zona completa de Snap) conserva sus esquinas redondeadas. Actívalo para que se vuelvan rectas. Solo cuenta con Snap sin márgenes.", "A window that fills the whole screen (maximised or the full Snap zone) keeps its rounded corners. Turn this on to make them square. It only matters with edge-to-edge Snap.")
+                    title: Language.tr("Esquinas rectas en Snap", "Square corners in Snap")
+                    detail: Language.tr("Las ventanas ajustadas, ocupen toda la pantalla o solo una parte, conservan sus esquinas redondeadas. Actívalo para que se vuelvan rectas. Solo cuenta con Snap sin márgenes.", "Snapped windows keep their rounded corners, whether they fill the whole screen or part of it. Turn this on to make them square. It only matters with edge-to-edge Snap.")
                     DesktopSwitch {
                         objectName: "snap-full-corners"
                         anchors.verticalCenter: parent.verticalCenter

@@ -36,8 +36,8 @@ Scope {
         snapshot = Object.assign({}, snapshot, {version:1,snapFlush:enabled});
         storage.setText(JSON.stringify(snapshot,null,2));
     }
-    // The corners of a floating window that fills the whole screen (maximised, or the full Snap
-    // zone) in the edge-to-edge style: "rounded" as they always were, or "square".
+    // The corners of every window placed with Snap (maximised or in any zone) in the edge-to-edge
+    // style: "rounded" or "square". The name dates from when only the full zone had a choice.
     readonly property string snapFullCorners: snapshot.snapFullCorners === "square" ? "square" : "rounded"
     function setSnapFullCorners(mode) {
         if (!ready || !["rounded", "square"].includes(mode)) return;
