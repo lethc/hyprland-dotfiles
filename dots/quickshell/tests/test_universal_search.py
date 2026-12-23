@@ -154,6 +154,12 @@ class SourceTests(unittest.TestCase):
                 s.activate(items[0]);launch.assert_called_once_with(['xdg-open',url])
             with self.assertRaises(ValueError):s.activate(dict(source='arbitrary',path='/etc/passwd'))
 
+    def test_the_colours_action_is_still_found_as_the_theme(self):
+        sources=Sources({})
+        for query in ('colores','tema','paleta','theme'):
+            self.assertEqual([r['id'] for r in sources.get('actions',query,enabled=('actions',))],['theme'],query)
+        self.assertEqual([r['id'] for r in sources.get('actions','idioma',enabled=('actions',))],['language'])
+
     def test_clipboard_pin_toggles_clipse_flag_and_pinned_mode(self):
         with tempfile.TemporaryDirectory() as d:
             history=Path(d)/'clipboard_history.json'

@@ -5,7 +5,7 @@ function base(english) {
       ["network","Wi-Fi","Wi-Fi","wifi","Conectividad","pill"],
       ["bluetooth","Bluetooth","Bluetooth","bluetooth","Conectividad","circle"],
       ["vpn","VPN","VPN","shield","Conectividad","circle"],
-      ["theme","Tema","Theme","palette","Pantalla","pill"],
+      ["theme","Colores","Colours","palette","Pantalla","pill"],
       ["colour-mode","Modo oscuro","Dark mode","contrast","Pantalla","circle"],
       ["language","Idioma","Language","translate","Sistema","circle"],
       ["presentation","Modo presentación","Presentation mode","present_to_all","Pantalla","pill"],

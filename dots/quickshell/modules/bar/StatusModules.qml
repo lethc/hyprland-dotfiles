@@ -605,14 +605,14 @@ GridLayout {
         control: BarCell {
             id: themeTile
             busy: Theme.busy
-            Accessible.name: "Cambiar tema: " + Theme.displayName
+            Accessible.name: Language.t("Cambiar colores") + ": " + Theme.displayName
             anchors.verticalCenter: parent.verticalCenter
             icon: Theme.busy ? "hourglass_empty" : "palette"
             ink: Theme.text
             interactive: !Theme.busy
             padding: 4
             secondaryClick: true
-            tooltipText: Language.t("Tema · ") + Theme.displayName + Language.t(" · Clic derecho: siguiente tema")
+            tooltipText: Language.t("Colores · ") + Theme.displayName + Language.t(" · Clic derecho: siguiente paleta")
 
             onClicked: {
                 status.themeRequested(themeTile);

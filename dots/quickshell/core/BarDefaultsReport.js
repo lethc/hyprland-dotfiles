@@ -75,8 +75,8 @@ function appearance(snapshot) {
 
 var materials = {glass: ["Cristal", "Glass"], gradient: ["Degradado", "Gradient"], none: ["Sin efecto", "No effect"]};
 var barThemes = {glass: ["Clásica", "Classic"], islands: ["Islas", "Islands"], mix: ["Mezcla", "Mix"]};
-var logoModes = {theme: ["Seguir el tema", "Follow the theme"], original: ["Azul original de Arch", "Original Arch blue"]};
-var nameModes = {neutral: ["Neutro (blanco/negro)", "Neutral (white/black)"], accent: ["Acento del tema", "Theme accent"]};
+var logoModes = {theme: ["Seguir los colores", "Follow the colours"], original: ["Azul original de Arch", "Original Arch blue"]};
+var nameModes = {neutral: ["Neutro (blanco/negro)", "Neutral (white/black)"], accent: ["Color de acento", "Accent colour"]};
 var statsModes = {compact: ["Nombre y porcentaje", "Name and percentage"], rings: ["Anillos e iconos", "Rings and icons"], grouped: ["Barra compacta", "Compact bar"]};
 var updateModes = {total: ["Un solo contador (total)", "One counter (total)"], sources: ["Separar Arch y AUR", "Separate Arch and AUR"]};
 var weekdayStyles = {long: ["Nombre del día completo", "Full weekday name"], short: ["Día abreviado", "Abbreviated weekday"]};

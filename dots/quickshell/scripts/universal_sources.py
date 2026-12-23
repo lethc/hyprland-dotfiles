@@ -9,9 +9,11 @@ from universal_index import normal
 
 HOME=Path.home()
 CONFIG=Path(os.environ.get('XDG_CONFIG_HOME',str(HOME/'.config')))
+# What else finds an action, besides its title.
+WORDS={'theme':'tema paleta apariencia theme palette colors appearance'}
 ACTIONS=[
  ('settings','Ajustes rápidos','Quick settings','tune',['quickshell','ipc','-p',str(CONFIG/'quickshell'),'call','settings','toggle']),
- ('theme','Cambiar tema','Change theme','palette',['quickshell','ipc','-p',str(CONFIG/'quickshell'),'call','settings','open','theme']),
+ ('theme','Cambiar colores','Change colours','palette',['quickshell','ipc','-p',str(CONFIG/'quickshell'),'call','settings','open','theme']),
  ('language','Idioma de la interfaz','Interface language','translate',['quickshell','ipc','-p',str(CONFIG/'quickshell'),'call','settings','open','language']),
  ('windows','Ventanas y espacios','Windows and workspaces','desktop_windows',['quickshell','ipc','-p',str(CONFIG/'quickshell'),'call','launcher','windows']),
  ('lock','Bloquear pantalla','Lock screen','lock',['hyprlock']),
@@ -21,7 +23,7 @@ ACTIONS=[
 ]
 def expand(value):return Path(os.path.expandvars(str(value))).expanduser()
 def matches(item,query):
-    words=normal(query).split();hay=normal(item.get('title','')+' '+item.get('subtitle','')+' '+item.get('text',''))
+    words=normal(query).split();hay=normal(item.get('title','')+' '+item.get('subtitle','')+' '+item.get('text','')+' '+(WORDS.get(item.get('id'),'') if item.get('source')=='action' else ''))
     return all(w in hay for w in words)
 def read_json(path,default):
     try:return json.loads(Path(path).read_text())

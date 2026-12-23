@@ -37,7 +37,7 @@ AnimatedPopup {
                 verticalAlignment: Text.AlignVCenter
             }
             Repeater {
-                model: [{mode: "neutral", label: Language.t("Neutro (blanco/negro)")}, {mode: "accent", label: Language.t("Acento del tema")}]
+                model: [{mode: "neutral", label: Language.t("Neutro (blanco/negro)")}, {mode: "accent", label: Language.t("Color de acento")}]
                 Rectangle {
                     id: row
                     required property var modelData

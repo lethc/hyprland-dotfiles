@@ -47,7 +47,7 @@ AnimatedPopup {
                 model: [
                     {
                         mode: "theme",
-                        label: Language.t("Seguir el tema")
+                        label: Language.t("Seguir los colores")
                     },
                     {
                         mode: "original",

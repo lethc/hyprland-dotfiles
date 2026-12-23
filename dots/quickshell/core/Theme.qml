@@ -117,7 +117,7 @@ Scope {
 
     function accept(data) {
         if (!data || typeof data.id !== "string" || !data.colors || typeof data.colors !== "object")
-            throw new Error(Language.t("Estado del tema incompleto"));
+            throw new Error(Language.t("Estado de los colores incompleto"));
         for (const key of Object.keys(defaults))
             if (data.colors[key] !== undefined && !/^#[0-9a-f]{6}$/i.test(data.colors[key]))
                 throw new Error(Language.t("Color inválido: ") + key);
@@ -148,7 +148,7 @@ Scope {
     function setScheduledTheme(mode, id) {
         const profile = available.find(value => value.id === id);
         if (!profile || !["light", "dark"].includes(mode) || profile.mode !== mode) {
-            error = "El tema no pertenece al grupo seleccionado.";
+            error = Language.tr("Esa paleta no es de ese modo.", "That palette is not for that mode.");
             return;
         }
         run(["schedule", mode === "light" ? "--day-theme" : "--night-theme", id]);
@@ -211,13 +211,13 @@ Scope {
         onFileChanged: reload()
         onLoadFailed: failure => {
             if (failure !== FileViewError.FileNotFound)
-                theme.error = "No se pudo cargar el tema actual.";
+                theme.error = Language.tr("No se pudieron cargar los colores actuales.", "Could not load the current colours.");
         }
         onLoaded: {
             try {
                 theme.accept(JSON.parse(text()));
             } catch (e) {
-                theme.error = "No se pudo leer el tema: " + e;
+                theme.error = Language.tr("No se pudieron leer los colores: ", "Could not read the colours: ") + e;
             }
         }
     }
@@ -239,7 +239,7 @@ Scope {
 
         onExited: (exitCode, exitStatus) => {
             if (exitCode !== 0 || exitStatus !== 0)
-                theme.error = theme.commandError || Language.t("No se pudo aplicar el tema (código ") + exitCode + ").";
+                theme.error = theme.commandError || Language.t("No se pudieron aplicar los colores (código ") + exitCode + ").";
             else
                 state.reload();
         }
