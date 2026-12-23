@@ -75,6 +75,9 @@ Recorrer los miles de iconos de un tema tarda alrededor de medio segundo, así q
 cuando cambian los iconos instalados. Un acento nuevo recorre únicamente los del tema generado.
 `theme-manager.py refresh` la descarta.
 
+Con los colores del fondo de pantalla, `dots/.scripts/utils/wallpaper/wallpaper` avisa al gestor
+en cuanto lo cambia; el servicio lo revisa además cada pocos segundos, por si lo cambia otro programa.
+
 Solo cambia los iconos que Nirvana dibuja en azul: las carpetas amarillas de Sevi
 (`folder-open`, `folder-download`, `folder-home`, `folder-image`…) y los demás iconos
 conservan su color. Tampoco cambian las carpetas a las que se da un color propio (`folder-red`,

@@ -16,4 +16,6 @@ if ! awww query; then
     awww-daemon --format xrgb &
 fi
 
-load_wp
+load_wp || exit
+# The palette may follow the wallpaper: look at it now instead of at the scheduler's next turn.
+python3 "$hypr/theme/theme-manager.py" daemon --once >/dev/null 2>&1 &
