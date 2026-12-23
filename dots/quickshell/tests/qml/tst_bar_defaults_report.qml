@@ -84,6 +84,12 @@ TestCase {
         const rows = rowsById(Report.report({layout: {order: ["tray:a", "sunset", "tray:b", "vpn", "clock"]}}, false, []));
         verify(!rows["order:right"].changed);
     }
+    function test_the_name_has_a_look_only_where_it_is_shown() {
+        const ids = state => Report.report(state, false, []).find(group => group.id === "workspace-name").rows.map(item => item.id);
+        compare(ids({skyline: true}), ["workspaceNameShown"]);
+        compare(ids({skyline: true, appearance: {workspaceNameShown: true}}).length, 5);
+        compare(ids({skyline: false}).length, 5);
+    }
     function test_per_monitor_overrides_are_reported() {
         const rows = rowsById(Report.report({controls: {monitorBars: {"eDP-1": ["clock"]}}, layout: {monitorOrders: {"eDP-1": {order: []}}}}, false, []));
         compare(rows["control:monitors"].currentValue, "Propios en eDP-1");

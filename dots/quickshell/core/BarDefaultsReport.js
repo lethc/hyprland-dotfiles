@@ -17,7 +17,8 @@
 // state: {appearance, controls, layout, blocked}: the AppearanceSettings, ControlCenter
 //        and BarLayout snapshots; blocked maps an appearance key to the values that cannot be
 //        chosen now ({barMaterial: ["none"]}), shown disabled (the bar's "gradient" or "none"). engines: [{value, label}] for
-//        web search.
+//        web search. skyline: the Skyline style is in use; it only names a workspace when its
+//        number is shown, so the look of the name is left out while it is not.
 
 function tr(english, es, en) { return english ? en : es; }
 
@@ -87,7 +88,7 @@ function engineLabel(engines, id) {
     return engine ? engine.label : id;
 }
 
-function appearanceGroups(snapshot, english, engines, blocked) {
+function appearanceGroups(snapshot, english, engines, blocked, skyline) {
     const d = appearance({}), c = appearance(snapshot);
     const pick = (labels, key) => row(key, "", choice(english, labels, d[key]), choice(english, labels, c[key]), choiceEdit("appearance", key, english, labels, d[key], c[key], (blocked || {})[key]));
     const flag = (key, label) => row(key, label, yesNo(english, d[key]), yesNo(english, c[key]), toggleEdit("appearance", key, d[key], c[key]));
@@ -102,11 +103,12 @@ function appearanceGroups(snapshot, english, engines, blocked) {
         {id: "arch", title: tr(english, "Logo de Arch", "Arch logo"), rows: [
             named(pick(logoModes, "archLogoMode"), tr(english, "Color", "Colour"))]},
         {id: "workspace-name", title: tr(english, "Nombre del espacio", "Workspace name"), rows: [
-            named(pick(nameModes, "workspaceNameMode"), tr(english, "Color", "Colour")),
             flag("workspaceNameShown", tr(english, "Mostrar el número en Skyline", "Show the number in Skyline")),
             flag("workspaceNameBold", tr(english, "Negrita", "Bold")),
+            named(pick(nameModes, "workspaceNameMode"), tr(english, "Color", "Colour")),
             flag("workspaceNameItalic", tr(english, "Cursiva", "Italic")),
-            flag("workspaceNameOutline", tr(english, "Contorno de las letras", "Letter outline"))]},
+            flag("workspaceNameOutline", tr(english, "Contorno de las letras", "Letter outline"))]
+            .filter(item => item.id === "workspaceNameShown" || !skyline || c.workspaceNameShown)},
         {id: "stats", title: tr(english, "Indicadores del sistema", "System indicators"), rows: [
             named(pick(statsModes, "systemStatsMode"), tr(english, "Estilo", "Style"))]},
         {id: "updates", title: tr(english, "Actualizaciones", "Updates"), rows: [
@@ -181,7 +183,7 @@ function orderGroup(snapshot, english) {
 
 function report(state, english, engines) {
     const s = state || {};
-    return appearanceGroups(s.appearance, english, engines, s.blocked)
+    return appearanceGroups(s.appearance, english, engines, s.blocked, s.skyline)
         .concat([clockGroup(s.appearance, english), controlsGroup(s.controls, english), orderGroup(s.layout, english)]);
 }
 
