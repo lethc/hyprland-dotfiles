@@ -36,6 +36,7 @@ STATUS = HEAD + ''' name: "RecordingControl"
  }
  function test_only_while_something_records() {
   compare(keys(), ["vpn", "volume", "recording", "network", "clock"]); verify(slot().control.tooltipText.endsWith("Zen"));
+  capture.recorders = [{appName: "Zen", pages: "Meet"}]; verify(slot().control.tooltipText.endsWith("Zen (Meet)"));
   capture.recorders = []; settle(); compare(keys(), ["vpn", "volume", "network", "clock"]);
  }
  function test_it_follows_the_volume_wherever_it_is() {

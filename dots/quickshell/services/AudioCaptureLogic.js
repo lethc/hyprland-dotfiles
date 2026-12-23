@@ -24,6 +24,17 @@ function name(node) {
     const props = node.properties || {};
     return String(props["application.name"] || props["application.process.binary"] || node.description || node.name || "").replace(/ input$/i, "");
 }
+// The page that listens, when the browser names its stream after it ("Meet"). Others use a fixed
+// name, and an application that is not a browser may put a file or a device there.
+function page(node) {
+    const title = String(node.properties?.["media.name"] || "").trim();
+    const fixed = /^(record ?stream|audio ?stream|audio ?callback ?driver|cubeb.*|.* input)$/i.test(title);
+    return !Mixer.isBrowser([node]) || fixed || title.toLowerCase() === name(node).toLowerCase() ? "" : title;
+}
+// Adds to a list written as text, once.
+function listed(list, item) {
+    return !item || list.split(", ").includes(item) ? list : list + (list ? ", " : "") + item;
+}
 // The applications recording now, one entry each. `active` is PwLinkState.Active: a paused stream
 // keeps its links, but no sound goes through them.
 function recorders(groups, active) {
@@ -37,11 +48,11 @@ function recorders(groups, active) {
             appId: id, appName: name(node), iconName: props["application.icon-name"] || "",
             desktopId: props["application.id"] || props["application.process.binary"] || props["application.name"] || "",
             process: String(props["application.process.binary"] || props["application.name"] || ""), pid: String(props["application.process.id"] || ""),
-            microphone: false, system: false, devices: ""
+            microphone: false, system: false, devices: "", pages: ""
         });
         entry[heard] = true;
-        if (device && !entry.devices.split(", ").includes(device))
-            entry.devices += (entry.devices ? ", " : "") + device;
+        entry.devices = listed(entry.devices, device);
+        entry.pages = listed(entry.pages, page(node));
     }
     return Object.values(result).sort((a, b) => a.appName.localeCompare(b.appName));
 }

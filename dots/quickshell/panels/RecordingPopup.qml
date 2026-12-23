@@ -83,13 +83,15 @@ AnimatedPopup {
                         required property bool microphone
                         required property bool system
                         required property string devices
+                        required property string pages
+                        readonly property string title: (appName || Language.t("Aplicación")) + (pages ? " · " + pages : "")
                         readonly property string heard: microphone && system ? Language.tr("Micrófono y sonido del equipo", "Microphone and computer sound")
                             : system ? Language.tr("Sonido del equipo", "Computer sound") : Language.tr("Micrófono", "Microphone")
                         width: list.width
                         height: 72
                         radius: DesktopStyle.i3 ? 0 : 10
                         color: Appearance.control
-                        Accessible.name: appName + ". " + heard
+                        Accessible.name: title + ". " + heard
                         AppIcon {
                             x: 12; width: 32; height: 32
                             anchors.verticalCenter: parent.verticalCenter
@@ -101,7 +103,7 @@ AnimatedPopup {
                             spacing: 2
                             Text {
                                 width: parent.width
-                                text: row.appName || Language.t("Aplicación")
+                                text: row.title
                                 textFormat: Text.PlainText; elide: Text.ElideRight
                                 color: Theme.text
                                 font.family: Appearance.uiFont; font.pixelSize: 13; font.bold: true

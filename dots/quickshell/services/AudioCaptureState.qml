@@ -10,7 +10,7 @@ Scope {
     id: capture
 
     readonly property var links: Pipewire.linkGroups.values.filter(group => Logic.isCapture(group))
-    // [{appId, appName, iconName, desktopId, process, pid, microphone, system, devices}]
+    // [{appId, appName, iconName, desktopId, process, pid, microphone, system, devices, pages}]
     readonly property var recorders: Logic.recorders(links, PwLinkState.Active)
     readonly property bool recording: recorders.length > 0
 

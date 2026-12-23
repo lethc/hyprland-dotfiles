@@ -46,7 +46,18 @@ TestCase {
         compare(found.map(app => app.appName), ["Audacity", "Google Chrome"]);
         compare(found[1].process, "chrome"); compare(found[1].pid, "42"); compare(found[1].devices, "Micro, Altavoz");
         verify(found[1].microphone && found[1].system); verify(found[0].microphone && !found[0].system);
-        // Another application's sound is not a microphone.
+    }
+    function test_a_browser_tells_the_page_that_listens() {
+        const pages = (app, title) => Capture.recorders([link(stream(app, {"media.name": title}), mic)], active)[0].pages;
+        compare(pages("Zen", "Meet"), "Meet"); compare(pages("Firefox", " Microsoft Teams "), "Microsoft Teams");
+        // Fixed names say nothing, and other applications put files there.
+        for (const title of ["", "RecordStream", "AudioStream", "Google Chrome input", "google chrome"])
+            compare(pages("Google Chrome", title), "", title);
+        compare(pages("pw-record", "/home/me/note.wav"), "");
+        const two = Capture.recorders(["Meet", "Teams", "Meet"].map(title => link(stream("Zen", {"media.name": title}), mic)), active);
+        compare(two.length, 1); compare(two[0].pages, "Meet, Teams");
+    }
+    function test_another_applications_sound_is_not_a_microphone() {
         verify(Capture.recorders([link(stream("OBS", {}), stream("Zen", {}, {isSink: true}))], active)[0].system);
     }
 }

@@ -406,7 +406,7 @@ GridLayout {
             hoverFill: Appearance.barActive
             outline: Appearance.barActiveRim
             interactive: true
-            tooltipText: Language.tr("Grabando audio", "Recording audio") + " · " + (status.capture?.recorders ?? []).map(app => app.appName).join(", ")
+            tooltipText: Language.tr("Grabando audio", "Recording audio") + " · " + (status.capture?.recorders ?? []).map(app => app.appName + (app.pages ? " (" + app.pages + ")" : "")).join(", ")
             Accessible.name: tooltipText
             SequentialAnimation on opacity {
                 running: !!status.capture?.recording
