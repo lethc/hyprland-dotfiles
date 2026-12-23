@@ -164,7 +164,7 @@ Scope {
         }
     }
     readonly property Component workspacesComponent: DesktopStyle.skyline ? plansComponent : segmentsComponent
-    // Skyline: a tile per workspace with the plan of its windows.
+    // Skyline: a tile per workspace with the plan of its windows, and the current layout.
     readonly property Component plansComponent: Component {
         Row {
             anchors.verticalCenter: parent.verticalCenter
@@ -180,6 +180,9 @@ Scope {
                     group: group
                     workspace: modelData
                 }
+            }
+            WorkspaceLayoutPiece {
+                group: group
             }
         }
     }

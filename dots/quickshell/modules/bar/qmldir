@@ -14,6 +14,7 @@ MenuWithShortcuts 1.0 MenuWithShortcuts.qml
 GlobalMenuBar 1.0 GlobalMenuBar.qml
 GlobalMenuPopup 1.0 GlobalMenuPopup.qml
 GlobalMenuColumn 1.0 GlobalMenuColumn.qml
+WorkspaceLayoutPiece 1.0 WorkspaceLayoutPiece.qml
 WorkspaceLayoutButton 1.0 WorkspaceLayoutButton.qml
 BottomTasks 1.0 BottomTasks.qml
 DeepinBar 1.0 DeepinBar.qml

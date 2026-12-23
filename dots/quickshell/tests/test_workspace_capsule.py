@@ -34,8 +34,8 @@ TestCase {
  QtObject { id: desktop; function windowIcon(id) { return "icon:" + id } }
  WorkspaceGroup {
   id: group; barWindow: barWindow; desktop: desktop
-  layoutState: ({selected: {icon: "filter_none", name: "Libre"}, layoutOf: name => ({name: name === "4" ? "Dwindle" : "Libre"})})
-  onLayoutMenuToggled: item => test.asked.push("layout of " + item.workspace)
+  layoutState: ({selected: {icon: "filter_none", name: "Flotante", shortName: "Libre"}, layoutOf: name => ({name: name === "4" ? "Dwindle" : "Libre"})})
+  onLayoutMenuToggled: item => test.asked.push("layout of " + (item.workspace ?? "the piece"))
   onLayoutMenuRequested: item => test.asked.push("layout")
   onLayoutHoverChanged: inside => test.hovers.push(inside)
   onWindowsRequested: test.asked.push("windows")
@@ -95,7 +95,7 @@ TestCase {
  function test_a_workspace_is_the_plan_of_its_windows() {
   plans(three); const m = maps();
   compare(m.map(s => s.modelData), ["3", "4", "10", "special:notes"]);
-  compare(m.map(s => s.width), [54, 38, 38, 18]); compare(m.map(s => s.pieces.length), [2, 1, 0, 0]);
+  compare(m.map(s => s.width), [38, 38, 38, 18]); compare(m.map(s => s.pieces.length), [2, 1, 0, 0]);
   compare(m[0].pieces.map(p => [p.x, p.width, p.active]), [[0, 17, true], [18, 12, false]]);
   compare(m.map(s => s.lit), [true, false, false, false]);
   compare(m[1].tooltipText, "Espacio IV · Dwindle · App 0xc"); compare(m[0].tooltipText, "Espacio III · Libre · App 0xa · App 0xb"); compare(m[3].tooltipText, "Notas · Libre");
@@ -115,18 +115,15 @@ TestCase {
   // One that never arrives is forgotten.
   mouseClick(maps()[0], 8, 10, Qt.RightButton); compare(group.layoutWanted, "3"); tryCompare(group, "layoutWanted", "", 2500); barWindow.taskWorkspaceName = "3"; wait(300); compare(asked.length, 2);
  }
- function glyph(m) { return m.children.find(c => c.objectName === "workspace-layout") }
  // Resting the pointer opens nothing: the menu of the layout is for a click.
- function test_the_current_plan_shows_its_layout() {
-  plans(three); const m = maps();
-  compare(m.map(s => glyph(s).visible), [true, false, false, false]); compare(glyph(m[0]).text, "filter_none");
-  verify(glyph(m[0]).x > 4 + 30); verify(glyph(m[0]).x + glyph(m[0]).width < m[0].width);
-  mouseMove(m[0], 8, 10); wait(450); compare(asked, []); compare(hovers, []); verify(!m[0].onLayout);
-  mouseMove(m[0], 46, 10); verify(m[0].onLayout);
-  mouseClick(m[0], 46, 10); compare(asked, ["layout of 3"]);
-  mouseClick(m[0], 8, 10, Qt.RightButton); compare(asked, ["layout of 3", "layout of 3"]); compare(Language.commands, []);
-  barWindow.taskWorkspaceName = "special:notes"; compare(m.map(s => glyph(s).visible), [false, false, false, true]); compare(m[3].width, 34); compare(m[0].width, 38);
-  mouseClick(m[3], 8, 10, Qt.RightButton); compare(asked.slice(-1), ["layout of special:notes"]);
+ function test_the_layout_has_its_own_piece() {
+  plans(three); const m = maps(), p = capsule.item.children.find(c => c.layout !== undefined);
+  compare(p.label, "Libre"); compare(p.icon, "filter_none"); compare(p.width, Math.round(p.width)); compare(p.x, m[3].x + m[3].width + 6);
+  mouseMove(m[0], 8, 10); wait(450); mouseMove(p, 8, 10); wait(450); compare(asked, []); compare(hovers, []); compare(p.tooltipText, "Layout: Flotante");
+  mouseClick(p, 8, 10); compare(asked, ["layout of the piece"]); compare(p.tooltipText, "");
+  mouseClick(p, 8, 10, Qt.RightButton); mouseClick(m[0], 8, 10, Qt.RightButton); compare(asked.slice(1), ["layout of the piece", "layout of 3"]); compare(Language.commands, []);
+  barWindow.taskWorkspaceName = "special:notes"; mouseClick(m[3], 8, 10, Qt.RightButton); compare(asked.slice(-1), ["layout of special:notes"]);
+  Appearance.barLook = "islands"; waitForPolish(test); wait(50); verify(p.bare); compare(p.width, Math.round(p.width));
  }
  function test_no_hint_over_what_a_click_opened() {
   plans(three); const m = maps();
@@ -137,13 +134,13 @@ TestCase {
  function test_the_mix_shows_the_applications_and_islands_do_not() {
   plans(three); compare(icons(maps()[0]), []);
   Appearance.barLook = "mix"; waitForPolish(test); wait(250); let m = maps();
-  compare(m[0].width, 62); compare(icons(m[0]).sort(), ["icon:0xa", "icon:0xb"]); compare(icons(m[1]), ["icon:0xc"]); compare(m[0].lit, false); verify(m[0].fill.a > 0); compare(m[1].fill.a, 0);
-  Appearance.barLook = "islands"; waitForPolish(test); wait(250); m = maps(); compare(m[0].width, 50); compare(icons(m[0]), []);
+  compare(m[0].width, 46); compare(icons(m[0]).sort(), ["icon:0xa", "icon:0xb"]); compare(icons(m[1]), ["icon:0xc"]); compare(m[0].lit, false); verify(m[0].fill.a > 0); compare(m[1].fill.a, 0);
+  Appearance.barLook = "islands"; waitForPolish(test); wait(250); m = maps(); compare(m[0].width, 34); compare(icons(m[0]), []);
  }
  function test_the_number_is_optional() {
   plans(three); AppearanceSettings.workspaceNameShown = true; waitForPolish(test); wait(50);
-  const m = maps(); compare(m[1].x, Math.round(m[1].x)); verify(m[0].width > 60); compare(m[3].width, 18);
-  mouseClick(m[0], m[0].width - 22, 10); verify(Language.commands[0].includes('address:0xb'));
+  const m = maps(); compare(m[1].x, Math.round(m[1].x)); verify(m[0].width > 44); compare(m[3].width, 18);
+  mouseClick(m[0], m[0].width - 6, 10); verify(Language.commands[0].includes('address:0xb'));
  }
  function test_segments_survive_a_new_window() {
   const before = segments()[1]; windows({"4": ["foot", "other"]});
@@ -182,14 +179,14 @@ class WorkspaceCapsuleTests(unittest.TestCase):
             (root / 'core/qmldir').write_text(''.join(f'singleton {name} 1.0 {name}.qml\n' for name in SINGLETONS))
             shutil.copyfile(ROOT / 'core/WorkspaceApps.js', root / 'core/WorkspaceApps.js')
             shutil.copyfile(ROOT / 'core/WorkspaceMap.js', root / 'core/WorkspaceMap.js')
-            for name in ('BarTile', 'BarPlate'):
+            for name in ('BarTile', 'BarPlate', 'StatusTile', 'BarCell'):
                 shutil.copyfile(ROOT / f'widgets/{name}.qml', root / f'widgets/{name}.qml')
             for name, body in {'AppIcon': 'property string iconSource; property size sourceSize',
                                'SurfaceEdge': 'property real radius; property real strength', 'ArchLogo': '',
                                'BarTooltip': 'property var target; property string text; property bool hovered',
                                'BusyCursor': 'property bool busy'}.items():
                 (root / f'widgets/{name}.qml').write_text(f'import QtQuick\nItem {{ {body} }}\n')
-            for name in ('WorkspaceGroup', 'WorkspaceMap', 'WorkspaceLayoutButton'):
+            for name in ('WorkspaceGroup', 'WorkspaceMap', 'WorkspaceLayoutPiece', 'WorkspaceLayoutButton'):
                 source = (ROOT / f'modules/bar/{name}.qml').read_text()
                 source = source.replace('import Quickshell.Hyprland\n', '').replace('import Quickshell\n', '').replace('"../../', '"../')
                 (root / f'bar/{name}.qml').write_text(source)

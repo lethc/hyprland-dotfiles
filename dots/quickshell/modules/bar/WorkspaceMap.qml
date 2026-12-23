@@ -6,8 +6,8 @@ import "../../widgets"
 
 // A workspace of the Skyline bar: the plan of its windows, the focused one in the accent and,
 // in the "mix" theme, each with the icon of its application. A click goes to the window under
-// the pointer. The current workspace stands out and has the icon of its layout, whose menu opens
-// with a click on it or a right click anywhere. The special ones have an icon instead of a plan.
+// the pointer, and a right click opens the menu of layouts (WorkspaceLayoutPiece shows the
+// current one). The special ones have an icon instead of a plan.
 BarTile {
     id: map
 
@@ -24,7 +24,6 @@ BarTile {
     // Glass around the plan: more where its ends are round.
     readonly property int margin: Appearance.barIslands ? 3 : 4
     readonly property int numeralWidth: numeral.visible ? Math.ceil(numeral.implicitWidth) + 5 : 0
-    readonly property bool onLayout: hovered && selected && pointerX >= width - trailing - margin
     // After a click the hint would come up over what the click opened.
     property bool quiet: false
 
@@ -33,8 +32,7 @@ BarTile {
     cornerRadius: Appearance.barIslands ? 5 : 9
     fill: Appearance.barIslands && selected ? Theme.alpha(Theme.text, .16) : "transparent"
     tiled: true
-    trailing: selected ? 16 : 0
-    implicitWidth: (special ? (Appearance.barIslands ? 20 : 18) : canvas.width + 2 * margin + numeralWidth) + trailing
+    implicitWidth: special ? (Appearance.barIslands ? 20 : 18) : canvas.width + 2 * margin + numeralWidth
     icon: special ? group.specialIcons[workspace] || "layers" : ""
     iconSize: Appearance.barIslands ? 14 : 13
     interactive: true
@@ -50,10 +48,6 @@ BarTile {
         quiet = false
     onClicked: {
         quiet = true;
-        if (onLayout) {
-            group.layoutMenuToggled(map);
-            return;
-        }
         const piece = pieceAt(pointerX, pointerY);
         if (special)
             group.toggleSpecial(workspace);
@@ -83,21 +77,6 @@ BarTile {
             map.group.layoutWanted = "";
             map.group.layoutMenuToggled(map);
         }
-    }
-    Text {
-        objectName: "workspace-layout"
-        x: map.width - map.margin - width + 1
-        height: parent.height
-        width: 13
-        verticalAlignment: Text.AlignVCenter
-        horizontalAlignment: Text.AlignHCenter
-        renderType: Text.CurveRendering
-        visible: map.selected
-        color: Theme.alpha(Theme.text, map.onLayout ? 1 : .80)
-        font.family: "Material Symbols Rounded"
-        font.pixelSize: 13
-        font.variableAxes: ({FILL: 0, wght: 400, GRAD: 0, opsz: 24})
-        text: map.group.layoutState.selected.icon
     }
     Text {
         id: numeral
