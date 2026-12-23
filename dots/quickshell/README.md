@@ -38,7 +38,7 @@ la derecha y se ajusta al borde de cada monitor.
 En horizontal, brillo, volumen y el audio de cada aplicación son una línea fina entre
 dos iconos, sin título: el izquierdo silencia (o alterna el brillo), el derecho abre el
 mezclador y el porcentaje sale en el tooltip; el tirador aparece con el puntero. Los
-demás controles horizontales usan el mismo cristal neutro y muestran su estado en el
+demás controles horizontales comparten el cristal de todos y muestran su estado en el
 disco del icono.
 
 Los controles flotan individualmente a la derecha, adaptando su tamaño al monitor y

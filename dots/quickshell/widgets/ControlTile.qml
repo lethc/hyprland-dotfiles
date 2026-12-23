@@ -50,7 +50,7 @@ Item {
     // A slider across the tile: a thin line between a low and a high icon, with no title.
     readonly property bool strip: horizontal && !!info.slider
     readonly property bool dimmed: info.active === false || info.enabled === false
-    // The other horizontal ones: neutral glass, with the state on the disc behind the icon.
+    // The other horizontal ones show their state on the disc behind the icon, not on the glass.
     readonly property bool badged: horizontal && !strip && !info.avatar
     readonly property bool appSquare: shape === "square" && info.kind === "app"
     opacity: !ghost && ControlCenter.drag?.id === controlId ? .3 : 1
@@ -74,11 +74,10 @@ Item {
             }
             // Always keep the neutral glass beneath the tint, so active controls
             // remain readable over bright wallpapers as well as dark ones.
-            color: tile.strip ? Appearance.strip : Appearance.panel
+            color: Appearance.panel
             SurfaceEdge {
                 anchors.fill: parent
                 radius: material.radius
-                sheen: tile.horizontal ? .7 : 0
             }
             Rectangle {
                 anchors.fill: parent
