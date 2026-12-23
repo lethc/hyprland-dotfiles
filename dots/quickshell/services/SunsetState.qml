@@ -27,6 +27,8 @@ Scope {
         return title + brightness + "\nClic: activar/desactivar · Scroll: brillo ±10%";
     }
 
+    // The brightness moved one step, from the wheel or a shortcut.
+    signal stepped
     function setBrightness(value) {
         if (!Number.isFinite(value)) return;
         request("brightness", Math.max(10, Math.min(100, Math.round(value))));
@@ -69,9 +71,11 @@ Scope {
             onStreamFinished: {
                 try {
                     const result = JSON.parse(text);
-                    if (result.ok)
+                    if (result.ok) {
                         sunset.state = result;
-                    else
+                        if (["increase", "decrease"].includes(sunset.operation))
+                            sunset.stepped();
+                    } else
                         sunset.error = result.error || "No se pudo cambiar el filtro.";
                 } catch (e) {
                     sunset.error = "No se pudo leer el estado de hyprsunset.";

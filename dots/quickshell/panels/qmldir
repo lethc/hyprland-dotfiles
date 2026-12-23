@@ -19,6 +19,7 @@ TrayMenu 1.0 TrayMenu.qml
 LauncherAppMenu 1.0 LauncherAppMenu.qml
 SnapLayoutPanel 1.0 SnapLayoutPanel.qml
 SnapAssistPanel 1.0 SnapAssistPanel.qml
+LevelOsd 1.0 LevelOsd.qml
 WorkspaceNameMenu 1.0 WorkspaceNameMenu.qml
 WorkspaceLayoutMenu 1.0 WorkspaceLayoutMenu.qml
 ThemeContent 1.0 ThemeContent.qml

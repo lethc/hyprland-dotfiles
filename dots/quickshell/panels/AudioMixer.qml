@@ -91,6 +91,13 @@ Column {
             }
         }
     }
+    SwitchRow {
+        objectName: "volume-sound"
+        symbol: "music_note"
+        label: Language.tr("Sonido al cambiar el volumen", "Sound when the volume changes")
+        on: AppearanceSettings.volumeSound
+        onFlipped: AppearanceSettings.setVolumeSound(!AppearanceSettings.volumeSound)
+    }
     DesktopButton {
         anchors.right: parent.right
         flat: true

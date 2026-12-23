@@ -1,4 +1,5 @@
 DesktopState 1.0 DesktopState.qml
+OsdState 1.0 OsdState.qml
 LauncherState 1.0 LauncherState.qml
 NetworkState 1.0 NetworkState.qml
 BluetoothState 1.0 BluetoothState.qml

@@ -89,7 +89,9 @@ Scope {
     property var lastDragEnd: null
     property var regions: ({})
     readonly property var playback: Pipewire.nodes.values.filter(node => Audio.isPlayback(node))
-    readonly property var audioGroups: Audio.groups(playback)
+    // As text, so a sound that starts and changes no group leaves the controls as they are.
+    readonly property string audioGroupsText: JSON.stringify(Audio.groups(playback))
+    readonly property var audioGroups: JSON.parse(audioGroupsText)
     readonly property var catalog: {
         const values = Catalog.base(Language.english);
         Applications.entries.forEach(app => values.push({

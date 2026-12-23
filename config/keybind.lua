@@ -282,7 +282,7 @@ run(
 	media,
 	"XF86AudioMute",
 	"Silenciar o activar audio",
-	"wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+	ipc .. "volume mute | grep -q true || wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
 	{ locked = true }
 )
 run(media, super .. " + F9", "Bajar volumen (alternativa)", volume(-1, "5%-"))

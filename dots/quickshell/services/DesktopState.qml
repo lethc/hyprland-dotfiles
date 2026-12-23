@@ -79,8 +79,13 @@ Scope {
     function windowIcon(appId) {
         return appIcon(DesktopEntries.heuristicLookup(appId || "")?.icon || appId || "application-x-executable");
     }
+    // From the keys or the wheel, not from a slider, which already shows its level.
+    signal volumeStepped
     function stepVolume(direction, limit) {
-        return Audio.stepDevice(audioSink, direction > 0 ? 5 : -5, limit);
+        const done = Audio.stepDevice(audioSink, direction > 0 ? 5 : -5, limit);
+        if (done)
+            volumeStepped();
+        return done;
     }
     function setVolume(percentage) {
         if (audioSink)

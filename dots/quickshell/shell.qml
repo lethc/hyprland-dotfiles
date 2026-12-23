@@ -85,6 +85,11 @@ ShellRoot {
     SunsetState {
         id: sunsetState
     }
+    OsdState {
+        id: osdState
+        desktop: desktopState
+        sunset: sunsetState
+    }
     UpdatesState {
         id: updatesState
     }
@@ -126,6 +131,15 @@ ShellRoot {
             state: snap
         }
     }
+    Variants {
+        model: startup.ready ? Quickshell.screens : []
+        LevelOsd {
+            required property var modelData
+            screen: modelData
+            outputName: modelData.name
+            state: osdState
+        }
+    }
     IpcHandler {
         target: "apps"
         function status(): string { return JSON.stringify(Object.assign({},shell.appSwitchStatus,{releasedSession:shell.releasedAppSession})); }
@@ -150,6 +164,19 @@ ShellRoot {
         // The volume keys: the same steps as the wheel, but they may pass 100 %. False without
         // an output; Hyprland then uses wpctl.
         function step(direction: int): bool { return desktopState.stepVolume(direction, Infinity); }
+        function mute(): bool {
+            if (!desktopState.audioStatus)
+                return false;
+            desktopState.toggleMute();
+            osdState.showVolume(true);
+            return true;
+        }
+    }
+    IpcHandler {
+        target: "brightness"
+        // Shows the level of the laptop's panel; utils/brightness has already changed it.
+        // Not "show": qs ipc keeps that word for itself.
+        function level(percent: int): void { osdState.showBrightness(percent); }
     }
     IpcHandler {
         target: "bluetooth"

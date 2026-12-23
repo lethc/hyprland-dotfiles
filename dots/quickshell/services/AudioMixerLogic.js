@@ -3,7 +3,13 @@
 function isPlayback(node) {
     // For application streams, Pipewire's sink side is playback (sink-inputs).
     // Recording/source-output streams use the opposite direction.
+    // Never read `properties` here: this picks the nodes to track, they only arrive once a node is
+    // tracked, and dropping it at that moment crashes Quickshell 0.3.2.
     return !!node && node.isStream && node.isSink && !!node.audio;
+}
+// What the mixer lists: not a short system sound, such as the volume's.
+function isListed(node) {
+    return isPlayback(node) && node.ready && node.properties?.["media.role"] !== "Notification";
 }
 // Only the system volume row (device = true) may drive an output device;
 // app rows stay limited to playback streams.
@@ -20,7 +26,7 @@ function appId(node) {
 function groups(nodes) {
     const result = {};
     for (const node of nodes) {
-        if (!isPlayback(node) || !node.ready) continue;
+        if (!isListed(node)) continue;
         const id = appId(node), props = node.properties || {};
         if (!result[id]) result[id] = {
             appId: id,
@@ -44,7 +50,7 @@ function isBrowser(nodes) {
     });
 }
 function streamEntries(nodes) {
-    return nodes.filter(node => isPlayback(node) && node.ready)
+    return nodes.filter(isListed)
         .map(node => ({appId: streamId(node),
             appName: node.properties?.["media.name"] || node.properties?.["media.title"] || ""}))
         .sort((a,b) => Number(a.appId.slice(7)) - Number(b.appId.slice(7)) || a.appId.localeCompare(b.appId));

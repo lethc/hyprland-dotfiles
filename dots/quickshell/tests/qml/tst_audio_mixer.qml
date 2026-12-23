@@ -130,6 +130,15 @@ TestCase {
         const sink = output(1);
         for (let value = 0; value <= 100; ++value) { Mixer.setPercentage([sink], value, true); compare(Mixer.deviceStatus(sink).percentage, value); }
     }
+    function test_short_system_sounds_are_not_listed_and_tracking_never_reads_properties() {
+        const make = role => ({ready: true, isStream: true, isSink: true, id: 7, audio: {volume: 1, muted: false}, properties: {"application.name": "pw-play", "object.serial": 7, "media.role": role}});
+        compare(Mixer.groups([make("Notification")]).length, 0); compare(Mixer.streamEntries([make("Notification")]).length, 0);
+        compare(Mixer.groups([make("Music")]).length, 1); compare(Mixer.streamEntries([make("Music")]).length, 1);
+        // Reading them while choosing what to track crashes Quickshell 0.3.2.
+        const node = make("Music"); let read = false;
+        Object.defineProperty(node, "properties", {get: () => { read = true; return {}; }});
+        verify(Mixer.isPlayback(node)); verify(!read);
+    }
     function test_quick_steps_add_up_and_stay_within_range() {
         const sink = output(.5165);
         for (let i = 0; i < 4; ++i) Mixer.stepDevice(sink, 5);

@@ -132,6 +132,15 @@ Scope {
         storage.setText(JSON.stringify(snapshot, null, 2));
     }
 
+    // The short sound of each step of the volume.
+    readonly property bool volumeSound: snapshot.volumeSound !== false
+    function setVolumeSound(enabled) {
+        if (!ready || typeof enabled !== "boolean") return;
+        error = "";
+        snapshot = Object.assign({}, snapshot, {version: 1, volumeSound: enabled});
+        storage.setText(JSON.stringify(snapshot, null, 2));
+    }
+
     function setUpdatesCountMode(mode) {
         if (!ready || !["total", "sources"].includes(mode))
             return;

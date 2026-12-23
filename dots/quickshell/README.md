@@ -436,7 +436,13 @@ La barra habla con PipeWire a través de Quickshell, sin procesos ni consultas p
 número cambia al momento, también con las teclas. El volumen de la salida se muestra como amplitud
 (la escala de `pw-volume`), que es el cubo del valor de `wpctl`: 0,52 allí es 14 % aquí, y las dos
 llegan a 100 % en el mismo punto. Las teclas de volumen y `Super + F9` / `F10` piden el paso a la
-barra (`qs ipc call volume step 1` o `-1`) y pueden pasar de 100 %; sin la barra usan `wpctl`. Las filas de cada aplicación del mezclador usan la de `wpctl`.
+barra (`qs ipc call volume step 1` o `-1`) y pueden pasar de 100 %; sin la barra usan `wpctl`.
+
+Cada paso con las teclas o la rueda muestra su nivel en el borde derecho (`panels/LevelOsd.qml`, con
+`services/OsdState.qml`) y suena `assets/volume-step.wav` ya al volumen nuevo; el sonido se quita en
+el panel de audio. Las teclas de brillo usan `~/.scripts/utils/brightness`, que cambia el panel del
+portátil mediante logind y avisa a la barra con `qs ipc call brightness level 60`; la rueda sobre el
+sol muestra su propio nivel. El brillo no suena. Las filas de cada aplicación del mezclador usan la de `wpctl`.
 
 Ejemplo con el calendario:
 
