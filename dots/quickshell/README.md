@@ -312,7 +312,7 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | --- | --- |
 | `modules/bar/WorkspaceGroup.qml` | Launcher, cápsula de workspaces, nombres y workspaces especiales. |
 | `widgets/WorkspaceStar.qml` | Dibujo del símbolo del workspace activo. |
-| `modules/bar/Taskbar.qml` | Aplicaciones abiertas en el workspace visible; emite las solicitudes de menú. Según el espacio (`core/TaskbarFit.js`) muestra los nombres, iconos con el nombre de la activa o solo iconos; `LeftModules.qml` le deja al menú global lo que necesita, hasta 260 px, y nada si la aplicación no tiene menú. |
+| `modules/bar/Taskbar.qml` | Aplicaciones abiertas en el workspace visible; emite las solicitudes de menú. Son los segmentos de una cápsula, con una píldora en la activa. Según el espacio (`core/TaskbarFit.js`) muestra iconos con nombre, solo el nombre de la activa o solo iconos; `LeftModules.qml` le deja al menú global lo que necesita, hasta 260 px, y nada si la aplicación no tiene menú. |
 | `widgets/AppIcon.qml` / `assets/AppIcons.json` | Imagen con fallback y correspondencias de iconos de aplicaciones. |
 | `modules/bar/BarClock.qml` | Fecha/hora configurable, día de la semana y acceso al panel de la fecha: clic en la mitad izquierda, notificaciones; en la derecha, calendario. |
 | `modules/bar/DesktopMenuModel.qml` | Menús del escritorio cuando no hay una ventana enfocada; acciones y carpetas XDG. |
@@ -527,7 +527,7 @@ El calendario conserva Año/Mes/Semana/Día y comparte el panel de la fecha con 
 
 En modo **siempre visible**, el dock reserva espacio de trabajo en su borde para que las ventanas en mosaico o maximizadas no lo invadan. En fullscreen se oculta y libera esa reserva, independientemente del ocultamiento automático; al salir recupera su estado. El modo automático sigue sin reservar espacio.
 
-La barra conserva sus 24 px: workspaces, aplicaciones y menús a la izquierda; indicadores y bandeja a la derecha, seguidos por el reloj. La bandeja y el taskbar son transparentes; una pequeña línea identifica la aplicación activa. El módulo multimedia de la barra está desactivado; los controles de reproducción siguen disponibles en los ajustes rápidos.
+La barra conserva sus 24 px: workspaces, aplicaciones y menús a la izquierda; indicadores y bandeja a la derecha, seguidos por el reloj. La bandeja es transparente; las aplicaciones van en una cápsula y una píldora identifica la activa. El módulo multimedia de la barra está desactivado; los controles de reproducción siguen disponibles en los ajustes rápidos.
 
 
 El menú global también admite GMenu/GAction de GTK mediante `scripts/global_menu_gtk.py`. El exportador GTK 2/3 se activa por defecto con `scripts/build-gtk-appmenu.sh` y `scripts/gtk-global-menu.py enable-global`, ocultando los menús internos mientras esté disponible el registrador y conservando los GMenu nativos de Inkscape. También se detectan las instancias independientes de GIMP. La activación persiste al cambiar de tema; consulta [la guía GTK](modules/bar/GLOBAL_MENU.md#aplicaciones-gtk) para reproducirla en otra PC o deshabilitarla. GTK 4 requiere una barra GMenu exportada por la propia aplicación.
