@@ -20,6 +20,7 @@ ShellRoot {
     signal toggleLauncher
     signal toggleSettings
     signal toggleBluetooth
+    signal toggleRecording
     signal openSettings(string page)
     signal closeSettings
     signal toggleShortcuts
@@ -78,6 +79,9 @@ ShellRoot {
     }
     BluetoothState {
         id: bluetoothState
+    }
+    AudioCaptureState {
+        id: captureState
     }
     NetworkState {
         id: networkState
@@ -188,6 +192,15 @@ ShellRoot {
         function toggle(): void { shell.toggleBluetooth(); }
         // Reconnects an audio device and fixes its profile and default output.
         function repair(mac: string): void { bluetoothState.repair(mac); }
+    }
+    IpcHandler {
+        target: "recording"
+        // The applications recording audio now.
+        function status(): string {
+            return JSON.stringify(captureState.recorders);
+        }
+        // Their popup, on the focused monitor; nothing to open while nobody records.
+        function toggle(): void { if (captureState.recording) shell.toggleRecording(); }
     }
     IpcHandler {
         target: "language"
@@ -313,6 +326,7 @@ ShellRoot {
             updates: updatesState
             vpn: vpnState
             bluetooth: bluetoothState
+            capture: captureState
         }
     }
     Variants {

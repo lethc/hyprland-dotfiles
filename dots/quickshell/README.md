@@ -6,6 +6,8 @@ Barra de Hyprland de 24 px, con una instancia por pantalla, temas compartidos co
 
 El control **Bluetooth** tiene un icono propio en la barra (a la izquierda del Wi-Fi; se muestra por defecto y se oculta si no hay adaptador; su ubicación se cambia en Ajustes → Controles). Muestra apagado, sin dispositivos, conectado y, en naranja, **conectado pero sin audio**: un dispositivo puede figurar como conectado solo por Bluetooth de bajo consumo (LE), que no transmite sonido, y entonces PipeWire no crea la tarjeta de audio y todo suena por los altavoces. Un clic abre el panel con cada dispositivo emparejado, su estado de audio, la batería y un botón **Reparar audio** (reconecta si falta el enlace de sonido, activa el perfil de música y usa el dispositivo como salida, moviendo lo que suena). También detecta el perfil apagado y el sonido en otra salida. Lo calcula `scripts/bluetooth-control.py`; ver `AGENTS.md`.
 
+Mientras algo **graba audio** aparece un micrófono en el color de acento, parpadeando, justo a la derecha del control de volumen (esté donde esté) y en todos los estilos; en i3 es el bloque `● REC`. Desaparece en cuanto la grabación para o se pone en pausa, así que no forma parte del orden ni de la galería de controles. Un clic abre una ventana con cada aplicación, qué escucha (micrófono o sonido del equipo), por qué dispositivo y su proceso. `services/AudioCaptureState.qml` lo lee de PipeWire: cuentan las aplicaciones con un enlace de grabación **activo**, no los medidores de nivel de un mezclador ni los filtros (supresión de ruido, bucles).
+
 ## Ubicación e instalación
 
 Los archivos viven en `~/.config/hypr/dots/quickshell`, junto al resto de dotfiles.
@@ -498,6 +500,8 @@ qs ipc call settings toggle
 qs ipc call bluetooth status     # estado del adaptador y del audio de cada dispositivo
 qs ipc call bluetooth toggle     # abre o cierra el panel de Bluetooth (monitor enfocado)
 qs ipc call bluetooth repair AA:BB:CC:DD:EE:FF
+qs ipc call recording status     # aplicaciones que graban audio ahora
+qs ipc call recording toggle     # abre o cierra su ventana (monitor enfocado), si alguna graba
 ```
 
 Para revisar sintaxis y formato, utiliza las herramientas de **Qt 6** instaladas en el sistema. En este equipo están en `/usr/lib/qt6/bin/`; los ejecutables sin esa ruta pueden pertenecer a otra versión de Qt.

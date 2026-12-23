@@ -23,6 +23,7 @@ Scope {
     required property var updates
     required property var vpn
     required property var bluetooth
+    required property var capture
 
     function openUniversal(query="") {
         hidePanels([quickSettings,notificationCenter,powerMenu,themePopup,trayMenu,cpuPopup, ramPopup, diskPopup, networkPopup,batteryPopup, bluetoothPopup]);
@@ -93,6 +94,7 @@ Scope {
         if (!keepScriptMenu && scriptMenu.opened)
             scriptMenu.cancel();
         updatesPopup.visible = false;
+        recordingPopup.visible = false;
         updatesMenu.visible = false;
         statsMenu.visible = false;
         clockMenu.visible = false;
@@ -332,6 +334,18 @@ Scope {
         hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, bluetoothPopup, notificationCenter, powerMenu, taskMenu]);
         updatesPopup.positionX = item.mapToItem(barWindow.contentItem, item.width - updatesPopup.implicitWidth, 0).x;
         updatesPopup.visible = !wasVisible;
+    }
+    function toggleRecording(item) {
+        const wasVisible = recordingPopup.visible;
+        hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, bluetoothPopup, notificationCenter, powerMenu, taskMenu]);
+        recordingPopup.positionX = item.mapToItem(barWindow.contentItem, item.width - recordingPopup.implicitWidth, 0).x;
+        recordingPopup.visible = !wasVisible;
+    }
+    RecordingPopup {
+        id: recordingPopup
+        barWindow: popups.barWindow
+        capture: popups.capture
+        desktop: popups.desktop
     }
     UpdatesMenu {
         id: updatesMenu
@@ -575,6 +589,10 @@ Scope {
         function onToggleBluetooth() {
             if (popups.barWindow.isFocused)
                 popups.toggleBluetooth(popups.barWindow.contentItem);
+        }
+        function onToggleRecording() {
+            if (popups.barWindow.isFocused)
+                popups.toggleRecording(popups.barWindow.contentItem);
         }
         function onToggleWindows() {
             appSwitcher.visible=false;

@@ -22,6 +22,8 @@ GridLayout {
     required property var sunset
     required property var vpn
     required property var bluetooth
+    // Shared AudioCaptureState: who records audio.
+    property var capture: null
     required property var controlProvider
     signal detailsRequested(bool battery, var item)
     signal statsMenuRequested(var item)
@@ -37,6 +39,7 @@ GridLayout {
     signal wifiRequested
     signal vpnRequested
     signal bluetoothRequested(var item)
+    signal recordingRequested(var item)
     signal calendarRequested(var item)
     signal notificationsRequested(var item)
     signal clockPointed(string tab)
@@ -79,7 +82,8 @@ GridLayout {
     readonly property var orderedKeys: {
         const keys = Defaults.foldTray(controlKeys, trayShown).filter(key => (trayArrow || key !== Defaults.trayToggle)
             && (key !== "battery" || UPower.displayDevice.isLaptopBattery) && (key !== "bluetooth" || bluetooth.available));
-        return Appearance.barIslands && !BarLayout.unlocked ? Islands.gather(keys) : keys;
+        const all = Defaults.withRecording(keys, !!capture?.recording, "volume", Defaults.afterVolume, Defaults.recording);
+        return Appearance.barIslands && !BarLayout.unlocked ? Islands.gather(all) : all;
     }
     readonly property var islands: Appearance.barIslands ? Islands.islands(orderedKeys) : []
     readonly property bool metricColumns: Appearance.barLook === "mix" && AppearanceSettings.systemStatsMode === "compact"
@@ -207,7 +211,7 @@ GridLayout {
         return children.some(child => child.reorderKey !== undefined && child.visible && x >= child.x && x < child.x + child.width && y >= child.y && y < child.y + child.height);
     }
     function drop(key, positionX) {
-        const candidates = children.filter(child => child.reorderKey !== undefined && child.reorderKey !== key && child.visible).sort((a, b) => a.x - b.x);
+        const candidates = children.filter(child => child.reorderKey !== undefined && child.reorderKey !== key && !child.fixed && child.visible).sort((a, b) => a.x - b.x);
         const next = candidates.find(child => positionX < child.x + child.width / 2);
         const before = next ? next.reorderKey : "";
         // Keep the object holding the pointer grab alive until release finishes.
@@ -381,6 +385,36 @@ GridLayout {
             onClicked: status.controlRequested("volume", true)
             onRightClicked: status.desktop.toggleMute()
             onVolumeStep: direction => status.desktop.stepVolume(direction)
+        }
+    }
+    // Only while something records audio, always beside the volume: lit, and blinking.
+    BarReorderItem {
+        reorderKey: Defaults.recording
+        fixed: true
+        visible: !!status.capture?.recording
+        column: status.columnFor(reorderKey)
+        reorderSurface: status
+        control: BarCell {
+            id: recordingTile
+            anchors.verticalCenter: parent.verticalCenter
+            icon: "mic"
+            active: true
+            emphasized: true
+            ink: Theme.accent
+            hoverInk: Theme.accent
+            fill: Appearance.barActive
+            hoverFill: Appearance.barActive
+            outline: Appearance.barActiveRim
+            interactive: true
+            tooltipText: Language.tr("Grabando audio", "Recording audio") + " · " + (status.capture?.recorders ?? []).map(app => app.appName).join(", ")
+            Accessible.name: tooltipText
+            SequentialAnimation on opacity {
+                running: !!status.capture?.recording
+                loops: Animation.Infinite
+                NumberAnimation { to: .35; duration: 600; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 1; duration: 600; easing.type: Easing.InOutSine }
+            }
+            onClicked: status.recordingRequested(recordingTile)
         }
     }
     BarReorderItem {

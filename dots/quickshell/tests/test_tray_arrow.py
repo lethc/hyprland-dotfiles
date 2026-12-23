@@ -121,34 +121,39 @@ TestCase {
 '''
 
 
+def build(root):
+    """The real StatusModules in `root`, with stand-ins for what it reads."""
+    for folder in ('core', 'widgets', 'bar'):
+        (root / folder).mkdir()
+    for name, body in SINGLETONS.items():
+        (root / f'core/{name}.qml').write_text(f'pragma Singleton\nimport QtQuick\nQtObject {{ {body} }}\n')
+    (root / 'core/qmldir').write_text(''.join(f'singleton {name} 1.0 {name}.qml\n' for name in SINGLETONS))
+    for name in ('BarDefaults', 'BarIslands', 'BarPreview', 'BluetoothLogic', 'NetworkRate'):
+        shutil.copyfile(ROOT / f'core/{name}.js', root / f'core/{name}.js')
+    for name in ('BarTile', 'BarPlate', 'BarCell', 'StatusTile', 'RingMetric', 'BarReorderItem'):
+        shutil.copyfile(ROOT / f'widgets/{name}.qml', root / f'widgets/{name}.qml')
+    for name, body in {'SurfaceEdge': 'property real radius; property real strength',
+                       'BarTooltip': 'property var target; property string text; property bool hovered',
+                       'BusyCursor': 'property bool busy', 'ControlCenterGlyph': '',
+                       'BatteryGlyph': 'property bool charging; property real percentage; property bool plugged'}.items():
+        (root / f'widgets/{name}.qml').write_text(f'import QtQuick\nItem {{ {body} }}\n')
+    (root / 'bar/TrayItem.qml').write_text('import QtQuick\nItem { property var item; property var barWindow; signal menuRequested(var item, real positionX); implicitWidth: 14; implicitHeight: 20 }\n')
+    (root / 'bar/BarClock.qml').write_text('import QtQuick\nItem { property bool compact; signal calendarRequested(var item); signal notificationsRequested(var item); signal pointed(string tab); signal menuRequested(var item); implicitWidth: 60; implicitHeight: 20 }\n')
+    for name in ('NetworkSpark', 'BarIslands'):
+        (root / f'bar/{name}.qml').write_text((ROOT / f'modules/bar/{name}.qml').read_text().replace('"../../', '"../'))
+    source = (ROOT / 'modules/bar/StatusModules.qml').read_text()
+    for line in ('import Quickshell\n', 'import Quickshell.Services.UPower\n', 'import Quickshell.Services.SystemTray\n'):
+        source = source.replace(line, '')
+    source = source.replace('"../../', '"../').replace('model: SystemTray.items\n', 'model: SystemTray.items.values\n')
+    (root / 'bar/StatusModules.qml').write_text(source)
+
+
 class TrayArrowTests(unittest.TestCase):
     @unittest.skipUnless(RUNNER.exists(), 'Qt Quick Test is unavailable')
     def test_arrow(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            for folder in ('core', 'widgets', 'bar'):
-                (root / folder).mkdir()
-            for name, body in SINGLETONS.items():
-                (root / f'core/{name}.qml').write_text(f'pragma Singleton\nimport QtQuick\nQtObject {{ {body} }}\n')
-            (root / 'core/qmldir').write_text(''.join(f'singleton {name} 1.0 {name}.qml\n' for name in SINGLETONS))
-            for name in ('BarDefaults', 'BarIslands', 'BarPreview', 'BluetoothLogic', 'NetworkRate'):
-                shutil.copyfile(ROOT / f'core/{name}.js', root / f'core/{name}.js')
-            for name in ('BarTile', 'BarPlate', 'BarCell', 'StatusTile', 'RingMetric', 'BarReorderItem'):
-                shutil.copyfile(ROOT / f'widgets/{name}.qml', root / f'widgets/{name}.qml')
-            for name, body in {'SurfaceEdge': 'property real radius; property real strength',
-                               'BarTooltip': 'property var target; property string text; property bool hovered',
-                               'BusyCursor': 'property bool busy', 'ControlCenterGlyph': '',
-                               'BatteryGlyph': 'property bool charging; property real percentage; property bool plugged'}.items():
-                (root / f'widgets/{name}.qml').write_text(f'import QtQuick\nItem {{ {body} }}\n')
-            (root / 'bar/TrayItem.qml').write_text('import QtQuick\nItem { property var item; property var barWindow; signal menuRequested(var item, real positionX); implicitWidth: 14; implicitHeight: 20 }\n')
-            (root / 'bar/BarClock.qml').write_text('import QtQuick\nItem { property bool compact; signal calendarRequested(var item); signal notificationsRequested(var item); signal pointed(string tab); signal menuRequested(var item); implicitWidth: 60; implicitHeight: 20 }\n')
-            for name in ('NetworkSpark', 'BarIslands'):
-                (root / f'bar/{name}.qml').write_text((ROOT / f'modules/bar/{name}.qml').read_text().replace('"../../', '"../'))
-            source = (ROOT / 'modules/bar/StatusModules.qml').read_text()
-            for line in ('import Quickshell\n', 'import Quickshell.Services.UPower\n', 'import Quickshell.Services.SystemTray\n'):
-                source = source.replace(line, '')
-            source = source.replace('"../../', '"../').replace('model: SystemTray.items\n', 'model: SystemTray.items.values\n')
-            (root / 'bar/StatusModules.qml').write_text(source)
+            build(root)
             (root / 'tst_tray.qml').write_text(TEST)
             result = subprocess.run([str(RUNNER), '-input', str(root / 'tst_tray.qml')], text=True, capture_output=True, timeout=30,
                                     env={**os.environ, 'QT_QPA_PLATFORM': 'offscreen', 'QT_QUICK_BACKEND': 'software'})

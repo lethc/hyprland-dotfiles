@@ -12,6 +12,8 @@ Item {
     readonly property string controlId: reorderKey.startsWith("cc:") ? reorderKey.slice(3) : reorderKey
     readonly property bool managedControl: !!controlWindow && ControlCenter.managed(reorderKey)
     readonly property var controlWindow: reorderSurface.barWindow || null
+    // Not part of the order the user edits: it keeps its place and its click.
+    property bool fixed: false
     property bool controlDragging: false
     property int dragToken: -1
     function controlPoint(x, y) {
@@ -39,7 +41,7 @@ Item {
     readonly property bool dragging: handle.drag.active || controlDragging
     // Bound the movement of long labels and offset neighbours so edit mode
     // resembles icon rearrangement without changing layout or pointer targets.
-    readonly property bool editingMotion: BarLayout.unlocked && visible && !handle.pressed && !controlDragging
+    readonly property bool editingMotion: BarLayout.unlocked && !fixed && visible && !handle.pressed && !controlDragging
     readonly property int motionSeed: Array.from(reorderKey).reduce((sum, ch) => sum + ch.charCodeAt(0), 0)
     readonly property real wiggleAngle: Math.min(2.5, 75 / Math.max(1, width))
     readonly property int wiggleDirection: motionSeed % 2 ? -1 : 1
@@ -78,7 +80,7 @@ Item {
         }
         width: slot.width
         height: slot.height
-        enabled: !BarLayout.unlocked && !controlDragging
+        enabled: (!BarLayout.unlocked || slot.fixed) && !controlDragging
         opacity: controlDragging ? .45 : handle.drag.active ? 0.7 : 1
     }
     Rectangle {
@@ -87,7 +89,7 @@ Item {
         border.width: 1
         border.color: Theme.alpha(Theme.accent, handle.containsMouse ? 0.75 : 0.30)
         radius: DesktopStyle.i3 ? 0 : (DesktopStyle.deepin?4:height/2)
-        opacity: BarLayout.unlocked ? 1 : 0
+        opacity: BarLayout.unlocked && !slot.fixed ? 1 : 0
         visible: opacity > 0
         Behavior on opacity {
             NumberAnimation {
@@ -99,7 +101,7 @@ Item {
         id: handle
         anchors.fill: parent
         objectName: "bar-edit-handle"
-        visible: BarLayout.unlocked
+        visible: BarLayout.unlocked && !slot.fixed
         enabled: visible
         acceptedButtons: Qt.LeftButton
         hoverEnabled: BarLayout.unlocked

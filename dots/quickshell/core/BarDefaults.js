@@ -16,6 +16,18 @@ function foldTray(keys, shown) {
     return keys.slice(0, last + 1).concat(trayToggle, keys.slice(last + 1)).filter(key => shown || !key.startsWith("tray:"));
 }
 
+// The control that shows while something records audio. It is not in the saved order: it goes
+// right after the volume or, without it, before the first of the keys that would follow it.
+var recording = "recording";
+function withRecording(keys, shown, volume, following, key) {
+    if (!shown)
+        return keys;
+    const volumeAt = keys.indexOf(volume), nextAt = keys.findIndex(other => following.includes(other));
+    const at = volumeAt >= 0 ? volumeAt + 1 : nextAt >= 0 ? nextAt : keys.length;
+    return keys.slice(0, at).concat(key, keys.slice(at));
+}
+var afterVolume = status.slice(status.indexOf("volume") + 1);
+
 function right(trayKeys) {
     return tray.filter(key => trayKeys.includes(key))
         .concat(trayKeys.filter(key => !tray.includes(key)))

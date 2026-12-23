@@ -20,6 +20,8 @@ Rectangle {
     required property var barWindow
     // Shared DesktopState: the same audio status and commands as other styles.
     property var desktop: null
+    // Shared AudioCaptureState: who records audio.
+    property var capture: null
     readonly property var colors: DesktopStyle.i3Colors
     readonly property string output: barWindow.screen?.name ?? ""
     readonly property bool monitorFocused: barWindow.isFocused
@@ -50,7 +52,9 @@ Rectangle {
     readonly property var trayKeys: trayItems.map((item, index) => Defaults.trayHidden(item) ? "" : Defaults.trayKey(trayItems, index)).filter(key => key)
     // Blocks first, then the tray, as i3bar draws them; the saved order wins.
     readonly property var defaultKeys: blockKeys.concat(trayKeys)
-    readonly property var orderedKeys: BarLayout.arrange(defaultKeys, "i3", output)
+    readonly property var savedKeys: BarLayout.arrange(defaultKeys, "i3", output)
+    readonly property string recordingKey: "i3:" + Defaults.recording
+    readonly property var orderedKeys: Defaults.withRecording(savedKeys, !!capture?.recording, "i3:volume", trayKeys, recordingKey)
     function columnFor(key) {
         return Math.max(0, orderedKeys.indexOf(key));
     }
@@ -115,11 +119,11 @@ Rectangle {
         height: Appearance.barControlHeight
 
         function drop(key, positionX) {
-            const candidates = children.filter(child => child.reorderKey !== undefined && child.reorderKey !== key && child.visible).sort((a, b) => a.x - b.x);
+            const candidates = children.filter(child => child.reorderKey !== undefined && child.reorderKey !== key && !child.fixed && child.visible).sort((a, b) => a.x - b.x);
             const next = candidates.find(child => positionX < child.x + child.width / 2);
             const before = next ? next.reorderKey : "";
             // Keep the object holding the pointer grab alive until release finishes.
-            Qt.callLater(() => BarLayout.move(key, before, root.orderedKeys, "i3", root.output));
+            Qt.callLater(() => BarLayout.move(key, before, root.savedKeys, "i3", root.output));
         }
 
         Repeater {
@@ -139,6 +143,28 @@ Rectangle {
                     info: I3.blockFor(I3StatusState.blocks, blockSlot.modelData)
                     separated: I3.isBlock(root.previousKey(blockSlot.modelData))
                     onStatusRequested: (module, item) => root.statusRequested(module, item)
+                }
+            }
+        }
+
+        // Only while something records audio, always beside the volume.
+        BarReorderItem {
+            reorderKey: root.recordingKey
+            fixed: true
+            visible: !!root.capture?.recording
+            column: root.columnFor(reorderKey)
+            reorderSurface: right
+            Layout.leftMargin: root.gapBefore(reorderKey)
+            control: I3Block {
+                colors: root.colors
+                info: ({name: Defaults.recording, text: "● REC", color: "good"})
+                separated: I3.isBlock(root.previousKey(root.recordingKey))
+                onStatusRequested: (module, item) => root.statusRequested(module, item)
+                SequentialAnimation on opacity {
+                    running: !!root.capture?.recording
+                    loops: Animation.Infinite
+                    NumberAnimation { to: .35; duration: 600; easing.type: Easing.InOutSine }
+                    NumberAnimation { to: 1; duration: 600; easing.type: Easing.InOutSine }
                 }
             }
         }

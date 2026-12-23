@@ -57,6 +57,7 @@ PanelWindow {
     }
     required property var vpn
     required property var bluetooth
+    required property var capture
     function registerControlBar() {
         const origin = monitor?.lastIpcObject || {
             x: 0,
@@ -121,6 +122,7 @@ PanelWindow {
         updates: bar.updates
         vpn: bar.vpn
         bluetooth: bar.bluetooth
+        capture: bar.capture
     }
     NotificationToasts {
         barWindow: bar
@@ -174,6 +176,7 @@ PanelWindow {
         visible: DesktopStyle.i3
         barWindow: bar
         desktop: bar.desktop
+        capture: bar.capture
         onWorkspaceRequested: name => bar.activateWorkspace(name)
         onTrayMenuRequested: (item, positionX) => popups.openTray(item, positionX)
         onStatusRequested: (module, item) => {
@@ -185,6 +188,8 @@ PanelWindow {
                 popups.showDetails(true, item);
             else if (module === "volume")
                 popups.activateControl("volume", true);
+            else if (module === "recording")
+                popups.toggleRecording(item);
             else if (module !== "ipv6")
                 popups.showDetails(false, item);
         }
@@ -294,6 +299,7 @@ PanelWindow {
             updates: bar.updates
             vpn: bar.vpn
             bluetooth: bar.bluetooth
+            capture: bar.capture
 
             onControlRequested: (id, details) => popups.activateControl(id, details)
             onControlOptionsRequested: id => popups.customizeControl(id)
@@ -312,6 +318,7 @@ PanelWindow {
             onTrayRequested: (item, positionX) => popups.openTray(item, positionX)
             onVpnRequested: popups.openVpn()
             onBluetoothRequested: item => popups.toggleBluetooth(item)
+            onRecordingRequested: item => popups.toggleRecording(item)
             onWifiRequested: popups.openWifi()
         }
     }
