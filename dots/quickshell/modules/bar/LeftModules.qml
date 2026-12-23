@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import "../../core"
 import "../../core/BarDefaults.js" as Defaults
 import "../../core/BarPreview.js" as Preview
+import "../../core/BarIslands.js" as Islands
 import "../../widgets"
 
 GridLayout {
@@ -27,6 +28,14 @@ GridLayout {
             .map(w => DesktopEntries.heuristicLookup(w.wayland.appId)?.name || w.wayland.appId).join(" · ");
         return Preview.leftItems(Language.english, name, apps, globalMenu.items.slice(0, 3).map(item => item.label).join(" "));
     }
+    readonly property var islands: Appearance.barIslands ? Islands.islands(orderedKeys) : []
+    function leadFor(key) {
+        return Appearance.barIslands ? Islands.lead(orderedKeys, key, columnSpacing, false) : 0;
+    }
+    function trailFor(key) {
+        return Appearance.barIslands ? Islands.trail(orderedKeys, key) : 0;
+    }
+    readonly property real islandRoom: orderedKeys.reduce((sum, key) => sum + leadFor(key) + trailFor(key), 0)
     function publishPreview() {
         if (!previewItems.length)
             return;
@@ -37,7 +46,7 @@ GridLayout {
     onOrderedKeysChanged: Qt.callLater(publishPreview)
     Component.onCompleted: Qt.callLater(publishPreview)
     readonly property real chromeWidth: logoSlot.implicitWidth + spacesSlot.implicitWidth
-    readonly property real contentBudget: Math.max(0, availableWidth - chromeWidth - (defaultKeys.length - 1) * columnSpacing)
+    readonly property real contentBudget: Math.max(0, availableWidth - chromeWidth - islandRoom - (defaultKeys.length - 1) * columnSpacing)
     // Room the applications leave to the global menu: what it needs, up to 260 px, and
     // nothing when the application has no menu. It grows at once. It shrinks a moment later,
     // because the menu is empty while the focus moves from one application to the next, and

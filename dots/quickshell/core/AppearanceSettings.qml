@@ -14,6 +14,7 @@ Scope {
     readonly property string barMaterial: ["none", "clear"].includes(snapshot.barMaterial) ? "none" : snapshot.barMaterial === "gradient" ? "gradient" : "glass"
     readonly property string archLogoMode: snapshot.archLogoMode === "original" ? "original" : "theme"
     readonly property string workspaceNameMode: snapshot.workspaceNameMode === "accent" ? "accent" : "neutral"
+    readonly property string barTheme: ["islands", "mix"].includes(snapshot.barTheme) ? snapshot.barTheme : "glass"
     // Skyline draws a plan of each workspace; its number is optional.
     readonly property bool workspaceNameShown: snapshot.workspaceNameShown === true
     readonly property bool workspaceNameBold: snapshot.workspaceNameBold !== false
@@ -70,6 +71,14 @@ Scope {
             return;
         error = "";
         snapshot = Object.assign({}, snapshot, {version: 1, barMaterial: mode});
+        storage.setText(JSON.stringify(snapshot, null, 2));
+    }
+
+    function setBarTheme(theme) {
+        if (!ready || !["glass", "islands", "mix"].includes(theme))
+            return;
+        error = "";
+        snapshot = Object.assign({}, snapshot, {version: 1, barTheme: theme});
         storage.setText(JSON.stringify(snapshot, null, 2));
     }
 

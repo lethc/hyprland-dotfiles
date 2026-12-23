@@ -33,7 +33,9 @@ Item {
         interactive: true
         secondaryClick: true
         emphasized: chip.started
-        fill: chip.started ? Theme.alpha(Theme.accent, .22) : Appearance.control
+        tiled: DesktopStyle.skyline
+        active: chip.started
+        fill: chip.started ? Theme.alpha(Theme.accent, .22) : tiled ? "transparent" : Appearance.control
         icon: chip.started ? "notifications_active" : "alarm"
         label: chip.task ? chip.store.relative(chip.task) + " · " + elided.text : ""
         tooltipText: chip.task ? chip.task.title + "\n" + chip.task.time + (chip.task.until ? "–" + chip.task.until : "")

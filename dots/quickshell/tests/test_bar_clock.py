@@ -12,7 +12,7 @@ RUNNER = Path('/usr/lib/qt6/bin/qmltestrunner')
 
 SINGLETONS = {
     'Theme': 'property color text: "white"; property color muted: "gray"',
-    'Appearance': 'property color hover: "gray"; property color pressed: "gray"; property color barCell: "gray"; property int barControlHeight: 20; property string uiFont: "sans"',
+    'Appearance': 'property color hover: "gray"; property color pressed: "gray"; property string barLook: ""; readonly property bool barIslands: ["islands", "mix"].includes(barLook); property color barGlass: "gray"; property color barRim: "gray"; property color barActive: "blue"; property color barActiveRim: "blue"; property int barControlHeight: 20; property string uiFont: "sans"',
     'DesktopStyle': 'property bool i3: false; property bool kali: false; property bool deepin: false; property bool skyline: false',
     'Language': 'property var locale: Qt.locale("es_PE"); function t(s) { return s } function tr(es, en) { return es }',
     'AppearanceSettings': 'property var snapshot: ({}); property var clock: ({clockShowTime: true, clockShowDate: true})',

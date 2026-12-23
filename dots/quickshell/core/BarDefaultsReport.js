@@ -58,6 +58,7 @@ function appearance(snapshot) {
     const s = snapshot || {};
     return {
         barMaterial: ["none", "clear"].includes(s.barMaterial) ? "none" : s.barMaterial === "gradient" ? "gradient" : "glass",
+        barTheme: ["islands", "mix"].includes(s.barTheme) ? s.barTheme : "glass",
         archLogoMode: s.archLogoMode === "original" ? "original" : "theme",
         workspaceNameMode: s.workspaceNameMode === "accent" ? "accent" : "neutral",
         workspaceNameBold: s.workspaceNameBold !== false,
@@ -70,6 +71,7 @@ function appearance(snapshot) {
 }
 
 var materials = {glass: ["Cristal", "Glass"], gradient: ["Degradado", "Gradient"], none: ["Sin efecto", "No effect"]};
+var barThemes = {glass: ["Vidrio", "Glass"], islands: ["Islas", "Islands"], mix: ["Mezcla", "Mix"]};
 var logoModes = {theme: ["Seguir el tema", "Follow the theme"], original: ["Azul original de Arch", "Original Arch blue"]};
 var nameModes = {neutral: ["Neutro (blanco/negro)", "Neutral (white/black)"], accent: ["Acento del tema", "Theme accent"]};
 var statsModes = {compact: ["Nombre y porcentaje", "Name and percentage"], rings: ["Anillos e iconos", "Rings and icons"], grouped: ["Barra compacta", "Compact bar"]};
@@ -94,6 +96,7 @@ function appearanceGroups(snapshot, english, engines, blocked) {
     const named = (r, label) => Object.assign(r, {label: label});
     return [
         {id: "bar", title: tr(english, "Apariencia de la barra", "Bar appearance"), rows: [
+            named(pick(barThemes, "barTheme"), tr(english, "Tema", "Theme")),
             named(pick(materials, "barMaterial"), tr(english, "Material", "Material"))]},
         {id: "arch", title: tr(english, "Logo de Arch", "Arch logo"), rows: [
             named(pick(logoModes, "archLogoMode"), tr(english, "Color", "Colour"))]},

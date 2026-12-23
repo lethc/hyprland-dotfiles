@@ -2,6 +2,7 @@ import QtQuick
 import QtTest
 import "../../core/WorkspaceMap.js" as Plan
 import "../../core/TaskbarFit.js" as Fit
+import "../../core/BarIslands.js" as Islands
 import "../../core/ClockFormat.js" as Clock
 
 TestCase {
@@ -42,6 +43,18 @@ TestCase {
     function test_windows_out_of_the_screen_and_without_data() {
         const p = plan([win("0xa", [9000, 539], [600, 744]), win("0xb", undefined, undefined), win("0xc", [1920, 539], [600, 744], {hidden: true})]);
         compare(p.map(w => [w.address, w.x, w.width]), [["0xa", 26, 2]]);
+    }
+    function test_islands_follow_the_order_of_the_bar() {
+        const keys = ["vpn", "ram", "volume", "network-speed", "clock"];
+        compare(Islands.gather(keys), ["ram", "network-speed", "vpn", "volume", "clock"]);
+        // The clock splits the bar: nothing jumps over it.
+        compare(Islands.gather(["vpn", "ram", "clock", "volume", "cpu"]), ["ram", "vpn", "clock", "cpu", "volume"]);
+        compare(Islands.islands(keys).map(i => i.first + ".." + i.last), ["vpn..vpn", "ram..ram", "volume..volume", "network-speed..network-speed"]);
+        compare(Islands.islands(["left:arch", "left:workspaces", "left:applications", "left:menu"]), [{kind: "spaces", first: "left:arch", last: "left:workspaces"}]);
+        const g = Islands.gather(keys);
+        compare(g.map(k => Islands.lead(g, k, 6, false)), [6, 0, 8, 0, 0]); compare(g.map(k => Islands.trail(g, k)), [0, 6, 0, 6, 0]);
+        compare(Islands.lead(["ram", "disk"], "disk", 6, true), -4); compare(Islands.lead(["cpu", "network-speed"], "network-speed", 6, true), 0);
+        compare(Islands.lead(keys, "missing", 6, true), 0);
     }
     function test_one_name_at_most() {
         compare(Fit.fit([80, 80], 1, 500, true).mode, "active"); compare(Fit.fit([80, 80], 1, 500, false).mode, "names");

@@ -10,9 +10,11 @@ Item {
     property string metricKey: "ram"
     property string title: "RAM"
     readonly property bool compact: AppearanceSettings.systemStatsMode !== "rings"
-    // On a tile of the Skyline bar: the icon and the number, and the tile fills with the value.
+    // On the glass of the Skyline bar: the icon and the number, and the glass shows the value.
+    // The "mix" theme only has a column, beside those of the other metrics.
     property bool tiled: false
-    readonly property bool cell: tiled && compact
+    readonly property bool column: tiled && compact && Appearance.barLook === "mix"
+    readonly property bool cell: tiled && compact && !column
     readonly property bool known: isFinite(value) && label !== "—"
     readonly property color tone: known && value >= .9 ? Theme.orange : Theme.text
     property string symbol: "memory"
@@ -23,22 +25,42 @@ Item {
     signal clicked
 
     implicitHeight: Appearance.barControlHeight
-    implicitWidth: cell ? cellContent.implicitWidth + 10 : (compact ? Math.max(compactTitle.implicitWidth, compactValue.implicitWidth) : content.implicitWidth) + 8
+    implicitWidth: column ? 10 : cell ? cellContent.implicitWidth + (Appearance.barIslands ? 6 : 12) : (compact ? Math.max(compactTitle.implicitWidth, compactValue.implicitWidth) : content.implicitWidth) + 8
 
     onValueChanged: ring.requestPaint()
     onInkChanged: ring.requestPaint()
 
     BarPlate {
-        visible: metric.tiled
+        id: plate
+        visible: metric.tiled && !metric.column
+        bare: Appearance.barIslands
         hovered: hover.containsMouse
         level: metric.cell && metric.known ? metric.value : -1
         pressed: hover.pressed
         tone: metric.tone
     }
+    Rectangle {
+        visible: metric.column
+        y: 4
+        width: parent.width
+        height: 12
+        radius: 2
+        color: Theme.alpha(Theme.text, hover.containsMouse ? .30 : .16)
+
+        Rectangle {
+            readonly property real share: metric.known ? Math.max(0, Math.min(1, metric.value)) : 0
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: metric.known ? Math.max(2, Math.round(12 * share)) : 0
+            radius: 2
+            color: Qt.alpha(metric.tone, .80)
+        }
+    }
     Row {
         id: cellContent
 
         anchors.centerIn: parent
+        anchors.verticalCenterOffset: plate.lined ? -1 : 0
         height: parent.height
         spacing: 3
         visible: metric.cell
@@ -49,7 +71,7 @@ Item {
             renderType: Text.CurveRendering
             color: metric.tone
             font.family: "Material Symbols Rounded"
-            font.pixelSize: 14
+            font.pixelSize: Appearance.barIslands ? 14 : 13
             text: metric.symbol
         }
         Text {
@@ -144,7 +166,7 @@ Item {
     }
     Column {
         anchors.centerIn: parent
-        visible: metric.compact && !metric.cell
+        visible: metric.compact && !metric.tiled
         spacing: -1
         Text {
             renderType: Text.CurveRendering

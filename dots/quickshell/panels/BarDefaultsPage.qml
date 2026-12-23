@@ -15,6 +15,8 @@ Item {
 
     property var groups: []
     property bool changedOnly: false
+    // The row of the report that holds the theme of the bar, for its cards.
+    readonly property var themeRow: groups.reduce((found, group) => found || group.rows.find(row => row.id === "barTheme") || null, null)
     readonly property int changedCount: groups.reduce((total, group) => total + group.rows.filter(row => row.changed).length, 0)
     readonly property var visibleGroups: groups.map(group => Object.assign({}, group, {
             rows: group.rows.filter(row => !page.changedOnly || row.changed)
@@ -94,6 +96,55 @@ Item {
         Column {
             width: scroll.availableWidth
             spacing: 12
+
+            Rectangle {
+                objectName: "bar-themes"
+                visible: !!page.themeRow && !page.changedOnly
+                width: parent.width
+                height: themes.implicitHeight + 28
+                radius: DesktopStyle.i3 ? 0 : 12
+                color: Theme.alpha(Theme.surface, Appearance.light ? .85 : .70)
+
+                Column {
+                    id: themes
+                    x: 16
+                    y: 14
+                    width: parent.width - 32
+                    spacing: 10
+                    Text {
+                        width: parent.width
+                        elide: Text.ElideRight
+                        text: Language.tr("Tema de la barra", "Bar theme") + (DesktopStyle.skyline ? "" : Language.tr(" · solo en el estilo Skyline", " · only in the Skyline style"))
+                        color: Theme.text
+                        font.family: Appearance.uiFont
+                        font.pixelSize: 13
+                        font.bold: true
+                    }
+                    Row {
+                        id: cards
+                        width: parent.width
+                        spacing: 12
+                        Repeater {
+                            model: [
+                                {id: "glass", title: Language.tr("Vidrio", "Glass"), subtitle: Language.tr("Una pieza por elemento", "A piece for each item")},
+                                {id: "islands", title: Language.tr("Islas", "Islands"), subtitle: Language.tr("Grupos con sus números", "Groups with their numbers")},
+                                {id: "mix", title: Language.tr("Mezcla", "Mix"), subtitle: Language.tr("Iconos y columnas", "Icons and columns")}
+                            ]
+                            BarThemeCard {
+                                required property var modelData
+                                objectName: "bar-theme-" + modelData.id
+                                width: (cards.width - 2 * cards.spacing) / 3
+                                themeId: modelData.id
+                                title: modelData.title
+                                subtitle: modelData.subtitle
+                                selected: page.themeRow?.edit.value === modelData.id
+                                enabled: DesktopStyle.skyline
+                                onClicked: page.editRequested(page.themeRow.edit, modelData.id)
+                            }
+                        }
+                    }
+                }
+            }
 
             Repeater {
                 model: page.visibleGroups

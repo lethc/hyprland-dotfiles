@@ -8,8 +8,12 @@ Rectangle {
 
     // Shows the working pointer over the tile while its action loads.
     property bool busy: false
-    // On a tile of the Skyline bar (BarPlate); a bare one only shows it under the pointer.
+    // On the glass of the Skyline bar (BarPlate); a bare one only shows it under the pointer.
     property bool tiled: false
+    // Something on or open: in the accent where the bar's theme marks it.
+    property bool active: false
+    readonly property bool lit: tiled && active && Appearance.barLook === "glass"
+    property alias cornerRadius: plate.radius
     property bool bare: false
     // How full the tile is, 0 to 1, in the tone's colour.
     property real level: -1
@@ -45,7 +49,7 @@ Rectangle {
     border.width: !tiled && outline.a > 0 ? 1 : 0
     color: tiled ? "transparent" : interactive && mouse.pressed ? Appearance.pressed : interactive && mouse.containsMouse ? hoverFill : fill
     implicitHeight: Appearance.barControlHeight
-    implicitWidth: label.length === 0 ? (tiled ? 24 : implicitHeight) : caption.implicitWidth + padding * 2
+    implicitWidth: label.length === 0 ? (tiled ? 18 : implicitHeight) : caption.implicitWidth + padding * 2
     radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 3 : DesktopStyle.deepin?4:height/2)
 
     Behavior on color {
@@ -55,10 +59,12 @@ Rectangle {
     }
 
     BarPlate {
+        id: plate
         visible: tile.tiled
-        base: tile.fill.a > 0 ? tile.fill : tile.bare ? "transparent" : Appearance.barCell
-        border.color: tile.outline
-        border.width: tile.outline.a > 0 ? 1 : 0
+        active: tile.lit
+        bare: tile.bare
+        fill: tile.fill
+        outline: tile.outline
         hovered: tile.interactive && mouse.containsMouse
         level: tile.level
         pressed: tile.interactive && mouse.pressed
@@ -75,12 +81,14 @@ Rectangle {
         id: caption
 
         anchors.centerIn: parent
-        spacing: tile.icon && tile.label ? 4 : 0
+        // Room for the level's line.
+        anchors.verticalCenterOffset: tile.tiled && plate.lined ? -1 : 0
+        spacing: tile.icon && tile.label ? (tile.tiled ? 3 : 4) : 0
 
         Text {
             renderType: Text.CurveRendering
             anchors.verticalCenter: caption.verticalCenter
-            color: tile.interactive && mouse.containsMouse ? tile.hoverInk : tile.ink
+            color: tile.lit ? Theme.accent : tile.interactive && mouse.containsMouse ? tile.hoverInk : tile.ink
             font.family: "Material Symbols Rounded"
             font.pixelSize: tile.iconSize
             font.variableAxes: ({
@@ -97,7 +105,7 @@ Rectangle {
         Text {
             renderType: Text.CurveRendering
             anchors.verticalCenter: caption.verticalCenter
-            color: tile.interactive && mouse.containsMouse ? tile.hoverInk : tile.ink
+            color: tile.lit ? Theme.accent : tile.interactive && mouse.containsMouse ? tile.hoverInk : tile.ink
             font.family: Appearance.uiFont
             font.pixelSize: tile.textSize
             font.weight: tile.tiled ? Font.Bold : Font.Medium

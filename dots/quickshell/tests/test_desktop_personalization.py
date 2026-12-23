@@ -51,7 +51,7 @@ STUBS = {
  function setDesktopIcons(value){if(ready && !Theme.busy)Theme.iconFamily=value}
  function setAdaptiveFolders(value){if(ready && !Theme.busy)Theme.adaptiveFolders=value}
  function setDesktopStyle(value){if(ready && ["current","bottom","deepin","kali"].includes(value))desktopStyle=value}''',
-    'DesktopStyle': 'readonly property bool kali:AppearanceSettings.desktopStyle==="kali";property bool deepin:AppearanceSettings.desktopStyle==="deepin";property bool i3:false',
+    'DesktopStyle': 'readonly property bool kali:AppearanceSettings.desktopStyle==="kali";property bool deepin:AppearanceSettings.desktopStyle==="deepin";property bool i3:false;readonly property bool skyline:AppearanceSettings.desktopStyle==="current"',
     'Language': '''property bool english:false;function tr(es,en){return english?en:es} function t(s){return s}
  property string code:"es";property string displayName:"Español";property bool busy:false;property bool translateTerminal:true;property string error:""
  property var locale:Qt.locale("es_PE");function select(v){code=v}function setTerminalTranslation(v){translateTerminal=v}''',
@@ -232,6 +232,11 @@ TestCase {
   page.barReport=[{id:"bar",title:"Apariencia de la barra",rows:[{id:"barMaterial",label:"Material",defaultValue:"Cristal",currentValue:"Sin efecto",changed:true,edit:material}]}];
   page.path="personalization/bar";waitForPolish(page);const barPage=findChild(page,"bar-defaults-page");verify(barPage.visible);
   const picker=findChild(barPage,"bar-defaults-choice-barMaterial");picker.activated(0);compare(barEdits.count,1);compare(barEdits.signalArguments[0][1],"glass");
+  const themed={target:"appearance",key:"barTheme",type:"choice",value:"glass",defaultRaw:"glass",options:[]};
+  verify(!findChild(barPage,"bar-themes").visible);
+  page.barReport=[{id:"bar",title:"Apariencia de la barra",rows:[{id:"barTheme",label:"Tema",defaultValue:"Vidrio",currentValue:"Vidrio",changed:false,edit:themed}]}];settle();
+  verify(findChild(barPage,"bar-themes").visible);verify(findChild(barPage,"bar-theme-glass").selected);verify(!findChild(barPage,"bar-theme-mix").selected);
+  mouseClick(findChild(barPage,"bar-theme-mix"));compare(barEdits.count,2);compare(barEdits.signalArguments[1][0].key,"barTheme");compare(barEdits.signalArguments[1][1],"mix");
   page.path="personalization/controls";waitForPolish(page);verify(page.controlsActive);verify(controlsContent.visible);verify(!barPage.visible);
   compare(controlsContent.width,page.width-page.sidebarWidth);verify(!findChild(page,"desktop-settings-close").visible);
  }

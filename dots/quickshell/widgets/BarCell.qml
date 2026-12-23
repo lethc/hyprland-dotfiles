@@ -1,9 +1,11 @@
 pragma ComponentBehavior: Bound
 import "../core"
 
-// A status control of the bar: a tile in Skyline, the plain StatusTile in the other styles.
+// A status control of the bar: on glass in Skyline, the plain StatusTile in the other styles.
 StatusTile {
     tiled: DesktopStyle.skyline
-    iconSize: tiled ? 15 : 16
+    bare: Appearance.barIslands
+    iconSize: !tiled ? 16 : bare ? 15 : 13
+    padding: !tiled ? 5 : bare ? 3 : 6
     textSize: tiled ? 11 : 12
 }

@@ -4,9 +4,10 @@ import "../../core"
 import "../../core/WorkspaceMap.js" as Plan
 import "../../widgets"
 
-// A workspace of the Skyline bar: a tile with the plan of its windows, the focused one in the
-// accent. A click goes to the window under the pointer. The current one has an outline, and
-// holding the pointer over it opens the menu of its layout. The special ones have an icon.
+// A workspace of the Skyline bar: the plan of its windows, the focused one in the accent and,
+// in the "mix" theme, each with the icon of its application. A click goes to the window under
+// the pointer. The current workspace stands out, and holding the pointer over it opens the menu
+// of its layout. The special ones have an icon.
 BarTile {
     id: map
 
@@ -19,12 +20,19 @@ BarTile {
     readonly property var pieces: JSON.parse(plan)
 
     Accessible.name: selected && !special ? Language.tr("Ventanas y espacios", "Windows and workspaces") : group.describe(workspace)
+    readonly property bool icons: Appearance.barLook === "mix"
+    // Glass around the plan: more where its ends are round.
+    readonly property int margin: Appearance.barIslands ? 3 : 4
+
+    active: selected
+    bare: Appearance.barIslands
+    cornerRadius: Appearance.barIslands ? 5 : 9
+    fill: Appearance.barIslands && selected ? Theme.alpha(Theme.text, .16) : "transparent"
     tiled: true
-    implicitWidth: special ? 24 : canvas.width + 6 + (numeral.visible ? Math.ceil(numeral.implicitWidth) + 5 : 0)
+    implicitWidth: special ? (Appearance.barIslands ? 20 : 18) : canvas.width + 2 * margin + (numeral.visible ? Math.ceil(numeral.implicitWidth) + 5 : 0)
     icon: special ? group.specialIcons[workspace] || "layers" : ""
-    iconSize: 15
+    iconSize: Appearance.barIslands ? 14 : 13
     interactive: true
-    outline: selected ? Theme.alpha(Theme.text, .75) : "transparent"
     scrollable: true
     secondaryClick: !special
     // The current one opens the menu of its layout in the same place.
@@ -80,7 +88,7 @@ BarTile {
     Text {
         id: numeral
 
-        x: 5
+        x: map.margin + 3
         height: parent.height
         verticalAlignment: Text.AlignVCenter
         renderType: Text.CurveRendering
@@ -99,9 +107,9 @@ BarTile {
         id: canvas
 
         visible: !map.special
-        x: map.width - width - 3
+        x: map.width - width - map.margin
         y: 4
-        width: 28
+        width: map.icons ? 40 : Appearance.barIslands ? 28 : 30
         height: map.height - 8
 
         Repeater {
@@ -129,15 +137,26 @@ BarTile {
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: -1
-                    radius: 3
+                    radius: 4
                     visible: piece.place?.over ?? false
-                    color: Qt.tint(Theme.background, Appearance.barCell)
+                    color: Theme.background
                 }
                 Rectangle {
                     anchors.fill: parent
-                    radius: Math.min(2, height / 2)
+                    radius: Math.min(3, height / 2)
                     // Opaque: a see-through one would show the window under it.
                     color: map.selected && piece.place?.active ? Theme.accent : Qt.tint(Theme.background, Theme.alpha(Theme.text, map.selected ? .60 : .45))
+                }
+                AppIcon {
+                    // A little taller than a low window rather than too small to tell.
+                    readonly property int size: (piece.place?.height ?? 0) < 6 ? 0 : Math.min(10, (piece.place?.width ?? 0) - 1)
+
+                    anchors.centerIn: parent
+                    visible: map.icons && size >= 7
+                    width: size
+                    height: size
+                    sourceSize: Qt.size(28, 28)
+                    iconSource: visible ? map.group.desktop.windowIcon(piece.place?.app ?? "") : ""
                 }
             }
         }

@@ -1,4 +1,5 @@
 BarWindow 1.0 BarWindow.qml
+BarIslands 1.0 BarIslands.qml
 BarPopups 1.0 BarPopups.qml
 WorkspaceGroup 1.0 WorkspaceGroup.qml
 WorkspaceMap 1.0 WorkspaceMap.qml

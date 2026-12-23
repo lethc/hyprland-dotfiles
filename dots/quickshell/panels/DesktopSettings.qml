@@ -26,6 +26,7 @@ FloatingWindow {
         switch (edit.target) {
         case "appearance":
             if (key === "barMaterial") AppearanceSettings.setBarMaterial(value);
+            else if (key === "barTheme") AppearanceSettings.setBarTheme(value);
             else if (key === "archLogoMode") AppearanceSettings.setArchLogoMode(value);
             else if (key === "workspaceNameMode") AppearanceSettings.setWorkspaceNameMode(value);
             else if (["workspaceNameBold", "workspaceNameItalic", "workspaceNameOutline"].includes(key)) AppearanceSettings.setWorkspaceNameStyle(key, value);

@@ -37,12 +37,15 @@ Item {
     signal activationRequested
     signal contextMenuRequested(var target, real positionX)
 
+    // The plans of the "mix" theme already have the icons: the active one is only its name.
+    readonly property bool iconless: Appearance.barLook === "mix"
+
     function appName(window) {
         return DesktopEntries.heuristicLookup(window?.appId ?? "")?.name || window?.appId || Language.t("Aplicación");
     }
     function itemWidth(window) {
         // Reserve the bold width even when inactive, so focus never shifts labels.
-        return Math.min(195, Math.ceil(nameMetrics.advanceWidth(appName(window))) + Fit.nameExtra);
+        return Math.min(195, Math.ceil(nameMetrics.advanceWidth(appName(window))) + Fit.nameExtra - (iconless ? Fit.iconSpace : 0));
     }
 
     FontMetrics {
@@ -86,7 +89,7 @@ Item {
 
             color: appMouse.pressed ? Appearance.pressed : modelData?.activated && !DesktopStyle.skyline ? Appearance.selection : appMouse.containsMouse ? Appearance.hover : "transparent"
             height: apps.height
-            radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 3 : DesktopStyle.skyline ? 4 : height / 2)
+            radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 3 : height / 2)
             width: tasks.fit.widths[index] ?? Fit.iconWidth
 
             SurfaceEdge {
@@ -102,6 +105,7 @@ Item {
             }
             AppIcon {
                 id: appIcon
+                visible: !tasks.iconless || !app.named
                 x: app.named ? 7 : (app.width - width) / 2
                 anchors.verticalCenter: parent.verticalCenter
                 width: 14
@@ -113,7 +117,7 @@ Item {
                 visible: app.named
                 renderType: Text.CurveRendering
                 anchors.fill: parent
-                anchors.leftMargin: 26
+                anchors.leftMargin: tasks.iconless ? 26 - Fit.iconSpace : 26
                 anchors.rightMargin: 5
                 color: Theme.text
                 font.family: Appearance.uiFont

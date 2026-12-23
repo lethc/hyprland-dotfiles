@@ -205,6 +205,14 @@ PanelWindow {
         anchors.fill: parent
         flip: bar.inkFlip
 
+        BarIslands {
+            surface: leftModules
+            islands: leftModules.islands
+        }
+        BarIslands {
+            surface: status
+            islands: status.islands
+        }
         LeftModules {
             id: leftModules
             visible:!DesktopStyle.deepin && !DesktopStyle.i3

@@ -7,6 +7,7 @@ import Quickshell.Services.SystemTray
 import "../../core"
 import "../../core/BarDefaults.js" as Defaults
 import "../../core/BluetoothLogic.js" as BluetoothLogic
+import "../../core/BarIslands.js" as Islands
 import "../../core/NetworkRate.js" as Rate
 import "../../widgets"
 
@@ -71,7 +72,21 @@ GridLayout {
     readonly property var controlKeys: groupedMetricKey
         ? arrangedKeys.filter(key => key === groupedMetricKey || !Defaults.systemMetrics.includes(key))
         : arrangedKeys
-    readonly property var orderedKeys: Defaults.foldTray(controlKeys, trayShown).filter(key => trayArrow || key !== Defaults.trayToggle)
+    // What is in the bar now, in its order. With islands the system gathers in one, except
+    // while editing, when everything is where it was put.
+    readonly property var orderedKeys: {
+        const keys = Defaults.foldTray(controlKeys, trayShown).filter(key => (trayArrow || key !== Defaults.trayToggle)
+            && (key !== "battery" || UPower.displayDevice.isLaptopBattery) && (key !== "bluetooth" || bluetooth.available));
+        return Appearance.barIslands && !BarLayout.unlocked ? Islands.gather(keys) : keys;
+    }
+    readonly property var islands: Appearance.barIslands ? Islands.islands(orderedKeys) : []
+    readonly property bool metricColumns: Appearance.barLook === "mix" && AppearanceSettings.systemStatsMode === "compact"
+    function leadFor(key) {
+        return Appearance.barIslands ? Islands.lead(orderedKeys, key, columnSpacing, metricColumns) : 0;
+    }
+    function trailFor(key) {
+        return Appearance.barIslands ? Islands.trail(orderedKeys, key) : 0;
+    }
     readonly property var previewItems: controlKeys.map(key => {
         if (key.startsWith("tray:")) {
             const index = SystemTray.items.values.findIndex((item, index) => trayKey(item, index) === key), item = SystemTray.items.values[index];
@@ -146,7 +161,9 @@ GridLayout {
                 id: extraTile
                 readonly property var info: status.controlProvider.dataFor(extra.modelData)
                 tiled: DesktopStyle.skyline
-                implicitWidth: tiled ? 24 : 28
+                bare: Appearance.barIslands
+                iconSize: tiled ? 14 : 16
+                implicitWidth: tiled ? 18 : 28
                 implicitHeight: 20
                 icon: info.iconSource ? "" : info.icon || "widgets"
                 interactive: true
@@ -154,8 +171,8 @@ GridLayout {
                 tooltipText: info.name + (info.subtitle ? " · " + info.subtitle : "")
                 Image {
                     anchors.centerIn: parent
-                    width: 17
-                    height: 17
+                    width: extraTile.tiled ? 14 : 17
+                    height: width
                     source: extraTile.info.iconSource || ""
                     smooth: true
                     mipmap: true
@@ -197,7 +214,7 @@ GridLayout {
             opacity: status.trayReveal
             clip: status.trayReveal < 1
             Layout.preferredWidth: implicitWidth * status.trayReveal
-            Layout.rightMargin: -status.columnSpacing * (1 - status.trayReveal)
+            Layout.rightMargin: trail - status.columnSpacing * (1 - status.trayReveal)
             reorderKey: status.trayKey(modelData, index)
             column: status.columnFor(reorderKey)
             reorderSurface: status
@@ -246,7 +263,7 @@ GridLayout {
             fill: status.vpn.active ? Qt.alpha(Theme.accent, .16) : "transparent"
             hoverFill: status.vpn.active ? Qt.alpha(Theme.accent, .26) : Appearance.hover
             outline: status.vpn.active ? Qt.alpha(Theme.accent, .45) : "transparent"
-            padding: status.vpn.active ? 8 : 5
+            padding: status.vpn.active ? 8 : tiled ? 6 : 5
             SequentialAnimation on opacity {
                 running: status.vpn.busy
                 loops: Animation.Infinite
@@ -272,6 +289,7 @@ GridLayout {
             anchors.verticalCenter: parent.verticalCenter
             busy: status.bluetooth.busy
             icon: BluetoothLogic.icon(status.bluetooth.summary)
+            active: status.bluetooth.summary !== "off" && !problem
             interactive: true
             // A problem (connected without sound, no audio card...) is orange so it is seen at a glance.
             emphasized: status.bluetooth.summary === "connected" || problem
@@ -301,6 +319,7 @@ GridLayout {
         control: BarCell {
             Accessible.name: "Filtro de luz azul: " + (status.sunset.enabled ? "activado" : "desactivado")
             anchors.verticalCenter: parent.verticalCenter
+            active: status.sunset.enabled
             emphasized: status.sunset.enabled
             busy: status.sunset.busy
             icon: status.sunset.error ? "warning" : status.sunset.enabled ? "bedtime" : "light_mode"
@@ -322,6 +341,7 @@ GridLayout {
         control: BarCell {
             icon: "present_to_all"
             interactive: true
+            active: PresentationMode.active
             emphasized: PresentationMode.active
             ink: PresentationMode.active ? Theme.accent : Theme.text
             tooltipText: Language.tr("Modo presentación", "Presentation mode") + " · " + PresentationMode.description
@@ -486,7 +506,7 @@ GridLayout {
             readonly property string download: Rate.format(status.desktop.networkTraffic?.download)
             readonly property string upload: Rate.format(status.desktop.networkTraffic?.upload)
 
-            implicitWidth: tiled ? 45 : Math.ceil(rateWidth.advanceWidth) + 10
+            implicitWidth: tiled ? (bare ? 39 : 49) : Math.ceil(rateWidth.advanceWidth) + 10
             interactive: true
             secondaryClick: true
             tooltipText: Language.tr("Descarga", "Download") + " · " + download + "\n"
@@ -618,10 +638,10 @@ GridLayout {
             hoverFill: Appearance.hover
             Accessible.name: Language.t("Conexión a internet")
             icon: status.network.status.icon
+            active: status.network.status.connected === true
             tooltipText: Language.t("Wi-Fi y conexiones de red")
             ink: Theme.text
             interactive: true
-            padding: 5
 
             onClicked: status.wifiRequested()
         }
@@ -635,8 +655,11 @@ GridLayout {
         control: BarCell {
             hoverFill: Appearance.hover
             Accessible.name: Language.t("Ajustes rápidos")
+            id: settingsTile
+            active: status.controlProvider.shown
             fill: status.controlProvider.shown ? Appearance.selection : "transparent"
-            icon: ""
+            // The glyph needs more room than a round piece of glass has.
+            icon: tiled && !bare ? "tune" : ""
             tooltipText: Language.t("Ajustes rápidos")
             ink: Theme.text
             interactive: true
@@ -646,6 +669,7 @@ GridLayout {
 
             ControlCenterGlyph {
                 anchors.centerIn: parent
+                visible: settingsTile.icon === ""
             }
         }
     }

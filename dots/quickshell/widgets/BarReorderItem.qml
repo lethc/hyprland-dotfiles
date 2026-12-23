@@ -48,6 +48,10 @@ Item {
     Layout.column: column
     Layout.row: 0
     Layout.alignment: Qt.AlignVCenter
+    // Glass and air at the ends of an island of controls, where the bar has them.
+    readonly property real trail: reorderSurface.trailFor?.(reorderKey) ?? 0
+    Layout.leftMargin: reorderSurface.leadFor?.(reorderKey) ?? 0
+    Layout.rightMargin: trail
     implicitWidth: control ? Math.max(control.implicitWidth, control.width) : 0
     implicitHeight: Appearance.barControlHeight
     z: dragging ? 10 : 0

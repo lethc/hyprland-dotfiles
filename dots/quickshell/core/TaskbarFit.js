@@ -8,6 +8,8 @@ var gap = 2;
 var iconWidth = 26;
 // What a segment takes besides its name: icon, the space after it and both ends.
 var nameExtra = 35;
+// The part of it that is the icon and the space after it.
+var iconSpace = 19;
 // Below this a shortened name says nothing; the icon alone is clearer.
 var shortestActive = 90;
 

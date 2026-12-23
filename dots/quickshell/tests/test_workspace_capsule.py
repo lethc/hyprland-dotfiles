@@ -11,7 +11,7 @@ RUNNER = Path('/usr/lib/qt6/bin/qmltestrunner')
 
 SINGLETONS = {
     'Theme': 'property color text: "white"; property color accent: "blue"; property color background: "black"; property color muted: "gray"; function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) } function contrast(a, b) { return 1 }',
-    'Appearance': 'property color hover: "gray"; property color pressed: "gray"; property color barCell: "gray"; property color selection: "blue"; property int barControlHeight: 20; property int barControlSpacing: 8; property string uiFont: "sans"',
+    'Appearance': 'property color hover: "gray"; property color pressed: "gray"; property string barLook: ""; readonly property bool barIslands: ["islands", "mix"].includes(barLook); property color barGlass: "gray"; property color barRim: "gray"; property color barActive: "blue"; property color barActiveRim: "blue"; property color selection: "blue"; property int barControlHeight: 20; property int barControlSpacing: 8; property string uiFont: "sans"',
     'DesktopStyle': 'property bool i3: false; property bool kali: false; property bool deepin: false; property bool skyline: false',
     'Language': 'property var commands: []; function t(s) { return s } function tr(es, en) { return es } function execDetached(c) { commands = commands.concat([c.join(" ")]) }',
     'BarLayout': 'property bool unlocked: false',
@@ -86,17 +86,17 @@ TestCase {
   barWindow.monitor = {lastIpcObject: {x: 1920, y: 515, width: 1366, height: 768, scale: 1, transform: 0, reserved: [0, 24, 0, 0]}};
   Hyprland.windows = list.map(w => ({workspace: {name: w[0]}, wayland: {appId: w[1], activated: !!w[4]},
    lastIpcObject: {address: w[1], at: w[2], size: w[3], floating: false, fullscreen: 0, focusHistoryID: w[4] ? 0 : 1}}));
-  DesktopStyle.skyline = true; waitForPolish(test); wait(250);
+  DesktopStyle.skyline = true; Appearance.barLook = "glass"; waitForPolish(test); wait(250);
  }
- function cleanup() { DesktopStyle.skyline = false; barWindow.monitor = null; AppearanceSettings.workspaceNameShown = false; BarLayout.unlocked = false }
+ function cleanup() { DesktopStyle.skyline = false; Appearance.barLook = ""; barWindow.monitor = null; AppearanceSettings.workspaceNameShown = false; BarLayout.unlocked = false }
  function maps() { return capsule.item.children.filter(c => c.modelData !== undefined) }
  readonly property var three: [["3", "0xa", [1920, 539], [820, 744], true], ["3", "0xb", [2740, 539], [546, 744]], ["4", "0xc", [1920, 539], [1366, 744]], ["special:notes", "0xd", [0, 0], [10, 10]]]
  function test_a_workspace_is_the_plan_of_its_windows() {
   plans(three); const m = maps();
   compare(m.map(s => s.modelData), ["3", "4", "10", "special:notes"]);
-  compare(m.map(s => s.width), [34, 34, 34, 24]); compare(m.map(s => s.pieces.length), [2, 1, 0, 0]);
-  compare(m[0].pieces.map(p => [p.x, p.width, p.active]), [[0, 16, true], [17, 11, false]]);
-  compare(m[0].outline.a, .75); compare(m[1].outline.a, 0);
+  compare(m.map(s => s.width), [38, 38, 38, 18]); compare(m.map(s => s.pieces.length), [2, 1, 0, 0]);
+  compare(m[0].pieces.map(p => [p.x, p.width, p.active]), [[0, 17, true], [18, 12, false]]);
+  compare(m.map(s => s.lit), [true, false, false, false]);
   compare(m[1].tooltipText, "Espacio IV · App 0xc"); compare(m[0].tooltipText, "");
  }
  function test_a_click_on_the_plan_goes_to_that_window() {
@@ -115,9 +115,16 @@ TestCase {
   mouseMove(test, 590, 35); tryVerify(() => hovers.slice(-1)[0] === false);
   BarLayout.unlocked = true; mouseMove(m[0], 9, 10); wait(450); compare(asked, ["layout"]);
  }
+ function icons(item) { let found = []; for (const c of item.children) { if (c.iconSource !== undefined && c.visible) found.push(c.iconSource); found = found.concat(icons(c)) } return found }
+ function test_the_mix_shows_the_applications_and_islands_do_not() {
+  plans(three); compare(icons(maps()[0]), []);
+  Appearance.barLook = "mix"; waitForPolish(test); wait(250); let m = maps();
+  compare(m[0].width, 46); compare(icons(m[0]).sort(), ["icon:0xa", "icon:0xb"]); compare(icons(m[1]), ["icon:0xc"]); compare(m[0].lit, false); verify(m[0].fill.a > 0); compare(m[1].fill.a, 0);
+  Appearance.barLook = "islands"; waitForPolish(test); wait(250); m = maps(); compare(m[0].width, 34); compare(icons(m[0]), []);
+ }
  function test_the_number_is_optional() {
   plans(three); AppearanceSettings.workspaceNameShown = true; waitForPolish(test); wait(50);
-  const m = maps(); compare(m[1].x, Math.round(m[1].x)); verify(m[0].width > 40); compare(m[3].width, 24);
+  const m = maps(); compare(m[1].x, Math.round(m[1].x)); verify(m[0].width > 44); compare(m[3].width, 18);
   mouseClick(m[0], m[0].width - 6, 10); verify(Language.commands[0].includes('address:0xb'));
  }
  function test_segments_survive_a_new_window() {

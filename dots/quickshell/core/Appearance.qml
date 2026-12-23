@@ -38,8 +38,14 @@ QtObject {
     readonly property color card: Theme.alpha(Theme.surfaceAlt, light ? 0.62 : 0.58)
     readonly property color control: DesktopStyle.kali ? Theme.surfaceAlt : DesktopStyle.deepin ? Theme.alpha(Theme.background, light ? .42 : .30) : Theme.alpha(Theme.text, light ? 0.055 : 0.065)
     readonly property color hover: Theme.alpha(Theme.text, light ? 0.10 : 0.11)
-    // The tiles of the Skyline bar; hover and pressed go on top of it.
-    readonly property color barCell: Theme.alpha(Theme.text, light ? 0.10 : 0.12)
+    // The theme of the Skyline bar: "glass", "islands" or "mix"; empty in the other styles.
+    readonly property string barLook: DesktopStyle.skyline ? AppearanceSettings.barTheme : ""
+    readonly property bool barIslands: barLook === "islands" || barLook === "mix"
+    // Its glass, the same dark glass and hairline as the quick settings; hover goes on top.
+    readonly property color barGlass: Theme.alpha(Theme.background, light ? 0.60 : 0.55)
+    readonly property color barRim: Theme.alpha(Theme.text, 0.20)
+    readonly property color barActive: Theme.alpha(Theme.accent, light ? 0.24 : 0.30)
+    readonly property color barActiveRim: Theme.alpha(Theme.accent, 0.55)
     readonly property color pressed: Theme.alpha(Theme.text, light ? 0.16 : 0.17)
     readonly property color selection: DesktopStyle.i3 ? Theme.colors.selection : Theme.alpha(Theme.accent, light ? 0.20 : 0.28)
     readonly property color hairline: Theme.alpha(Theme.text, light ? 0.16 : 0.18)

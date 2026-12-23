@@ -14,6 +14,8 @@ TestCase {
         compare(Report.changedCount(groups), 0);
         const rows = rowsById(groups);
         compare(rows.barMaterial.defaultValue, "Cristal");
+        compare(rows.barTheme.defaultValue, "Vidrio"); compare(rows.barTheme.edit.options.map(o => o.value), ["glass", "islands", "mix"]);
+        compare(rowsById(Report.report({appearance: {barTheme: "mix"}}, false, [])).barTheme.currentValue, "Mezcla"); verify(!rowsById(Report.report({appearance: {barTheme: "?"}}, false, [])).barTheme.changed);
         compare(rows.workspaceNameBold.defaultValue, "Sí");
         compare(rows.workspaceNameOutline.defaultValue, "No");
         compare(rows.clockShowSeconds.defaultValue, "No");

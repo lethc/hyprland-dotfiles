@@ -41,7 +41,7 @@ function meets(a, b) {
 }
 
 // Lists from Hyprland are not JavaScript arrays (Array.isArray says no): look at their length.
-// `windows`: {address, at, size, floating, fullscreen, hidden, order, active}, `order` being how
+// `windows`: {address, app, at, size, floating, fullscreen, hidden, order, active}, `order` being how
 // long ago each had the focus. The windows another one covers show as lines over it, two at
 // most, like a stack of cards. `over` marks a piece drawn on top of another one.
 function pieces(windows, box, width, height) {
@@ -51,7 +51,7 @@ function pieces(windows, box, width, height) {
     const drawn = windows.filter(w => !w.hidden && w.address && w.at?.length === 2 && w.size?.length === 2 && w.size[0] > 0 && w.size[1] > 0).map(w => {
         const left = (w.at[0] - box.x) / box.width, top = (w.at[1] - box.y) / box.height;
         const across = span(left, left + w.size[0] / box.width, width), down = span(top, top + w.size[1] / box.height, height);
-        return {address: w.address, active: !!w.active, x: across[0], y: down[0], width: across[1], height: down[1], rank: rank(w), behind: []};
+        return {address: w.address, app: w.app || "", active: !!w.active, x: across[0], y: down[0], width: across[1], height: down[1], rank: rank(w), behind: []};
     }).sort((a, b) => a.rank[0] - b.rank[0] || a.rank[1] - b.rank[1] || a.rank[2] - b.rank[2]);
     const fronts = [];
     for (const piece of drawn) {
@@ -68,9 +68,9 @@ function pieces(windows, box, width, height) {
         const over = fronts.slice(index + 1).some(other => meets(front, other));
         for (let line = 1; line <= lines; ++line) {
             const piece = front.behind[line - 1], inset = Math.min(line * 2, Math.floor((front.width - 2) / 2));
-            shown.push({address: piece.address, active: piece.active, x: front.x + inset, y: front.y + 2 * (lines - line), width: front.width - 2 * inset, height: 1, z: z, over: false});
+            shown.push({address: piece.address, app: piece.app, active: piece.active, x: front.x + inset, y: front.y + 2 * (lines - line), width: front.width - 2 * inset, height: 1, z: z, over: false});
         }
-        shown.push({address: front.address, active: front.active, x: front.x, y: front.y + 2 * lines, width: front.width, height: front.height - 2 * lines, z: z, over: over});
+        shown.push({address: front.address, app: front.app, active: front.active, x: front.x, y: front.y + 2 * lines, width: front.width, height: front.height - 2 * lines, z: z, over: over});
     });
     // By address: a piece keeps its place in the list, and moves instead of jumping.
     return shown.sort((a, b) => a.address < b.address ? -1 : a.address > b.address ? 1 : 0);
