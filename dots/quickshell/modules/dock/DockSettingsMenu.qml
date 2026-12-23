@@ -13,11 +13,12 @@ PopupWindow {
     required property var dockWindow
     readonly property real extraWidth: positionOpen ? childWidth + 3 : 0
     readonly property bool growLeft: dockWindow.horizontal ? rootX > (dockWindow.width - mainWidth) / 2 : DockConfig.position === "right"
-    readonly property int mainHeight: 112 + (DockConfig.error ? 42 : 0)
+    readonly property int mainHeight: 138 + (DockConfig.error ? 42 : 0)
     readonly property real mainWidth: 252
     property bool positionOpen: false
     readonly property real rootX: Math.max(8, Math.min(sourcePoint.x - mainWidth / 2, dockWindow.width - mainWidth - 8))
     property point sourcePoint: Qt.point(0, 0)
+    signal settingsRequested
 
     function commit(action) {
         visible = false;
@@ -80,6 +81,11 @@ PopupWindow {
                         id: "position",
                         title: Language.t("Posición en la pantalla"),
                         checked: false
+                    },
+                    {
+                        id: "more",
+                        title: Language.tr("Más opciones del Dock…", "More Dock options…"),
+                        checked: false
                     }
                 ]
 
@@ -88,6 +94,7 @@ PopupWindow {
 
                     required property var modelData
 
+                    objectName: "dock-setting-" + modelData.id
                     color: mouse.containsMouse || modelData.id === "position" && menu.positionOpen ? Theme.accent : "transparent"
                     height: 24
                     radius: DesktopStyle.i3 ? 0 : 4
@@ -98,8 +105,8 @@ PopupWindow {
                         color: Appearance.menuInk(mouse.containsMouse || row.modelData.id === "position" && menu.positionOpen, mouse.containsMouse ? Theme.onAccent : Theme.text)
                         font.family: "Material Symbols Rounded"
                         font.pixelSize: 15
-                        text: "check"
-                        visible: row.modelData.checked
+                        text: row.modelData.id === "more" ? "tune" : "check"
+                        visible: row.modelData.checked || row.modelData.id === "more"
                         x: 5
                     }
                     Text {
@@ -132,6 +139,8 @@ PopupWindow {
                                 menu.positionOpen = true;
                             else if (row.modelData.id === "hide")
                                 menu.commit(() => DockConfig.setAutoHide(!DockConfig.autoHide));
+                            else if (row.modelData.id === "more")
+                                menu.commit(() => menu.settingsRequested());
                             else
                                 menu.commit(() => DockConfig.setMagnificationEnabled(!DockConfig.magnificationEnabled));
                         }

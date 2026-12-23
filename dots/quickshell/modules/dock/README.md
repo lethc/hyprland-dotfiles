@@ -78,7 +78,7 @@ qs ipc call stack status
 
 ## Personalización
 
-Clic derecho en una línea separadora o en el margen vacío del dock abre sus ajustes: **Ocultar automáticamente**, **Ampliar iconos al pasar el cursor** y **Posición en la pantalla → Izquierda / Abajo / Derecha**. Las marcas muestran el estado actual. Los cambios se guardan en `state/dock-config.json` para ambas pantallas, fuera del control de versiones. El menú del icono de una aplicación sigue mostrando sus propias acciones.
+Clic derecho en una línea separadora o en el margen vacío del dock abre sus ajustes: **Ocultar automáticamente**, **Ampliar iconos al pasar el cursor** y **Posición en la pantalla → Izquierda / Abajo / Derecha**. **Más opciones del Dock…** abre Ajustes → Personalización → Dock, con el resto. Las marcas muestran el estado actual. Los cambios se guardan en `state/dock-config.json` para ambas pantallas, fuera del control de versiones. El menú del icono de una aplicación sigue mostrando sus propias acciones.
 
 Para editar tus preferencias manualmente, usa **`state/dock-config.json`**, relativo a la raíz de Quickshell. Solo necesita contener las opciones que quieras cambiar. Los valores restantes proceden de **`config/dock.json`**, que se mantiene versionado como base y nunca se escribe desde la interfaz. Ambos archivos se recargan automáticamente. Un archivo personal inválido se conserva y bloquea el guardado hasta corregirlo.
 

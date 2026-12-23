@@ -121,6 +121,7 @@ PanelWindow {
     // Fullscreen always wins over fixed visibility, previews and open menus.
     readonly property bool shown: !fullscreenOnScreen && (!DockConfig.autoHide || !hasVisibleWindows || revealed || preview || menuOpen || dragging || genie.performing)
     required property var state
+    signal settingsRequested
     // Keep equal padding around the icon; running indicators fit inside it.
     readonly property real thickness: iconSize + DockConfig.padding * 2
     property point tooltipPoint: Qt.point(0, 0)
@@ -560,6 +561,7 @@ PanelWindow {
         id: settingsMenu
 
         dockWindow: dock
+        onSettingsRequested: dock.settingsRequested()
     }
     DockStack {
         id: folderStack

@@ -300,6 +300,7 @@ ShellRoot {
             screen: modelData
             stack: dockStack
             state: dockStore
+            onSettingsRequested: shell.openSettings("settings:personalization/dock")
         }
     }
 }
