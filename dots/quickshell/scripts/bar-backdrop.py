@@ -5,7 +5,8 @@ Prints one JSON line, {"eDP-1": {"mean": 0.81, "low": 0.62, "high": 0.97}, ...},
 value changes. The numbers are relative luminances (0 black, 1 white, linear light as in
 WCAG) of the strip of wallpaper under the top bar of every output: its mean, and the 10th
 and 90th percentiles of its cells, which say how far light and dark parts of the picture
-spread. awww, the wallpaper daemon, names each output's image; its default resize mode
+spread. "image" or "color" is the wallpaper itself, for the preview of the bar in Settings.
+awww, the wallpaper daemon, names each output's image; its default resize mode
 scales the image to cover the output and centres it, so the strip is the part of the image
 that lands in the top STRIP pixels. Colour wallpapers need no image.
 """
@@ -110,7 +111,8 @@ class Backdrops:
         result = {}
         for output in parse_query(query):
             try:
-                result[output['name']] = {name: round(value, 3) for name, value in self.measure(output).items()}
+                strip = {name: round(value, 3) for name, value in self.measure(output).items()}
+                result[output['name']] = {**strip, output['kind']: output['value']}
             except (OSError, ValueError):
                 continue  # an unreadable wallpaper: no value, so the bar keeps its normal ink
         return result

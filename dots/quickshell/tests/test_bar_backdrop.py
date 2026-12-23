@@ -104,12 +104,12 @@ class LuminanceTests(unittest.TestCase):
             Image.new('RGB', (64, 64), (255, 255, 255)).save(path)
             backdrops = backdrop.Backdrops()
             query = f': eDP-1: 64x64, scale: 1, currently displaying: image: {path}\n: DP-2: 10x10, scale: 1, currently displaying: image: /missing.png\n'
-            self.assertEqual(backdrops.read(query), {'eDP-1': {'mean': 1.0, 'low': 1.0, 'high': 1.0}})  # the unreadable wallpaper has no value
+            self.assertEqual(backdrops.read(query), {'eDP-1': {'mean': 1.0, 'low': 1.0, 'high': 1.0, 'image': str(path)}})  # the unreadable wallpaper has no value
             self.assertEqual(len(backdrops.cache), 1)
             backdrops.read(query)
             self.assertEqual(len(backdrops.cache), 1)
             Image.new('RGB', (64, 64), (0, 0, 0)).save(path)  # a new file under the same name is measured again
-            self.assertEqual(backdrops.read(query), {'eDP-1': {'mean': 0.0, 'low': 0.0, 'high': 0.0}})
+            self.assertEqual(backdrops.read(query), {'eDP-1': {'mean': 0.0, 'low': 0.0, 'high': 0.0, 'image': str(path)}})
 
 
 if __name__ == '__main__':

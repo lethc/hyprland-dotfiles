@@ -25,3 +25,5 @@ I3Tabs 1.0 I3Tabs.qml
 BarFade 1.0 BarFade.qml
 BarFadeTail 1.0 BarFadeTail.qml
 BarFadeCorner 1.0 BarFadeCorner.qml
+BarPreviewPiece 1.0 BarPreviewPiece.qml
+BarPreviewBackdrop 1.0 BarPreviewBackdrop.qml

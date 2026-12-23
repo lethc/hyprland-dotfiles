@@ -26,7 +26,28 @@ GridLayout {
         const name = workspaces.labelFor(workspace);
         const apps = Hyprland.toplevels.values.filter(w => w.workspace?.name === workspace && w.wayland)
             .map(w => DesktopEntries.heuristicLookup(w.wayland.appId)?.name || w.wayland.appId).join(" · ");
-        return Preview.leftItems(Language.english, name, apps, globalMenu.items.slice(0, 3).map(item => item.label).join(" "));
+        const items = Preview.leftItems(Language.english, name, apps, globalMenu.items.slice(0, 3).map(item => item.label).join(" "));
+        return DesktopStyle.skyline ? items.map(item => Object.assign(item, {look: lookOf(item.key)})) : items;
+    }
+    // What the preview in Settings needs to draw them (BarPreviewPiece).
+    function lookOf(key) {
+        if (key === "left:workspaces") {
+            const layout = workspaceLayouts.selected;
+            return {
+                kind: "spaces", current: barWindow.taskWorkspaceName, area: workspaces.area, layout: {name: layout.name, shortName: layout.shortName, icon: layout.icon},
+                spaces: workspaces.segmentNames.split("\n").filter(name => name).map(name => ({
+                            name: name, label: workspaces.labelFor(name), icon: workspaces.specialIcons[name] || "", windows: workspaces.windowsOn(name)
+                        }))
+            };
+        }
+        if (key === "left:applications")
+            return {
+                kind: "apps", named: currentTasks.namedIndex,
+                apps: currentTasks.windows.filter(window => window).map(window => ({
+                            name: currentTasks.appName(window), icon: desktop.windowIcon(window.appId), width: currentTasks.itemWidth(window), active: window.activated
+                        }))
+            };
+        return key === "left:menu" ? {kind: "menu", labels: Array.from(globalMenu.items).map(item => item.label)} : null;
     }
     readonly property var islands: Appearance.barIslands ? Islands.islands(orderedKeys) : []
     function leadFor(key) {

@@ -138,7 +138,6 @@ Item {
         height: parent.height
 
         MouseArea {
-            visible: !page.controlsActive
             objectName: "desktop-settings-titlebar"
             width: parent.width - 58
             height: 64
@@ -147,7 +146,6 @@ Item {
         }
         Row {
             id: crumbs
-            visible: !page.controlsActive
             x: 18
             y: 22
             height: 30
@@ -207,7 +205,6 @@ Item {
             }
         }
         DesktopButton {
-            visible: !page.controlsActive
             objectName: "desktop-settings-close"
             x: parent.width - width - 18
             y: 22

@@ -160,8 +160,6 @@ FloatingWindow {
             visible: personalization.controlsActive
             provider: settings.controlProvider
             monitors: settings.monitorList
-            onMoveRequested: settings.startSystemMove()
-            onCloseRequested: settings.visible = false
             onBackRequested: settings.page = "personalization"
         }
         WindowResizeHandles {

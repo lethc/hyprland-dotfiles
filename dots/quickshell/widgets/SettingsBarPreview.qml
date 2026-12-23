@@ -1,14 +1,26 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Effects
 import "../core"
+import "../core/BarDefaults.js" as Defaults
+import "../core/BarInk.js" as Ink
+import "../core/BarIslands.js" as Islands
 import "../core/BarPreview.js" as Preview
 
+// The bar of a screen, in Settings. In Skyline it is drawn by the bar's own controls, in the theme
+// in use (modules/bar/BarPreviewPiece.qml, loaded only then); the other styles show its icons.
 Rectangle {
     id: preview
     required property string output
     required property var provider
     property string movingKey: ""
+    // Height of the screen for each pixel of its width.
+    property real ratio: 9 / 16
+    readonly property bool skyline: DesktopStyle.skyline === true
+    readonly property bool islands: skyline && Appearance.barIslands
+    // As the bar does over this wallpaper (BarWindow).
+    readonly property var inkPlan: skyline ? Ink.planFor(BarBackdropState.stripFor(output), Theme.background, BarBackdropState.material, Theme.text) : ({dark: false, flip: false, scrim: 0})
     readonly property var detectedLeft: BarLayout.previews[output]?.left || BarLayout.arrange(Preview.leftItems(Language.english).map(e => e.key), "left", output).map(key => Preview.leftItems(Language.english).find(e => e.key === key))
     readonly property var detectedRight: BarLayout.previews[output]?.right || BarLayout.arrangeOutput(ControlCenter.barIdsFor(output).map(id => ControlCenter.barKey(id)), "right", output).map(key => {
         const id = ControlCenter.controlIdForKey(key), info = provider.dataFor(id);
@@ -37,18 +49,25 @@ Rectangle {
     // Keep the delegate holding the grab alive through metadata/IPC refreshes.
     onPointerHeldChanged: if (!pointerHeld)
         Qt.callLater(syncItems)
+    // What is drawn. A locked Skyline bar is as on the screen: without what it hides, the tray
+    // folded and the system together. While its items can move, all of them are where they were put.
+    readonly property var shownLeft: !skyline || BarLayout.unlocked ? leftItems : leftItems.filter(entry => (entry.look?.labels ?? entry.look?.apps)?.length !== 0)
+    readonly property var shownRight: {
+        if (!skyline || BarLayout.unlocked)
+            return rightItems;
+        const present = rightItems.filter(entry => !entry.absent);
+        const keys = Defaults.foldTray(present.map(entry => entry.key), AppearanceSettings.trayExpanded);
+        return (islands ? Islands.gather(keys) : keys).map(key => present.find(entry => entry.key === key) ?? {
+            key: key, id: "", icon: AppearanceSettings.trayExpanded ? "chevron_right" : "chevron_left",
+            name: Language.tr("Iconos de la bandeja", "Tray icons")
+        });
+    }
     signal dragBegin(var entry, var item, real x, real y)
     signal dragMove(var item, real x, real y)
     signal dragEnd(var item, real x, real y)
     signal dragCancel
-    color: Theme.alpha(Theme.blue, .12)
-    radius: DesktopStyle.i3 ? 0 : 6
-    function itemWidth(entry) {
-        return entry.label ? Math.max(22, Math.min(66, entry.label.length * 5 + 10)) : 22;
-    }
-    function naturalWidth(items) {
-        return items.reduce((total, item) => total + itemWidth(item) + 2, 0);
-    }
+    color: skyline ? "transparent" : Theme.alpha(Theme.blue, .12)
+    radius: DesktopStyle.i3 ? 0 : skyline ? 8 : 6
     function items(side) {
         return side === "left" ? leftItems : rightItems;
     }
@@ -56,22 +75,16 @@ Rectangle {
         const point = canvas.mapFromItem(preview, x, y);
         if (x < 0 || x >= width || y < bar.y || y >= bar.y + bar.height)
             return null;
-        const midpoint = (leftList.width + rightList.x) / 2;
+        const midpoint = (leftRow.x + leftRow.width + rightRow.x) / 2;
         const side = point.x < midpoint ? "left" : "right";
         if (sourceSide && sourceSide !== side)
             return null;
-        const list = side === "left" ? leftList : rightList;
-        const p = list.mapFromItem(preview, x, y), entries = items(side);
-        let index = list.indexAt(p.x, 12);
-        if (index >= 0) {
-            const item = list.itemAtIndex(index);
-            if (item && p.x > item.x + item.width / 2)
-                ++index;
-        }
+        const row = side === "left" ? leftRow : rightRow;
+        const next = row.next(point.x - row.x);
         return {
             side,
-            before: index >= 0 ? entries[index]?.key || "" : "",
-            beforeId: index >= 0 ? entries[index]?.id || "" : ""
+            before: next?.key || "",
+            beforeId: next?.id || ""
         };
     }
     function openMenu(entry, item, x, y) {
@@ -79,7 +92,9 @@ Rectangle {
         context.entry = entry;
         context.popup(p.x, p.y);
     }
+    // The screen's window under the bar; Skyline shows its wallpaper instead.
     Rectangle {
+        visible: !preview.skyline
         x: 20
         y: 22
         width: parent.width * .25
@@ -87,128 +102,101 @@ Rectangle {
         radius: DesktopStyle.i3 ? 0 : 4
         color: Theme.alpha(Theme.surface, .6)
     }
-    Rectangle {
-        id: bar
-        width: parent.width
-        height: 32
-        y: DesktopStyle.bottom ? parent.height - height : 0
-        color: Appearance.bar
-        radius: DesktopStyle.i3 ? 0 : 4
-        clip: true
-        MouseArea {
-            id: backgroundMouse
-            anchors.fill: parent
-            acceptedButtons: Qt.RightButton
-            onClicked: event => preview.openMenu(null, backgroundMouse, event.x, event.y)
+    Item {
+        id: stage
+        anchors.fill: parent
+        // Rounds the corners of the wallpaper.
+        layer.enabled: preview.skyline
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskSource: corners
+            maskThresholdMin: .5
+            maskSpreadAtMin: 1
         }
-        Item {
-            id: canvas
-            width: Math.max(bar.width, preview.naturalWidth(preview.leftItems) + preview.naturalWidth(preview.rightItems) + 24)
-            height: 32
-            scale: bar.width / width
-            transformOrigin: Item.TopLeft
-            ListView {
-                id: leftList
-                x: 4
-                y: 2
-                height: 28
-                width: preview.naturalWidth(preview.leftItems)
-                orientation: ListView.Horizontal
-                spacing: 2
-                interactive: false
-                model: preview.leftItems
-                delegate: entryDelegate
+        Loader {
+            anchors.fill: parent
+            active: preview.skyline
+            source: active ? "../modules/bar/BarPreviewBackdrop.qml" : ""
+            onLoaded: {
+                item.output = Qt.binding(() => preview.output);
+                item.ratio = Qt.binding(() => preview.ratio);
+                item.zoom = Qt.binding(() => canvas.scale);
+                item.plan = Qt.binding(() => preview.inkPlan);
+                item.editing = Qt.binding(() => BarLayout.unlocked);
             }
-            ListView {
-                id: rightList
-                x: parent.width - width - 4
-                y: 2
-                height: 28
-                width: preview.naturalWidth(preview.rightItems)
-                orientation: ListView.Horizontal
-                spacing: 2
-                interactive: false
-                model: preview.rightItems
-                delegate: entryDelegate
+        }
+        // Where a control can be dropped. The Skyline bar is thinner than this.
+        Rectangle {
+            id: bar
+            width: parent.width
+            height: 32
+            y: DesktopStyle.bottom ? parent.height - height : 0
+            color: preview.skyline ? "transparent" : Appearance.bar
+            radius: DesktopStyle.i3 ? 0 : 4
+            clip: true
+            MouseArea {
+                id: backgroundMouse
+                anchors.fill: parent
+                acceptedButtons: Qt.RightButton
+                onClicked: event => preview.openMenu(null, backgroundMouse, event.x, event.y)
+            }
+            BarInkLayer {
+                id: canvas
+                width: Math.max(bar.width, leftRow.implicitWidth + rightRow.implicitWidth + (preview.skyline ? 40 : 24))
+                height: preview.skyline ? Appearance.barHeight : 32
+                scale: bar.width / width
+                transformOrigin: Item.TopLeft
+                flip: preview.inkPlan.flip ? 1 : 0
+
+                Repeater {
+                    model: preview.islands ? [leftRow, rightRow] : []
+                    Loader {
+                        required property var modelData
+                        Component.onCompleted: setSource("../modules/bar/BarIslands.qml", {surface: modelData})
+                        onLoaded: item.islands = Qt.binding(() => modelData.islands)
+                    }
+                }
+                SettingsBarPreviewRow {
+                    preview: preview
+                    output: preview.output
+                    movingKey: preview.movingKey
+                    skyline: preview.skyline
+                    glazed: preview.islands
+                    id: leftRow
+                    x: preview.skyline ? 8 : 4
+                    entries: preview.shownLeft
+                    spacing: preview.skyline ? 8 : 2
+                }
+                SettingsBarPreviewRow {
+                    preview: preview
+                    output: preview.output
+                    movingKey: preview.movingKey
+                    skyline: preview.skyline
+                    glazed: preview.islands
+                    id: rightRow
+                    x: parent.width - width - (preview.skyline ? 10 : 4)
+                    entries: preview.shownRight
+                    spacing: preview.skyline ? 6 : 2
+                    columns: Appearance.barLook === "mix" && AppearanceSettings.systemStatsMode === "compact"
+                }
             }
         }
     }
-    Component {
-        id: entryDelegate
-        Rectangle {
-            id: entry
-            required property var modelData
-            objectName: modelData.key.startsWith("left:") ? "monitor-left-" + preview.output + "-" + modelData.key : "monitor-control-" + preview.output + "-" + (modelData.id || modelData.key)
-            width: preview.itemWidth(modelData)
-            height: 26
-            radius: DesktopStyle.i3 ? 0 : 5
-            color: mouse.containsMouse ? Appearance.hover : "transparent"
-            border.width: BarLayout.unlocked ? 1 : 0
-            border.color: Theme.alpha(Theme.accent, .35)
-            opacity: preview.movingKey === modelData.key ? .35 : 1
-            Text {
-                anchors.centerIn: parent
-                width: parent.width - 4
-                horizontalAlignment: Text.AlignHCenter
-                elide: Text.ElideRight
-                text: entry.modelData.label || (entry.modelData.iconSource ? "" : entry.modelData.icon || "widgets")
-                font.family: entry.modelData.label ? Appearance.uiFont : "Material Symbols Rounded"
-                font.pixelSize: entry.modelData.label ? 11 : 16
-                color: Theme.text
-            }
-            Image {
-                anchors.centerIn: parent
-                width: 16
-                height: 16
-                source: entry.modelData.iconSource || ""
-                smooth: true
-                mipmap: true
-                fillMode: Image.PreserveAspectFit
-            }
-            MouseArea {
-                id: mouse
-                anchors.fill: parent
-                hoverEnabled: true
-                preventStealing: true
-                objectName: "preview-item-handle-" + preview.output + "-" + entry.modelData.key
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                property point pressPoint
-                property bool moving: false
-                cursorShape: !BarLayout.unlocked ? Qt.ArrowCursor : moving && pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-                onPressed: event => {
-                    preview.pointerHeld = true;
-                    pressPoint = Qt.point(event.x, event.y);
-                    moving = false;
-                }
-                onPositionChanged: event => {
-                    if (!pressed || pressedButtons !== Qt.LeftButton || !BarLayout.unlocked)
-                        return;
-                    if (!moving && Math.hypot(event.x - pressPoint.x, event.y - pressPoint.y) > 6) {
-                        moving = true;
-                        preview.dragBegin(entry.modelData, mouse, event.x, event.y);
-                    }
-                    if (moving)
-                        preview.dragMove(mouse, event.x, event.y);
-                }
-                onReleased: event => {
-                    if (moving) {
-                        moving = false;
-                        preview.dragEnd(mouse, event.x, event.y);
-                    } else if (event.button === Qt.RightButton)
-                        preview.openMenu(entry.modelData, mouse, event.x, event.y);
-                    preview.pointerHeld = false;
-                }
-                onCanceled: {
-                    preview.pointerHeld = false;
-                    moving = false;
-                    preview.dragCancel();
-                }
-            }
-            ControlToolTip {
-                visible: mouse.containsMouse && !mouse.pressed
-                text: entry.modelData.name || ""
-            }
-        }
+    Rectangle {
+        id: corners
+        anchors.fill: parent
+        radius: preview.radius
+        visible: false
+        layer.enabled: preview.skyline
+    }
+    // Where a drag would land, over the wallpaper.
+    Rectangle {
+        visible: preview.skyline && preview.border.width > 0
+        anchors.fill: parent
+        radius: preview.radius
+        color: "transparent"
+        border.width: preview.border.width
+        border.color: preview.border.color
     }
     Menu {
         id: context

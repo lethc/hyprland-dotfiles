@@ -6,7 +6,8 @@ import QtQuick
 import "BarInk.js" as Ink
 
 // What is behind each bar: the strip of wallpaper under it, by output name, from
-// scripts/bar-backdrop.py ({mean, low, high} luminances, see core/BarInk.js). It tells a
+// scripts/bar-backdrop.py ({mean, low, high} luminances, see core/BarInk.js, and the image or
+// colour itself). It tells a
 // Skyline bar, whose fade is thin, whether to turn its ink over or to darken the fade, and
 // whether "No effect" (no bar material at all) is allowed.
 Singleton {

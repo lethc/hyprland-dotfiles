@@ -91,7 +91,12 @@ el contraste. La galería reserva un único bloque de hasta dos líneas por nomb
 ventana normal de configuración, sin sustituir la galería de Ajustes rápidos.
 La barra lateral permanece visible en esta página. Muestra los monitores
 conectados y una vista previa de cada barra, con los módulos de la izquierda,
-la bandeja y los controles de la derecha. El botón «Permitir mover elementos»
+la bandeja y los controles de la derecha. En Skyline la vista previa es la barra tal
+como está en pantalla: el tema en uso (Vidrio, Islas o Mezcla), su material sobre el
+fondo de pantalla de ese monitor, los planos de los workspaces, el layout y los valores al
+momento; mientras se pueden mover los elementos aparecen todos, cada uno en su sitio.
+La página lleva la misma cabecera que las demás (volver, «Personalización / Controles»
+y cerrar). El botón «Permitir mover elementos»
 o el menú contextual de la vista previa activa el mismo modo edición que la
 barra real. El cursor se cierra únicamente después de comenzar a arrastrar.
 Los módulos de la izquierda y la bandeja solo se reordenan dentro de su sección
@@ -169,7 +174,7 @@ el texto casi no tiene material que lo proteja: un `Theme.text` claro sobre un w
 uno oscuro sobre un tema claro) desaparece. `scripts/bar-backdrop.py` (lanzado por
 `core/BarBackdropState.qml`) lee con `awww query` la imagen de cada monitor y publica, por
 salida, la franja que queda bajo la barra: luminosidad media y percentiles 10 y 90
-(`{mean, low, high}`). `core/BarInk.js` decide con ellos qué hace cada barra:
+(`{mean, low, high}`, y la imagen o el color del fondo para la vista previa de Ajustes). `core/BarInk.js` decide con ellos qué hace cada barra:
 - **Esquema oscuro en un tema claro.** El esquema del tema claro (texto oscuro sobre un degradado
   claro) es para un wallpaper claro. Si la luminosidad media de la franja es menor de 0,3
   (`BarInk.paleBackdrop`, más o menos L* 61: un bosque, un atardecer), el degradado clarearía el

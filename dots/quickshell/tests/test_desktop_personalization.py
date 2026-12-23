@@ -238,7 +238,9 @@ TestCase {
   verify(findChild(barPage,"bar-themes").visible);verify(findChild(barPage,"bar-theme-glass").selected);verify(!findChild(barPage,"bar-theme-mix").selected);
   mouseClick(findChild(barPage,"bar-theme-mix"));compare(barEdits.count,2);compare(barEdits.signalArguments[1][0].key,"barTheme");compare(barEdits.signalArguments[1][1],"mix");
   page.path="personalization/controls";waitForPolish(page);verify(page.controlsActive);verify(controlsContent.visible);verify(!barPage.visible);
-  compare(controlsContent.width,page.width-page.sidebarWidth);verify(!findChild(page,"desktop-settings-close").visible);
+  compare(controlsContent.width,page.width-page.sidebarWidth);verify(findChild(page,"desktop-settings-close").visible);
+  compare(findChild(page,"desktop-settings-crumb-section").text,"Personalización");compare(findChild(page,"desktop-settings-crumb-page").text,"Controles");
+  mouseClick(findChild(page,"desktop-settings-back"));compare(page.path,"personalization");page.path="personalization/controls";waitForPolish(page);
  }
  function test_icon_buttons_show_their_glyphs(){
   // The default 10 px padding of DesktopButton once elided the close glyph away.

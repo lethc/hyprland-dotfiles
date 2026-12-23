@@ -8,6 +8,7 @@ import "../../core"
 import "../../core/BarDefaults.js" as Defaults
 import "../../core/BluetoothLogic.js" as BluetoothLogic
 import "../../core/BarIslands.js" as Islands
+import "../../core/BarPreview.js" as Preview
 import "../../core/NetworkRate.js" as Rate
 import "../../widgets"
 
@@ -106,9 +107,21 @@ GridLayout {
             id,
             icon: info.icon || "widgets",
             iconSource: info.iconSource || "",
-            name: info.name || id
+            name: info.name || id,
+            absent: key === "battery" ? !UPower.displayDevice.isLaptopBattery : key === "bluetooth" && !bluetooth.available,
+            look: lookOf(key)
         };
     })
+    // Only while Settings draws the bar: it follows every reading.
+    function lookOf(key) {
+        if (!BarLayout.previewRequested)
+            return null;
+        if (key === "network-speed") {
+            const history = desktop.metricHistory;
+            return {kind: "rate", download: Array.from(history.download).slice(-12), upload: Array.from(history.upload).slice(-12)};
+        }
+        return Preview.look(Array.from(children).find(child => child.reorderKey === key)?.control);
+    }
     function publishPreview() {
         BarLayout.publishPreview(barWindow.screen.name, "right", previewItems);
     }

@@ -131,7 +131,7 @@ class TrayArrowTests(unittest.TestCase):
             for name, body in SINGLETONS.items():
                 (root / f'core/{name}.qml').write_text(f'pragma Singleton\nimport QtQuick\nQtObject {{ {body} }}\n')
             (root / 'core/qmldir').write_text(''.join(f'singleton {name} 1.0 {name}.qml\n' for name in SINGLETONS))
-            for name in ('BarDefaults', 'BarIslands', 'BluetoothLogic', 'NetworkRate'):
+            for name in ('BarDefaults', 'BarIslands', 'BarPreview', 'BluetoothLogic', 'NetworkRate'):
                 shutil.copyfile(ROOT / f'core/{name}.js', root / f'core/{name}.js')
             for name in ('BarTile', 'BarPlate', 'BarCell', 'StatusTile', 'RingMetric', 'BarReorderItem'):
                 shutil.copyfile(ROOT / f'widgets/{name}.qml', root / f'widgets/{name}.qml')

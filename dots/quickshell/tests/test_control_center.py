@@ -15,14 +15,14 @@ class ControlCenterTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
             for folder in ['core','widgets','services','panels']:(root/folder).mkdir()
-            for name in ['ControlLayout.js','ControlCatalog.js','BarOrder.js','BarPreview.js']:
+            for name in ['ControlLayout.js','ControlCatalog.js','BarOrder.js','BarPreview.js','BarDefaults.js','BarInk.js','BarIslands.js']:
                 shutil.copyfile(ROOT/'core'/name,root/'core'/name)
             shutil.copyfile(ROOT/'services/AudioMixerLogic.js',root/'services/AudioMixerLogic.js')
             source=(ROOT/'core/ControlCenter.qml').read_text()
             source='\n'.join(line for line in source.splitlines() if not line.startswith('import Quickshell'))
             source=source.replace('Scope {','Item {',1).replace('FileViewError.FileNotFound','2').replace('id: storage','id: storage\n        objectName:"storage"')
             (root/'core/ControlCenter.qml').write_text(source)
-            for name in ['SurfaceEdge','ControlTile','ControlGrid','ControlHandle','ControlToolTip','BarReorderItem','BarTile','BarPlate','GlassSurface','MenuSurface','ChoiceChip','DesktopButton','SettingsBarPreview','DeepinControlFace','DeepinCalendar']:
+            for name in ['SurfaceEdge','ControlTile','ControlGrid','ControlHandle','ControlToolTip','BarReorderItem','BarTile','BarPlate','GlassSurface','MenuSurface','ChoiceChip','DesktopButton','SettingsBarPreview','SettingsBarPreviewRow','BarInkLayer','BarInkShader','DeepinControlFace','DeepinCalendar']:
                 shutil.copyfile(ROOT/'widgets'/f'{name}.qml',root/'widgets'/f'{name}.qml')
             for name in ['ControlGallery','ControlSettingsPage']:
                 shutil.copyfile(ROOT/'panels'/f'{name}.qml',root/'panels'/f'{name}.qml')
@@ -192,10 +192,13 @@ TestCase {
   const end=cardA.mapToItem(tile,cardA.width-24,50);
   mouseDrag(tile,tile.width/2,tile.height/2,end.x-tile.width/2,end.y-tile.height/2,Qt.LeftButton);
   tryVerify(()=>ControlCenter.inBar("bluetooth","eDP-1"));verify(!ControlCenter.inBar("bluetooth","HDMI-A-1"));
+  // The bars lay their items out again before the next frame.
+  wait(40);waitForPolish(settingsPage);
   const chip=findChild(settingsPage,"monitor-control-eDP-1-bluetooth");verify(!!chip);
   const destination=cardB.mapToItem(chip,cardB.width-24,50);
   mouseDrag(chip,15,15,destination.x-15,destination.y-15,Qt.LeftButton);
   tryVerify(()=>ControlCenter.inBar("bluetooth","HDMI-A-1"));verify(!ControlCenter.inBar("bluetooth","eDP-1"));
+  wait(40);waitForPolish(settingsPage);
   const moved=findChild(settingsPage,"monitor-control-HDMI-A-1-bluetooth");
   const back=settingsPage.mapToItem(moved,850,580);
   mouseDrag(moved,15,15,back.x-15,back.y-15,Qt.LeftButton);
@@ -214,9 +217,8 @@ TestCase {
   const destination=findChild(settingsPage,"preview-item-handle-eDP-1-left:applications");
   const end=destination.mapToItem(source,1,10);
   mouseDrag(source,10,10,end.x-10,end.y-10,Qt.LeftButton);
-  tryVerify(()=>!!BarLayout.snapshot.monitorOrders?.["eDP-1"]?.leftOrder);
-  const order=BarLayout.snapshot.monitorOrders["eDP-1"].leftOrder;
-  verify(order.indexOf("left:arch")>order.indexOf("left:workspaces"));verify(!BarLayout.snapshot.monitorOrders["HDMI-A-1"]);
+  const saved=()=>BarLayout.snapshot.monitorOrders?.["eDP-1"]?.leftOrder??[];
+  tryVerify(()=>saved().indexOf("left:arch")>saved().indexOf("left:workspaces"));compare(saved()[1],"left:arch");verify(!BarLayout.snapshot.monitorOrders["HDMI-A-1"]);
   waitForPolish(settingsPage);wait(20);
   const current=JSON.stringify(BarLayout.snapshot),controlState=JSON.stringify(ControlCenter.snapshot);
   const again=findChild(settingsPage,"preview-item-handle-eDP-1-left:arch"),out=settingsPage.mapToItem(again,850,580);

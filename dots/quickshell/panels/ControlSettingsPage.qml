@@ -12,8 +12,6 @@ Item {
     property var drag: null
     property int dragSerial: 0
     signal backRequested
-    signal closeRequested
-    signal moveRequested
     function cancelDrag() {
         drag = null;
         ++dragSerial;
@@ -121,35 +119,12 @@ Item {
                 ControlCenter.moveBarControl(request.output, request.id, "", false);
         });
     }
-    MouseArea {
-        width: parent.width - 92
-        height: 54
-        cursorShape: Qt.OpenHandCursor
-        onPressed: page.moveRequested()
-    }
-    Text {
-        x: 22
-        width: Math.max(70, parent.width - 252)
-        elide: Text.ElideRight
-        y: 20
-        text: Language.tr("Controles y monitores", "Controls and monitors")
-        color: Theme.text
-        font.family: Appearance.uiFont
-        font.pixelSize: 17
-        font.bold: true
-    }
-    DesktopButton {
-        x: parent.width - 50
-        y: 14
-        width: 30
-        height: 28
-        text: "×"
-        onClicked: page.closeRequested()
-    }
+    // Its title, the way back and the button that closes the window are in the header all the
+    // pages share (DesktopPersonalization).
     ChoiceChip {
         objectName: "preview-edit-toggle"
-        x: parent.width - 224
-        y: 14
+        x: parent.width - width - 58
+        y: 23
         width: 164
         height: 28
         text: BarLayout.unlocked ? Language.tr("Bloquear elementos", "Lock items") : Language.tr("Permitir mover elementos", "Allow moving items")
@@ -160,7 +135,7 @@ Item {
     Flickable {
         id: displays
         x: 18
-        y: 58
+        y: 64
         width: parent.width - 36
         height: Math.min(256, Math.max(124, page.monitors.length * 128))
         contentWidth: width
@@ -219,6 +194,7 @@ Item {
                         height: 64
                         output: card.modelData.name
                         provider: page.provider
+                        ratio: card.modelData.width > 0 && card.modelData.height > 0 ? card.modelData.height / card.modelData.width : 9 / 16
                         border.width: card.destination?.output === output ? 2 : 0
                         border.color: Theme.accent
                         movingKey: page.drag?.output === output ? page.drag.key : ""
