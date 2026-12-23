@@ -174,9 +174,11 @@ Scope {
                         Row {
                             id: content
 
-                            anchors.verticalCenter: parent.verticalCenter
+                            // As tall as the segment, on whole pixels: centred by its own odd
+                            // height, the numeral stood half a pixel above the rest of the bar.
+                            height: parent.height
                             spacing: 5
-                            x: (segment.ownWidth - width) / 2
+                            x: Math.round((segment.ownWidth - width) / 2)
 
                             Text {
                                 anchors.verticalCenter: content.verticalCenter
@@ -189,7 +191,8 @@ Scope {
                                 text: group.specialIcons[segment.modelData] || "layers"
                             }
                             Text {
-                                anchors.verticalCenter: content.verticalCenter
+                                height: content.height
+                                verticalAlignment: Text.AlignVCenter
                                 renderType: Text.CurveRendering
                                 visible: !segment.special
                                 color: segment.selected && AppearanceSettings.workspaceNameMode === "accent" ? Theme.accent : Theme.text
