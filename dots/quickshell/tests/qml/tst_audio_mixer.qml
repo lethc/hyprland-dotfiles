@@ -118,4 +118,24 @@ TestCase {
         Mixer.reconcile(model,Mixer.groups([a]));compare(rows.itemAt(0),row);
         Mixer.reconcile(model,[]);compare(rows.count,0);
     }
+    function output(volume, muted) { return {ready: true, isStream: false, isSink: true, audio: {volume: volume, muted: !!muted}}; }
+    function test_the_output_of_the_bars() {
+        compare(Mixer.deviceStatus(output(.5165)), {percentage: 52, muted: false});
+        compare(Mixer.deviceStatus(output(.4, true)), {percentage: 40, muted: true});
+        compare(Mixer.deviceStatus(null), null);
+        compare(Mixer.deviceStatus({ready: false, isSink: true, audio: {volume: 1}}), null);
+        compare(Mixer.deviceStatus(output(NaN)), null);
+    }
+    function test_quick_steps_add_up_and_stay_within_range() {
+        const sink = output(.5165);
+        for (let i = 0; i < 4; ++i) Mixer.stepDevice(sink, 5);
+        compare(Mixer.deviceStatus(sink).percentage, 72);
+        for (let i = 0; i < 9; ++i) Mixer.stepDevice(sink, 5);
+        compare(sink.audio.volume, 1);
+        for (let i = 0; i < 30; ++i) Mixer.stepDevice(sink, -5);
+        compare(sink.audio.volume, 0);
+        // The keys can go past 100 %: a step up must not bring it down.
+        const loud = output(1.2); Mixer.stepDevice(loud, 5); compare(loud.audio.volume, 1.2); Mixer.stepDevice(loud, -5); compare(loud.audio.volume, 1);
+        Mixer.stepDevice(null, 5);
+    }
 }

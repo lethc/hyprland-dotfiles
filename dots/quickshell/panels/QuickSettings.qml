@@ -209,8 +209,8 @@ PanelWindow {
         case "volume":
             d.slider = true;
             d.value = Number(audioStatus?.percentage || 0);
-            d.active = audioStatus?.alt !== "muted";
-            // The low end keeps a small speaker; headphones, headsets and mute show their own.
+            d.active = !audioStatus?.muted;
+            // The low end keeps a small speaker, crossed out when muted.
             d.icon = ["volume_up", "volume_mute"].includes(desktop.audioIcon) ? "volume_down" : desktop.audioIcon;
             d.highIcon = "volume_up";
             d.enabled = !!audioStatus;
@@ -348,7 +348,7 @@ PanelWindow {
             run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"]);
             break;
         case "volume":
-            run(["python3", Paths.script("audio-command.py"), "mute", "toggle"]);
+            desktop.toggleMute();
             break;
         case "brightness":
             sunset.setBrightness(sunset.brightness <= 10 ? 100 : 10);
@@ -381,11 +381,9 @@ PanelWindow {
     function setValue(id, value) {
         if (id === "brightness")
             sunset.setBrightness(value);
-        else if (id === "volume") {
-            const delta = Math.round(value) - Number(audioStatus?.percentage || 0);
-            if (delta)
-                run(["python3", Paths.script("audio-command.py"), "change", (delta > 0 ? "+" : "") + delta + "%"]);
-        } else if (id.startsWith("audio:"))
+        else if (id === "volume")
+            desktop.setVolume(Math.round(value));
+        else if (id.startsWith("audio:"))
             Audio.setPercentage(nodes(id), value);
     }
     function mediaCommand(id, command) {

@@ -2,8 +2,10 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
+import Quickshell.Services.Pipewire
 import QtQuick
 import "../core"
+import "AudioMixerLogic.js" as Audio
 import "MetricHistory.js" as History
 
 // Shared desktop data. Keep polling here so each monitor reuses the same values.
@@ -12,19 +14,10 @@ Scope {
 
     readonly property var appIcons: JSON.parse(iconMap.text() || "{}")
     readonly property string audioIcon: {
-        const status = audioStatus;
-        if (!status)
-            return "volume_up";
-        const icons = {
-            mute: "volume_off",
-            headphone: "headphones",
-            "hands-free": "headset_mic",
-            headset: "headset_mic",
-            phone: "call",
-            portable: "call",
-            car: "directions_car"
-        };
-        return icons[status.alt] || (Number(status.percentage) === 0 ? "volume_mute" : Number(status.percentage) < 50 ? "volume_down" : "volume_up");
+        if (audioStatus?.muted)
+            return "volume_off";
+        const percentage = audioStatus?.percentage ?? 100;
+        return percentage === 0 ? "volume_mute" : percentage < 50 ? "volume_down" : "volume_up";
     }
     readonly property date controlDate: controlClock.date
     SystemClock {
@@ -54,7 +47,13 @@ Scope {
         running: true
         onTriggered: desktop.refreshQuickStatus()
     }
-    property var audioStatus: null
+    // The default output, straight from PipeWire: it follows every change, whoever makes it, and
+    // a change shows at once. {percentage, muted}, or null without an output.
+    readonly property var audioSink: Pipewire.defaultAudioSink
+    readonly property var audioStatus: Audio.deviceStatus(audioSink)
+    PwObjectTracker {
+        objects: desktop.audioSink ? [desktop.audioSink] : []
+    }
     property string memory: "—"
     property string cpu: "—"
     property var disk: null
@@ -80,8 +79,16 @@ Scope {
     function windowIcon(appId) {
         return appIcon(DesktopEntries.heuristicLookup(appId || "")?.icon || appId || "application-x-executable");
     }
-    function audioCommand(args) {
-        Language.execDetached(["python3", Paths.script("audio-command.py")].concat(args));
+    function stepVolume(direction) {
+        Audio.stepDevice(audioSink, direction > 0 ? 5 : -5);
+    }
+    function setVolume(percentage) {
+        if (audioSink)
+            Audio.setPercentage([audioSink], percentage, true);
+    }
+    function toggleMute() {
+        if (audioSink)
+            Audio.toggleMute([audioSink], true);
     }
 
     FileView {
@@ -89,34 +96,6 @@ Scope {
 
         blockLoading: true
         path: Paths.appIcons
-    }
-    // Display exactly the percentage returned by the same command as Waybar.
-    Process {
-        id: volumeStatus
-
-        command: ["python3", Paths.script("audio-command.py"), "status"]
-        running: true
-
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const status = JSON.parse(this.text);
-                    desktop.audioStatus = status.percentage !== undefined ? status : null;
-                } catch (error) {
-                    desktop.audioStatus = null;
-                }
-            }
-        }
-    }
-    Timer {
-        interval: 1000
-        repeat: true
-        running: true
-
-        onTriggered: {
-            if (!volumeStatus.running)
-                volumeStatus.running = true;
-        }
     }
     // One sampler serves every bar: CPU and network every 2 s, disk every 30 s.
     Process {

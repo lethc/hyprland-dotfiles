@@ -275,7 +275,7 @@ Las dependencias siguen esta dirección: los módulos componen paneles y widgets
 
 ### Rutas y datos persistentes
 
-Usa `Paths.script("audio-command.py")` para un adaptador y las propiedades `Paths.appIcons`, `Paths.launcherState` o `Paths.notificationHistory` para recursos y estado. Evita `Qt.resolvedUrl("archivo.py")`: al mover un componente cambia el directorio de referencia.
+Usa `Paths.script("system-metrics.py")` para un adaptador y las propiedades `Paths.appIcons`, `Paths.launcherState` o `Paths.notificationHistory` para recursos y estado. Evita `Qt.resolvedUrl("archivo.py")`: al mover un componente cambia el directorio de referencia.
 
 El estado existente se conserva en `state/launcher-state.json` y `state/notification-history.json`. Los perfiles VPN se guardan en `state/vpn-presets.json` cuando se crean. Estos archivos no forman parte del código ni deben sobrescribirse con datos de ejemplo. `state/.gitkeep` mantiene la carpeta en un clon nuevo.
 
@@ -410,7 +410,6 @@ Los scripts Python siguen siendo ejecutables independientes: consultan el sistem
 
 | Script | Función |
 | --- | --- |
-| `scripts/audio-command.py` | Estado, cambio de volumen y mute mediante `pw-volume`. |
 | `scripts/network-status.py` | Resumen del estado de red. |
 | `scripts/quick-settings-status.py` | Datos que necesita el panel de ajustes rápidos. |
 | `scripts/emoji-insert.py` | Copia un emoji y, si `wtype` está instalado, lo escribe en la ventana activa. |
@@ -427,12 +426,14 @@ Los scripts Python siguen siendo ejecutables independientes: consultan el sistem
 Ejemplo con el volumen:
 
 ```text
-DesktopState → scripts/audio-command.py status → audioStatus
-                                            ↓
-                                      StatusModules
-                                            ↓ rueda/clic
-                              DesktopState.audioCommand(args)
+PipeWire (salida predeterminada) → DesktopState.audioStatus {percentage, muted}
+              ↑                                   ↓
+              └── stepVolume / setVolume ← StatusModules (rueda, clic)
+                  toggleMute
 ```
+
+La barra habla con PipeWire a través de Quickshell, sin procesos ni consultas periódicas: el
+número cambia al momento, también con las teclas, y usa la misma escala que `wpctl` y el mezclador.
 
 Ejemplo con el calendario:
 

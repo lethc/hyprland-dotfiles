@@ -374,13 +374,13 @@ GridLayout {
             icon: status.desktop.audioIcon
             interactive: true
             label: status.desktop.audioStatus ? String(status.desktop.audioStatus.percentage) : "—"
-            level: status.desktop.audioStatus && status.desktop.audioStatus.alt !== "mute" ? Number(status.desktop.audioStatus.percentage) / 100 : -1
+            level: status.desktop.audioStatus && !status.desktop.audioStatus.muted ? status.desktop.audioStatus.percentage / 100 : -1
             volumeControls: true
             tooltipText: "Volumen · " + label + Language.t("% · Clic: ajustes de audio · Clic derecho: silenciar · Rueda: ajustar")
 
             onClicked: status.controlRequested("volume", true)
-            onRightClicked: status.desktop.audioCommand(["mute", "toggle"])
-            onVolumeStep: direction => status.desktop.audioCommand(["change", direction > 0 ? "+5%" : "-5%"])
+            onRightClicked: status.desktop.toggleMute()
+            onVolumeStep: direction => status.desktop.stepVolume(direction)
         }
     }
     BarReorderItem {

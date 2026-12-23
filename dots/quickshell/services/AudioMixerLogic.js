@@ -57,6 +57,17 @@ function percentage(nodes, device) {
     const valid = nodes.filter(node => usable(node) && node.ready && Number.isFinite(node.audio.volume));
     return valid.length ? Math.round(valid.reduce((sum,node) => sum+node.audio.volume,0)/valid.length*100) : 0;
 }
+// The volume of an output device as the bars show it, or null while there is none.
+function deviceStatus(node) {
+    if (!node || !node.ready || !adjustable(node) || !Number.isFinite(node.audio.volume)) return null;
+    return {percentage: percentage([node], true), muted: !!node.audio.muted};
+}
+// One step of the wheel. Above 100 % (the keys can go there) it only goes down.
+function stepDevice(node, delta) {
+    const status = deviceStatus(node);
+    if (!status || (delta > 0 && status.percentage >= 100)) return;
+    setPercentage([node], status.percentage + delta, true);
+}
 function allMuted(nodes, device) {
     const usable = device ? adjustable : isPlayback;
     const valid = nodes.filter(node => usable(node) && node.ready);

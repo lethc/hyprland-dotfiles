@@ -25,7 +25,7 @@ Item {
     // Volume is filled from the live audio state, not the script.
     readonly property bool isVolume: name === "volume"
     readonly property var audio: desktop?.audioStatus ?? null
-    readonly property bool muted: isVolume && audio?.alt === "mute"
+    readonly property bool muted: isVolume && !!audio?.muted
     readonly property string shownText: !isVolume ? (info?.text ?? "")
         : (muted ? info?.muted || info?.text : info?.text ?? "").replace(/%volume/g, audio ? audio.percentage + "%" : "—")
     // Network speed: the bar fills in the shared readings.
@@ -133,14 +133,14 @@ Item {
         // the wheel steps 5 %, as on the other bars.
         onClicked: event => {
             if (block.isVolume && event.button === Qt.RightButton)
-                block.desktop?.audioCommand(["mute", "toggle"]);
+                block.desktop?.toggleMute();
             else if (event.button === Qt.LeftButton)
                 block.statusRequested(block.name, block);
         }
         onWheel: event => {
             if (!block.isVolume || !event.angleDelta.y)
                 return;
-            block.desktop?.audioCommand(["change", event.angleDelta.y > 0 ? "+5%" : "-5%"]);
+            block.desktop?.stepVolume(event.angleDelta.y);
         }
     }
 }

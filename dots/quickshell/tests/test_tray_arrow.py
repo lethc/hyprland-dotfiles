@@ -85,7 +85,7 @@ TestCase {
   compare(control("battery").label, "15"); compare(control("battery").icon, "battery_full");
   const wide = control("cpu").width; desktop.cpu = "42"; settle(); compare(control("cpu").width, wide);
   desktop.memory = "—"; settle(); compare(plate("ram").level, -1); compare(plate("ram").tone, Theme.text);
-  desktop.audioStatus = {percentage: 40, alt: "mute"}; compare(plate("volume").level, -1);
+  desktop.audioStatus = {percentage: 40, muted: true}; compare(plate("volume").level, -1);
   UPower.onBattery = false; compare(plate("battery").tone, Theme.text); compare(control("battery").icon, "bolt");
   // The arrow has no tile until the pointer is on it.
   compare(plate("tray-toggle").base.a, 0);
