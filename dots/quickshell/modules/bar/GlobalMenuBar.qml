@@ -14,6 +14,9 @@ Item {
     readonly property var currentMenus: desktopMenus.available ? desktopMenus : applicationMenus
     readonly property var items: desktopMenus.available ? desktopMenus.items : activeHere ? applicationMenus.items : []
 
+    // What the whole menu takes, whatever room it has now.
+    readonly property real naturalWidth: items.reduce((sum, item) => sum + metrics.advanceWidth(item.label) + 20, 0)
+
     signal desktopActionRequested(string action, var item)
     readonly property var layout: {
         const widths = items.map(item => metrics.advanceWidth(item.label) + 20);

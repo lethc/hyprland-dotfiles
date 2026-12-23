@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Hyprland
 import QtQuick
 import "../../core"
+import "../../core/TaskbarFit.js" as Fit
 import "../../widgets"
 
 Rectangle {
@@ -12,13 +13,23 @@ Rectangle {
     required property var barWindow
     required property var desktop
 
+    // Names, icons with the active name, or icons alone: whichever fits (TaskbarFit.js).
+    // The named one stays named while the focus is on the other screen.
+    property var lastActive: null
+    readonly property int namedIndex: apps.currentIndex >= 0 ? apps.currentIndex : apps.model.indexOf(lastActive)
+    readonly property var fit: Fit.fit(apps.model.map(window => itemWidth(window)), namedIndex, availableWidth)
+
     readonly property bool hasApps: apps.count > 0 && availableWidth >= Appearance.barControlHeight
 
     signal activationRequested
     signal contextMenuRequested(var target, real positionX)
 
     function appName(window) {
-        return DesktopEntries.heuristicLookup(window.appId)?.name || window.appId || Language.t("Aplicación");
+        return DesktopEntries.heuristicLookup(window?.appId ?? "")?.name || window?.appId || Language.t("Aplicación");
+    }
+    function appIcon(window) {
+        const entry = DesktopEntries.heuristicLookup(window?.appId ?? "");
+        return desktop.appIcon(entry?.icon || window?.appId || "application-x-executable");
     }
     function itemWidth(window) {
         // Reserve the bold width even when inactive, so focus never shifts labels.
@@ -35,7 +46,7 @@ Rectangle {
     color: "transparent"
     height: Appearance.barControlHeight
     visible: apps.count > 0 && width >= Appearance.barControlHeight
-    implicitWidth: Math.max(0, Math.min(360, apps.implicitWidth, tasks.availableWidth))
+    implicitWidth: Math.max(0, Math.min(tasks.fit.width, tasks.availableWidth))
     width: implicitWidth
 
     ListView {
@@ -43,7 +54,6 @@ Rectangle {
 
         anchors.fill: parent
         clip: true
-        implicitWidth: model.reduce((total, window) => total + tasks.itemWidth(window), 0) + Math.max(0, count - 1) * spacing
         currentIndex: model.findIndex(window => window.activated)
         boundsBehavior: Flickable.StopAtBounds
 
@@ -51,23 +61,31 @@ Rectangle {
             if (currentIndex >= 0)
                 positionViewAtIndex(currentIndex, ListView.Contain);
         }
-        onCurrentIndexChanged: Qt.callLater(revealActive)
+        onCurrentIndexChanged: {
+            if (currentIndex >= 0)
+                tasks.lastActive = model[currentIndex];
+            Qt.callLater(revealActive);
+        }
         onCountChanged: Qt.callLater(revealActive)
         onWidthChanged: Qt.callLater(revealActive)
         model: Hyprland.toplevels.values.filter(window => window.workspace?.name !== DockConfig.minimizedWorkspace && tasks.barWindow.taskWorkspaceName !== "" && window.workspace?.name === tasks.barWindow.taskWorkspaceName && window.wayland).map(window => window.wayland)
         orientation: ListView.Horizontal
-        spacing: 4
+        spacing: Fit.gap
 
         delegate: Rectangle {
             id: app
 
             readonly property string name: tasks.appName(modelData)
             required property var modelData
+            required property int index
+            readonly property bool compact: tasks.fit.mode !== "names"
+            readonly property bool named: !compact || (tasks.fit.mode === "active" && index === tasks.namedIndex)
 
-            color: appMouse.pressed ? Appearance.pressed : appMouse.containsMouse ? Appearance.hover : "transparent"
+            // Bold marks the active name; an icon needs a surface for that.
+            color: appMouse.pressed ? Appearance.pressed : compact && modelData.activated ? Appearance.selection : appMouse.containsMouse ? Appearance.hover : "transparent"
             height: Appearance.barControlHeight
             radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 3 : height / 2)
-            width: tasks.itemWidth(modelData)
+            width: tasks.fit.widths[index] ?? Fit.iconWidth
 
             SurfaceEdge {
                 anchors.fill: parent
@@ -80,11 +98,22 @@ Rectangle {
                     duration: 140
                 }
             }
+            AppIcon {
+                id: appIcon
+                visible: app.compact
+                x: app.named ? 7 : (app.width - width) / 2
+                anchors.verticalCenter: parent.verticalCenter
+                width: 16
+                height: 16
+                sourceSize: Qt.size(32, 32)
+                iconSource: visible ? tasks.appIcon(app.modelData) : ""
+            }
             Text {
+                visible: app.named
                 renderType: Text.CurveRendering
                 anchors.fill: parent
-                anchors.leftMargin: 10
-                anchors.rightMargin: 10
+                anchors.leftMargin: app.compact ? 28 : 10
+                anchors.rightMargin: app.compact ? 5 : 10
                 color: app.modelData.activated ? Theme.text : Theme.alpha(Theme.text, 0.78)
                 font.family: Appearance.uiFont
                 font.pixelSize: 12

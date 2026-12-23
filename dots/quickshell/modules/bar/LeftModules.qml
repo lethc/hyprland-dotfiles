@@ -38,6 +38,37 @@ GridLayout {
     Component.onCompleted: Qt.callLater(publishPreview)
     readonly property real chromeWidth: logoSlot.implicitWidth + spacesSlot.implicitWidth + nameSlot.implicitWidth + layoutSlot.implicitWidth + separatorSlot.implicitWidth + (notesSlot.visible ? notesSlot.implicitWidth : 0) + (todosSlot.visible ? todosSlot.implicitWidth : 0) + (extraSpecialsSlot.visible ? extraSpecialsSlot.implicitWidth : 0)
     readonly property real contentBudget: Math.max(0, availableWidth - chromeWidth - (defaultKeys.length - 1) * columnSpacing)
+    // Room the applications leave to the global menu: what it needs, up to 260 px, and
+    // nothing when the application has no menu. It grows at once. It shrinks a moment later,
+    // because the menu is empty while the focus moves from one application to the next, and
+    // not at all while another screen has the focus: the list would change under no one's hand.
+    readonly property real wantedMenuReserve: Math.ceil(Math.min(260, globalMenu.naturalWidth))
+    property real menuReserve: 0
+    function settleMenuReserve() {
+        if (wantedMenuReserve >= menuReserve) {
+            shrinkReserve.stop();
+            menuReserve = wantedMenuReserve;
+        } else if (barWindow.isFocused) {
+            shrinkReserve.restart();
+        } else {
+            shrinkReserve.stop();
+        }
+    }
+    onWantedMenuReserveChanged: settleMenuReserve()
+    Connections {
+        target: left.barWindow
+        function onIsFocusedChanged() {
+            left.settleMenuReserve();
+        }
+        function onTaskWorkspaceNameChanged() {
+            left.settleMenuReserve();
+        }
+    }
+    Timer {
+        id: shrinkReserve
+        interval: 400
+        onTriggered: left.menuReserve = left.wantedMenuReserve
+    }
     signal launcherRequested
     signal logoMenuRequested(var item)
     signal workspaceNameMenuRequested(var item)
@@ -180,7 +211,7 @@ GridLayout {
             Taskbar {
                 id: currentTasks
                 visible: !DesktopStyle.bottom
-                availableWidth: Math.max(0, left.contentBudget - 260)
+                availableWidth: Math.max(0, left.contentBudget - left.menuReserve)
                 barWindow: left.barWindow
                 desktop: left.desktop
                 onActivationRequested: left.activationRequested()

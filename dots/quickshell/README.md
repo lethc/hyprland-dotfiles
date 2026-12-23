@@ -312,7 +312,7 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | --- | --- |
 | `modules/bar/WorkspaceGroup.qml` | Launcher, cápsula de workspaces, nombres y workspaces especiales. |
 | `widgets/WorkspaceStar.qml` | Dibujo del símbolo del workspace activo. |
-| `modules/bar/Taskbar.qml` | Aplicaciones abiertas en el workspace visible; emite las solicitudes de menú. |
+| `modules/bar/Taskbar.qml` | Aplicaciones abiertas en el workspace visible; emite las solicitudes de menú. Según el espacio (`core/TaskbarFit.js`) muestra los nombres, iconos con el nombre de la activa o solo iconos; `LeftModules.qml` le deja al menú global lo que necesita, hasta 260 px, y nada si la aplicación no tiene menú. |
 | `widgets/AppIcon.qml` / `assets/AppIcons.json` | Imagen con fallback y correspondencias de iconos de aplicaciones. |
 | `modules/bar/BarClock.qml` | Fecha/hora configurable, día de la semana y acceso al panel de la fecha: clic en la mitad izquierda, notificaciones; en la derecha, calendario. |
 | `modules/bar/DesktopMenuModel.qml` | Menús del escritorio cuando no hay una ventana enfocada; acciones y carpetas XDG. |
