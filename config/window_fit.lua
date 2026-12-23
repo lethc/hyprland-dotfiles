@@ -140,6 +140,32 @@ local function moved(workspace)
 	start()
 end
 
+-- Send the active window to a workspace, fitting it if that one is on another monitor.
+function fit.send(workspace)
+	local window = hl.get_active_window()
+	local from = window and window.monitor and window.monitor.name
+	-- In fullscreen its own frame is only known when it leaves.
+	local rect = from and not geometry.is_fullscreen(window) and geometry.window_frame(window, true) or nil
+	local client = from and window.fullscreen_client
+	learn()
+	hl.dispatch(hl.dsp.window.move({ workspace = workspace }))
+	window = from and hl.get_window("address:" .. window.address)
+	-- Hyprland flips whether a floating window calls itself maximised every time it is sent.
+	if window and rect and window.floating and window.fullscreen_client ~= client then
+		hl.dispatch(hl.dsp.window.fullscreen_state({ window = "address:" .. window.address, internal = 0, client = client }))
+	end
+	if not window or not window.monitor or window.monitor.name == from or window.pinned then
+		return
+	end
+	local entry = waiting[key(window)]
+	if entry and not entry.set then
+		entry.area = nil
+	else
+		waiting[key(window)] = { address = window.address, from = monitors[from], rect = rect }
+	end
+	start()
+end
+
 function fit.setup()
 	learn()
 	hl.on("workspace.move_to_monitor", moved)

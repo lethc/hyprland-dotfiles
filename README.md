@@ -43,4 +43,5 @@ los demás espacios pasan solos al externo y el que se estaba usando sigue a la 
 Las ventanas flotantes se ajustan a la pantalla a la que llega su espacio (`config/window_fit.lua`):
 las encajadas con Snap llenan la misma zona y las libres conservan su proporción de la pantalla. Los
 diálogos y las ventanas fijadas o con tamaño propio solo se reducen si no caben. Al volver al
-monitor anterior sin haberlas tocado, recuperan su sitio exacto.
+monitor anterior sin haberlas tocado, recuperan su sitio exacto. Lo mismo ocurre al enviar una sola
+ventana a otro monitor con un atajo (`Super + Shift + número` y los de los espacios extra y especiales).

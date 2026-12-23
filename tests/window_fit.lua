@@ -139,4 +139,37 @@ require('config.window_fit').setup()
 send(laptop); wait(); assert(tiled.size.x == 1920)
 spaces['2'].name = 'special:quickshell-dock'; timers = {}; tiled.floating = true
 handlers['workspace.created'](); send(external); assert(#timers == 0)
+
+-- One window sent with a shortcut; the others stay.
+start()
+spaces['K:extra'] = { name = 'K:extra', monitor = laptop }; spaces['3'] = { name = '3', monitor = external }
+local sent, stays = make('1', 800, 300, 1000, 700), make('2', 100, 100, 1200, 800)
+local active = sent
+hl.get_active_window = function() return active end
+hl.dsp.window.move = function(args) return { name = args.workspace and 'send' or 'move', args = args } end
+local dispatch = hl.dispatch
+function hl.dispatch(op)
+    if op.name ~= 'send' then return dispatch(op) end
+    if not active then return end
+    local to = spaces[(tostring(op.args.workspace):gsub('^name:', ''))]
+    active.at = { x = active.at.x + to.monitor.x - active.monitor.x, y = active.at.y + to.monitor.y - active.monitor.y }
+    active.workspace, active.monitor = to, to.monitor
+    if active.fullscreen == 0 then active.fullscreen_client = 1 - active.fullscreen_client end -- as Hyprland does
+end
+local fit = require('config.window_fit')
+fit.setup()
+fit.send('name:K:extra'); wait()
+inside(sent); assert(sent.size.x == 709 and sent.size.y == 490 and sent.fullscreen_client == 0); is(stays, 100, 100, 1200, 800)
+fit.send(2); wait(); is(sent, 800, 300, 1000, 700)
+fit.send('name:K:extra'); fit.send(2); fit.send('name:K:extra'); wait(1); fit.send(3); wait(); is(sent, 800, 300, 1000, 700)
+timers = {}; fit.send(2); assert(#timers == 0 and sent.fullscreen_client == 0); is(sent, 800, 300, 1000, 700)
+geometry.maximize(sent, true); wait(1); fit.send('name:K:extra'); wait()
+is(sent, 1929, 548, 1348, 726); assert(sent.fullscreen_client == 1)
+geometry.maximize(sent, false); assert(sent.size.x == 709 and sent.size.y == 490, 'It restores its own frame')
+-- In fullscreen: fitted from its own frame when it leaves.
+active = stays; stays.fullscreen, stays.fullscreen_client, stays.at, stays.size = 2, 2, { x = 0, y = 0 }, { x = 1920, y = 1080 }
+fit.send('name:K:extra'); wait(); assert(stays.fullscreen == 2 and stays.size.x == 1920)
+stays.fullscreen, stays.fullscreen_client, stays.at, stays.size = 0, 0, { x = 2020, y = 615 }, { x = 1200, y = 800 }
+handlers['window.fullscreen'](stays); wait(); inside(stays); assert(stays.size.x == 850)
+active = nil; fit.send(2)
 print('ok')

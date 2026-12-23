@@ -688,6 +688,7 @@ function geometry.refit(window, move, memory)
             width=maximized.rect.width,height=maximized.rect.height}
         maximized.rect=translate(move.maximized,source,target)
         maximized.monitor,maximized.x,maximized.y=monitor.id,monitor.x,monitor.y
+        maximized.workspace=window.workspace.name
     end
     local zone
     for _,tag in ipairs(window.tags or {}) do zone=tag_zone(tag) or zone end

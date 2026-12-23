@@ -1,6 +1,7 @@
 local config = require("config.variable")
 local geometry = require("config.window_geometry")
 local window_actions = require("config.window_actions")
+local window_fit = require("config.window_fit")
 
 -- Descriptions are also the live source for Quickshell's shortcut guide.
 -- Keep category numbers for a stable order in the guide, not alphabetical order.
@@ -176,7 +177,7 @@ for i, name in ipairs(workspace_names) do
 		spaces,
 		shift .. " + " .. key,
 		"Mover ventana al espacio " .. i,
-		hl.dsp.window.move({ workspace = i })
+		function() window_fit.send(i) end
 	)
 end
 for i, name in ipairs(require("config.workspace_homes").extras) do
@@ -185,7 +186,7 @@ for i, name in ipairs(require("config.workspace_homes").extras) do
 		spaces,
 		"SUPER + ALT + SHIFT + " .. i,
 		"Mover ventana a " .. name,
-		hl.dsp.window.move({ workspace = "name:" .. name })
+		function() window_fit.send("name:" .. name) end
 	)
 end
 for _, spec in ipairs({ { "N", config.special_workspace1, "Notas" }, { "T", config.special_workspace2, "Tareas" } }) do
@@ -194,7 +195,7 @@ for _, spec in ipairs({ { "N", config.special_workspace1, "Notas" }, { "T", conf
 		spaces,
 		shift .. " + " .. spec[1],
 		"Mover ventana a " .. spec[3],
-		hl.dsp.window.move({ workspace = "special:" .. spec[2] })
+		function() window_fit.send("special:" .. spec[2]) end
 	)
 end
 -- bind(spaces, "SUPER + CTRL + left", "Espacio anterior", hl.dsp.focus({ workspace = "r-1" }))
