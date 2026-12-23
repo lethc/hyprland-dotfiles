@@ -83,7 +83,7 @@ Item {
 
                 color: popup.visible && popup.rootId === modelData.id ? (DesktopStyle.kali ? Theme.accent : Appearance.selection) : mouse.containsMouse ? Appearance.hover : "transparent"
                 height: Appearance.barControlHeight
-                radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 3 : height / 2)
+                radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 3 : DesktopStyle.skyline ? 4 : height / 2)
                 width: label.implicitWidth + 20
 
                 SurfaceEdge {
@@ -125,7 +125,7 @@ Item {
 
             color: popup.visible && popup.rootId === -1 ? (DesktopStyle.kali ? Theme.accent : Appearance.selection) : overflowMouse.containsMouse ? Appearance.hover : "transparent"
             height: Appearance.barControlHeight
-            radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 3 : height / 2)
+            radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 3 : DesktopStyle.skyline ? 4 : height / 2)
             visible: menuBar.layout.overflow
             width: 30
 

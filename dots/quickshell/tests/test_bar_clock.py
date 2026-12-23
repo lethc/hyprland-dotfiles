@@ -12,8 +12,8 @@ RUNNER = Path('/usr/lib/qt6/bin/qmltestrunner')
 
 SINGLETONS = {
     'Theme': 'property color text: "white"; property color muted: "gray"',
-    'Appearance': 'property color hover: "gray"; property color pressed: "gray"; property int barControlHeight: 20; property string uiFont: "sans"',
-    'DesktopStyle': 'property bool i3: false; property bool kali: false; property bool deepin: false',
+    'Appearance': 'property color hover: "gray"; property color pressed: "gray"; property color barCell: "gray"; property int barControlHeight: 20; property string uiFont: "sans"',
+    'DesktopStyle': 'property bool i3: false; property bool kali: false; property bool deepin: false; property bool skyline: false',
     'Language': 'property var locale: Qt.locale("es_PE"); function t(s) { return s } function tr(es, en) { return es }',
     'AppearanceSettings': 'property var snapshot: ({}); property var clock: ({clockShowTime: true, clockShowDate: true})',
 }
@@ -113,7 +113,8 @@ class BarClockTests(unittest.TestCase):
                 (root / f'core/{name}.qml').write_text(f'pragma Singleton\nimport QtQuick\nQtObject {{ {body} }}\n')
             (root / 'core/qmldir').write_text(''.join(f'singleton {name} 1.0 {name}.qml\n' for name in SINGLETONS))
             shutil.copyfile(ROOT / 'core/ClockFormat.js', root / 'core/ClockFormat.js')
-            shutil.copyfile(ROOT / 'widgets/BarTile.qml', root / 'widgets/BarTile.qml')
+            for name in ('BarTile', 'BarPlate'):
+                shutil.copyfile(ROOT / f'widgets/{name}.qml', root / f'widgets/{name}.qml')
             (root / 'widgets/SurfaceEdge.qml').write_text('import QtQuick\nItem { property real radius; property real strength }\n')
             (root / 'widgets/BarTooltip.qml').write_text('import QtQuick\nItem { property var target; property string text; property bool hovered }\n')
             (root / 'widgets/BusyCursor.qml').write_text('import QtQuick\nItem { property bool busy }\n')

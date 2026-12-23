@@ -23,12 +23,37 @@ BarTile {
     }
     signal menuRequested(var item)
 
-    Accessible.name: Language.t("Calendario: ") + label
+    Accessible.name: Language.t("Calendario: ") + written
     fill: "transparent"
     interactive: true
     secondaryClick: true
-    label: DesktopStyle.deepin ? "" : ClockFormat.format(clock.date, Language.locale, AppearanceSettings.clock)
-    implicitWidth:DesktopStyle.deepin ? Math.max(74,uosClock.implicitWidth+8) : labelContentWidth
+    readonly property string written: ClockFormat.format(clock.date, Language.locale, AppearanceSettings.clock)
+    label: DesktopStyle.deepin || tiled ? "" : written
+    implicitWidth:DesktopStyle.deepin ? Math.max(74,uosClock.implicitWidth+8) : tiled ? dayAndTime.implicitWidth + 8 : labelContentWidth
+    tiled: DesktopStyle.skyline
+    bare: true
+    // Skyline: no dot between them, the time is in bold.
+    Row {
+        id: dayAndTime
+        anchors.centerIn: parent
+        height: parent.height
+        spacing: 7
+        visible: tile.tiled
+        Repeater {
+            model: tile.tiled ? ClockFormat.pieces(clock.date, Language.locale, AppearanceSettings.clock) : []
+            Text {
+                required property var modelData
+                height: dayAndTime.height
+                verticalAlignment: Text.AlignVCenter
+                renderType: Text.CurveRendering
+                text: modelData.text
+                color: Theme.text
+                font.family: Appearance.uiFont
+                font.pixelSize: 12
+                font.bold: modelData.time
+            }
+        }
+    }
     Column {
         id:uosClock;visible:DesktopStyle.deepin;anchors.centerIn:parent;spacing:0
         Repeater {

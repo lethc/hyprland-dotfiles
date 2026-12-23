@@ -11,11 +11,11 @@ RUNNER = Path('/usr/lib/qt6/bin/qmltestrunner')
 
 SINGLETONS = {
     'Theme': 'property color text: "white"; property color accent: "blue"; property color muted: "gray"; property color orange: "orange"; property color red: "red"; property bool busy: false; property string displayName: ""; function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) } function cycle() {}',
-    'Appearance': 'property color hover: "gray"; property color pressed: "gray"; property color selection: "blue"; property int barControlHeight: 20; property int barControlSpacing: 8; property string uiFont: "sans"',
-    'DesktopStyle': 'property bool i3: false; property bool kali: false; property bool deepin: false',
+    'Appearance': 'property color hover: "gray"; property color pressed: "gray"; property color barCell: "gray"; property color selection: "blue"; property int barControlHeight: 20; property int barControlSpacing: 8; property string uiFont: "sans"',
+    'DesktopStyle': 'property bool i3: false; property bool kali: false; property bool deepin: false; property bool skyline: false',
     'Language': 'function t(s) { return s } function tr(es, en) { return es }',
     'BarLayout': 'property bool unlocked: false; property var saved: []; property var moved: []; property var preview: []; function arrange(keys) { return saved.filter(k => keys.includes(k)).concat(keys.filter(k => !saved.includes(k))) } function arrangeOutput(keys) { return keys } function publishPreview(output, side, items) { preview = items } function move(key, before, keys) { moved = keys }',
-    'ControlCenter': 'property var drag: null; signal geometryRequested; signal barDrop(string id, string output, real globalX); function managed(k) { return false } function inBar(id) { return ["vpn", "volume", "clock"].includes(id) } function barIdsFor(o) { return [] } function barKey(id) { return id } function arrangeBar(keys) { return keys } function controlIdForKey(k) { return k } function setRegion() {}',
+    'ControlCenter': 'property var drag: null; signal geometryRequested; signal barDrop(string id, string output, real globalX); function managed(k) { return false } function inBar(id) { return shown.includes(id) } property var shown: ["vpn", "volume", "clock"]; function barIdsFor(o) { return [] } function barKey(id) { return id } function arrangeBar(keys) { return keys } function controlIdForKey(k) { return k } function setRegion() {}',
     'AppearanceSettings': 'property string systemStatsMode: "compact"; property bool trayExpanded: true; function setTrayExpanded(v) { trayExpanded = v }',
     'PresentationMode': 'property bool active: false; property string description: ""',
     'UPower': 'property var displayDevice: ({isLaptopBattery: false, percentage: 0, state: 0}); property bool onBattery: false',
@@ -30,7 +30,7 @@ import "core/BarDefaults.js" as Defaults
 TestCase {
  id: test; name: "TrayArrow"; when: windowShown; visible: true; width: 600; height: 40
  QtObject { id: bar; property var screen: ({name: "eDP-1"}); property var monitor: null; property int width: 1366; property Item contentItem: test }
- QtObject { id: desktop; property string audioIcon: "volume_up"; property var audioStatus: ({percentage: 5}); property string memory: "1"; property string cpu: "1"; property var disk: null; property var networkTraffic: null }
+ QtObject { id: desktop; property string audioIcon: "volume_up"; property var audioStatus: ({percentage: 5}); property string memory: "1"; property string cpu: "1"; property var disk: null; property var networkTraffic: null; property var metricHistory: ({download: [], upload: []}) }
  QtObject { id: service; property bool busy: false; property bool active: false; property var state: ({}); property bool available: false; property string summary: "off"; property bool enabled: false; property string error: ""; property bool upgrading: false; property string barIcon: ""; property string barLabel: ""; property string tooltip: ""; property var status: ({icon: "wifi"}); property bool shown: false; function dataFor(id) { return {} } }
  StatusModules { id: status; x: 100; barWindow: bar; desktop: desktop; hub: null; network: service; updates: service; sunset: service; vpn: service; bluetooth: service; controlProvider: service }
  function init() {
@@ -71,6 +71,27 @@ TestCase {
   status.drop("tray:a%3A", 500); tryVerify(() => BarLayout.moved.length > 0); verify(!BarLayout.moved.includes("tray-toggle"));
   verify(!BarLayout.preview.some(item => item.key === "tray-toggle"));
  }
+ // Skyline: every control is a tile, and what has a level fills it.
+ function control(key) { return slots().find(c => c.reorderKey === key).control }
+ function plate(key) { return control(key).children.find(c => c.filled !== undefined) }
+ function test_skyline_controls_are_tiles_filled_to_their_level() {
+  ControlCenter.shown = ["vpn", "volume", "ram", "cpu", "battery", "network-speed", "clock"];
+  UPower.displayDevice = {isLaptopBattery: true, percentage: .15, state: 0}; UPower.onBattery = true;
+  desktop.memory = "93"; desktop.cpu = "7"; DesktopStyle.skyline = true; settle();
+  for (const key of ["vpn", "volume", "ram", "cpu", "battery", "network-speed"]) { verify(plate(key).visible, key); compare(plate(key).height, 18) }
+  compare(plate("ram").level, .93); compare(plate("cpu").level, .07); compare(plate("volume").level, .05); compare(plate("vpn").level, -1);
+  compare(plate("ram").tone, Theme.orange); compare(plate("cpu").tone, Theme.text); compare(plate("battery").tone, Theme.orange);
+  compare(control("battery").label, "15"); compare(control("battery").icon, "battery_full");
+  const wide = control("cpu").width; desktop.cpu = "42"; settle(); compare(control("cpu").width, wide);
+  desktop.memory = "—"; settle(); compare(plate("ram").level, -1); compare(plate("ram").tone, Theme.text);
+  desktop.audioStatus = {percentage: 40, alt: "mute"}; compare(plate("volume").level, -1);
+  UPower.onBattery = false; compare(plate("battery").tone, Theme.text); compare(control("battery").icon, "bolt");
+  // The arrow has no tile until the pointer is on it.
+  compare(plate("tray-toggle").base.a, 0);
+  DesktopStyle.skyline = false; settle(); verify(!plate("ram").visible); compare(control("battery").label, "");
+  desktop.memory = "1"; desktop.cpu = "1"; desktop.audioStatus = {percentage: 5}; UPower.displayDevice = {isLaptopBattery: false, percentage: 0, state: 0};
+  ControlCenter.shown = ["vpn", "volume", "clock"];
+ }
  function test_deepin_keeps_its_own_arrow() {
   DesktopStyle.deepin = true; settle(); compare(keys(), ["vpn", "volume", "clock"]);
   status.deepinExpanded = true; settle(); compare(keys(), ["tray:a%3A", "tray:b%3A", "vpn", "volume", "clock"]); status.deepinExpanded = false;
@@ -91,16 +112,17 @@ class TrayArrowTests(unittest.TestCase):
             (root / 'core/qmldir').write_text(''.join(f'singleton {name} 1.0 {name}.qml\n' for name in SINGLETONS))
             for name in ('BarDefaults', 'BluetoothLogic', 'NetworkRate'):
                 shutil.copyfile(ROOT / f'core/{name}.js', root / f'core/{name}.js')
-            for name in ('BarTile', 'StatusTile', 'BarReorderItem'):
+            for name in ('BarTile', 'BarPlate', 'BarCell', 'StatusTile', 'RingMetric', 'BarReorderItem'):
                 shutil.copyfile(ROOT / f'widgets/{name}.qml', root / f'widgets/{name}.qml')
             for name, body in {'SurfaceEdge': 'property real radius; property real strength',
                                'BarTooltip': 'property var target; property string text; property bool hovered',
                                'BusyCursor': 'property bool busy', 'ControlCenterGlyph': '',
-                               'BatteryGlyph': 'property bool charging; property real percentage; property bool plugged',
-                               'RingMetric': 'property string metricKey; property string title; property string label; property string symbol; property string tooltipText; property real value; signal clicked; signal rightClicked'}.items():
+                               'BatteryGlyph': 'property bool charging; property real percentage; property bool plugged'}.items():
                 (root / f'widgets/{name}.qml').write_text(f'import QtQuick\nItem {{ {body} }}\n')
             (root / 'bar/TrayItem.qml').write_text('import QtQuick\nItem { property var item; property var barWindow; signal menuRequested(var item, real positionX); implicitWidth: 14; implicitHeight: 20 }\n')
             (root / 'bar/BarClock.qml').write_text('import QtQuick\nItem { property bool compact; signal calendarRequested(var item); signal notificationsRequested(var item); signal pointed(string tab); signal menuRequested(var item); implicitWidth: 60; implicitHeight: 20 }\n')
+            spark = (ROOT / 'modules/bar/NetworkSpark.qml').read_text()
+            (root / 'bar/NetworkSpark.qml').write_text(spark.replace('"../../', '"../'))
             source = (ROOT / 'modules/bar/StatusModules.qml').read_text()
             for line in ('import Quickshell\n', 'import Quickshell.Services.UPower\n', 'import Quickshell.Services.SystemTray\n'):
                 source = source.replace(line, '')

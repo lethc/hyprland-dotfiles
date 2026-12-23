@@ -102,7 +102,8 @@ AnimatedPopup {
                 verticalAlignment: Text.AlignVCenter
             }
             Repeater {
-                model: [{key: "workspaceNameBold", label: Language.t("Negrita")}, {key: "workspaceNameItalic", label: Language.t("Cursiva")}, {key: "workspaceNameOutline", label: Language.t("Contorno de las letras")}]
+                model: (DesktopStyle.skyline ? [{key: "workspaceNameShown", label: Language.tr("Mostrar el número", "Show the number")}] : [])
+                    .concat([{key: "workspaceNameBold", label: Language.t("Negrita")}, {key: "workspaceNameItalic", label: Language.t("Cursiva")}, {key: "workspaceNameOutline", label: Language.t("Contorno de las letras")}])
                 Rectangle {
                     id: styleRow
                     required property var modelData

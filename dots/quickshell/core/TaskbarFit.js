@@ -16,8 +16,9 @@ function total(widths) {
 }
 
 // `names` holds the width of each application with its name; `active` is an index or -1.
-function fit(names, active, room) {
-    if (total(names) <= room)
+// `single`: never more than one name, even if there is room for all of them.
+function fit(names, active, room, single) {
+    if (total(names) <= room && (!single || names.length < 2))
         return {mode: "names", widths: names.slice(), width: total(names)};
     const widths = names.map(() => iconWidth);
     if (active >= 0 && active < names.length) {

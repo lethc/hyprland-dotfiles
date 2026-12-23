@@ -30,7 +30,7 @@ Item {
     }
     onActiveWindowChanged: followActive()
     Component.onCompleted: followActive()
-    readonly property var fit: Fit.fit(windows.map(window => itemWidth(window)), namedIndex, availableWidth)
+    readonly property var fit: Fit.fit(windows.map(window => itemWidth(window)), namedIndex, availableWidth, DesktopStyle.skyline)
 
     readonly property bool hasApps: apps.count > 0 && availableWidth >= Appearance.barControlHeight
 
@@ -84,9 +84,9 @@ Item {
             required property int index
             readonly property bool named: tasks.fit.mode === "names" || (tasks.fit.mode === "active" && index === tasks.namedIndex)
 
-            color: appMouse.pressed ? Appearance.pressed : modelData?.activated ? Appearance.selection : appMouse.containsMouse ? Appearance.hover : "transparent"
+            color: appMouse.pressed ? Appearance.pressed : modelData?.activated && !DesktopStyle.skyline ? Appearance.selection : appMouse.containsMouse ? Appearance.hover : "transparent"
             height: apps.height
-            radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 3 : height / 2)
+            radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 3 : DesktopStyle.skyline ? 4 : height / 2)
             width: tasks.fit.widths[index] ?? Fit.iconWidth
 
             SurfaceEdge {

@@ -4,6 +4,7 @@ import Quickshell.Hyprland
 import QtQuick
 import "../../core"
 import "../../core/WorkspaceApps.js" as Apps
+import "../../core/WorkspaceMap.js" as Plan
 import "../../widgets"
 
 Scope {
@@ -76,7 +77,32 @@ Scope {
     function appName(id) {
         return DesktopEntries.heuristicLookup(id || "")?.name || id;
     }
-    function activateWorkspace(name) {
+    // What the plan of a workspace needs of each of its windows (core/WorkspaceMap.js).
+    readonly property var area: Plan.area(barWindow.monitor?.lastIpcObject)
+    function windowsOn(name) {
+        return Hyprland.toplevels.values.filter(window => window.workspace?.name === name).map(window => {
+            const ipc = window.lastIpcObject ?? {};
+            return {
+                address: ipc.address, at: ipc.at, size: ipc.size, floating: ipc.floating, fullscreen: ipc.fullscreen > 0,
+                hidden: ipc.hidden === true, order: ipc.focusHistoryID, active: window.wayland?.activated ?? false
+            };
+        });
+    }
+    function describe(name) {
+        if (isSpecial(name))
+            return labelFor(name);
+        return [Language.tr("Espacio ", "Workspace ") + labelFor(name)].concat(Array.from(new Set(appIdsOn(name).map(id => appName(id))))).join(" · ");
+    }
+    function windowCommand(address) {
+        return /^0x[0-9a-fA-F]+$/.test(address ?? "") ? 'hl.dispatch(hl.dsp.focus({ window = "address:' + address + '" }))' : "";
+    }
+    function focusWindow(address) {
+        const command = windowCommand(address);
+        if (command)
+            Language.execDetached(["hyprctl", "eval", command]);
+    }
+    // `address`: the window to focus there, if any.
+    function activateWorkspace(name, address) {
         // Lua mode needs numeric selectors for numbered workspaces and name: for named ones.
         const selector = /^[1-9][0-9]*$/.test(name) ? String(Number(name)) : JSON.stringify("name:" + name);
         const special = barWindow.monitor?.lastIpcObject?.specialWorkspace?.name ?? "";
@@ -84,6 +110,8 @@ Scope {
         if (special.startsWith("special:"))
             command += "hl.dispatch(hl.dsp.workspace.toggle_special(" + JSON.stringify(special.substring(8)) + ")); ";
         command += "hl.dispatch(hl.dsp.focus({ workspace = " + selector + " }))";
+        if (windowCommand(address))
+            command += "; " + windowCommand(address);
         Language.execDetached(["hyprctl", "eval", command]);
     }
     function scrollWorkspace(direction) {
@@ -99,6 +127,8 @@ Scope {
 
             // Keep it visually lightweight like the power button.
             fill: "transparent"
+            tiled: DesktopStyle.skyline
+            bare: true
             hoverFill: Appearance.hover
             hoverInk: Theme.accent
             icon: ""
@@ -119,10 +149,30 @@ Scope {
             }
         }
     }
-    // A segment per workspace of this screen, then the special ones, straight on the bar. The
+    readonly property Component workspacesComponent: DesktopStyle.skyline ? plansComponent : segmentsComponent
+    // Skyline: a tile per workspace with the plan of its windows.
+    readonly property Component plansComponent: Component {
+        Row {
+            anchors.verticalCenter: parent.verticalCenter
+            height: Appearance.barControlHeight
+            spacing: 6
+
+            Repeater {
+                model: group.segmentNames ? group.segmentNames.split("\n") : []
+
+                WorkspaceMap {
+                    required property string modelData
+
+                    group: group
+                    workspace: modelData
+                }
+            }
+        }
+    }
+    // The other styles: a segment per workspace of this screen, then the special ones, straight on the bar. The
     // current one has the pill, and in it the button of its layout; the other numbered ones
     // show what is open in them.
-    readonly property Component workspacesComponent: Component {
+    readonly property Component segmentsComponent: Component {
         Item {
             anchors.verticalCenter: parent.verticalCenter
             height: Appearance.barControlHeight

@@ -14,6 +14,8 @@ Scope {
     readonly property string barMaterial: ["none", "clear"].includes(snapshot.barMaterial) ? "none" : snapshot.barMaterial === "gradient" ? "gradient" : "glass"
     readonly property string archLogoMode: snapshot.archLogoMode === "original" ? "original" : "theme"
     readonly property string workspaceNameMode: snapshot.workspaceNameMode === "accent" ? "accent" : "neutral"
+    // Skyline draws a plan of each workspace; its number is optional.
+    readonly property bool workspaceNameShown: snapshot.workspaceNameShown === true
     readonly property bool workspaceNameBold: snapshot.workspaceNameBold !== false
     readonly property bool workspaceNameItalic: snapshot.workspaceNameItalic === true
     readonly property bool workspaceNameOutline: snapshot.workspaceNameOutline === true
@@ -133,7 +135,7 @@ Scope {
     }
 
     function setWorkspaceNameStyle(key, value) {
-        if (!ready || !["workspaceNameBold", "workspaceNameItalic", "workspaceNameOutline"].includes(key) || typeof value !== "boolean")
+        if (!ready || !["workspaceNameShown", "workspaceNameBold", "workspaceNameItalic", "workspaceNameOutline"].includes(key) || typeof value !== "boolean")
             return;
         error = "";
         const patch = {version: 1};

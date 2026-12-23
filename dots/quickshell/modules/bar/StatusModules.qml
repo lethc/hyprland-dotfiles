@@ -101,7 +101,7 @@ GridLayout {
     Component.onCompleted: Qt.callLater(publishPreview)
     columns: Math.max(1, orderedKeys.length)
     rows: 1
-    columnSpacing: Appearance.barControlSpacing
+    columnSpacing: DesktopStyle.skyline ? 6 : Appearance.barControlSpacing
     rowSpacing: 0
     height: Appearance.barControlHeight
 
@@ -145,7 +145,8 @@ GridLayout {
             control: BarTile {
                 id: extraTile
                 readonly property var info: status.controlProvider.dataFor(extra.modelData)
-                implicitWidth: 28
+                tiled: DesktopStyle.skyline
+                implicitWidth: tiled ? 24 : 28
                 implicitHeight: 20
                 icon: info.iconSource ? "" : info.icon || "widgets"
                 interactive: true
@@ -215,6 +216,8 @@ GridLayout {
         reorderSurface: status
         control: StatusTile {
             anchors.verticalCenter: parent.verticalCenter
+            tiled: DesktopStyle.skyline
+            bare: true
             implicitWidth: 18
             icon: AppearanceSettings.trayExpanded ? "chevron_right" : "chevron_left"
             interactive: true
@@ -229,7 +232,7 @@ GridLayout {
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
-        control: StatusTile {
+        control: BarCell {
             id: vpnTile
             busy: status.vpn.busy
             anchors.verticalCenter: parent.verticalCenter
@@ -263,7 +266,7 @@ GridLayout {
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
-        control: StatusTile {
+        control: BarCell {
             id: bluetoothTile
             readonly property bool problem: status.bluetooth.summary === "problem"
             anchors.verticalCenter: parent.verticalCenter
@@ -295,7 +298,7 @@ GridLayout {
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
-        control: StatusTile {
+        control: BarCell {
             Accessible.name: "Filtro de luz azul: " + (status.sunset.enabled ? "activado" : "desactivado")
             anchors.verticalCenter: parent.verticalCenter
             emphasized: status.sunset.enabled
@@ -316,7 +319,7 @@ GridLayout {
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
-        control: StatusTile {
+        control: BarCell {
             icon: "present_to_all"
             interactive: true
             emphasized: PresentationMode.active
@@ -332,11 +335,12 @@ GridLayout {
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
-        control: StatusTile {
+        control: BarCell {
             anchors.verticalCenter: parent.verticalCenter
             icon: status.desktop.audioIcon
             interactive: true
             label: status.desktop.audioStatus ? String(status.desktop.audioStatus.percentage) : "—"
+            level: status.desktop.audioStatus && status.desktop.audioStatus.alt !== "mute" ? Number(status.desktop.audioStatus.percentage) / 100 : -1
             volumeControls: true
             tooltipText: "Volumen · " + label + Language.t("% · Clic: ajustes de audio · Clic derecho: silenciar · Rueda: ajustar")
 
@@ -351,7 +355,7 @@ GridLayout {
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
         visible: status.showControl("battery") && UPower.displayDevice.isLaptopBattery
-        control: StatusTile {
+        control: BarCell {
             id: batteryTile
 
             readonly property var device: UPower.displayDevice
@@ -360,8 +364,15 @@ GridLayout {
 
             Accessible.name: description
             anchors.verticalCenter: parent.verticalCenter
-            icon: ""
-            implicitWidth: 30
+            // Low and unplugged asks for attention. In a tile, the tile is the battery.
+            readonly property bool plugged: !UPower.onBattery
+            ink: tone
+            hoverInk: tone
+            tone: plugged || device.percentage > .2 ? Theme.text : device.percentage > .1 ? Theme.orange : Theme.red
+            icon: !tiled ? "" : plugged ? "bolt" : "battery_full"
+            label: tiled ? String(Math.round(device.percentage * 100)) : ""
+            level: device.percentage
+            implicitWidth: tiled ? labelContentWidth : 30
             interactive: true
             tooltipText: description
             visible: device.isLaptopBattery
@@ -370,9 +381,10 @@ GridLayout {
 
             BatteryGlyph {
                 anchors.centerIn: parent
+                visible: !batteryTile.tiled
                 charging: batteryTile.charging
                 percentage: batteryTile.device.percentage
-                plugged: !UPower.onBattery
+                plugged: batteryTile.plugged
             }
         }
     }
@@ -381,7 +393,7 @@ GridLayout {
         visible: reorderKey !== ""
         column: status.columnFor(reorderKey)
         reorderSurface: status
-        control: StatusTile {
+        control: BarCell {
             id: systemTile
             readonly property string metricKey: "cpu"
             readonly property string cpu: status.desktop.cpu === "—" ? "—" : status.desktop.cpu + "%"
@@ -408,6 +420,7 @@ GridLayout {
             id: ramTile
             metricKey: "ram"
             title: "RAM"
+            tiled: DesktopStyle.skyline
 
             anchors.verticalCenter: parent.verticalCenter
             label: status.desktop.memory === "—" ? "—" : status.desktop.memory + "%"
@@ -429,6 +442,7 @@ GridLayout {
             id: diskTile
             metricKey: "disk"
             title: Language.tr("DISCO", "DISK")
+            tiled: DesktopStyle.skyline
             anchors.verticalCenter: parent.verticalCenter
             label: status.desktop.disk ? status.desktop.disk.percentage + "%" : "—"
             symbol: "storage"
@@ -449,6 +463,7 @@ GridLayout {
             id: cpuTile
             metricKey: "cpu"
             title: "CPU"
+            tiled: DesktopStyle.skyline
             anchors.verticalCenter: parent.verticalCenter
             label: status.desktop.cpu + (status.desktop.cpu === "—" ? "" : "%")
             symbol: "speed"
@@ -465,13 +480,13 @@ GridLayout {
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
-        control: StatusTile {
+        control: BarCell {
             id: networkRateTile
             readonly property string metricKey: "network-speed"
             readonly property string download: Rate.format(status.desktop.networkTraffic?.download)
             readonly property string upload: Rate.format(status.desktop.networkTraffic?.upload)
 
-            implicitWidth: Math.ceil(rateWidth.advanceWidth) + 10
+            implicitWidth: tiled ? 45 : Math.ceil(rateWidth.advanceWidth) + 10
             interactive: true
             secondaryClick: true
             tooltipText: Language.tr("Descarga", "Download") + " · " + download + "\n"
@@ -485,7 +500,16 @@ GridLayout {
                 font.family: Appearance.uiFont; font.pixelSize: 9; font.bold: true
                 text: "↓ 1000 Mbps"
             }
+            Loader {
+                anchors.centerIn: parent
+                active: networkRateTile.tiled
+                sourceComponent: NetworkSpark {
+                    download: status.desktop.metricHistory.download
+                    upload: status.desktop.metricHistory.upload
+                }
+            }
             Column {
+                visible: !networkRateTile.tiled
                 anchors.centerIn: parent
                 width: rateWidth.advanceWidth
                 Text {
@@ -515,7 +539,7 @@ GridLayout {
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
-        control: StatusTile {
+        control: BarCell {
             id: updatesTile
             busy: status.updates.busy || status.updates.upgrading
             anchors.verticalCenter: parent.verticalCenter
@@ -545,7 +569,7 @@ GridLayout {
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
-        control: StatusTile {
+        control: BarCell {
             id: themeTile
             busy: Theme.busy
             Accessible.name: "Cambiar tema: " + Theme.displayName
@@ -569,7 +593,7 @@ GridLayout {
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
-        control: StatusTile {
+        control: BarCell {
             id: powerTile
 
             anchors.verticalCenter: parent.verticalCenter
@@ -590,7 +614,7 @@ GridLayout {
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
-        control: StatusTile {
+        control: BarCell {
             hoverFill: Appearance.hover
             Accessible.name: Language.t("Conexión a internet")
             icon: status.network.status.icon
@@ -608,7 +632,7 @@ GridLayout {
         column: status.columnFor(reorderKey)
         reorderSurface: status
         onDropped: (key, positionX) => status.drop(key, positionX)
-        control: StatusTile {
+        control: BarCell {
             hoverFill: Appearance.hover
             Accessible.name: Language.t("Ajustes rápidos")
             fill: status.controlProvider.shown ? Appearance.selection : "transparent"

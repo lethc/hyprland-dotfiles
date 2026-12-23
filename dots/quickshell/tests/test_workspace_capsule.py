@@ -11,12 +11,12 @@ RUNNER = Path('/usr/lib/qt6/bin/qmltestrunner')
 
 SINGLETONS = {
     'Theme': 'property color text: "white"; property color accent: "blue"; property color background: "black"; property color muted: "gray"; function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) } function contrast(a, b) { return 1 }',
-    'Appearance': 'property color hover: "gray"; property color pressed: "gray"; property color selection: "blue"; property int barControlHeight: 20; property int barControlSpacing: 8; property string uiFont: "sans"',
-    'DesktopStyle': 'property bool i3: false; property bool kali: false; property bool deepin: false',
+    'Appearance': 'property color hover: "gray"; property color pressed: "gray"; property color barCell: "gray"; property color selection: "blue"; property int barControlHeight: 20; property int barControlSpacing: 8; property string uiFont: "sans"',
+    'DesktopStyle': 'property bool i3: false; property bool kali: false; property bool deepin: false; property bool skyline: false',
     'Language': 'property var commands: []; function t(s) { return s } function tr(es, en) { return es } function execDetached(c) { commands = commands.concat([c.join(" ")]) }',
     'BarLayout': 'property bool unlocked: false',
     'DockConfig': 'property string minimizedWorkspace: "special:minimized"',
-    'AppearanceSettings': 'property string workspaceNameMode: "neutral"; property bool workspaceNameBold: true; property bool workspaceNameItalic: false; property bool workspaceNameOutline: false',
+    'AppearanceSettings': 'property string workspaceNameMode: "neutral"; property bool workspaceNameBold: true; property bool workspaceNameItalic: false; property bool workspaceNameOutline: false; property bool workspaceNameShown: false',
     'DesktopEntries': 'function heuristicLookup(id) { return id ? {name: "App " + id, icon: id} : null }',
     'Quickshell': 'function env(name) { return "/x" }',
     'Hyprland': 'property var spaces: []; property var windows: []; readonly property var workspaces: ({values: spaces}); readonly property var toplevels: ({values: windows})',
@@ -81,6 +81,45 @@ TestCase {
   barWindow.taskWorkspaceName = "special:notes"; tryVerify(() => hovers.slice(-1)[0] === false);
   compare(segments().map(s => layoutOf(s).visible), [false, false, false, true]);
  }
+ // Skyline: the plan of each workspace instead of its numeral and icons.
+ function plans(list) {
+  barWindow.monitor = {lastIpcObject: {x: 1920, y: 515, width: 1366, height: 768, scale: 1, transform: 0, reserved: [0, 24, 0, 0]}};
+  Hyprland.windows = list.map(w => ({workspace: {name: w[0]}, wayland: {appId: w[1], activated: !!w[4]},
+   lastIpcObject: {address: w[1], at: w[2], size: w[3], floating: false, fullscreen: 0, focusHistoryID: w[4] ? 0 : 1}}));
+  DesktopStyle.skyline = true; waitForPolish(test); wait(250);
+ }
+ function cleanup() { DesktopStyle.skyline = false; barWindow.monitor = null; AppearanceSettings.workspaceNameShown = false; BarLayout.unlocked = false }
+ function maps() { return capsule.item.children.filter(c => c.modelData !== undefined) }
+ readonly property var three: [["3", "0xa", [1920, 539], [820, 744], true], ["3", "0xb", [2740, 539], [546, 744]], ["4", "0xc", [1920, 539], [1366, 744]], ["special:notes", "0xd", [0, 0], [10, 10]]]
+ function test_a_workspace_is_the_plan_of_its_windows() {
+  plans(three); const m = maps();
+  compare(m.map(s => s.modelData), ["3", "4", "10", "special:notes"]);
+  compare(m.map(s => s.width), [34, 34, 34, 24]); compare(m.map(s => s.pieces.length), [2, 1, 0, 0]);
+  compare(m[0].pieces.map(p => [p.x, p.width, p.active]), [[0, 16, true], [17, 11, false]]);
+  compare(m[0].outline.a, .75); compare(m[1].outline.a, 0);
+  compare(m[1].tooltipText, "Espacio IV · App 0xc"); compare(m[0].tooltipText, "");
+ }
+ function test_a_click_on_the_plan_goes_to_that_window() {
+  plans(three); const m = maps();
+  mouseClick(m[0], 25, 10); verify(Language.commands[0].includes('address:0xb')); verify(!Language.commands[0].includes("workspace =")); compare(asked, []);
+  mouseClick(m[0], 8, 10); compare(asked, ["windows"]);
+  mouseClick(m[1], 8, 10); verify(Language.commands[1].includes("workspace = 4") && Language.commands[1].includes("address:0xc"));
+  mouseClick(m[2], 8, 10); verify(Language.commands[2].includes("workspace = 10")); verify(!Language.commands[2].includes("address:"));
+  mouseClick(m[3], 8, 10); verify(Language.commands[3].includes('toggle_special("notes")'));
+  mouseClick(m[1], 8, 10, Qt.RightButton); compare(asked, ["windows", "menu"]);
+ }
+ function test_only_the_current_plan_opens_the_layouts() {
+  plans(three); const m = maps();
+  mouseMove(m[1], 8, 10); wait(450); compare(asked, []);
+  mouseMove(m[0], 8, 10); tryVerify(() => asked.length === 1); compare(asked, ["layout"]); compare(hovers.slice(-1), [true]);
+  mouseMove(test, 590, 35); tryVerify(() => hovers.slice(-1)[0] === false);
+  BarLayout.unlocked = true; mouseMove(m[0], 9, 10); wait(450); compare(asked, ["layout"]);
+ }
+ function test_the_number_is_optional() {
+  plans(three); AppearanceSettings.workspaceNameShown = true; waitForPolish(test); wait(50);
+  const m = maps(); compare(m[1].x, Math.round(m[1].x)); verify(m[0].width > 40); compare(m[3].width, 24);
+  mouseClick(m[0], m[0].width - 6, 10); verify(Language.commands[0].includes('address:0xb'));
+ }
  function test_segments_survive_a_new_window() {
   const before = segments()[1]; windows({"4": ["foot", "other"]});
   verify(segments()[1] === before); compare(before.apps.shown, ["foot", "other"]);
@@ -117,13 +156,15 @@ class WorkspaceCapsuleTests(unittest.TestCase):
                 (root / f'core/{name}.qml').write_text(f'pragma Singleton\nimport QtQuick\nQtObject {{ {body} }}\n')
             (root / 'core/qmldir').write_text(''.join(f'singleton {name} 1.0 {name}.qml\n' for name in SINGLETONS))
             shutil.copyfile(ROOT / 'core/WorkspaceApps.js', root / 'core/WorkspaceApps.js')
-            shutil.copyfile(ROOT / 'widgets/BarTile.qml', root / 'widgets/BarTile.qml')
+            shutil.copyfile(ROOT / 'core/WorkspaceMap.js', root / 'core/WorkspaceMap.js')
+            for name in ('BarTile', 'BarPlate'):
+                shutil.copyfile(ROOT / f'widgets/{name}.qml', root / f'widgets/{name}.qml')
             for name, body in {'AppIcon': 'property string iconSource; property size sourceSize',
                                'SurfaceEdge': 'property real radius; property real strength', 'ArchLogo': '',
                                'BarTooltip': 'property var target; property string text; property bool hovered',
                                'BusyCursor': 'property bool busy'}.items():
                 (root / f'widgets/{name}.qml').write_text(f'import QtQuick\nItem {{ {body} }}\n')
-            for name in ('WorkspaceGroup', 'WorkspaceLayoutButton'):
+            for name in ('WorkspaceGroup', 'WorkspaceMap', 'WorkspaceLayoutButton'):
                 source = (ROOT / f'modules/bar/{name}.qml').read_text()
                 source = source.replace('import Quickshell.Hyprland\n', '').replace('import Quickshell\n', '').replace('"../../', '"../')
                 (root / f'bar/{name}.qml').write_text(source)

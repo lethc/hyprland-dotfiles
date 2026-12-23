@@ -36,6 +36,14 @@ function format(date, locale, snapshot) {
     if (!s.clock24Hour && !s.clockShowPeriod) text = text.replace(/\s+(?:a\.?\s*m\.?|p\.?\s*m\.?)\b\.?/ig, "");
     return text;
 }
+// The day and the time apart, in the chosen order, for a clock that writes them differently.
+function pieces(date, locale, snapshot) {
+    const s = settings(snapshot);
+    const time = s.clockShowTime ? format(date, locale, Object.assign({}, s, {clockShowWeekday: false, clockShowDate: false})) : "";
+    const day = s.clockShowWeekday || s.clockShowDate ? format(date, locale, Object.assign({}, s, {clockShowTime: false})) : "";
+    const both = [{text: day, time: false}, {text: time, time: true}];
+    return (s.clockOrder === "time-date" ? both.reverse() : both).filter(piece => piece.text);
+}
 function validChange(snapshot, key, value) {
     const booleans = ["clockShowWeekday", "clockShowDate", "clockShowYear", "clockShowTime", "clockShowSeconds", "clockShowPeriod", "clock24Hour"];
     const enums = {clockWeekdayStyle: ["short", "long"], clockDateFormat: ["text", "dmy", "mdy"], clockOrder: ["date-time", "time-date"]};

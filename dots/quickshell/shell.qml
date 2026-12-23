@@ -40,6 +40,10 @@ ShellRoot {
         enabled: startup.ready
     }
 
+    WindowGeometry {
+        enabled: startup.ready && DesktopStyle.skyline
+    }
+
     SnapState {
         id: snap
         enabled: startup.ready

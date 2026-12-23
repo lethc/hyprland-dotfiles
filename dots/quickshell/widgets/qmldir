@@ -6,6 +6,8 @@ AppIcon 1.0 AppIcon.qml
 BarInkLayer 1.0 BarInkLayer.qml
 BarInkShader 1.0 BarInkShader.qml
 BarTile 1.0 BarTile.qml
+BarPlate 1.0 BarPlate.qml
+BarCell 1.0 BarCell.qml
 BarReorderItem 1.0 BarReorderItem.qml
 StatusTile 1.0 StatusTile.qml
 RingMetric 1.0 RingMetric.qml

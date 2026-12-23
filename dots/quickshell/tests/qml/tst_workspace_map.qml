@@ -1,0 +1,57 @@
+import QtQuick
+import QtTest
+import "../../core/WorkspaceMap.js" as Plan
+import "../../core/TaskbarFit.js" as Fit
+import "../../core/ClockFormat.js" as Clock
+
+TestCase {
+    name: "WorkspaceMap"
+    readonly property var screen: ({x: 1920, y: 515, width: 1366, height: 768, scale: 1, transform: 0, reserved: [0, 24, 0, 0]})
+    readonly property var box: Plan.area(screen)
+
+    function win(address, at, size, extra) {
+        return Object.assign({address: address, at: at, size: size, order: 5}, extra || {});
+    }
+    function plan(windows) {
+        return Plan.pieces(windows, box, 28, 12);
+    }
+    function test_the_area_leaves_out_the_bar() {
+        compare(box, {x: 1920, y: 539, width: 1366, height: 744});
+        compare(Plan.area({x: 0, y: 0, width: 2560, height: 1440, scale: 2, transform: 1, reserved: [0, 24, 0, 60]}), {x: 0, y: 24, width: 720, height: 1196});
+        compare(Plan.area(null), null); compare(Plan.pieces([win("0xa", [0, 0], [9, 9])], null, 28, 12), []);
+    }
+    function test_tiled_windows_have_a_pixel_between_them() {
+        const p = plan([win("0xa", [1920, 539], [683, 744], {active: true}), win("0xb", [2603, 539], [683, 372]), win("0xc", [2603, 911], [683, 372])]);
+        compare(p.map(w => [w.x, w.y, w.width, w.height]), [[0, 0, 13, 12], [14, 0, 14, 5], [14, 6, 14, 6]]);
+        compare(p.map(w => w.active), [true, false, false]); verify(!p.some(w => w.over));
+    }
+    function test_covered_windows_show_as_a_stack() {
+        const full = [[1920, 539], [1366, 744]];
+        const p = plan([win("0xa", ...full, {order: 0}), win("0xb", ...full, {order: 1}), win("0xc", ...full, {order: 2}), win("0xd", ...full, {order: 3})]);
+        compare(p.map(w => w.address), ["0xa", "0xb", "0xc"]);
+        compare(p.map(w => [w.x, w.y, w.width, w.height]), [[0, 4, 28, 8], [2, 2, 24, 1], [4, 0, 20, 1]]);
+        // A cascade steps less than what can be drawn: a stack too.
+        compare(plan([win("0xa", [2057, 636], [1092, 582], {floating: true, order: 1}), win("0xb", [2096, 675], [1092, 582], {floating: true, order: 0})]).filter(w => w.height === 1).map(w => w.address), ["0xa"]);
+    }
+    function test_a_floating_window_is_over_the_tiled_ones() {
+        const p = plan([win("0xa", [1920, 539], [1366, 744], {order: 0}), win("0xb", [2200, 700], [600, 350], {floating: true, order: 9})]);
+        verify(p[1].z > p[0].z); verify(p[1].over); verify(!p[0].over);
+        compare(Plan.pieceAt(p, p[1].x + 2, p[1].y + 2).address, "0xb"); compare(Plan.pieceAt(p, 1, 11).address, "0xa");
+        compare(Plan.pieceAt(p, 60, 5), null);
+    }
+    function test_windows_out_of_the_screen_and_without_data() {
+        const p = plan([win("0xa", [9000, 539], [600, 744]), win("0xb", undefined, undefined), win("0xc", [1920, 539], [600, 744], {hidden: true})]);
+        compare(p.map(w => [w.address, w.x, w.width]), [["0xa", 26, 2]]);
+    }
+    function test_one_name_at_most() {
+        compare(Fit.fit([80, 80], 1, 500, true).mode, "active"); compare(Fit.fit([80, 80], 1, 500, false).mode, "names");
+        compare(Fit.fit([80], -1, 500, true).mode, "names"); compare(Fit.fit([80, 80], -1, 500, true).mode, "icons");
+    }
+    function test_the_clock_in_pieces() {
+        const date = new Date(2026, 11, 23, 7, 5), es = Qt.locale("es_PE");
+        const p = Clock.pieces(date, es, {clock24Hour: true});
+        compare(p.map(x => x.time), [false, true]); compare(p[1].text, "07:05"); verify(!p[0].text.includes("07:05"));
+        compare(Clock.pieces(date, es, {clock24Hour: true, clockOrder: "time-date"})[0].text, "07:05");
+        compare(Clock.pieces(date, es, {clockShowTime: false}).length, 1);
+    }
+}

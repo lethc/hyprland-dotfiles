@@ -8,6 +8,12 @@ Rectangle {
 
     // Shows the working pointer over the tile while its action loads.
     property bool busy: false
+    // On a tile of the Skyline bar (BarPlate); a bare one only shows it under the pointer.
+    property bool tiled: false
+    property bool bare: false
+    // How full the tile is, 0 to 1, in the tone's colour.
+    property real level: -1
+    property color tone: Theme.text
     property bool emphasized: false
     property color fill: "transparent"
     property color hoverFill: Appearance.hover
@@ -15,6 +21,7 @@ Rectangle {
     readonly property bool hovered: mouse.containsMouse
     // Where the pointer is, for a tile whose halves do different things.
     readonly property alias pointerX: mouse.mouseX
+    readonly property alias pointerY: mouse.mouseY
     property string icon: ""
     property int iconSize: 16
     property color ink: Theme.text
@@ -35,10 +42,10 @@ Rectangle {
     signal volumeStep(int direction)
 
     border.color: outline
-    border.width: outline.a > 0 ? 1 : 0
-    color: interactive && mouse.pressed ? Appearance.pressed : interactive && mouse.containsMouse ? hoverFill : fill
+    border.width: !tiled && outline.a > 0 ? 1 : 0
+    color: tiled ? "transparent" : interactive && mouse.pressed ? Appearance.pressed : interactive && mouse.containsMouse ? hoverFill : fill
     implicitHeight: Appearance.barControlHeight
-    implicitWidth: label.length === 0 ? implicitHeight : caption.implicitWidth + padding * 2
+    implicitWidth: label.length === 0 ? (tiled ? 24 : implicitHeight) : caption.implicitWidth + padding * 2
     radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 3 : DesktopStyle.deepin?4:height/2)
 
     Behavior on color {
@@ -47,12 +54,22 @@ Rectangle {
         }
     }
 
+    BarPlate {
+        visible: tile.tiled
+        base: tile.fill.a > 0 ? tile.fill : tile.bare ? "transparent" : Appearance.barCell
+        border.color: tile.outline
+        border.width: tile.outline.a > 0 ? 1 : 0
+        hovered: tile.interactive && mouse.containsMouse
+        level: tile.level
+        pressed: tile.interactive && mouse.pressed
+        tone: tile.tone
+    }
     SurfaceEdge {
         objectName:"bar-hover-rim"
         anchors.fill: parent
         radius: tile.radius
         strength: .5
-        visible: !DesktopStyle.kali && !DesktopStyle.deepin && tile.interactive && mouse.containsMouse
+        visible: !tile.tiled && !DesktopStyle.kali && !DesktopStyle.deepin && tile.interactive && mouse.containsMouse
     }
     Row {
         id: caption
@@ -83,7 +100,7 @@ Rectangle {
             color: tile.interactive && mouse.containsMouse ? tile.hoverInk : tile.ink
             font.family: Appearance.uiFont
             font.pixelSize: tile.textSize
-            font.weight: Font.Medium
+            font.weight: tile.tiled ? Font.Bold : Font.Medium
             horizontalAlignment: Text.AlignHCenter
             text: tile.label
             visible: tile.label.length > 0

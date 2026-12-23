@@ -10,6 +10,11 @@ Item {
     property string metricKey: "ram"
     property string title: "RAM"
     readonly property bool compact: AppearanceSettings.systemStatsMode !== "rings"
+    // On a tile of the Skyline bar: the icon and the number, and the tile fills with the value.
+    property bool tiled: false
+    readonly property bool cell: tiled && compact
+    readonly property bool known: isFinite(value) && label !== "—"
+    readonly property color tone: known && value >= .9 ? Theme.orange : Theme.text
     property string symbol: "memory"
     property string tooltipText: ""
     property real value: 0
@@ -18,13 +23,57 @@ Item {
     signal clicked
 
     implicitHeight: Appearance.barControlHeight
-    implicitWidth: (compact ? Math.max(compactTitle.implicitWidth, compactValue.implicitWidth) : content.implicitWidth) + 8
+    implicitWidth: cell ? cellContent.implicitWidth + 10 : (compact ? Math.max(compactTitle.implicitWidth, compactValue.implicitWidth) : content.implicitWidth) + 8
 
     onValueChanged: ring.requestPaint()
     onInkChanged: ring.requestPaint()
 
+    BarPlate {
+        visible: metric.tiled
+        hovered: hover.containsMouse
+        level: metric.cell && metric.known ? metric.value : -1
+        pressed: hover.pressed
+        tone: metric.tone
+    }
+    Row {
+        id: cellContent
+
+        anchors.centerIn: parent
+        height: parent.height
+        spacing: 3
+        visible: metric.cell
+
+        Text {
+            height: parent.height
+            verticalAlignment: Text.AlignVCenter
+            renderType: Text.CurveRendering
+            color: metric.tone
+            font.family: "Material Symbols Rounded"
+            font.pixelSize: 14
+            text: metric.symbol
+        }
+        Text {
+            // Room for any two digits: the bar would shift with each reading of the CPU.
+            width: Math.max(Math.ceil(implicitWidth), Math.ceil(digits.advanceWidth) + 1)
+            height: parent.height
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            renderType: Text.CurveRendering
+            color: Theme.text
+            font: digits.font
+            text: metric.label.replace("%", "")
+        }
+        TextMetrics {
+            id: digits
+            font.family: Appearance.uiFont
+            font.pixelSize: 11
+            font.bold: true
+            text: "00"
+        }
+    }
     Rectangle {
         anchors.fill: parent
+        visible: !metric.tiled
         color: hover.pressed ? Appearance.pressed : hover.containsMouse ? Appearance.hover : "transparent"
         // Same shape as BarTile, so every bar button highlights alike.
         radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 3 : DesktopStyle.deepin ? 4 : height / 2)
@@ -95,7 +144,7 @@ Item {
     }
     Column {
         anchors.centerIn: parent
-        visible: metric.compact
+        visible: metric.compact && !metric.cell
         spacing: -1
         Text {
             renderType: Text.CurveRendering
