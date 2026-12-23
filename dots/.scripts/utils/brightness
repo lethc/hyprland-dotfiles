@@ -2,6 +2,8 @@
 # Brightness of the laptop's panel in steps of 10 %, through logind: it needs neither root nor
 # another package. The bar then shows the level; without the bar only the brightness changes.
 #   brightness up|down
+# Dimming for a while, for a reason ("idle", "battery") that keeps its own memory:
+#   brightness dim REASON PERCENT    brightness restore REASON
 
 root=${BACKLIGHT_ROOT:-/sys/class/backlight}
 shopt -s nullglob
@@ -13,16 +15,46 @@ device=${devices[0]}
 exec 9>"${XDG_RUNTIME_DIR:-/tmp}/hypr-brightness.lock"
 flock -w 2 9 || exit 1
 max=$(<"$device/max_brightness")
-percent=$((($(<"$device/brightness") * 100 + max / 2) / max))
+now=$(<"$device/brightness")
+set_level() {
+  busctl call org.freedesktop.login1 /org/freedesktop/login1/session/auto org.freedesktop.login1.Session \
+    SetBrightness ssu backlight "${device##*/}" "$1"
+}
+memory=${XDG_RUNTIME_DIR:-/tmp}/hypr-brightness
+if [[ $1 == dim || $1 == restore ]]; then
+  [[ $2 =~ ^[a-z]+$ ]] || { echo "brightness: missing reason" >&2; exit 2; }
+  before= dimmed=
+  [ -f "$memory.$2" ] && read -r before dimmed <"$memory.$2"
+  if [ "$1" = dim ]; then
+    [[ $3 =~ ^[0-9]+$ ]] || { echo "brightness: missing percentage" >&2; exit 2; }
+    target=$((max * $3 / 100))
+    [[ -n $dimmed && $now == "$dimmed" ]] && exit 0 # already dimmed: keep the first memory
+    rm -f "$memory.$2"
+    ((now <= target)) && exit 0 # never brighter
+    set_level "$target" && echo "$now $target" >"$memory.$2"
+    exit
+  fi
+  [ -n "$dimmed" ] || exit 0
+  rm -f "$memory.$2"
+  # Another reason dimmed it further: it will go back to this one's earlier level.
+  for other in "$memory".*; do
+    [[ $other == *.lock ]] && continue
+    read -r level its <"$other"
+    [ "$level" = "$dimmed" ] && echo "$before $its" >"$other"
+  done
+  # A level chosen in the meantime stays.
+  [ "$now" != "$dimmed" ] || set_level "$before"
+  exit
+fi
+percent=$(((now * 100 + max / 2) / max))
 case "$1" in
   up) percent=$(((percent / 10 + 1) * 10)) ;;
   down) percent=$(((percent - 1) / 10 * 10)) ;;
-  *) echo "usage: brightness up|down" >&2; exit 2 ;;
+  *) echo "usage: brightness up|down|dim|restore" >&2; exit 2 ;;
 esac
 ((percent > 100)) && percent=100
 ((percent < 5)) && percent=5 # never black
-busctl call org.freedesktop.login1 /org/freedesktop/login1/session/auto org.freedesktop.login1.Session \
-  SetBrightness ssu backlight "${device##*/}" $((max * percent / 100)) || exit 1
+set_level $((max * percent / 100)) || exit 1
 flock -u 9
 quickshell ipc -p ~/.config/quickshell call brightness level "$percent" >/dev/null 2>&1 9>&-
 exit 0

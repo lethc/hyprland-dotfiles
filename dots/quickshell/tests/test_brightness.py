@@ -51,6 +51,54 @@ class BrightnessTests(unittest.TestCase):
             self.assertEqual(process.wait(10), 0)
         self.assertEqual(round(int((self.panel / 'brightness').read_text()) * 100 / 65535), 50)
 
+    def run_script(self, *arguments):
+        return subprocess.run([str(SCRIPT), *arguments], env=self.environment, capture_output=True, timeout=10).returncode
+
+    def level(self):
+        return round(int((self.panel / 'brightness').read_text()) * 100 / 65535)
+
+    def test_dimming_goes_back_to_the_exact_level_without_showing_it(self):
+        self.after(70, 'up')
+        (self.panel / 'brightness').write_text('43210\n')
+        (self.folder / 'shown').unlink()
+        for _ in range(2):  # a second one must not remember the dimmed level
+            self.assertEqual(self.run_script('dim', 'idle', '10'), 0)
+            self.assertEqual(self.level(), 10)
+        self.assertEqual(self.run_script('restore', 'idle'), 0)
+        self.assertEqual((self.panel / 'brightness').read_text(), '43210\n')
+        self.assertFalse((self.folder / 'shown').exists())
+        self.assertEqual([path.name for path in self.folder.glob('hypr-brightness.*')], ['hypr-brightness.lock'])
+
+    def test_dimming_never_brightens_and_a_level_chosen_meanwhile_stays(self):
+        self.after(10, 'down')
+        self.run_script('dim', 'idle', '10')
+        self.assertEqual(self.level(), 5)
+        self.run_script('restore', 'idle')
+        self.assertEqual(self.level(), 5)
+        self.after(90, 'up')
+        self.run_script('dim', 'battery', '15')
+        self.start('up').wait(10)
+        self.run_script('restore', 'battery')
+        self.assertEqual(self.level(), 20)
+
+    def test_idle_and_low_battery_together(self):
+        for first, second in (('idle', 'battery'), ('battery', 'idle')):
+            with self.subTest(first_restored=first):
+                self.after(90, 'up')
+                self.run_script('dim', 'battery', '15')
+                self.run_script('dim', 'idle', '10')
+                self.run_script('restore', first)
+                self.assertEqual(self.level(), 15 if first == 'idle' else 10)
+                self.run_script('restore', second)
+                self.assertEqual(self.level(), 100)
+
+    def test_a_wrong_request_changes_nothing(self):
+        self.after(50, 'up')
+        for arguments in (('dim',), ('dim', 'idle'), ('dim', '../x', '10'), ('dim', 'idle', 'x'), ('restore',)):
+            self.assertEqual(self.run_script(*arguments), 2)
+        self.assertEqual(self.run_script('restore', 'idle'), 0)
+        self.assertEqual(self.level(), 60)
+
     def test_without_a_backlight_or_a_direction_nothing_changes(self):
         self.after(50, 'up')
         self.assertEqual(self.start('sideways').wait(10), 2)
