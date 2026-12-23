@@ -20,6 +20,7 @@ TestCase {
         compare(rows.workspaceNameBold.defaultValue, "Sí");
         compare(rows.workspaceNameOutline.defaultValue, "No");
         compare(rows.clockShowSeconds.defaultValue, "No");
+        compare(rows.clockWeekdayStyle.defaultValue, "Día abreviado"); verify(!rowsById(Report.report({appearance: {clockWeekdayStyle: "short"}}, false, [])).clockWeekdayStyle.changed); verify(rowsById(Report.report({appearance: {clockWeekdayStyle: "long"}}, false, [])).clockWeekdayStyle.changed);
         compare(rows["control:clock"].defaultValue, "Solo en la barra");
         compare(rows["control:network"].defaultValue, "Barra y panel");
         compare(rows["control:bluetooth"].defaultValue, "Solo en la barra");

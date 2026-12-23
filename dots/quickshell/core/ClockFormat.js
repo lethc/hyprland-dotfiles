@@ -10,7 +10,7 @@ function settings(snapshot) {
         clockShowSeconds: s.clockShowSeconds === true,
         clockShowPeriod: s.clockShowPeriod !== false,
         clock24Hour: s.clock24Hour === true,
-        clockWeekdayStyle: s.clockWeekdayStyle === "short" ? "short" : "long",
+        clockWeekdayStyle: s.clockWeekdayStyle === "long" ? "long" : "short",
         clockDateFormat: ["dmy", "mdy"].includes(s.clockDateFormat) ? s.clockDateFormat : "text",
         clockOrder: s.clockOrder === "time-date" ? "time-date" : "date-time"
     };

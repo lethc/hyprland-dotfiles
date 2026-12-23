@@ -981,7 +981,7 @@ se conserva en Quicksettings. Abrir el panel oculta los avisos temporales visibl
 pantallas pequeñas o 452 px en las mayores. La lista conserva su propio scroll;
 ampliar un grupo no desplaza el calendario. Escape o clic fuera cierran el panel.
 
-Por defecto la fecha incluye el nombre completo del día, día/mes y hora de
+Por defecto la fecha incluye el nombre abreviado del día, día/mes y hora de
 12 horas con AM/PM en todos los monitores. Su clic derecho permite mostrar u
 ocultar día de la semana, día/mes, año, hora, segundos y AM/PM; escoger día completo
 o abreviado, fecha textual o numérica día/mes o mes/día, hora de 12/24 horas y hora
