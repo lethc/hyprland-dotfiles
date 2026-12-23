@@ -134,7 +134,7 @@ sonidos y los errores sin captura no reproducen el sonido de éxito.
 
 ## Material de la barra superior
 
-La barra de Skyline es de **cristal** por defecto (véase más abajo) o, si se prefiere, un **degradado**.
+La barra de Skyline es un **degradado** por defecto o, si se prefiere, de **cristal** (véase más abajo).
 El degradado es el fondo del tema, más oscuro en el borde superior de la pantalla, que se va desvaneciendo hacia abajo —sigue por debajo de la barra hasta dejar el
 wallpaper limpio— sin ninguna línea ni borde de blur donde acabe. `widgets/BarSurface.qml` dibuja
 su primer tramo (`widgets/BarFadeFill.qml`; opacidad `top · (1 − y/total)^1,4`, con `fadeBase`
@@ -146,7 +146,7 @@ Los controles, indicadores, aplicaciones y menú global comparten resaltados en 
 con el contorno de `SurfaceEdge`, animaciones breves y contraste adaptado al tema.
 Los demás estilos (Kali, Deepin, barra inferior) conservan su material plano con blur.
 Clic derecho en un espacio vacío de la barra → **Apariencia de la barra** permite elegir
-**Cristal** (por defecto), **Degradado** o **Sin efecto**, que elimina todo el material.
+**Degradado** (por defecto), **Cristal** o **Sin efecto**, que elimina todo el material.
 
 **Cristal** imita el Liquid Glass de Apple con capas de Qt, porque Qt no puede ver lo que hay tras la
 ventana para refractarlo (`widgets/BarGlassLayers.qml`): el compositor desenfoca el wallpaper bajo la
@@ -158,7 +158,7 @@ blur: `BarMaterialState` activa `quickshell-bar-glass` (corte alfa 0,1, porque e
 debajo del general) y desactiva `quickshell-bar-no-blur`. Las mismas reglas de texto legible valen
 para él: el tinte sube hasta la opacidad que pida el wallpaper. La elección
 se guarda en `state/appearance.json` (`barMaterial`: `glass`, `gradient` o `none`; los valores
-antiguos `clear` pasan a `none` y `standard`/`transparent`, y la ausencia de valor, a `glass`) y se aplica a ambos monitores.
+antiguos `clear` pasan a `none` y `standard`/`transparent` a `glass`; sin valor, `gradient`) y se aplica a ambos monitores.
 `BarMaterialState` activa la regla de Hyprland `quickshell-bar-no-blur` para el estilo Skyline salvo
 en Cristal, conservando el blur de los menús; otra regla (`quickshell-bar-fade`) mantiene sin blur las franjas.
 La preferencia se reaplica al iniciar Quickshell o recargar Hyprland; cambiarla

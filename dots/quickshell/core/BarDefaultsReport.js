@@ -57,7 +57,7 @@ function resetEdit(target, key) {
 function appearance(snapshot) {
     const s = snapshot || {};
     return {
-        barMaterial: ["none", "clear"].includes(s.barMaterial) ? "none" : s.barMaterial === "gradient" ? "gradient" : "glass",
+        barMaterial: ["none", "clear"].includes(s.barMaterial) ? "none" : ["glass", "standard", "transparent"].includes(s.barMaterial) ? "glass" : "gradient",
         barTheme: ["islands", "mix"].includes(s.barTheme) ? s.barTheme : "glass",
         archLogoMode: s.archLogoMode === "original" ? "original" : "theme",
         workspaceNameMode: s.workspaceNameMode === "accent" ? "accent" : "neutral",

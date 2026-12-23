@@ -13,7 +13,8 @@ TestCase {
         const groups = Report.report({}, false, []);
         compare(Report.changedCount(groups), 0);
         const rows = rowsById(groups);
-        compare(rows.barMaterial.defaultValue, "Cristal");
+        compare(rows.barMaterial.defaultValue, "Degradado"); compare(rows.barMaterial.edit.value, "gradient");
+        verify(rowsById(Report.report({appearance: {barMaterial: "glass"}}, false, [])).barMaterial.changed); verify(!rowsById(Report.report({appearance: {barMaterial: "gradient"}}, false, [])).barMaterial.changed);
         compare(rows.barTheme.defaultValue, "Vidrio"); compare(rows.barTheme.edit.options.map(o => o.value), ["glass", "islands", "mix"]);
         compare(rowsById(Report.report({appearance: {barTheme: "mix"}}, false, [])).barTheme.currentValue, "Mezcla"); verify(!rowsById(Report.report({appearance: {barTheme: "?"}}, false, [])).barTheme.changed);
         compare(rows.workspaceNameBold.defaultValue, "Sí");
@@ -44,7 +45,7 @@ TestCase {
         const rows = rowsById(Report.report({appearance: {barMaterial: "none", workspaceNameBold: false, clockOrder: "time-date"},
             controls: {monitorBars: {"eDP-1": []}}}, false, [{value: "g", label: "Google"}, {value: "y", label: "Yandex"}]));
         compare(rows.barMaterial.edit.target, "appearance"); compare(rows.barMaterial.edit.type, "choice");
-        compare(rows.barMaterial.edit.value, "none"); compare(rows.barMaterial.edit.defaultRaw, "glass");
+        compare(rows.barMaterial.edit.value, "none"); compare(rows.barMaterial.edit.defaultRaw, "gradient");
         compare(rows.barMaterial.edit.options.map(o => o.value), ["glass", "gradient", "none"]);
         compare(rowsById(Report.report({appearance: {barMaterial: "gradient"}}, false, [])).barMaterial.edit.value, "gradient");
         // What an older version saved for the see-through bar is the same choice as now.
