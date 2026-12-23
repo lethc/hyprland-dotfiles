@@ -320,31 +320,35 @@ class ManagerTests(ManagerFixture, unittest.TestCase):
 
     def test_a_tick_that_changes_nothing_does_not_walk_the_icon_theme_again(self):
         import icon_runtime
+
+        def full(walk):  # leaving out the few icons of the generated theme
+            return sum(call.kwargs.get('inherited', True) for call in walk.call_args_list)
+
         self.manager.change('set', 'revolution-dark')
         generated = self.state / 'generated/icon-map.json'
         first = generated.read_text()
         with patch('icon_runtime.icon_map', wraps=icon_runtime.icon_map) as walk:
             for _ in range(3):
                 self.manager.change('tick')
-            self.assertEqual(walk.call_count, 0)
+            self.assertEqual(full(walk), 0)
             self.assertEqual(generated.read_text(), first)
             # An icon that appears in the theme in use is picked up by the next tick, once.
             (self.icons / 'Nirvana-Dark/places/scalable/brand-new.svg').write_text('<svg/>')
             self.manager.change('tick')
-            self.assertEqual(walk.call_count, 1)
+            self.assertEqual(full(walk), 1)
             self.assertIn('"brand-new"', generated.read_text())
             self.manager.change('tick')
-            self.assertEqual(walk.call_count, 1)
-            # Forcing a refresh, a missing map or another icon theme walk it again.
-            self.manager.change('set', 'revolution-dark', force=True)
-            self.assertEqual(walk.call_count, 2)
+            self.assertEqual(full(walk), 1)
+            # A missing map is written again from the kept one; a refresh walks the theme again.
+            whole = generated.read_text()
             generated.unlink()
             self.manager.change('tick')
-            self.assertEqual(walk.call_count, 3)
-            self.assertTrue(generated.is_file())
-            before = walk.call_count
+            self.assertEqual((full(walk), generated.read_text()), (1, whole))
+            self.manager.change('set', 'revolution-dark', force=True)
+            self.assertEqual((full(walk), generated.read_text()), (2, whole))
+            before = full(walk)
             self.manager.change('set', 'rose-dawn')
-            self.assertGreater(walk.call_count, before)
+            self.assertGreater(full(walk), before)
             self.assertIn('Nirvana-Accent', json.loads(generated.read_text())['folder'])
 
     def test_a_stamp_from_another_icon_theme_never_keeps_the_map(self):
@@ -352,10 +356,26 @@ class ManagerTests(ManagerFixture, unittest.TestCase):
         self.manager.change('set', 'revolution-dark')
         stamp = self.state / 'icon-map-stamp.json'
         manager_module.json_write(stamp, {'theme': 'Something-Else', 'fingerprint': 'x'})
-        with patch('icon_runtime.icon_map', wraps=icon_runtime.icon_map) as walk:
-            self.manager.change('tick')
-        self.assertEqual(walk.call_count, 1)
+        generated = self.state / 'generated/icon-map.json'
+        right = generated.read_text()
+        generated.write_text('{}')
+        self.manager.change('tick')
+        self.assertEqual(generated.read_text(), right)
         self.assertEqual(manager_module.read_json(stamp)['theme'], self.manager.status()['iconTheme'])
+
+    def test_a_new_accent_walks_only_the_icons_of_the_generated_theme(self):
+        import icon_runtime
+        for theme in ('revolution-dark', 'rose-dawn'):  # each mode's icons, once
+            self.manager.change('set', theme)
+        with patch('icon_runtime.icon_map', wraps=icon_runtime.icon_map) as walk:
+            for theme in ('rose-midnight', 'ocean', 'revolution-dark', 'rose-dawn'):
+                result = self.manager.change('set', theme)
+                self.assertTrue(result['iconTheme'].startswith('Nirvana-Accent-'))
+                self.assertEqual(json.loads((self.state / 'generated/icon-map.json').read_text()), icon_map(result['iconTheme']))
+        self.assertTrue(walk.call_args_list)
+        for call in walk.call_args_list:
+            self.assertTrue(call.args[0].startswith('Nirvana-Accent-'), call)
+            self.assertEqual(call.kwargs, {'inherited': False})
 
     def test_the_original_blue_palettes_keep_the_plain_theme(self):
         self.assertEqual(self.manager.change('set', 'deepin-dark')['iconTheme'], 'Nirvana-Dark')

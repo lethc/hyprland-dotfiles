@@ -113,6 +113,35 @@ class IconRuntimeTests(unittest.TestCase):
             with patch.dict(os.environ, {'XDG_DATA_HOME': str(root)}):
                 self.assertNotEqual(icon_runtime.icon_fingerprint('Nowhere'), icon_runtime.icon_fingerprint('Child'))
 
+    def test_kept_maps_match_a_walk_and_follow_the_installed_icons(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for theme, parent in (('Child', 'Parent'), ('Parent', '')):
+                base = root/'icons'/theme
+                (base/'apps/16').mkdir(parents=True)
+                for name in ('same', theme.lower()):
+                    (base/f'apps/16/{name}.png').write_bytes(b'png')
+                (base/'index.theme').write_text(f'[Icon Theme]\nDirectories=apps/16\nInherits={parent}\n[apps/16]\nSize=16\n')
+            kept = root/'kept'
+            with patch.dict(os.environ, {'XDG_DATA_HOME': str(root)}):
+                self.assertEqual(icon_runtime.IconMaps(kept).get('Child'), icon_map('Child'))
+                # The generated theme on top of the one it inherits from: its own icons win.
+                self.assertEqual(icon_runtime.IconMaps(kept).get('Child', 'Parent'), icon_map('Child'))
+                with patch('icon_runtime.icon_map') as walk:
+                    self.assertEqual(set(icon_runtime.IconMaps(kept).get('Child')), {'same', 'child', 'parent'})
+                    walk.assert_not_called()
+                (root/'icons/Parent/apps/16/new.png').write_bytes(b'png')
+                self.assertIn('new', icon_runtime.IconMaps(kept).get('Child'))
+                # A damaged file is walked again, and so is everything once forgotten.
+                for text in ('', '[]', '{"fingerprint": 1}'):
+                    (kept/'Child.json').write_text(text)
+                    self.assertEqual(icon_runtime.IconMaps(kept).get('Child'), icon_map('Child'))
+                icon_runtime.IconMaps(kept).forget()
+                self.assertEqual(list(kept.iterdir()), [])
+                # Without a place to keep them they are only slower.
+                (root/'file').write_text('')
+                self.assertEqual(icon_runtime.IconMaps(root/'file/maps').get('Child'), icon_map('Child'))
+
     def test_index_priority_symlinks_and_previous_theme(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

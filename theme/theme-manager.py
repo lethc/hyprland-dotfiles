@@ -274,31 +274,32 @@ class Manager:
     def _apply(self, theme_id, settings, force, busy):
         theme_id = self.resolve(theme_id)
         sys.path.insert(0, str(self.config))
-        from icon_runtime import (selected_theme, managed_theme, icon_map, icon_fingerprint, family_for, default_family,
+        from icon_runtime import (selected_theme, managed_theme, IconMaps, icon_fingerprint, family_for, default_family,
                                   adaptive_folders, available_families)
         preferences = read_json(self.config.parent / 'dots/quickshell/state/appearance.json', {})
         style = preferences.get('desktopStyle', 'current')
         current = read_json(self.state / 'current.json', {})
         family = family_for(style, preferences)
         follows = adaptive_folders(style, preferences)
-        icon_theme = selected_theme(style, self.profiles[theme_id]['mode'], family)
+        icon_theme = base_icons = selected_theme(style, self.profiles[theme_id]['mode'], family)
+        icon_maps = IconMaps(self.state / 'icon-maps')
         # Nirvana's blue folders follow the accent through a generated theme that inherits from
         # the selected one; the style's "adaptiveFolders" preference keeps them as drawn.
         if not self.no_runtime and family == 'nirvana' and follows:
             from folder_tint import ensure
             icon_theme = ensure(icon_theme, self.profiles[theme_id]['colors']['accent'], current.get('iconTheme'),
-                                before_write=busy.start)
+                                before_write=busy.start, lookup=icon_maps.get)
         icons = {'iconTheme': icon_theme, 'iconFamily': family, 'iconDefault': default_family(style),
                  'adaptiveFolders': follows, 'iconFamilies': available_families()}
         profile = self.profiles[theme_id] | icons
         new = profile | settings | {'available': self.available(), 'version': 1}
-        # Building the icon map is the slow part: show the busy pointer from here when the palette,
+        # Applying a palette takes a moment: show the busy pointer from here when the palette,
         # the settings or the icons differ from what is applied (a scheduler tick usually changes nothing).
         if force or not all(current.get(key) == value for key, value in new.items()):
             busy.start()
         outputs = self.outputs(profile)
-        # Walking the icon theme takes seconds of CPU and the scheduler ticks every few seconds, so
-        # the last map is kept for as long as the theme and the folders that hold its icons look the same.
+        # The scheduler ticks every few seconds, so the last map is kept as it is for as long as the
+        # theme and the folders that hold its icons look the same.
         icon_stamp = None
         if not managed_theme(icon_theme):
             outputs['icon-map.json'] = '{}\n'
@@ -308,7 +309,7 @@ class Manager:
             if not force and saved_map.is_file() and read_json(self.state / 'icon-map-stamp.json', {}) == icon_stamp:
                 outputs['icon-map.json'] = saved_map.read_text()
             else:
-                outputs['icon-map.json'] = json.dumps(icon_map(icon_theme), ensure_ascii=False) + '\n'
+                outputs['icon-map.json'] = json.dumps(icon_maps.get(icon_theme, base_icons), ensure_ascii=False) + '\n'
 
         def remember_icon_map():
             # Only once the map is on disk: a stamp without its map would keep a stale one.
@@ -511,6 +512,11 @@ class Manager:
                     desired = scheduled_theme(settings) if settings['automatic'] else current
             else:
                 desired = current
+            if force:
+                # A refresh trusts nothing it kept.
+                sys.path.insert(0, str(self.config))
+                from icon_runtime import IconMaps
+                IconMaps(self.state / 'icon-maps').forget()
             if command in ('set', 'cycle'):
                 prefs_path = self.config.parent / 'dots/quickshell/state/appearance.json'
                 prefs = read_json(prefs_path, {})

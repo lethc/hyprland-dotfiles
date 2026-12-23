@@ -295,12 +295,13 @@ def write_theme(target, base, wanted, slot, files, links, small=None, large=None
         raise
 
 
-def ensure(base, accent, current=None, icons=None, before_write=None):
+def ensure(base, accent, current=None, icons=None, before_write=None, lookup=None):
     """Return the icon theme to select: the generated one for `base` and `accent`, or `base` itself.
 
     `current` is the theme in use now; the new colours go to the other slot so apps see a new name.
     `base` is returned when it has no blue folders or a folder of that name is not ours to replace.
     `before_write` is called just before a theme is generated, for callers that report slow work.
+    `lookup` gives the icons of a theme by name, for callers that keep them; icon_map otherwise.
     """
     icons = icons or icons_home()
     installed = installation(base)
@@ -314,8 +315,8 @@ def ensure(base, accent, current=None, icons=None, before_write=None):
         if written == wanted or not installed and written.startswith(wanted):
             return PREFIX + slot
     from icon_runtime import icon_map
-    # Every icon of `base` by name. Walking the themes takes seconds, so it is done once.
-    found = icon_map(base)
+    # Every icon of `base` by name.
+    found = (lookup or icon_map)(base)
     rotation, factor = accent_shift(accent)
     files, links = tinted_folders(found, rotation, factor)
     if not files:

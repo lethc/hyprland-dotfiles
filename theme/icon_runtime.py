@@ -1,8 +1,10 @@
 """Desktop icon selection and inherited name lookup, without user-state edits."""
 import configparser
 import hashlib
+import json
 import os
 from pathlib import Path
+import tempfile
 
 
 # Desktop styles drawn with the Nirvana icons; only Kali keeps Flat Remix. Sevi stays
@@ -73,7 +75,8 @@ def managed_theme(theme):
     return theme.startswith(('Flat-Remix-', 'Nirvana-'))
 
 
-def icon_map(theme):
+def icon_map(theme, inherited=True):
+    """{name: file URI} of every icon of THEME and, unless told otherwise, of the themes it inherits."""
     roots = icon_roots()
     result = {}
     visited = set()
@@ -103,13 +106,18 @@ def icon_map(theme):
             folder = base/directory
             if not folder.is_dir():
                 continue
-            for icon in sorted(folder.iterdir()):
-                if icon.suffix in ('.svg', '.png', '.xpm') and icon.is_file():
+            with os.scandir(folder) as entries:
+                icons = sorted(entries, key=lambda entry: entry.name)
+            for icon in icons:
+                stem, suffix = os.path.splitext(icon.name)
+                # Most names repeat at other sizes: only the first one found is worth resolving.
+                if suffix in ('.svg', '.png', '.xpm') and stem not in result and icon.is_file():
                     # A retargeted alias must also change the QML Image URL;
                     # otherwise Qt can keep displaying its cached old pixels.
-                    result.setdefault(icon.stem, icon.resolve().as_uri())
-        for inherited in index.get('Icon Theme', 'Inherits', fallback='').split(','):
-            visit(inherited.strip())
+                    result[stem] = Path(os.path.realpath(icon.path)).as_uri()
+        if inherited:
+            for parent in index.get('Icon Theme', 'Inherits', fallback='').split(','):
+                visit(parent.strip())
 
     visit(theme)
     return result
@@ -152,3 +160,49 @@ def icon_fingerprint(theme):
 
     visit(theme)
     return hashlib.sha1('\n'.join(parts).encode()).hexdigest()
+
+
+class IconMaps:
+    """icon_map() with a memory on disk, for one palette change.
+
+    A new accent only rewrites the few icons of the generated theme, so the thousands of the theme it
+    inherits are walked again only when that one's fingerprint changes.
+    """
+
+    def __init__(self, folder):
+        self.folder = Path(folder)
+        self.maps = {}
+
+    def get(self, theme, base=None):
+        """The map of THEME; BASE is the theme it inherits from when THEME is the generated one."""
+        if base and base != theme:
+            return self.get(base) | icon_map(theme, inherited=False)
+        if theme not in self.maps:
+            self.maps[theme] = self._kept(theme)
+        return self.maps[theme]
+
+    def _kept(self, theme):
+        path = self.folder / f'{theme}.json'
+        fingerprint = icon_fingerprint(theme)
+        try:
+            kept = json.loads(path.read_text())
+            if kept['fingerprint'] == fingerprint and isinstance(kept['icons'], dict):
+                return kept['icons']
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+        icons = icon_map(theme)
+        try:
+            self.folder.mkdir(parents=True, exist_ok=True)
+            descriptor, pending = tempfile.mkstemp(prefix='.icons-', dir=self.folder)
+            with os.fdopen(descriptor, 'w') as stream:
+                json.dump({'fingerprint': fingerprint, 'icons': icons}, stream, ensure_ascii=False)
+            os.replace(pending, path)
+        except OSError:
+            pass  # only slower the next time
+        return icons
+
+    def forget(self):
+        """Walk everything again next time."""
+        self.maps = {}
+        for path in self.folder.glob('*.json'):
+            path.unlink(missing_ok=True)

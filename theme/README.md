@@ -70,6 +70,11 @@ conserva su nombre, salvo que se vuelvan a instalar los iconos, para tomar sus d
 nuevos. Con el azul original de Deepin (`deepin-dark`, `deepin-light`) se usa el tema normal. Escritorio, GTK, Dolphin y los demás leen el nombre del tema seleccionado
 (`iconTheme`), así que no requieren ajustes propios.
 
+Recorrer los miles de iconos de un tema tarda alrededor de medio segundo, así que la lista
+(`icon_runtime.IconMaps`) se guarda en `$XDG_STATE_HOME/hypr-theme/icon-maps` y solo se rehace
+cuando cambian los iconos instalados. Un acento nuevo recorre únicamente los del tema generado.
+`theme-manager.py refresh` la descarta.
+
 Solo cambia los iconos que Nirvana dibuja en azul: las carpetas amarillas de Sevi
 (`folder-open`, `folder-download`, `folder-home`, `folder-image`…) y los demás iconos
 conservan su color. Tampoco cambian las carpetas a las que se da un color propio (`folder-red`,
