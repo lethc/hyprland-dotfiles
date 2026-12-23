@@ -98,7 +98,12 @@ PanelWindow {
                     boundsBehavior: Flickable.StopAtBounds
                     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
                     Repeater {
-                        model: panel.state.candidates
+                        // Closing a window must take only its own thumbnail: making them all again captures
+                        // others that may be closing too, which breaks the Wayland connection.
+                        model: ScriptModel {
+                            values: panel.state.candidates
+                            objectProp: "address"
+                        }
                         Rectangle {
                             id: tile
                             required property var modelData
