@@ -308,6 +308,7 @@ PanelWindow {
             onUpdatesRequested: item => popups.toggleUpdates(item)
             onUpdatesMenuRequested: item => popups.toggleUpdatesMenu(item)
             onThemeRequested: item => popups.toggleTheme(item)
+            onColoursRequested: popups.openColours()
             onTrayRequested: (item, positionX) => popups.openTray(item, positionX)
             onVpnRequested: popups.openVpn()
             onBluetoothRequested: item => popups.toggleBluetooth(item)

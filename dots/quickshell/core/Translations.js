@@ -270,7 +270,6 @@ var english = {
     " GiB libres": " GiB free",
     " GiB usados · ": " GiB used · ",
     " atajos · Super es la tecla Windows · Esc para cerrar": " shortcuts · Super is the Windows key · Esc to close",
-    " · Clic derecho: siguiente paleta": " · Right-click: next palette",
     " · No molestar activado": " · Do Not Disturb on",
     " · Rueda: ajustar brillo": " · Scroll: adjust brightness",
     "% · Clic: ajustes de audio · Clic derecho: silenciar · Rueda: ajustar": "% · Click: audio settings · Right-click: mute · Scroll: adjust",

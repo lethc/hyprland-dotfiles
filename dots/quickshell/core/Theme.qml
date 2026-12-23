@@ -130,9 +130,6 @@ Scope {
         const a = luminance(first), b = luminance(second);
         return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     }
-    function cycle() {
-        run(["cycle"]);
-    }
     function luminance(value) {
         const linear = channel => channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4);
         return 0.2126 * linear(value.r) + 0.7152 * linear(value.g) + 0.0722 * linear(value.b);

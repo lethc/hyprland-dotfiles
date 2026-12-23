@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RUNNER = Path('/usr/lib/qt6/bin/qmltestrunner')
 
 SINGLETONS = {
-    'Theme': 'property color text: "white"; property color accent: "blue"; property color muted: "gray"; property color orange: "orange"; property color red: "red"; property bool busy: false; property string displayName: ""; function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) } function cycle() {}',
+    'Theme': 'property color text: "white"; property color accent: "blue"; property color muted: "gray"; property color orange: "orange"; property color red: "red"; property bool busy: false; property string displayName: ""; function alpha(c, a) { return Qt.rgba(c.r, c.g, c.b, a) }',
     'Appearance': 'property color hover: "gray"; property color pressed: "gray"; property string barLook: ""; readonly property bool barIslands: ["islands", "mix"].includes(barLook); property color barGlass: "gray"; property color barRim: "gray"; property color barActive: "blue"; property color barActiveRim: "blue"; property color selection: "blue"; property int barControlHeight: 20; property int barControlSpacing: 8; property string uiFont: "sans"',
     'DesktopStyle': 'property bool i3: false; property bool kali: false; property bool deepin: false; property bool skyline: false',
     'Language': 'function t(s) { return s } function tr(es, en) { return es }',

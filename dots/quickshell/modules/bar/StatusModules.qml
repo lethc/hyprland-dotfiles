@@ -32,6 +32,7 @@ GridLayout {
     signal updatesRequested(var item)
     signal updatesMenuRequested(var item)
     signal themeRequested(var item)
+    signal coloursRequested
     signal trayRequested(var item, real positionX)
     signal wifiRequested
     signal vpnRequested
@@ -612,12 +613,12 @@ GridLayout {
             interactive: !Theme.busy
             padding: 4
             secondaryClick: true
-            tooltipText: Language.t("Colores · ") + Theme.displayName + Language.t(" · Clic derecho: siguiente paleta")
+            tooltipText: Language.t("Colores · ") + Theme.displayName + Language.tr(" · Clic derecho: más opciones", " · Right-click: more options")
 
             onClicked: {
                 status.themeRequested(themeTile);
             }
-            onRightClicked: Theme.cycle()
+            onRightClicked: status.coloursRequested()
         }
     }
     BarReorderItem {
