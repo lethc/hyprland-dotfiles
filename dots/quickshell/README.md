@@ -361,7 +361,7 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | Archivo | Responsabilidad |
 | --- | --- |
 | `panels/AppLauncher.qml` | Búsqueda, lanzamiento y fijación de aplicaciones. |
-| `panels/WindowSwitcher.qml` | «Ventanas y espacios»: las ventanas abiertas y los workspaces, cada uno bajo el monitor donde está (de izquierda a derecha). Los números vacíos van al final, en tarjetas pequeñas, salvo los que una regla de Hyprland asigna a un monitor. |
+| `panels/WindowSwitcher.qml` | «Ventanas y espacios»: las ventanas abiertas y los workspaces, cada uno bajo el monitor donde está (de izquierda a derecha). Los espacios con nombre que una regla de Hyprland asigna a un monitor (Extra, Extra I y Extra II, del portátil) salen siempre, aunque estén vacíos; los números sin usar van al final, en tarjetas pequeñas, con el monitor donde se abren. |
 | `panels/BarControlGallery.qml` | Galería independiente para añadir controles a la barra y previsualización sin entrada durante el arrastre manual. |
 | `panels/QuickSettings.qml` | Ajustes rápidos; integra `panels/WifiPane.qml` y `panels/VpnPane.qml`. |
 | `panels/CalendarContent.qml` | Calendario compartido e incrustable con vistas Año/Mes/Semana/Día. |

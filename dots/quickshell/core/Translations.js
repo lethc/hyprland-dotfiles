@@ -315,6 +315,7 @@ var english = {
     "Uso de RAM · ": "RAM usage · ",
     "Wi-Fi desactivado": "Wi-Fi off",
     "Wi-Fi y conexiones de red": "Wi-Fi and network connections",
+    "Vacíos · se abren en ": "Empty · they open on ",
     "Vacíos · se abren en el monitor en uso": "Empty · they open on the monitor in use",
     "Posiciones intercambiadas": "Window positions swapped",
     "Ventana movida a ": "Window moved to ",

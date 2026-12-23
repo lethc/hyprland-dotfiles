@@ -34,7 +34,7 @@ PanelWindow {
                 monitor: workspace.monitor?.name || ""
             })), allWindows.map(window => ({
                 workspace: workspaceName(window)
-            })), text => Language.t(text))
+            })), text => Language.t(text), workspaceHomes)
     readonly property var matches: allWindows.filter(window => (!workspaceFilter || workspaceName(window) === workspaceFilter) && Overview.matches(query, [window?.title, appName(window), workspaceLabel(workspaceName(window)), workspaceName(window)]))
     readonly property var selectedWindow: matches.find(window => windowAddress(window) === selectedAddress) || matches[0] || null
     readonly property int selectedIndex: matches.indexOf(selectedWindow)
@@ -222,6 +222,7 @@ PanelWindow {
     }
     Process {
         id: rules
+        running: true
         command: ["hyprctl", "workspacerules", "-j"]
         stdout: StdioCollector {
             onStreamFinished: {

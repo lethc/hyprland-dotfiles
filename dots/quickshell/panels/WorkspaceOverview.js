@@ -7,7 +7,8 @@ function label(name, translate) {
     return /^[1-9][0-9]*$/.test(name) ? t("Espacio ") + name : name.replace(/^special:/, "");
 }
 
-function workspaces(existing, windows, translate) {
+// `homeOf` (see homes) adds the named workspaces that belong to a monitor, open or not.
+function workspaces(existing, windows, translate, homeOf) {
     const byName = Object.create(null);
     function add(name, monitor) {
         if (!name || name === "special:quickshell-dock") return;
@@ -15,6 +16,7 @@ function workspaces(existing, windows, translate) {
         else if (monitor) byName[name].monitor = monitor;
     }
     for (let i = 1; i <= 10; ++i) add(String(i), "");
+    for (const name of Object.keys(homeOf || {})) if (!/^[0-9]+$/.test(name) && !name.startsWith("special:")) add(name, "");
     for (const workspace of existing) add(workspace.name, workspace.monitor);
     for (const window of windows) {
         const name = window.workspace;
@@ -103,16 +105,24 @@ function homes(rules) {
     return result;
 }
 
-// Each workspace under the monitor it is on, in the order given (left to right). The empty ones
-// that belong to no monitor go last, in a compact group. With one monitor they are all together.
+// Each workspace under the monitor it is on, in the order given (left to right); a named one that is
+// not open, under the monitor its rule gives it. The numbers not in use go last, in a compact group.
+// With one monitor they are all together.
 function groups(records, monitorNames, translate, homeOf) {
     const t = translate || (value => value);
     const monitors = monitorNames.filter((name, index, names) => name && names.indexOf(name) === index);
     if (monitors.length < 2) {
         return records.length ? [{name: monitors[0] || "eDP-1", label: (monitors[0] || "eDP-1") + " · " + t("Todos los espacios"), empty: false, workspaces: records}] : [];
     }
-    const place = record => [record.monitor, homeOf?.[record.name], record.count > 0 ? monitors[0] : ""].find(name => monitors.includes(name)) || "";
+    const home = record => monitors.includes(homeOf?.[record.name]) ? homeOf[record.name] : "";
+    const place = record => {
+        if (monitors.includes(record.monitor)) return record.monitor;
+        if (record.count > 0) return home(record) || monitors[0];
+        return /^[0-9]+$/.test(record.name) ? "" : home(record);
+    };
+    const unused = records.filter(record => !place(record));
+    const opensOn = unused.length && unused.every(record => home(record) === home(unused[0])) ? home(unused[0]) : "";
     return monitors.map(name => ({name: name, label: name, empty: false, workspaces: records.filter(record => place(record) === name)}))
-        .concat([{name: "", label: t("Vacíos · se abren en el monitor en uso"), empty: true, workspaces: records.filter(record => !place(record))}])
+        .concat([{name: "", label: opensOn ? t("Vacíos · se abren en ") + opensOn : t("Vacíos · se abren en el monitor en uso"), empty: true, workspaces: unused}])
         .filter(group => group.workspaces.length);
 }

@@ -27,13 +27,26 @@ TestCase {
         const rows = Overview.workspaces(open, [{workspace: "1"}, {workspace: "3"}]);
         const homes = Overview.homes([{workspaceString: "1", monitor: "HDMI-A-1"}, {workspaceString: "4", monitor: "HDMI-A-1"}, {workspaceString: "name:K:extra", monitor: "eDP-1"}, {workspaceString: "5", monitor: "DP-9"}, {workspaceString: "6", monitor: "eDP-1", enabled: false}, {workspaceString: "special:notes"}]);
         const groups = Overview.groups(rows, ["HDMI-A-1", "eDP-1"], undefined, homes);
-        // 4 is empty but a rule gives it a monitor; 5's is not connected.
-        compare(names(groups), ["HDMI-A-1 1 4 special:notes-pair", "eDP-1 3 special:notes", " 2 5 6 7 8 9 10"]);
+        compare(names(groups), ["HDMI-A-1 1 special:notes-pair", "eDP-1 3 special:notes", " 2 4 5 6 7 8 9 10"]);
+        compare(groups[2].label, "Vacíos · se abren en el monitor en uso");
         compare(groups.map(group => group.empty), [false, false, true]);
         compare(names(Overview.groups(rows, ["eDP-1", "HDMI-A-1"]))[0], "eDP-1 3 special:notes");
         // Moved to the other monitor, whatever its rule says.
         open[0].monitor = "eDP-1";
         compare(names(Overview.groups(Overview.workspaces(open, []), ["HDMI-A-1", "eDP-1"], undefined, homes))[1], "eDP-1 1 3 special:notes");
+    }
+    function test_the_laptop_always_shows_its_extra_workspaces_and_the_unused_numbers_say_where_they_open() {
+        const rules = ["1","2","3","4","5","6","7","8","9","10"].map(name => ({workspaceString: name, monitor: "HDMI-A-1"}))
+            .concat(["K:extra", "L:extraOne", "M:extraTwo"].map(name => ({workspaceString: "name:" + name, monitor: "eDP-1"})), [{workspaceString: "special:notes", monitor: "eDP-1"}]);
+        const homes = Overview.homes(rules);
+        const rows = Overview.workspaces([{name: "1", monitor: "HDMI-A-1"}, {name: "K:extra", monitor: "eDP-1"}], [{workspace: "8"}], undefined, homes);
+        const groups = Overview.groups(rows, ["HDMI-A-1", "eDP-1"], undefined, homes);
+        compare(names(groups), ["HDMI-A-1 1 8", "eDP-1 K:extra L:extraOne M:extraTwo", " 2 3 4 5 6 7 9 10"]);
+        compare(groups[2].label, "Vacíos · se abren en HDMI-A-1");
+        // On its own the laptop has them all.
+        const alone = Overview.groups(rows, ["eDP-1"], undefined, homes);
+        compare(alone.length, 1); compare(alone[0].workspaces.length, 13);
+        compare(Overview.groups(rows, ["DP-9", "eDP-1"], undefined, homes)[2].label, "Vacíos · se abren en el monitor en uso");
     }
     function test_a_window_is_never_among_the_empty_ones_and_empty_groups_are_left_out() {
         const rows = Overview.workspaces([], [{workspace: "7"}]);
