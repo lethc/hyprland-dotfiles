@@ -146,6 +146,12 @@ ShellRoot {
         target: "theme"
     }
     IpcHandler {
+        target: "volume"
+        // The volume keys: the same steps as the wheel, but they may pass 100 %. False without
+        // an output; Hyprland then uses wpctl.
+        function step(direction: int): bool { return desktopState.stepVolume(direction, Infinity); }
+    }
+    IpcHandler {
         target: "bluetooth"
         // The adapter, the paired devices and what is wrong with the sound of each audio device.
         function status(): string {

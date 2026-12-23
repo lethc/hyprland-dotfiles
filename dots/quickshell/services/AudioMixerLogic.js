@@ -67,11 +67,14 @@ function deviceStatus(node) {
     if (!node || !node.ready || !adjustable(node) || !Number.isFinite(node.audio.volume)) return null;
     return {percentage: percentage([node], true), muted: !!node.audio.muted};
 }
-// One step of the wheel. Above 100 % (the keys can go there) it only goes down.
-function stepDevice(node, delta) {
-    const status = deviceStatus(node);
-    if (!status || (delta > 0 && status.percentage >= 100)) return;
-    setPercentage([node], status.percentage + delta, true);
+// One step of the wheel, which stops at 100 %, or of the keys, which have no limit. A step up
+// never lowers a volume already above it. False without an output to change.
+function stepDevice(node, delta, limit) {
+    const status = deviceStatus(node), top = limit || 100;
+    if (!status) return false;
+    if (delta < 0 || status.percentage < top)
+        node.audio.volume = Math.cbrt(Math.max(0, Math.min(top, status.percentage + delta)) / 100);
+    return true;
 }
 function allMuted(nodes, device) {
     const usable = device ? adjustable : isPlayback;

@@ -435,7 +435,8 @@ PipeWire (salida predeterminada) → DesktopState.audioStatus {percentage, muted
 La barra habla con PipeWire a través de Quickshell, sin procesos ni consultas periódicas: el
 número cambia al momento, también con las teclas. El volumen de la salida se muestra como amplitud
 (la escala de `pw-volume`), que es el cubo del valor de `wpctl`: 0,52 allí es 14 % aquí, y las dos
-llegan a 100 % en el mismo punto. Las filas de cada aplicación del mezclador usan la de `wpctl`.
+llegan a 100 % en el mismo punto. Las teclas de volumen y `Super + F9` / `F10` piden el paso a la
+barra (`qs ipc call volume step 1` o `-1`) y pueden pasar de 100 %; sin la barra usan `wpctl`. Las filas de cada aplicación del mezclador usan la de `wpctl`.
 
 Ejemplo con el calendario:
 

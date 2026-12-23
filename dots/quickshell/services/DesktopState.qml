@@ -79,8 +79,8 @@ Scope {
     function windowIcon(appId) {
         return appIcon(DesktopEntries.heuristicLookup(appId || "")?.icon || appId || "application-x-executable");
     }
-    function stepVolume(direction) {
-        Audio.stepDevice(audioSink, direction > 0 ? 5 : -5);
+    function stepVolume(direction, limit) {
+        return Audio.stepDevice(audioSink, direction > 0 ? 5 : -5, limit);
     }
     function setVolume(percentage) {
         if (audioSink)

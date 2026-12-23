@@ -272,8 +272,12 @@ run(
 )
 
 local media = "06 Audio y brillo"
-run(media, "XF86AudioRaiseVolume", "Subir volumen", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+", { repeating = true })
-run(media, "XF86AudioLowerVolume", "Bajar volumen", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-", { repeating = true })
+-- The bar changes the volume, in steps of its own scale; without the bar, wpctl does.
+local function volume(direction, fallback)
+	return ipc .. "volume step " .. direction .. " | grep -q true || wpctl set-volume @DEFAULT_AUDIO_SINK@ " .. fallback
+end
+run(media, "XF86AudioRaiseVolume", "Subir volumen", volume(1, "5%+"), { repeating = true })
+run(media, "XF86AudioLowerVolume", "Bajar volumen", volume(-1, "5%-"), { repeating = true })
 run(
 	media,
 	"XF86AudioMute",
@@ -281,8 +285,8 @@ run(
 	"wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
 	{ locked = true }
 )
-run(media, super .. " + F9", "Bajar volumen (alternativa)", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-")
-run(media, super .. " + F10", "Subir volumen (alternativa)", "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+")
+run(media, super .. " + F9", "Bajar volumen (alternativa)", volume(-1, "5%-"))
+run(media, super .. " + F10", "Subir volumen (alternativa)", volume(1, "5%+"))
 run(media, "XF86AudioPlay", "Reproducir o pausar", "playerctl play-pause", { locked = true })
 run(media, "XF86AudioPrev", "Pista anterior", "playerctl previous", { locked = true })
 run(media, "XF86AudioNext", "Pista siguiente", "playerctl next", { locked = true })

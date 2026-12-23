@@ -140,6 +140,13 @@ TestCase {
         compare(sink.audio.volume, 0);
         // The keys can go past 100 %: a step up must not bring it down.
         const loud = output(1.2); Mixer.stepDevice(loud, 5); compare(loud.audio.volume, 1.2); Mixer.stepDevice(loud, -5); compare(loud.audio.volume, 1);
-        Mixer.stepDevice(null, 5);
+        verify(!Mixer.stepDevice(null, 5)); verify(Mixer.stepDevice(output(1), 5));
+    }
+    function test_the_keys_have_no_limit() {
+        const sink = output(1);
+        Mixer.stepDevice(sink, 5, Infinity); Mixer.stepDevice(sink, 5, Infinity); compare(Mixer.deviceStatus(sink).percentage, 110);
+        Mixer.stepDevice(sink, -5, Infinity); compare(Mixer.deviceStatus(sink).percentage, 105);
+        for (let i = 0; i < 30; ++i) Mixer.stepDevice(sink, -5, Infinity);
+        compare(sink.audio.volume, 0);
     }
 }
