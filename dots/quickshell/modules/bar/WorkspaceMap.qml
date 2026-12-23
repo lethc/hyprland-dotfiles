@@ -6,8 +6,8 @@ import "../../widgets"
 
 // A workspace of the Skyline bar: the plan of its windows, the focused one in the accent and,
 // in the "mix" theme, each with the icon of its application. A click goes to the window under
-// the pointer, and a right click opens the menu of layouts (WorkspaceLayoutPiece shows the
-// current one). The special ones have an icon instead of a plan.
+// the pointer. The special ones have an icon instead of a plan. The layout, with its menu, is
+// in WorkspaceLayoutPiece.
 BarTile {
     id: map
 
@@ -37,7 +37,6 @@ BarTile {
     iconSize: Appearance.barIslands ? 14 : 13
     interactive: true
     scrollable: true
-    secondaryClick: !special || selected
     tooltipText: quiet ? "" : group.describe(workspace)
 
     function pieceAt(x, y) {
@@ -58,26 +57,7 @@ BarTile {
         else
             group.windowsRequested();
     }
-    onRightClicked: {
-        quiet = true;
-        // The layout of a workspace is chosen while it is on screen: go there first.
-        if (selected) {
-            group.layoutMenuToggled(map);
-        } else {
-            group.layoutWanted = workspace;
-            group.activateWorkspace(workspace);
-        }
-    }
     onScrolled: direction => group.scrollWorkspace(direction)
-    // Once the compositor has settled the focus there, which would close the menu.
-    Timer {
-        interval: 150
-        running: map.selected && map.group.layoutWanted === map.workspace
-        onTriggered: {
-            map.group.layoutWanted = "";
-            map.group.layoutMenuToggled(map);
-        }
-    }
     Text {
         id: numeral
 

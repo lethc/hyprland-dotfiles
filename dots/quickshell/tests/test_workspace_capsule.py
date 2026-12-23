@@ -107,13 +107,6 @@ TestCase {
   mouseClick(m[1], 8, 10); verify(Language.commands[1].includes("workspace = 4") && Language.commands[1].includes("address:0xc"));
   mouseClick(m[2], 8, 10); verify(Language.commands[2].includes("workspace = 10")); verify(!Language.commands[2].includes("address:"));
   mouseClick(m[3], 8, 10); verify(Language.commands[3].includes('toggle_special("notes")'));
-  // A right click on another one goes there, and the menu of its layout opens on arrival.
-  mouseClick(m[1], 8, 10, Qt.RightButton); verify(Language.commands[4].includes("workspace = 4") && !Language.commands[4].includes("address:")); compare(asked, ["windows"]);
-  mouseClick(m[3], 8, 10, Qt.RightButton); compare(asked.length, 1);
-  // Even if the one it left was empty and is gone, with all the plans made again.
-  Hyprland.spaces = Hyprland.spaces.filter(w => w.name !== "10"); barWindow.taskWorkspaceName = "4"; tryVerify(() => asked.length === 2); compare(asked[1], "layout of 4"); compare(group.layoutWanted, "");
-  // One that never arrives is forgotten.
-  mouseClick(maps()[0], 8, 10, Qt.RightButton); compare(group.layoutWanted, "3"); tryCompare(group, "layoutWanted", "", 2500); barWindow.taskWorkspaceName = "3"; wait(300); compare(asked.length, 2);
  }
  // Resting the pointer opens nothing: the menu of the layout is for a click.
  function test_the_layout_has_its_own_piece() {
@@ -121,9 +114,13 @@ TestCase {
   compare(p.label, "Libre"); compare(p.icon, "filter_none"); compare(p.width, Math.round(p.width)); compare(p.x, m[3].x + m[3].width + 6);
   mouseMove(m[0], 8, 10); wait(450); mouseMove(p, 8, 10); wait(450); compare(asked, []); compare(hovers, []); compare(p.tooltipText, "Layout: Flotante");
   mouseClick(p, 8, 10); compare(asked, ["layout of the piece"]); compare(p.tooltipText, "");
-  mouseClick(p, 8, 10, Qt.RightButton); mouseClick(m[0], 8, 10, Qt.RightButton); compare(asked.slice(1), ["layout of the piece", "layout of 3"]); compare(Language.commands, []);
-  barWindow.taskWorkspaceName = "special:notes"; mouseClick(m[3], 8, 10, Qt.RightButton); compare(asked.slice(-1), ["layout of special:notes"]);
+  mouseClick(p, 8, 10, Qt.RightButton); compare(asked.slice(1), ["layout of the piece"]); compare(Language.commands, []);
   Appearance.barLook = "islands"; waitForPolish(test); wait(50); verify(p.bare); compare(p.width, Math.round(p.width));
+ }
+ // Only the piece opens the layouts: a right click on a workspace does nothing.
+ function test_a_right_click_on_a_workspace_opens_nothing() {
+  plans(three); for (const m of maps()) mouseClick(m, 8, 10, Qt.RightButton);
+  wait(300); compare(asked, []); compare(Language.commands, []);
  }
  function test_no_hint_over_what_a_click_opened() {
   plans(three); const m = maps();
