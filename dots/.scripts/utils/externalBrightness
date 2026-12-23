@@ -1,0 +1,71 @@
+#!/bin/bash
+# Dims the external monitors for a while and puts them back, over the video cable (DDC/CI). It
+# needs ddcutil and access to /dev/i2c-* (group i2c); monitors without DDC/CI stay as they are.
+#   externalBrightness dim PERCENT    externalBrightness restore
+
+root=${DRM_ROOT:-/sys/class/drm}
+# A monitor keeps its level when it loses power, so what it had must survive a reboot as well.
+memory=${XDG_STATE_HOME:-$HOME/.local/state}/hypr-external-brightness
+command -v ddcutil >/dev/null || exit 0
+case "$1" in
+  dim) [[ $2 =~ ^[0-9]+$ ]] && (($2 <= 100)) || { echo "externalBrightness: missing percentage" >&2; exit 2; } ;;
+  restore) ;;
+  *) echo "usage: externalBrightness dim PERCENT|restore" >&2; exit 2 ;;
+esac
+mkdir -p "$memory" || exit 1
+exec 9>"${XDG_RUNTIME_DIR:-/tmp}/hypr-external-brightness.lock"
+flock -w 20 9 || exit 1
+shopt -s nullglob
+
+bus_of() { # the i2c bus of a connected monitor: HDMI-A-1 -> 3
+  local card link
+  for card in "$root"/card*-"$1"; do
+    [ "$(cat "$card/status" 2>/dev/null)" = connected ] || continue
+    link=$(readlink "$card/ddc") && echo "${link##*/i2c-}" && return
+  done
+  return 1
+}
+level() { # "current maximum"
+  local vcp code kind now max
+  read -r vcp code kind now max < <(ddcutil --bus "$1" getvcp 10 --brief 2>/dev/null)
+  [[ $kind == C && $now =~ ^[0-9]+$ && $max =~ ^[1-9][0-9]*$ ]] && echo "$now $max"
+}
+set_level() { ddcutil --bus "$1" setvcp 10 "$2" >/dev/null 2>&1; }
+
+dim() { # name percent
+  local bus now max before= dimmed= target
+  bus=$(bus_of "$1") && read -r now max < <(level "$bus") && [ -n "$max" ] || return
+  [ -f "$memory/$1" ] && read -r before dimmed <"$memory/$1"
+  [ "$now" = "$dimmed" ] && return # already dimmed: keep the first memory
+  rm -f "${memory:?}/$1"
+  target=$((max * $2 / 100))
+  ((now > target)) || return # never brighter
+  echo "$now $target" >"$memory/$1"
+  set_level "$bus" "$target"
+}
+restore() { # name; a monitor that is waking up takes a few seconds to answer
+  local bus now max before= dimmed= try
+  read -r before dimmed <"$memory/$1"
+  for ((try = 0; try < ${TRIES:-12}; try++)); do
+    ((try)) && sleep "${PAUSE:-1}"
+    bus=$(bus_of "$1") && read -r now max < <(level "$bus") && [ -n "$max" ] || continue
+    # A level chosen in the meantime stays.
+    if [ "$now" != "$dimmed" ] || set_level "$bus" "$before"; then
+      rm -f "${memory:?}/$1"
+      return
+    fi
+  done
+}
+
+if [ "$1" = dim ]; then
+  for card in "$root"/card*-*; do
+    name=${card##*/}
+    name=${name#card*-}
+    [[ $name =~ ^(eDP|LVDS|DSI|Writeback) ]] || dim "$name" "$2" &
+  done
+else
+  for file in "$memory"/*; do
+    restore "${file##*/}" &
+  done
+fi
+wait
