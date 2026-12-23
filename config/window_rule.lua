@@ -146,15 +146,17 @@ hl.window_rule({
 	float = true,
 	pin = true,
 })
--- move from (0.00, right -> 0.90, left) (0.00 down -> 0.90 top)
+-- MEGA's window is always 402x564. Asked for another size (a share of the screen), it grew from
+-- its centre after being placed, over the bar and off the top of a small screen. So: its own size,
+-- and pixels from the top right corner. 69 is the bar (24), a gap (12), the title bar (32) and
+-- the border (1); 415 is its width, the gap and the border.
 hl.window_rule({
 	match = {
 		title = "^(MEGAsync)$",
 	},
 	float = true,
-	size = { "(monitor_w*0.2)", "(monitor_h*0.5)" },
-	move = { "(monitor_w*0.75)", "(monitor_h*0.10)" },
-	-- move = { "(monitor_w*0.75)", "(monitor_h*0.42)" }, -- bottom left side of the screen
+	size = { 402, 564 },
+	move = { "(monitor_w-415)", 69 },
 })
 hl.window_rule({
 	match = {
