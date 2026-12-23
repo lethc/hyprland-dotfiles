@@ -331,6 +331,9 @@ class ThemeTests(unittest.TestCase):
             self.assertIn('--zen-primary-color: var(--hypr-accent) !important', zen)
             self.assertIn('--hypr-accent: light-dark(AccentColor, AccentColorText);', zen)
             self.assertIn('color-scheme: light dark !important', zen)
+            # The picked suggestion follows the palette, not the colour of Zen's workspace.
+            self.assertRegex(zen, r'\.urlbarView-row\[selected\] \{[^}]*background-color: var\(--hypr-selection\) !important;')
+            self.assertRegex(zen, r'\.urlbarView-row\[selected\] \*,[^}]*color: var\(--hypr-text\) !important;')
             # The only colours written out are the window buttons' (below the marker): Gecko has no
             # system keyword for them, so they are baked in and follow the palette at the next start.
             palette_part, buttons_part = zen.split('/* Window buttons:')

@@ -100,6 +100,19 @@
   color: var(--hypr-text) !important;
 }
 
+/* The suggestion picked with the arrows in the address bar: Zen paints it with the colour of
+ * the workspace (--zen-theme-shaded-dark) and writes on it in white. It gets the same pair as
+ * the selected tab, which reads well in light too. */
+.urlbarView-row[selected] {
+  --zen-selected-bg: var(--hypr-selection) !important;
+  --zen-selected-color: var(--hypr-text) !important;
+  background-color: var(--hypr-selection) !important;
+}
+.urlbarView-row[selected] *,
+.urlbarView-row[selected] .urlbarView-title-separator::before {
+  color: var(--hypr-text) !important;
+}
+
 /* Window buttons: the same traffic lights as Hyprbar and the GTK apps (14 px
  * circles 9 px apart, lit face, thin ring, symbol only while the pointer is over
  * the group). Gecko has no system colour keyword for them, so they are the one

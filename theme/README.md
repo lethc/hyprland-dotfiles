@@ -262,7 +262,8 @@ una vez para cargar el CSS y que se abra con el módulo `colorreload` (véase `A
 
 Gecko no tiene palabra para la superficie, la superficie alterna ni el borde; las proporciones salen de
 ajustarlas a todas las paletas. La superficie es más clara que el fondo en claro y más oscura en oscuro,
-y se elige con `light-dark()`. `AccentColor` y `AccentColorText` son el acento y la tinta sobre él, pero
+y se elige con `light-dark()`. La sugerencia elegida con las flechas en la barra de direcciones usa la selección y
+el texto, como la pestaña activa, en lugar del color del espacio de Zen. `AccentColor` y `AccentColorText` son el acento y la tinta sobre él, pero
 Gecko los entrega al revés en oscuro (toma el primer plano del botón `suggested-action` del tema), así
 que `light-dark()` elige el correcto en cada modo. Si un cambio de ese botón en `gtk-3.0/widgets.css`
 o una actualización de Zen mueve el reparto, hay que repetir la comprobación: abrir un Zen con un perfil
