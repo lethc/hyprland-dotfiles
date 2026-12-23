@@ -21,7 +21,7 @@ class DockLaunchOriginTests(unittest.TestCase):
             source = '\n'.join(line for line in source.splitlines() if not line.startswith('import Quickshell'))
             source = source.replace('Scope {', 'Item {', 1).replace('FileViewError.FileNotFound', '2')
             (root/'services/DockState.qml').write_text(source)
-            for name in ('DockFocus.js', 'NativeMinimize.js', 'DockAnimation.js'):
+            for name in ('DockActions.js', 'DockFocus.js', 'NativeMinimize.js', 'DockAnimation.js'):
                 shutil.copyfile(ROOT/'services'/name, root/'services'/name)
             (root/'services/FileView.qml').write_text('''import QtQuick
 QtObject {
@@ -62,7 +62,8 @@ TestCase {
   property var apps:[test.app];property var pins:[];property bool ready:true;property string error:""
   property int launches:0
   signal applicationLaunched(string appId)
-  function launch(app){launches++;if(app.command?.length)applicationLaunched(app.id);}
+  property var command
+  function launch(app,command){launches++;launcher.command=command;if(app.command?.length)applicationLaunched(app.id);}
  }
  DockState{id:dock;launcher:launcher}
  SignalSpy{id:feedback;target:dock;signalName:"applicationLaunched"}
@@ -83,6 +84,12 @@ TestCase {
  function test_new_window_action_still_bounces(){
   dock.activateApp(app.id,true,null);
   compare(launcher.launches,1);compare(feedback.count,1);
+ }
+ function test_an_action_of_the_application_runs_its_own_command(){
+  app.actions=[{id:"new-private-window",name:"Private",command:["mock-app","--private-window"]}];
+  dock.launch(app.id,"new-private-window");compare(launcher.launches,1);compare(launcher.command,["mock-app","--private-window"]);compare(feedback.count,1);
+  dock.launch(app.id,"missing");compare(launcher.launches,1);
+  dock.launch(app.id);compare(launcher.command,undefined);
  }
  function test_unknown_app_never_bounces(){dock.launch("missing");compare(launcher.launches,0);compare(feedback.count,0);}
 }

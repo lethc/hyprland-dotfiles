@@ -4,6 +4,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import QtQuick
 import "../core"
+import "DockActions.js" as DockActions
 import "DockFocus.js" as DockFocus
 import "NativeMinimize.js" as NativeMinimize
 import "DockAnimation.js" as DockAnimation
@@ -154,16 +155,25 @@ Scope {
     function isMinimized(w) {
         return w.workspace?.name === DockConfig.minimizedWorkspace;
     }
-    function launch(id) {
+    // actionId: one of the actions of its .desktop file, looked up when it is used.
+    function launch(id, actionId) {
         const app = findEntry(id);
-        if (app) {
+        const action = actionId ? DockActions.find(app, actionId) : null;
+        if (app && (!actionId || action)) {
             remember(app.id);
-            launcher.launch(app);
+            launcher.launch(app, action ? DockActions.command(app, action) : undefined);
             // Only this dock-owned launch path requests icon feedback. The
             // launcher's shared signal also covers launches from other UIs.
             if (app.command?.length)
                 dock.applicationLaunched(app.id, Hyprland.focusedMonitor?.name || "");
         }
+    }
+    function openFile(id, path) {
+        const app = findEntry(id);
+        if (!app)
+            return;
+        remember(app.id);
+        Language.execDetached(["gtk-launch", app.id, path]);
     }
     function minimizedItem(w) {
         return {

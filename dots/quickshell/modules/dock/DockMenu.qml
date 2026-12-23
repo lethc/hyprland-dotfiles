@@ -3,6 +3,7 @@ import Quickshell
 import QtQuick
 import "../../core"
 import "../../widgets"
+import "../../services/DockActions.js" as DockActions
 
 PopupWindow {
     id: menu
@@ -24,12 +25,33 @@ PopupWindow {
         } else if (entry.kind === "app") {
             const id = entry.appId;
             const matches = state.windowsFor(id);
-            if (state.findEntry(id)) {
+            const app = state.findEntry(id);
+            if (app) {
+                const another = matches.length ? DockActions.newWindow(app) : null;
                 result.push({
                     name: Language.t("Abrir nueva ventana"),
                     icon: "add",
-                    run: () => state.launch(id)
+                    run: () => state.launch(id, another?.id)
                 });
+                // What the application itself offers: a private window, a new document, its settings…
+                for (const action of DockActions.actions(app))
+                    result.push({
+                        name: DockActions.isPrivate(action.id) ? Language.tr("Nueva ventana privada", "New private window") : action.name,
+                        icon: DockActions.icon(action.id),
+                        action: action.id,
+                        run: () => state.launch(id, action.id)
+                    });
+                const files = DockActions.recentFiles(app, dockWindow.recentFiles, 5);
+                if (files.length)
+                    result.push({separator: true}, {header: true, name: Language.tr("Recientes", "Recent")});
+                for (const file of files)
+                    result.push({
+                        name: file.name,
+                        icon: "draft",
+                        file: file.path,
+                        run: () => state.openFile(id, file.path)
+                    });
+                result.push({separator: true});
                 result.push({
                     name: state.pins.includes(id) ? Language.t("Quitar del dock") : Language.t("Fijar en el dock"),
                     icon: "keep",
@@ -41,6 +63,8 @@ PopupWindow {
                 icon: state.isRecentExcluded(id) ? "visibility" : "visibility_off",
                 run: () => state.toggleRecentExclusion(id)
             });
+            if (matches.length)
+                result.push({separator: true});
             for (const w of matches) {
                 result.push({
                     name: w.title || entry.name,
@@ -62,6 +86,13 @@ PopupWindow {
                     icon: "close",
                     destructive: true,
                     run: () => state.closeWindow(w)
+                });
+            if (matches.length > 1)
+                result.push({
+                    name: Language.tr("Cerrar todas las ventanas", "Close all windows") + " (" + matches.length + ")",
+                    icon: "close",
+                    destructive: true,
+                    run: () => matches.forEach(w => state.closeWindow(w))
                 });
         } else if (entry.kind === "minimized") {
             const w = state.windows.find(value => state.windowAddress(value) === entry.address);
@@ -95,6 +126,9 @@ PopupWindow {
         }
         return result;
     }
+    function rowHeight(row) {
+        return row.separator ? 9 : 24;
+    }
     function open(value, item) {
         entry = value;
         sourceItem = item;
@@ -107,9 +141,16 @@ PopupWindow {
     anchor.window: dockWindow
     color: "transparent"
     grabFocus: true
-    implicitHeight: Math.min(480, 42 + rows.length * 24 + (state.error || DockConfig.error ? 45 : 0))
-    implicitWidth: 252
+    implicitHeight: Math.min(480, 42 + rows.reduce((sum, row) => sum + rowHeight(row), 0) + (state.error || DockConfig.error ? 45 : 0))
+    // Wide enough for the actions; the titles of windows and files are cut.
+    implicitWidth: Math.min(340, rows.reduce((width, row) => row.action ? Math.max(width, Math.ceil(metrics.advanceWidth(row.name)) + 60) : width, 252))
     visible: false
+
+    FontMetrics {
+        id: metrics
+        font.family: Appearance.uiFont
+        font.pixelSize: 12
+    }
 
     MenuSurface {
         anchors.fill: parent
@@ -140,36 +181,47 @@ PopupWindow {
                 id: row
 
                 required property var modelData
+                readonly property bool plain: !!(modelData.separator || modelData.header)
 
+                objectName: modelData.action ? "dock-action-" + modelData.action : modelData.file ? "dock-file-" + modelData.file : ""
                 color: Appearance.menuFill(mouse.containsMouse, mouse.containsMouse ? Appearance.hover : "transparent")
-                height: 24
+                height: menu.rowHeight(modelData)
                 radius: DesktopStyle.i3 ? 0 : 4
                 width: ListView.view.width
 
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: Appearance.divider
+                    height: 1
+                    visible: !!row.modelData.separator
+                    width: parent.width - 16
+                    x: 8
+                }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     color: Appearance.menuInk(mouse.containsMouse, row.modelData.destructive ? Theme.red : Theme.muted)
                     font.family: "Material Symbols Rounded"
                     font.pixelSize: 15
-                    text: row.modelData.icon
+                    text: row.modelData.icon || ""
                     x: 8
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    color: Appearance.menuInk(mouse.containsMouse, row.modelData.destructive ? Theme.red : Theme.text)
-                    elide: Text.ElideRight
+                    color: Appearance.menuInk(mouse.containsMouse, row.modelData.destructive ? Theme.red : row.modelData.header ? Theme.muted : Theme.text)
+                    elide: row.modelData.file ? Text.ElideMiddle : Text.ElideRight
                     font.family: Appearance.uiFont
-                    font.pixelSize: 12
-                    text: row.modelData.name
+                    font.pixelSize: row.modelData.header ? 11 : 12
+                    text: row.modelData.name || ""
                     textFormat: Text.PlainText
-                    width: parent.width - 44
-                    x: 36
+                    width: parent.width - x - 8
+                    x: row.modelData.header ? 8 : 36
                 }
                 MouseArea {
                     id: mouse
 
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
+                    enabled: !row.plain
                     hoverEnabled: true
 
                     onClicked: {

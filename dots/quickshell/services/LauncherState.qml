@@ -23,7 +23,8 @@ Scope {
     function isPinned(app) {
         return pins.includes(app.id);
     }
-    function launch(app) {
+    // command: one of the application's own actions instead of opening it.
+    function launch(app, command) {
         if (!app)
             return;
         const counts = Object.assign({}, usage);
@@ -33,7 +34,7 @@ Scope {
         // i3 style: the app's first window takes the next free workspace.
         if (DesktopStyle.i3 && app.command?.length)
             Quickshell.execDetached(["hyprctl", "eval", 'require("config.launch_workspace").expect()']);
-        Language.launch(app);
+        Language.launch(command ? {command: command, workingDirectory: app.workingDirectory} : app);
         if (app.command?.length) applicationLaunched(app.id);
     }
     function results(query) {

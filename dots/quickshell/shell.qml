@@ -62,6 +62,9 @@ ShellRoot {
     DockStackState {
         id: dockStack
     }
+    RecentFiles {
+        id: recentFiles
+    }
     DockState {
         id: dockStore
 
@@ -298,6 +301,7 @@ ShellRoot {
 
             desktop: desktopState
             screen: modelData
+            recentFiles: recentFiles.files
             stack: dockStack
             state: dockStore
             onSettingsRequested: shell.openSettings("settings:personalization/dock")

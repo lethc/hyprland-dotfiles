@@ -18,7 +18,7 @@ Dock integrado con la paleta del escritorio, disponible por defecto en ambas pan
 | Clic en Aplicaciones | Abre/cierra el buscador universal en modo Apps en ese monitor; si estaba en otra categoría, cambia a Apps. Enter lanza la selección. |
 | Clic en una aplicación | La abre si está cerrada o recupera su última ventana utilizada y la trae al frente si es flotante, conservando su tamaño y posición. Clics sucesivos recorren sus ventanas; en Telegram, un visor multimedia abierto conserva la prioridad sobre la ventana principal de su mismo proceso y workspace. |
 | Mayús + clic | Solicita otra ventana/instancia a la aplicación mediante su entrada de escritorio. Cada aplicación decide si permite otra instancia. |
-| Clic derecho | Abre el menú para fijar/quitar, activar o minimizar sus ventanas. |
+| Clic derecho | Abre el menú con las acciones de la aplicación, sus archivos recientes, fijar/quitar y sus ventanas. |
 | Clic central en una aplicación abierta | Minimiza su ventana activa o una de sus ventanas visibles. |
 | Arrastrar una aplicación fijada sobre otra | La coloca antes de la aplicación de destino y guarda el orden. |
 | Clic en una ventana minimizada | La restaura a su workspace de origen, la enfoca y la trae al frente si es flotante. |
@@ -28,6 +28,21 @@ Dock integrado con la paleta del escritorio, disponible por defecto en ambas pan
 | Clic en Papelera | La abre en el gestor de archivos. No elimina archivos. |
 
 Las aplicaciones sin entrada `.desktop` también aparecen mientras están abiertas, con un icono genérico cuando no se puede resolver otro. Para fijarlas o lanzarlas de nuevo necesitan una entrada de escritorio.
+
+### Menú de una aplicación
+
+El clic derecho muestra lo mismo que una barra de tareas:
+
+- **Sus propias acciones**, las que declara en su archivo `.desktop`: ventana privada, perfiles,
+  documento nuevo, sesiones… Si no declara ninguna, no aparecen. «Abrir nueva ventana» usa la suya
+  cuando ya está abierta. Una acción privada con el mismo comando que la ventana normal se
+  descarta, salvo en Opera, donde se añade `--private` (`services/DockActions.js`).
+- **Recientes:** hasta 5 archivos que abrió esa aplicación y que aún existen, según la lista
+  compartida del escritorio (`~/.local/share/recently-used.xbel`, leída por
+  `scripts/recent-files.py`). No aparecen los marcados como privados ni los de aplicaciones que no
+  se registran en ella.
+- **Fijar o quitar**, excluir de recientes y, por cada ventana, ir a ella, minimizarla o cerrarla;
+  con varias, también **Cerrar todas las ventanas**.
 
 El orden de recientes depende del uso y no se arrastra. Clic derecho → **Excluir de recientes** oculta esa aplicación de esta sección, incluso si se vuelve a abrir. La lista se guarda en `excludedRecents` dentro de `state/dock-state.json`; los estados anteriores se cargan con una lista vacía. La exclusión no afecta a las fijadas, las ventanas minimizadas ni el historial del launcher. Para recuperarla, busca la aplicación en el launcher y usa clic derecho → **Mostrar en recientes**; también está disponible en el menú de un icono fijado del dock. El límite de miniaturas evita que muchas ventanas ocupen toda la pantalla; las restantes se restauran desde «Más ventanas minimizadas».
 

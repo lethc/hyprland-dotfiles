@@ -57,6 +57,7 @@ PanelWindow {
     readonly property int iconCount: entries.filter(item => item.kind !== "separator").length
     readonly property real iconSize: Math.max(16, Math.min(DockConfig.iconSize, Math.floor((availableAlong - DockConfig.padding * 2 - DockConfig.separatorWidth * 2) / Math.max(1, iconCount)) - DockConfig.spacing))
     readonly property bool menuOpen: dockMenu.visible || settingsMenu.visible || stackMenu.visible || stackOpen
+    property var recentFiles: []
     required property var stack
     readonly property bool stackOpen: folderStack.shown
     readonly property var modelEntries: {
