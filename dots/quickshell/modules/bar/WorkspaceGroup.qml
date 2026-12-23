@@ -11,6 +11,7 @@ Scope {
 
     required property var barWindow
     required property var desktop
+    required property var layoutState
     readonly property var namedWorkspaceLabels: ({
             "K:extra": "Extra",
             "L:extraOne": "Extra I",
@@ -19,13 +20,34 @@ Scope {
             "special:todos": Language.t("Tareas"),
             "special:notes-pair": Language.tr("Notas y Obsidian", "Notes and Obsidian")
         })
-    readonly property string activeSpecial: barWindow.monitor?.lastIpcObject?.specialWorkspace?.name ?? ""
-    readonly property var occupiedSpecials: Array.from(new Set(Hyprland.toplevels.values
-        .map(window => window.workspace?.name ?? "")
-        .filter(name => name.startsWith("special:"))))
-    readonly property var extraSpecials: occupiedSpecials
-        .filter(name => !["special:notes", "special:todos", "special:notes-pair-inactive", DockConfig.minimizedWorkspace].includes(name))
-        .sort()
+    readonly property var specialIcons: ({
+            "special:notes": "sticky_note_2",
+            "special:todos": "checklist",
+            "special:notes-pair": "view_column"
+        })
+    // Special workspaces with windows, plus the one open here even if it is empty: tasks,
+    // notes and then the rest by name.
+    readonly property var specials: {
+        const occupied = Hyprland.toplevels.values.map(window => window.workspace?.name ?? "")
+            .filter(name => name.startsWith("special:") && !["special:notes-pair-inactive", DockConfig.minimizedWorkspace].includes(name));
+        const current = isSpecial(barWindow.taskWorkspaceName) ? [barWindow.taskWorkspaceName] : [];
+        const first = ["special:todos", "special:notes"];
+        const found = Array.from(new Set(occupied.concat(current)));
+        return first.filter(name => found.includes(name)).concat(found.filter(name => !first.includes(name)).sort());
+    }
+    readonly property var numbered: Hyprland.workspaces.values.filter(w => !isSpecial(w.name) && w.monitor && w.monitor.name === barWindow.screen.name).sort((a, b) => {
+        // QML's localeCompare does not implement JavaScript's numeric option.
+        const aNumbered = /^[1-9][0-9]*$/.test(a.name);
+        const bNumbered = /^[1-9][0-9]*$/.test(b.name);
+        if (aNumbered && bNumbered)
+            return Number(a.name) - Number(b.name);
+        if (aNumbered !== bNumbered)
+            return aNumbered ? -1 : 1;
+        return a.name.localeCompare(b.name);
+    }).map(w => w.name)
+    // Text, so that it only changes when the workspaces do and not with every window: the
+    // segments would be created again under the pointer.
+    readonly property string segmentNames: numbered.concat(specials).join("\n")
 
     // Workspaces 1-10 shown as Roman numerals; higher numbers fall back to digits.
     readonly property var names: ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
@@ -34,7 +56,17 @@ Scope {
     signal launcherRequested
     signal logoMenuRequested(var item)
     signal workspaceNameMenuRequested(var item)
+    signal layoutMenuRequested(var item)
+    signal layoutHoverChanged(bool inside)
 
+    function isSpecial(name) {
+        return name.startsWith("special:");
+    }
+    function toggleSpecial(name) {
+        // Lua decimal escapes preserve arbitrary names as string data.
+        const escaped = name.slice(8).replace(/["\\\x00-\x1f]/g, char => "\\" + ("00" + char.charCodeAt(0)).slice(-3));
+        Language.execDetached(["hyprctl", "eval", 'hl.dispatch(hl.dsp.workspace.toggle_special("' + escaped + '"))']);
+    }
     function labelFor(name) {
         return namedWorkspaceLabels[name] || names[Number(name)] || name.replace(/^special:/, "");
     }
@@ -87,8 +119,9 @@ Scope {
             }
         }
     }
-    // One capsule with a segment per workspace of this screen. The current one has the pill;
-    // the others also show what is open in them.
+    // One capsule with a segment per workspace of this screen, then the special ones. The
+    // current one has the pill, and in it the button of its layout; the other numbered ones
+    // show what is open in them.
     readonly property Component workspacesComponent: Component {
         Rectangle {
             id: capsule
@@ -106,36 +139,31 @@ Scope {
                 spacing: 2
 
                 Repeater {
-                    model: Hyprland.workspaces.values.filter(w => !w.name.startsWith("special:") && w.monitor && w.monitor.name === group.barWindow.screen.name).sort((a, b) => {
-                        // QML's localeCompare does not implement JavaScript's numeric option.
-                        const aNumbered = /^[1-9][0-9]*$/.test(a.name);
-                        const bNumbered = /^[1-9][0-9]*$/.test(b.name);
-                        if (aNumbered && bNumbered)
-                            return Number(a.name) - Number(b.name);
-                        if (aNumbered !== bNumbered)
-                            return aNumbered ? -1 : 1;
-                        return a.name.localeCompare(b.name);
-                    }).map(w => w.name)
+                    model: group.segmentNames ? group.segmentNames.split("\n") : []
 
                     BarTile {
                         id: segment
 
                         required property string modelData
                         readonly property bool selected: group.barWindow.taskWorkspaceName === modelData
-                        readonly property var appIds: group.appIdsOn(modelData)
+                        readonly property bool special: group.isSpecial(modelData)
+                        readonly property var appIds: special ? [] : group.appIdsOn(modelData)
                         readonly property var apps: selected ? {shown: [], more: 0} : Apps.summary(appIds, group.barWindow.width < 1500 ? 2 : 3)
+                        // The part that is the workspace itself; the rest of the pill is its layout.
+                        readonly property real ownWidth: Math.max(22, content.implicitWidth + (special ? 8 : selected ? 11 : 14))
 
-                        Accessible.name: selected ? Language.tr("Ventanas y espacios", "Windows and workspaces") : tooltipText
+                        Accessible.name: selected && !special ? Language.tr("Ventanas y espacios", "Windows and workspaces") : tooltipText
                         hoverFill: Appearance.hover
                         implicitHeight: capsule.height - 4
-                        implicitWidth: Math.max(22, content.implicitWidth + 14)
+                        implicitWidth: ownWidth + (selected ? layoutButton.implicitWidth : 0)
                         interactive: true
                         scrollable: true
-                        secondaryClick: true
-                        tooltipText: selected ? Language.tr("Ventanas y espacios · Super + Tab", "Windows and workspaces · Super + Tab")
+                        secondaryClick: !special
+                        tooltipText: special ? group.labelFor(modelData)
+                            : selected ? Language.tr("Ventanas y espacios · Super + Tab", "Windows and workspaces · Super + Tab")
                             : [Language.tr("Espacio ", "Workspace ") + group.labelFor(modelData)].concat(Array.from(new Set(appIds.map(id => group.appName(id))))).join(" · ")
 
-                        onClicked: selected ? group.windowsRequested() : group.activateWorkspace(modelData)
+                        onClicked: special ? group.toggleSpecial(modelData) : selected ? group.windowsRequested() : group.activateWorkspace(modelData)
                         onRightClicked: group.workspaceNameMenuRequested(segment)
                         onScrolled: direction => group.scrollWorkspace(direction)
 
@@ -150,12 +178,24 @@ Scope {
                         Row {
                             id: content
 
-                            anchors.centerIn: parent
+                            anchors.verticalCenter: parent.verticalCenter
                             spacing: 4
+                            x: (segment.ownWidth - width) / 2
 
                             Text {
                                 anchors.verticalCenter: content.verticalCenter
                                 renderType: Text.CurveRendering
+                                visible: segment.special
+                                color: Theme.text
+                                font.family: "Material Symbols Rounded"
+                                font.pixelSize: 14
+                                font.variableAxes: ({FILL: 0, wght: 400, GRAD: 0, opsz: 24})
+                                text: group.specialIcons[segment.modelData] || "layers"
+                            }
+                            Text {
+                                anchors.verticalCenter: content.verticalCenter
+                                renderType: Text.CurveRendering
+                                visible: !segment.special
                                 color: !segment.selected ? Theme.alpha(Theme.text, segment.hovered ? 1 : 0.7) : AppearanceSettings.workspaceNameMode === "accent" ? Theme.accent : Theme.text
                                 font.family: Appearance.uiFont
                                 font.pixelSize: 12
@@ -191,41 +231,19 @@ Scope {
                                 text: "+" + segment.apps.more
                             }
                         }
+                        WorkspaceLayoutButton {
+                            id: layoutButton
+
+                            anchors.right: parent.right
+                            implicitHeight: segment.implicitHeight
+                            layoutState: group.layoutState
+                            visible: segment.selected
+
+                            onHoverChanged: inside => group.layoutHoverChanged(inside)
+                            onMenuRequested: item => group.layoutMenuRequested(item)
+                            onScrolled: direction => group.scrollWorkspace(direction)
+                        }
                     }
-                }
-            }
-        }
-    }
-    readonly property Component notesComponent: Component {
-        SpecialWorkspaceTile {
-            workspaceName: "special:notes"
-            activeWorkspace: group.activeSpecial
-            workspaceLabel: group.namedWorkspaceLabels[workspaceName]
-            onScrolled: direction => group.scrollWorkspace(direction)
-            icon: "sticky_note_2"
-        }
-    }
-    readonly property Component todosComponent: Component {
-        SpecialWorkspaceTile {
-            workspaceName: "special:todos"
-            activeWorkspace: group.activeSpecial
-            workspaceLabel: group.namedWorkspaceLabels[workspaceName]
-            onScrolled: direction => group.scrollWorkspace(direction)
-            icon: "checklist"
-        }
-    }
-    readonly property Component extraSpecialsComponent: Component {
-        Row {
-            spacing: Appearance.barControlSpacing
-            Repeater {
-                model: group.extraSpecials
-                SpecialWorkspaceTile {
-                    required property string modelData
-                    workspaceName: modelData
-                    activeWorkspace: group.activeSpecial
-                    workspaceLabel: group.namedWorkspaceLabels[workspaceName] || specialName
-                    onScrolled: direction => group.scrollWorkspace(direction)
-                    icon: workspaceName === "special:notes-pair" ? "view_column" : "layers"
                 }
             }
         }

@@ -5,7 +5,7 @@ import "../../core/BarDefaults.js" as Defaults
 TestCase {
     name: "BarOrder"
     function test_reference_left_order_and_separator() {
-        compare(Defaults.left, ["left:arch", "left:workspaces", "left:todos", "left:notes", "left:extra-specials", "left:layout", "left:applications", "left:menu"]);
+        compare(Defaults.left, ["left:arch", "left:workspaces", "left:applications", "left:menu"]);
     }
     function test_reference_right_order_and_new_tray() {
         const chat = Defaults.tray[0];

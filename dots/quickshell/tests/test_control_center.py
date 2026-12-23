@@ -205,7 +205,7 @@ TestCase {
   mousePress(handle,10,10);compare(handle.cursorShape,Qt.OpenHandCursor);
   mouseMove(handle,22,10);compare(handle.cursorShape,Qt.ClosedHandCursor);mouseRelease(handle,22,10);
   wait(20);const source=findChild(settingsPage,"preview-item-handle-eDP-1-left:arch");
-  const destination=findChild(settingsPage,"preview-item-handle-eDP-1-left:layout");
+  const destination=findChild(settingsPage,"preview-item-handle-eDP-1-left:applications");
   const end=destination.mapToItem(source,1,10);
   mouseDrag(source,10,10,end.x-10,end.y-10,Qt.LeftButton);
   tryVerify(()=>!!BarLayout.snapshot.monitorOrders?.["eDP-1"]?.leftOrder);

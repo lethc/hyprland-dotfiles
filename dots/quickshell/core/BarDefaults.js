@@ -1,7 +1,7 @@
 .pragma library
 
 // Default arrangement selected from the user's reference bar.
-var left = ["left:arch", "left:workspaces", "left:todos", "left:notes", "left:extra-specials", "left:layout", "left:applications", "left:menu"];
+var left = ["left:arch", "left:workspaces", "left:applications", "left:menu"];
 // Theme and power retain their optional native slots, hidden by ControlLayout defaults.
 var status = ["sunset", "vpn", "ram", "disk", "cpu", "network-speed", "updates", "volume", "battery", "bluetooth", "network", "settings", "presentation", "clock", "theme", "power"];
 var systemMetrics = ["cpu", "ram", "disk"];

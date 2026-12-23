@@ -36,7 +36,7 @@ GridLayout {
     onPreviewItemsChanged: Qt.callLater(publishPreview)
     onOrderedKeysChanged: Qt.callLater(publishPreview)
     Component.onCompleted: Qt.callLater(publishPreview)
-    readonly property real chromeWidth: logoSlot.implicitWidth + spacesSlot.implicitWidth + layoutSlot.implicitWidth + (notesSlot.visible ? notesSlot.implicitWidth : 0) + (todosSlot.visible ? todosSlot.implicitWidth : 0) + (extraSpecialsSlot.visible ? extraSpecialsSlot.implicitWidth : 0)
+    readonly property real chromeWidth: logoSlot.implicitWidth + spacesSlot.implicitWidth
     readonly property real contentBudget: Math.max(0, availableWidth - chromeWidth - (defaultKeys.length - 1) * columnSpacing)
     // Room the applications leave to the global menu: what it needs, up to 260 px, and
     // nothing when the application has no menu. It grows at once. It shrinks a moment later,
@@ -101,6 +101,9 @@ GridLayout {
         onWindowsRequested: left.windowsRequested()
         barWindow: left.barWindow
         desktop: left.desktop
+        layoutState: left.workspaceLayouts
+        onLayoutMenuRequested: item => left.workspaceLayoutMenuRequested(item)
+        onLayoutHoverChanged: inside => left.workspaceLayoutHoverChanged(inside)
         onLauncherRequested: left.launcherRequested()
         onLogoMenuRequested: item => left.logoMenuRequested(item)
         onWorkspaceNameMenuRequested: item => left.workspaceNameMenuRequested(item)
@@ -123,51 +126,6 @@ GridLayout {
         onDropped: (key, positionX) => left.drop(key, positionX)
         control: Loader {
             sourceComponent: workspaces.workspacesComponent
-        }
-    }
-    BarReorderItem {
-        id: layoutSlot
-        reorderKey: "left:layout"
-        column: left.columnFor(reorderKey)
-        reorderSurface: left
-        onDropped: (key, positionX) => left.drop(key, positionX)
-        control: WorkspaceLayoutButton {
-            layoutState: left.workspaceLayouts
-            onMenuRequested: item => left.workspaceLayoutMenuRequested(item)
-            onHoverChanged: inside => left.workspaceLayoutHoverChanged(inside)
-        }
-    }
-    BarReorderItem {
-        id: notesSlot
-        reorderKey: "left:notes"
-        column: left.columnFor(reorderKey)
-        reorderSurface: left
-        onDropped: (key, positionX) => left.drop(key, positionX)
-        visible: workspaces.occupiedSpecials.includes("special:notes")
-        control: Loader {
-            sourceComponent: workspaces.notesComponent
-        }
-    }
-    BarReorderItem {
-        id: todosSlot
-        reorderKey: "left:todos"
-        column: left.columnFor(reorderKey)
-        reorderSurface: left
-        onDropped: (key, positionX) => left.drop(key, positionX)
-        visible: workspaces.occupiedSpecials.includes("special:todos")
-        control: Loader {
-            sourceComponent: workspaces.todosComponent
-        }
-    }
-    BarReorderItem {
-        id: extraSpecialsSlot
-        reorderKey: "left:extra-specials"
-        column: left.columnFor(reorderKey)
-        reorderSurface: left
-        visible: workspaces.extraSpecials.length > 0
-        onDropped: (key, positionX) => left.drop(key, positionX)
-        control: Loader {
-            sourceComponent: workspaces.extraSpecialsComponent
         }
     }
     BarReorderItem {

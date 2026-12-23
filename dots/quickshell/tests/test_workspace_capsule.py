@@ -1,4 +1,4 @@
-"""The bar's workspace capsule: numerals, the applications of the others, and what each click does."""
+"""The bar's workspace capsule: numerals, applications, special workspaces, layout and what each click does."""
 import os
 from pathlib import Path
 import shutil
@@ -14,6 +14,7 @@ SINGLETONS = {
     'Appearance': 'property color hover: "gray"; property color pressed: "gray"; property color selection: "blue"; property int barControlHeight: 20; property int barControlSpacing: 8; property string uiFont: "sans"',
     'DesktopStyle': 'property bool i3: false; property bool kali: false; property bool deepin: false',
     'Language': 'property var commands: []; function t(s) { return s } function tr(es, en) { return es } function execDetached(c) { commands = commands.concat([c.join(" ")]) }',
+    'BarLayout': 'property bool unlocked: false',
     'DockConfig': 'property string minimizedWorkspace: "special:minimized"',
     'AppearanceSettings': 'property string workspaceNameMode: "neutral"; property bool workspaceNameBold: true; property bool workspaceNameItalic: false; property bool workspaceNameOutline: false',
     'DesktopEntries': 'function heuristicLookup(id) { return id ? {name: "App " + id, icon: id} : null }',
@@ -28,10 +29,14 @@ import "core/WorkspaceApps.js" as Apps
 TestCase {
  id: test; name: "WorkspaceCapsule"; when: windowShown; visible: true; width: 600; height: 40
  property var asked: []
+ property var hovers: []
  QtObject { id: barWindow; property string taskWorkspaceName: "3"; property int width: 1366; property var screen: ({name: "eDP-1"}); property var monitor: null }
  QtObject { id: desktop; function windowIcon(id) { return "icon:" + id } }
  WorkspaceGroup {
   id: group; barWindow: barWindow; desktop: desktop
+  layoutState: ({selected: {icon: "filter_none", name: "Libre"}})
+  onLayoutMenuRequested: item => test.asked.push("layout")
+  onLayoutHoverChanged: inside => test.hovers.push(inside)
   onWindowsRequested: test.asked.push("windows")
   onWorkspaceNameMenuRequested: item => test.asked.push("menu")
  }
@@ -45,7 +50,8 @@ TestCase {
   const here = {name: "eDP-1"}, away = {name: "HDMI-A-1"};
   Hyprland.spaces = [{name: "10", monitor: here}, {name: "4", monitor: here}, {name: "3", monitor: here}, {name: "1", monitor: away}, {name: "special:notes", monitor: here}];
   windows({"3": ["claude"], "4": ["foot", "foot", "chrome"], "10": ["a", "b", "c", "d", "e"]});
-  barWindow.taskWorkspaceName = "3"; barWindow.width = 1366; asked = []; Language.commands = [];
+  barWindow.taskWorkspaceName = "3"; barWindow.width = 1366; asked = []; hovers = []; Language.commands = [];
+  mouseMove(test, 590, 35);
   waitForPolish(test); wait(30);
  }
  function segments() { return capsule.item.children[0].children.filter(c => c.modelData !== undefined) }
@@ -53,6 +59,31 @@ TestCase {
   compare(segments().map(s => s.modelData), ["3", "4", "10"]);
   compare(segments().map(s => group.labelFor(s.modelData)), ["III", "IV", "X"]);
   compare(segments().map(s => s.selected), [true, false, false]);
+ }
+ function layoutOf(s) { return s.children.find(c => c.layoutState !== undefined) }
+ function test_special_workspaces_close_the_capsule() {
+  windows({"3": ["claude"], "special:notes": ["zen"], "special:todos": ["tick"], "special:zeta": ["x"], "special:minimized": ["y"], "special:notes-pair-inactive": ["z"]});
+  compare(segments().map(s => s.modelData), ["3", "4", "10", "special:todos", "special:notes", "special:zeta"]);
+  waitForPolish(test); wait(30);
+  const notes = segments()[4]; compare(notes.tooltipText, "Notas"); compare(notes.apps.shown, []);
+  mouseClick(notes, 5, 5); verify(Language.commands[0].includes('toggle_special("notes")')); compare(asked, []);
+  mouseClick(notes, 5, 5, Qt.RightButton); compare(asked, []);
+  barWindow.taskWorkspaceName = "special:empty"; compare(segments().map(s => s.modelData).slice(-2), ["special:empty", "special:zeta"]);
+ }
+ function test_the_layout_goes_with_the_current_workspace() {
+  windows({"special:notes": ["zen"]}); waitForPolish(test); wait(30);
+  compare(segments().map(s => layoutOf(s).visible), [true, false, false, false]);
+  const three = segments()[0], layout = layoutOf(three);
+  compare(layout.x + layout.width, three.width); verify(layout.x >= 22);
+  mouseClick(layout, 2, 5); compare(asked, ["layout"]);
+  mouseClick(three, layout.x - 2, 5); compare(asked, ["layout", "windows"]);
+  mouseMove(layout, 12, 8); tryVerify(() => asked.length === 3); compare(asked[2], "layout"); compare(hovers.slice(-1), [true]);
+  barWindow.taskWorkspaceName = "special:notes"; tryVerify(() => hovers.slice(-1)[0] === false);
+  compare(segments().map(s => layoutOf(s).visible), [false, false, false, true]);
+ }
+ function test_segments_survive_a_new_window() {
+  const before = segments()[1]; windows({"4": ["foot", "other"]});
+  verify(segments()[1] === before); compare(before.apps.shown, ["foot", "other"]);
  }
  function test_only_the_others_show_their_applications() {
   const s = segments();
@@ -67,9 +98,9 @@ TestCase {
   mouseClick(s[0], 5, 5, Qt.RightButton); compare(asked, ["windows", "menu"]);
   mouseClick(s[1], 5, 5); compare(asked.length, 2); verify(Language.commands[0].includes("workspace = 4"));
  }
- function test_the_pill_follows_the_workspace_and_a_special_one_has_none() {
+ function test_the_pill_follows_the_workspace_to_a_special_one_too() {
   barWindow.taskWorkspaceName = "4"; compare(segments().map(s => s.selected), [false, true, false]);
-  barWindow.taskWorkspaceName = "special:notes"; compare(segments().map(s => s.selected), [false, false, false]);
+  barWindow.taskWorkspaceName = "special:notes"; compare(segments().map(s => s.selected), [false, false, false, true]);
  }
 }
 '''
@@ -92,7 +123,7 @@ class WorkspaceCapsuleTests(unittest.TestCase):
                                'BarTooltip': 'property var target; property string text; property bool hovered',
                                'BusyCursor': 'property bool busy'}.items():
                 (root / f'widgets/{name}.qml').write_text(f'import QtQuick\nItem {{ {body} }}\n')
-            for name in ('WorkspaceGroup', 'SpecialWorkspaceTile'):
+            for name in ('WorkspaceGroup', 'WorkspaceLayoutButton'):
                 source = (ROOT / f'modules/bar/{name}.qml').read_text()
                 source = source.replace('import Quickshell.Hyprland\n', '').replace('import Quickshell\n', '').replace('"../../', '"../')
                 (root / f'bar/{name}.qml').write_text(source)
