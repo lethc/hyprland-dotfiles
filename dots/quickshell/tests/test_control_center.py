@@ -313,6 +313,8 @@ TestCase {
  }
  function test_gallery_app_labels_have_their_own_bounded_space(){
   gallery.category="Aplicaciones";gallery.visible=true;wait(30);
+  // Ajustes rápidos has its own "Done" button, so its gallery leaves it out.
+  const done=findChild(gallery,"control-gallery-done");verify(done.visible);gallery.doneButton=false;verify(!done.visible);gallery.doneButton=true;
   const labels=collectNamed(gallery,"control-gallery-caption");compare(labels.length,4);
   for(const label of labels){verify(label.lineCount<=2);verify(label.y+label.height<=label.parent.height-20);verify(label.width<=label.parent.width);}
   mouseMove(test,980,630);wait(100);

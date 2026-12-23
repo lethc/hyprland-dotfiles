@@ -44,7 +44,8 @@ PanelWindow {
     property bool themeOpen: false
     property bool languageOpen: false
     property bool mixerOpen: false
-    property bool galleryOpen: false
+    // Editing is one state: the controls can be moved and the gallery is there to add more.
+    readonly property bool galleryOpen: ControlCenter.editing && visible
     property bool openedForDrag: false
     property string selectedControl: ""
     property string detailControl: ""
@@ -65,7 +66,7 @@ PanelWindow {
     readonly property var arrangement: controlGrid.arrangement
     readonly property int contentInset:DesktopStyle.deepin?12:0
     readonly property int controlsTop:DesktopStyle.deepin && !ControlCenter.editing?68:0
-    // Room for the edit, add and close buttons under everything else.
+    // Room for the edit and close buttons under everything else.
     readonly property int footerInset:DesktopStyle.deepin?10:0
     readonly property int controlsBottom:footerInset+48
     signal powerRequested
@@ -79,11 +80,14 @@ PanelWindow {
             selectedControl = "";
         else if (detailOpen)
             resetDetails();
-        else if (galleryOpen) {
-            galleryOpen = false;
-            ControlCenter.editing = false;
-        } else
+        else
             shown = false;
+    }
+    function edit() {
+        resetDetails();
+        selectedControl = "";
+        shown = true;
+        ControlCenter.editing = true;
     }
     function refresh() {
         desktop.refreshQuickStatus();
@@ -365,9 +369,7 @@ PanelWindow {
             barWindow.dockState.launchpadRequested(screen.name);
             break;
         case "settings":
-            shown = true;
-            galleryOpen = true;
-            ControlCenter.editing = true;
+            edit();
             break;
         default:
             shown = false;
@@ -481,7 +483,6 @@ PanelWindow {
             if (ControlCenter.drag?.output === screen.name)
                 ControlCenter.cancelDrag("settings hidden");
             resetDetails();
-            galleryOpen = false;
             selectedControl = "";
             ControlCenter.editing = false;
         }
@@ -504,7 +505,6 @@ PanelWindow {
     Connections {
         target: ControlCenter
         function onEditingFinished() {
-            panel.galleryOpen = false;
             panel.selectedControl = "";
         }
         function onDragStarted(output) {
@@ -581,7 +581,7 @@ PanelWindow {
                 anchors.bottomMargin: panel.footerInset
                 FooterChip {
                     id: editControlsButton
-                    property string hint: ControlCenter.editing ? Language.tr("Terminar edición", "Finish editing") : Language.tr("Editar controles", "Edit controls")
+                    property string hint: ControlCenter.editing ? Language.tr("Terminar edición", "Finish editing") : Language.tr("Mover, quitar o añadir controles", "Move, remove or add controls")
                     Accessible.name: hint
                     ControlToolTip {
                         parent: editControlsButton
@@ -591,29 +591,7 @@ PanelWindow {
 
                     symbol: ControlCenter.editing ? "check" : "edit"
                     text: ControlCenter.editing ? Language.tr("Listo", "Done") : Language.tr("Editar", "Edit")
-                    onClicked: {
-                        ControlCenter.editing = !ControlCenter.editing;
-                        if (!ControlCenter.editing)
-                            panel.galleryOpen = false;
-                    }
-                }
-                FooterChip {
-                    id: addControlsButton
-                    x: editControlsButton.width + 8
-                    property string hint: Language.tr("Añadir controles", "Add controls")
-                    Accessible.name: hint
-                    ControlToolTip {
-                        parent: addControlsButton
-                        text: addControlsButton.hint
-                        visible: addControlsButton.hovered
-                    }
-
-                    symbol: "add"
-                    text: Language.tr("Añadir", "Add")
-                    onClicked: {
-                        panel.galleryOpen = !panel.galleryOpen;
-                        ControlCenter.editing = panel.galleryOpen;
-                    }
+                    onClicked: ControlCenter.editing ? ControlCenter.finishEditing() : panel.edit()
                 }
                 FooterChip {
                     id: closeSettingsButton
@@ -839,10 +817,9 @@ PanelWindow {
             ViewSlide {
                 key: panel.galleryOpen
             }
-            onCloseRequested: {
-                panel.galleryOpen = false;
-                ControlCenter.editing = false;
-            }
+            // The button that opened it, under the controls, says "Done" meanwhile.
+            doneButton: false
+            onCloseRequested: ControlCenter.finishEditing()
             onDragBegin: (id, item, x, y) => panel.startDrag(id, "gallery", item, x, y)
             onDragMove: (item, x, y) => panel.moveDrag(item, x, y)
             onDragEnd: (item, x, y) => panel.endDrag(item, x, y)

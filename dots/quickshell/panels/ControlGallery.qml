@@ -12,6 +12,7 @@ GlassSurface {
     signal dragCancel()
     property bool dragEnabled: true
     property bool barOnly: false
+    property bool doneButton: true
     property string category: "all"
     property string query: ""
     signal selected(string id)
@@ -152,7 +153,7 @@ GlassSurface {
         x: 16
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 15
-        width: parent.width - 110
+        width: parent.width - (gallery.doneButton ? 110 : 32)
         text: ControlCenter.error || gallery.hint || (gallery.barOnly ? Language.tr("Arrastra un control a la barra superior.", "Drag a control to the menu bar.") : Language.tr("Arrastra un control al panel o a la barra superior.", "Drag a control to the panel or menu bar."))
         wrapMode: Text.Wrap
         color: ControlCenter.error ? Theme.red : Theme.muted
@@ -160,6 +161,8 @@ GlassSurface {
         font.pixelSize: 11
     }
     ChoiceChip {
+        objectName: "control-gallery-done"
+        visible: gallery.doneButton
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: 14

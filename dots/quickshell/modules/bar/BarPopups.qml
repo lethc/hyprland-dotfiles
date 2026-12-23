@@ -556,7 +556,6 @@ Scope {
             popups.hidePanels([themePopup, trayMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, bluetoothPopup, notificationCenter, powerMenu]);
             quickSettings.resetDetails();
             quickSettings.shown = true;
-            quickSettings.galleryOpen = page === "controls";
             ControlCenter.editing = page === "controls";
             quickSettings.wifiOpen = page === "wifi";
             quickSettings.mixerOpen = page === "audio";

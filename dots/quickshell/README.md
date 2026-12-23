@@ -42,14 +42,14 @@ demás controles horizontales comparten el cristal de todos y muestran su estado
 disco del icono.
 
 Los controles flotan individualmente a la derecha, adaptando su tamaño al monitor y
-reservando espacio para el dock. **Editar controles** o **+** abre una galería con
+reservando espacio para el dock. **Editar** desbloquea los controles y abre una galería con
 búsqueda y categorías: sistema, aplicaciones instaladas, audio de aplicaciones y
 reproductores MPRIS disponibles. «Sin usar» permite recuperar controles retirados.
 Los controles de aplicación dependen de lo que publique cada aplicación: acceso
 de apertura, volumen de sus streams PipeWire y reproducción mediante MPRIS.
 
-- Activar la edición de Quicksettings (también al abrir la galería de controles)
-  desbloquea también la barra. Al terminar la edición o
+- **Editar** es el único botón: mover, quitar y añadir son el mismo modo, que también
+  desbloquea la barra. Al pulsar **Listo**, cerrar la galería o
   cerrar Quicksettings, la barra vuelve a bloquearse. Un arrastre normal no
   activa el modo edición por sí solo.
 - Arrastra los controles desde Quicksettings hacia la barra superior sin necesidad
