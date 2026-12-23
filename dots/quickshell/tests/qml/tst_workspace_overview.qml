@@ -65,6 +65,51 @@ TestCase {
         compare(externalOnly[0].name, "HDMI-A-1");
         compare(externalOnly[0].workspaces.length, 11);
     }
+    function win(x, y, width, height, floating, history) {
+        return {lastIpcObject: {at: [x, y], size: [width, height], floating: !!floating, focusHistoryID: history}};
+    }
+    readonly property var screen: ({x: 0, y: 0, width: 1920, height: 1080})
+    function layout(windows, more) { return Overview.previewLayout(windows, screen, 216, 86, more); }
+    function apart(tiles) {
+        return tiles.every((a, i) => tiles.every((b, j) => i === j || a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y));
+    }
+    function test_windows_that_cover_an_icon_go_in_a_grid() {
+        // A cascade, and three of the same size.
+        for (const windows of [[win(190, 120, 1536, 864, true), win(238, 168, 1536, 864, true), win(286, 207, 1536, 864, true)],
+                               [win(0, 24, 1920, 1056, true), win(0, 24, 1920, 1056, true), win(0, 24, 1920, 1056, true)]]) {
+            const tiles = layout(windows);
+            verify(apart(tiles));
+            compare(tiles.map(tile => tile.y), [0, 0, 0]);
+            verify(tiles.every(tile => tile.width === tiles[0].width && tile.width >= 60 && tile.height === 86));
+        }
+        // A floating one in the middle of a tiled one.
+        verify(apart(layout([win(0, 24, 1920, 1056), win(660, 340, 600, 400, true)])));
+        for (const count of [4, 5, 6]) {
+            const tiles = layout(Array.from({length: count}, () => win(200, 200, 1000, 700, true)));
+            compare(tiles.length, count); verify(apart(tiles)); verify(tiles.every(tile => tile.height === 40));
+        }
+        // No geometry yet.
+        verify(apart(layout([{}, {}])));
+    }
+    function test_windows_whose_icons_are_in_sight_keep_their_place() {
+        const halves = layout([win(0, 24, 960, 1056), win(960, 24, 960, 1056)]);
+        verify(halves[0].x < 5 && halves[1].x > 105 && halves[0].height < 86);
+        // A small one in the corner of a large one stays there, above it whatever their order.
+        const small = win(1400, 40, 480, 270, true), large = win(0, 24, 1920, 1056, true);
+        for (const windows of [[small, large], [large, small]]) {
+            const tiles = layout(windows), a = tiles[windows.indexOf(small)], b = tiles[windows.indexOf(large)];
+            verify(a.z > b.z); verify(a.width < 60 && b.width > 200);
+        }
+        compare(layout([win(100, 100, 800, 600, true)]).length, 1);
+        compare(layout([]), []);
+    }
+    function test_more_windows_add_a_cell_and_the_front_one_goes_first() {
+        const tiles = layout([win(0, 24, 640, 500), win(640, 24, 640, 500)], true);
+        compare(tiles.length, 3); verify(apart(tiles));
+        const a = win(0, 0, 9, 9, true, 4), b = win(0, 0, 9, 9, true, 0), c = win(0, 0, 9, 9, true, 2), unknown = {}, never = win(0, 0, 9, 9, true, -1);
+        const sorted = Overview.frontFirst([unknown, a, never, b, c]);
+        verify(sorted[0] === b && sorted[1] === c && sorted[2] === a && sorted[3] === unknown && sorted[4] === never);
+    }
     function test_shared_multiword_search() {
         verify(Overview.matches("ZEN 10", ["Zen Browser", "Espacio 10", "Documentos"]));
         verify(!Overview.matches("zen 2", ["Zen Browser", "Espacio 10"]));

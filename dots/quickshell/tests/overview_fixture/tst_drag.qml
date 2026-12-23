@@ -55,7 +55,8 @@ TestCase {
         function cancelDrag() { proxy.Drag.cancel(); dragActive = false; dragPayload = null; }
         function movePayload(payload, destination) { lastMove = {address: payload.address, workspace: destination}; }
         function swapPayload(source, target) { lastSwap = {source: source.address, target: target.address}; }
-        function showWorkspaceList(name) {}
+        property string listedWorkspace: ""
+        function showWorkspaceList(name) { listedWorkspace = name; }
         property string activatedWorkspace: ""
         function activateWorkspace(name) { activatedWorkspace = name; }
         function activate(window) { activatedWindow = window; }
@@ -154,6 +155,31 @@ TestCase {
         // The empty strip of the card, away from the window tiles and the list button.
         mouseClick(targetCard, targetCard.width / 2, targetCard.height - 6, Qt.LeftButton);
         compare(controller.activatedWorkspace, "2");
+    }
+    Component { id: stacked; TestWindow { workspace: "2"; lastIpcObject: null } }
+    function test_every_overlapping_window_can_be_reached() {
+        const all = controller.matches;
+        const make = count => Array.from({length: count}, (_, i) => stacked.createObject(test, {address: "0x9" + i, lastIpcObject: {at: [40 + i * 12, 30 + i * 8], size: [280, 140], floating: true, focusHistoryID: i}}));
+        const three = make(3);
+        controller.matches = three;
+        for (const window of three) {
+            const tile = findTile(targetCard, window);
+            controller.activatedWindow = null;
+            mouseClick(tile, tile.width / 2, tile.height / 2, Qt.LeftButton);
+            compare(controller.activatedWindow, window);
+            rightClick(tile);
+            compare(tileMenu.windowData, window);
+            tileMenu.close();
+        }
+        const more = findChild(targetCard, "more-windows");
+        verify(!more.visible);
+        controller.matches = make(8);
+        compare(targetCard.shown, 5);
+        compare(targetCard.hiddenCount, 3);
+        verify(more.visible);
+        mouseClick(more, more.width / 2, more.height / 2, Qt.LeftButton);
+        compare(controller.listedWorkspace, "2");
+        controller.matches = all;
     }
     function rightClick(tile) {
         mouseClick(tile, tile.width / 2, tile.height / 2, Qt.RightButton);

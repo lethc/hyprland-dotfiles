@@ -11,13 +11,15 @@ Rectangle {
     property var monitor: null
     // An empty one: only its name, still a place to drop a window.
     property bool compact: false
-    readonly property var windows: controller.matches.filter(window => controller.workspaceName(window) === record.name)
-    readonly property var previewLayout: Overview.previewLayout(previewWindows, monitor, tiles.width, tiles.height)
+    readonly property var windows: Overview.frontFirst(controller.matches.filter(window => controller.workspaceName(window) === record.name))
+    readonly property var previewLayout: Overview.previewLayout(previewWindows, monitor, tiles.width, tiles.height, hiddenCount > 0)
     property var previewWindows: []
     readonly property bool current: record.name === controller.barWindow.taskWorkspaceName
     readonly property int shown: previewWindows.length
+    // Those left out of the card, behind its «+N».
+    readonly property int hiddenCount: windows.length > 6 ? windows.length - 5 : 0
     onWindowsChanged: {
-        const preview = windows.slice(0, 6);
+        const preview = windows.slice(0, windows.length > 6 ? 5 : 6);
         // Keep the delegates when an IPC refresh only changes their geometry.
         if (preview.length !== previewWindows.length || preview.some((window, index) => window !== previewWindows[index]))
             previewWindows = preview;
@@ -87,7 +89,36 @@ Rectangle {
                 y: frame?.y ?? 0
                 width: frame?.width ?? 0
                 height: frame?.height ?? 0
-                z: windowData?.lastIpcObject?.floating ? 1 : 0
+                z: frame?.z ?? 0
+            }
+        }
+        Rectangle {
+            id: moreButton
+            readonly property var frame: card.hiddenCount > 0 ? card.previewLayout[card.shown] : null
+            objectName: "more-windows"
+            visible: !!frame
+            x: frame?.x ?? 0
+            y: frame?.y ?? 0
+            width: frame?.width ?? 0
+            height: frame?.height ?? 0
+            radius: DesktopStyle.i3 ? 0 : 10
+            color: moreMouse.containsMouse ? Appearance.uiHover : "transparent"
+            Accessible.role: Accessible.Button
+            Accessible.name: Language.t("Ver lista")
+            Text {
+                anchors.centerIn: parent
+                text: "+" + card.hiddenCount
+                color: moreMouse.containsMouse ? Appearance.uiText : Appearance.uiMuted
+                font.family: Appearance.uiFont
+                font.pixelSize: 14
+                font.bold: true
+            }
+            MouseArea {
+                id: moreMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: card.controller.showWorkspaceList(card.record.name)
             }
         }
     }

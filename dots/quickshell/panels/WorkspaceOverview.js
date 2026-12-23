@@ -48,31 +48,52 @@ function windowRect(window) {
     return {x: at[0], y: at[1], width: size[0], height: size[1]};
 }
 
-function shareSlot(a, b) {
-    const width = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
-    const height = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
-    return width > 0 && height > 0 && width * height >= 0.94 * Math.max(a.width * a.height, b.width * b.height);
+function intersect(a, b) {
+    return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }
 
-function previewLayout(windows, monitor, width, height) {
+// The icon and name of a tile, in its centre: what has to be in sight to click it or drag it.
+function iconBox(tile) {
+    const width = Math.min(tile.width, 72), height = Math.min(tile.height, 52);
+    return {x: tile.x + (tile.width - width) / 2, y: tile.y + (tile.height - height) / 2, width: width, height: height};
+}
+
+// Equal cells in reading order: up to three side by side, then two rows.
+function gridLayout(count, width, height) {
+    const columns = count <= 3 ? Math.max(1, count) : Math.ceil(count / 2);
+    const rows = Math.ceil(count / columns);
+    const gap = 6;
+    const cellWidth = Math.max(0, (width - (columns - 1) * gap) / columns);
+    const cellHeight = Math.max(0, (height - (rows - 1) * gap) / rows);
+    return Array.from({length: count}, (_, index) => ({
+        x: index % columns * (cellWidth + gap),
+        y: Math.floor(index / columns) * (cellHeight + gap),
+        width: cellWidth,
+        height: cellHeight,
+        z: 0
+    }));
+}
+
+// The most recently used first: the one in front of the others.
+function frontFirst(windows) {
+    const rank = window => {
+        const value = window?.lastIpcObject?.focusHistoryID;
+        return Number.isInteger(value) && value >= 0 ? value : Infinity;
+    };
+    return windows.map((window, index) => ({window: window, rank: rank(window), index: index}))
+        .sort((a, b) => a.rank === b.rank ? a.index - b.index : a.rank < b.rank ? -1 : 1)
+        .map(item => item.window);
+}
+
+// Where each window goes in its card: a map of the desktop while every icon can be reached, or else a
+// grid. `more` adds a last cell, for the windows that do not fit.
+function previewLayout(windows, monitor, width, height, more) {
     const frames = windows.map(windowRect);
     if (!frames.length)
         return [];
-    // A grid keeps all windows reachable before IPC supplies geometry or when
-    // monocle (or coincident floaters) puts multiple windows in the same slot.
-    if (frames.some(frame => !frame) || frames.some((frame, index) => frames.slice(0, index).some(other => shareSlot(frame, other)))) {
-        const columns = frames.length <= 1 ? 1 : frames.length <= 4 ? 2 : 3;
-        const rows = Math.ceil(frames.length / columns);
-        const gap = 6;
-        const cellWidth = Math.max(0, (width - (columns - 1) * gap) / columns);
-        const cellHeight = Math.max(0, (height - (rows - 1) * gap) / rows);
-        return frames.map((_, index) => ({
-            x: index % columns * (cellWidth + gap),
-            y: Math.floor(index / columns) * (cellHeight + gap),
-            width: cellWidth,
-            height: cellHeight
-        }));
-    }
+    const grid = () => gridLayout(frames.length + (more ? 1 : 0), width, height);
+    if (more || frames.some(frame => !frame))
+        return grid();
 
     // Include off-screen windows in scrolling layouts while preserving the
     // monitor origin for windows that occupy only part of the desktop.
@@ -83,7 +104,7 @@ function previewLayout(windows, monitor, width, height) {
     const bottom = Math.max(...bounds.map(frame => frame.y + frame.height));
     const scaleX = width / (right - left);
     const scaleY = height / (bottom - top);
-    return frames.map(frame => {
+    const tiles = frames.map(frame => {
         const tileWidth = frame.width * scaleX;
         const tileHeight = frame.height * scaleY;
         const inset = Math.min(2, tileWidth / 4, tileHeight / 4);
@@ -94,6 +115,13 @@ function previewLayout(windows, monitor, width, height) {
             height: tileHeight - 2 * inset
         };
     });
+    // Floating windows over the tiled ones, and the small over the large, which would hide them.
+    const area = index => frames[index].width * frames[index].height;
+    const floating = index => windows[index].lastIpcObject.floating ? 1 : 0;
+    tiles.map((_, index) => index).sort((a, b) => floating(a) - floating(b) || area(b) - area(a) || a - b)
+        .forEach((index, order) => tiles[index].z = order);
+    const covered = tiles.some(tile => tiles.some(other => other.z > tile.z && intersect(iconBox(tile), other)));
+    return covered ? grid() : tiles;
 }
 
 // The monitor a rule of Hyprland gives to each workspace: {"1": "HDMI-A-1"}. An empty one opens there.
