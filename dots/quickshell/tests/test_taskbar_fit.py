@@ -25,7 +25,7 @@ import "bar"
 TestCase {
  id: test; name: "Taskbar"; when: windowShown; visible: true; width: 900; height: 40
  QtObject { id: barWindow; property string taskWorkspaceName: "1"; property Item contentItem: test }
- QtObject { id: desktop; function appIcon(name) { return name } }
+ QtObject { id: desktop; function windowIcon(id) { return id } }
  Component { id: wayland; QtObject { property string appId; property string title: ""; property bool activated: false; function activate() {} } }
  Taskbar { id: bar; barWindow: barWindow; desktop: desktop; availableWidth: 800 }
  function make(count, active) {

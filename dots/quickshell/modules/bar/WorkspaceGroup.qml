@@ -3,12 +3,14 @@ import Quickshell
 import Quickshell.Hyprland
 import QtQuick
 import "../../core"
+import "../../core/WorkspaceApps.js" as Apps
 import "../../widgets"
 
 Scope {
     id: group
 
     required property var barWindow
+    required property var desktop
     readonly property var namedWorkspaceLabels: ({
             "K:extra": "Extra",
             "L:extraOne": "Extra I",
@@ -33,6 +35,15 @@ Scope {
     signal logoMenuRequested(var item)
     signal workspaceNameMenuRequested(var item)
 
+    function labelFor(name) {
+        return namedWorkspaceLabels[name] || names[Number(name)] || name.replace(/^special:/, "");
+    }
+    function appIdsOn(name) {
+        return Hyprland.toplevels.values.filter(window => window.workspace?.name === name && window.wayland).map(window => window.wayland.appId);
+    }
+    function appName(id) {
+        return DesktopEntries.heuristicLookup(id || "")?.name || id;
+    }
     function activateWorkspace(name) {
         // Lua mode needs numeric selectors for numbered workspaces and name: for named ones.
         const selector = /^[1-9][0-9]*$/.test(name) ? String(Number(name)) : JSON.stringify("name:" + name);
@@ -76,19 +87,23 @@ Scope {
             }
         }
     }
+    // One capsule with a segment per workspace of this screen. The current one has the pill;
+    // the others also show what is open in them.
     readonly property Component workspacesComponent: Component {
         Rectangle {
+            id: capsule
+
             anchors.verticalCenter: parent.verticalCenter
-            color: "transparent"
+            color: Theme.alpha(Theme.text, 0.09)
             height: Appearance.barControlHeight
-            radius: DesktopStyle.i3 ? 0 : (height / 2)
-            width: workspaceDots.implicitWidth + 12
+            radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 3 : height / 2)
+            width: segments.implicitWidth + 4
 
             Row {
-                id: workspaceDots
+                id: segments
 
                 anchors.centerIn: parent
-                spacing: 4
+                spacing: 2
 
                 Repeater {
                     model: Hyprland.workspaces.values.filter(w => !w.name.startsWith("special:") && w.monitor && w.monitor.name === group.barWindow.screen.name).sort((a, b) => {
@@ -100,84 +115,84 @@ Scope {
                         if (aNumbered !== bNumbered)
                             return aNumbered ? -1 : 1;
                         return a.name.localeCompare(b.name);
-                    })
+                    }).map(w => w.name)
 
                     BarTile {
-                        id: workspaceButton
+                        id: segment
 
-                        required property var modelData
-                        readonly property bool selected: group.barWindow.taskWorkspaceName !== "" && group.barWindow.taskWorkspaceName === modelData.name
+                        required property string modelData
+                        readonly property bool selected: group.barWindow.taskWorkspaceName === modelData
+                        readonly property var appIds: group.appIdsOn(modelData)
+                        readonly property var apps: selected ? {shown: [], more: 0} : Apps.summary(appIds, group.barWindow.width < 1500 ? 2 : 3)
 
-                        // GNOME-style dot/bar indicators inside a fully rounded group.
-                        fill: "transparent"
-                        hoverFill: "transparent"
-                        hoverInk: Theme.text
-                        icon: ""
-                        implicitHeight: 18
-                        implicitWidth: selected ? 32 : 18
-                        ink: Theme.text
+                        Accessible.name: selected ? Language.tr("Ventanas y espacios", "Windows and workspaces") : tooltipText
+                        hoverFill: Appearance.hover
+                        implicitHeight: capsule.height - 4
+                        implicitWidth: Math.max(22, content.implicitWidth + 14)
                         interactive: true
-                        label: ""
-                        outline: "transparent"
-                        padding: 0
-                        radius: DesktopStyle.i3 ? 0 : 12
                         scrollable: true
+                        secondaryClick: true
+                        tooltipText: selected ? Language.tr("Ventanas y espacios · Super + Tab", "Windows and workspaces · Super + Tab")
+                            : [Language.tr("Espacio ", "Workspace ") + group.labelFor(modelData)].concat(Array.from(new Set(appIds.map(id => group.appName(id))))).join(" · ")
 
-                        onClicked: group.activateWorkspace(modelData.name)
+                        onClicked: selected ? group.windowsRequested() : group.activateWorkspace(modelData)
+                        onRightClicked: group.workspaceNameMenuRequested(segment)
                         onScrolled: direction => group.scrollWorkspace(direction)
 
+                        // Selection is status feedback, so paint it on the next frame rather
+                        // than fading through the tile's own colour.
                         Rectangle {
-                            anchors.centerIn: parent
-                            color: workspaceButton.selected ? Theme.text : Theme.alpha(Theme.text, workspaceButton.hovered ? 0.8 : 0.45)
-                            height: workspaceButton.selected ? 6 : 4
-                            radius: DesktopStyle.i3 ? 0 : (height / 2)
-                            width: workspaceButton.selected ? 24 : 4
+                            anchors.fill: parent
+                            color: Appearance.selection
+                            radius: segment.radius
+                            visible: segment.selected
+                        }
+                        Row {
+                            id: content
 
-                            // Selection is status feedback, so paint it on the
-                            // next frame rather than fading through the old dot.
+                            anchors.centerIn: parent
+                            spacing: 4
+
+                            Text {
+                                anchors.verticalCenter: content.verticalCenter
+                                renderType: Text.CurveRendering
+                                color: !segment.selected ? Theme.alpha(Theme.text, segment.hovered ? 1 : 0.7) : AppearanceSettings.workspaceNameMode === "accent" ? Theme.accent : Theme.text
+                                font.family: Appearance.uiFont
+                                font.pixelSize: 12
+                                font.bold: segment.selected && AppearanceSettings.workspaceNameBold
+                                font.italic: segment.selected && AppearanceSettings.workspaceNameItalic
+                                style: segment.selected && AppearanceSettings.workspaceNameOutline ? Text.Outline : Text.Normal
+                                // Use the light/dark palette ink that best contrasts with the fill,
+                                // including dark accents selected on a dark desktop theme.
+                                styleColor: Theme.contrast(color, Theme.background) >= Theme.contrast(color, Theme.text) ? Theme.background : Theme.text
+                                text: group.labelFor(segment.modelData)
+                                textFormat: Text.PlainText
+                            }
+                            Repeater {
+                                model: segment.apps.shown
+
+                                AppIcon {
+                                    required property string modelData
+
+                                    anchors.verticalCenter: content.verticalCenter
+                                    width: 13
+                                    height: 13
+                                    sourceSize: Qt.size(26, 26)
+                                    iconSource: group.desktop.windowIcon(modelData)
+                                }
+                            }
+                            Text {
+                                anchors.verticalCenter: content.verticalCenter
+                                renderType: Text.CurveRendering
+                                visible: segment.apps.more > 0
+                                color: Theme.alpha(Theme.text, 0.7)
+                                font.family: Appearance.uiFont
+                                font.pixelSize: 10
+                                text: "+" + segment.apps.more
+                            }
                         }
                     }
                 }
-            }
-        }
-    }
-    readonly property Component nameComponent: Component {
-        Text {
-            renderType: Text.CurveRendering
-            id: workspaceCaption
-            anchors.verticalCenter: parent.verticalCenter
-            height: Appearance.barControlHeight
-            verticalAlignment: Text.AlignVCenter
-            color: AppearanceSettings.workspaceNameMode === "accent" ? Theme.accent : Theme.text
-            font.family: Appearance.uiFont
-            font.pixelSize: 12
-            font.bold: AppearanceSettings.workspaceNameBold
-            font.italic: AppearanceSettings.workspaceNameItalic
-            style: AppearanceSettings.workspaceNameOutline ? Text.Outline : Text.Normal
-            // Use the light/dark palette ink that best contrasts with the fill,
-            // including dark accents selected on a dark desktop theme.
-            styleColor: Theme.contrast(color, Theme.background) >= Theme.contrast(color, Theme.text) ? Theme.background : Theme.text
-            leftPadding: 6
-            rightPadding: 6
-            text: group.namedWorkspaceLabels[group.barWindow.taskWorkspaceName] || group.names[Number(group.barWindow.taskWorkspaceName)] || group.barWindow.taskWorkspaceName.replace(/^special:/, "")
-            Accessible.name: Language.tr("Ventanas y espacios", "Windows and workspaces")
-            MouseArea {
-                id: workspaceNameMouse
-                anchors.fill: parent
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                cursorShape: Qt.PointingHandCursor
-                hoverEnabled: true
-                onClicked: event => {
-                    if (event.button === Qt.LeftButton)
-                        group.windowsRequested();
-                    else
-                        group.workspaceNameMenuRequested(workspaceCaption);
-                }
-            }
-            BarTooltip {
-                target: workspaceCaption
-                text: Language.tr("Ventanas y espacios · Super + Tab", "Windows and workspaces · Super + Tab")
-                hovered: workspaceNameMouse.containsMouse && !workspaceNameMouse.pressed
             }
         }
     }

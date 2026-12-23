@@ -310,7 +310,7 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 
 | Archivo | Responsabilidad |
 | --- | --- |
-| `modules/bar/WorkspaceGroup.qml` | Launcher, cápsula de workspaces, nombres y workspaces especiales. |
+| `modules/bar/WorkspaceGroup.qml` | Launcher, cápsula de workspaces y workspaces especiales. Cada segmento es un workspace de esa pantalla: el activo lleva la píldora (clic, «Ventanas y espacios»; clic derecho, estilo del número) y los demás muestran además los iconos de sus aplicaciones (`core/WorkspaceApps.js`). |
 | `widgets/WorkspaceStar.qml` | Dibujo del símbolo del workspace activo. |
 | `modules/bar/Taskbar.qml` | Aplicaciones abiertas en el workspace visible; emite las solicitudes de menú. Son los segmentos de una cápsula, con una píldora en la activa. Según el espacio (`core/TaskbarFit.js`) muestra iconos con nombre, solo el nombre de la activa o solo iconos; `LeftModules.qml` le deja al menú global lo que necesita, hasta 260 px, y nada si la aplicación no tiene menú. |
 | `widgets/AppIcon.qml` / `assets/AppIcons.json` | Imagen con fallback y correspondencias de iconos de aplicaciones. |
@@ -684,7 +684,7 @@ En este equipo Hyprland usa `debug.damage_tracking = 1` en `~/.config/hypr/hyprl
 
 ### Orden predeterminado e indicadores
 
-`core/BarDefaults.js` define el orden de la captura de referencia: logo, espacios, nombre del espacio, tareas, notas, layout, separador `|`, aplicaciones y menú global. El separador es un módulo independiente y se arrastra con la edición de la barra habilitada. A la derecha, disco y CPU siguen a RAM. «Restablecer orden» usa estos valores; los cambios manuales siguen guardándose en `state/bar-layout.json`.
+`core/BarDefaults.js` define el orden de la captura de referencia: logo, espacios, tareas, notas, layout (solo su icono), aplicaciones y menú global. A la derecha, disco y CPU siguen a RAM. «Restablecer orden» usa estos valores; los cambios manuales siguen guardándose en `state/bar-layout.json`.
 
 `DesktopState` comparte un único `scripts/system-metrics.py` entre monitores: uso de CPU por diferencia de contadores de `/proc/stat` cada 2 segundos y espacio del sistema de archivos de la carpeta personal cada 30 segundos. El disco muestra porcentaje ocupado; su tooltip detalla espacio utilizado, total y libre. Ambos indicadores abren el resumen del sistema al hacer clic. Una lectura ausente se muestra como `—`.
 

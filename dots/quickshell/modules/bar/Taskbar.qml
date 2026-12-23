@@ -40,10 +40,6 @@ Rectangle {
     function appName(window) {
         return DesktopEntries.heuristicLookup(window?.appId ?? "")?.name || window?.appId || Language.t("Aplicación");
     }
-    function appIcon(window) {
-        const entry = DesktopEntries.heuristicLookup(window?.appId ?? "");
-        return desktop.appIcon(entry?.icon || window?.appId || "application-x-executable");
-    }
     function itemWidth(window) {
         // Reserve the bold width even when inactive, so focus never shifts labels.
         return Math.min(195, Math.ceil(nameMetrics.advanceWidth(appName(window))) + Fit.nameExtra);
@@ -114,7 +110,7 @@ Rectangle {
                 width: 14
                 height: 14
                 sourceSize: Qt.size(28, 28)
-                iconSource: tasks.appIcon(app.modelData)
+                iconSource: tasks.desktop.windowIcon(app.modelData?.appId)
             }
             Text {
                 visible: app.named

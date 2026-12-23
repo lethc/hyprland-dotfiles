@@ -22,10 +22,10 @@ GridLayout {
         if (!BarLayout.previewRequested || DesktopStyle.deepin)
             return [];
         const workspace = barWindow.taskWorkspaceName;
-        const name = workspaces.namedWorkspaceLabels[workspace] || workspaces.names[Number(workspace)] || workspace;
+        const name = workspaces.labelFor(workspace);
         const apps = Hyprland.toplevels.values.filter(w => w.workspace?.name === workspace && w.wayland)
             .map(w => DesktopEntries.heuristicLookup(w.wayland.appId)?.name || w.wayland.appId).join(" · ");
-        return Preview.leftItems(Language.english, name, apps, globalMenu.items.slice(0, 3).map(item => item.label).join(" "), workspaceLayouts.selected.shortName);
+        return Preview.leftItems(Language.english, name, apps, globalMenu.items.slice(0, 3).map(item => item.label).join(" "));
     }
     function publishPreview() {
         if (!previewItems.length)
@@ -36,7 +36,7 @@ GridLayout {
     onPreviewItemsChanged: Qt.callLater(publishPreview)
     onOrderedKeysChanged: Qt.callLater(publishPreview)
     Component.onCompleted: Qt.callLater(publishPreview)
-    readonly property real chromeWidth: logoSlot.implicitWidth + spacesSlot.implicitWidth + nameSlot.implicitWidth + layoutSlot.implicitWidth + separatorSlot.implicitWidth + (notesSlot.visible ? notesSlot.implicitWidth : 0) + (todosSlot.visible ? todosSlot.implicitWidth : 0) + (extraSpecialsSlot.visible ? extraSpecialsSlot.implicitWidth : 0)
+    readonly property real chromeWidth: logoSlot.implicitWidth + spacesSlot.implicitWidth + layoutSlot.implicitWidth + (notesSlot.visible ? notesSlot.implicitWidth : 0) + (todosSlot.visible ? todosSlot.implicitWidth : 0) + (extraSpecialsSlot.visible ? extraSpecialsSlot.implicitWidth : 0)
     readonly property real contentBudget: Math.max(0, availableWidth - chromeWidth - (defaultKeys.length - 1) * columnSpacing)
     // Room the applications leave to the global menu: what it needs, up to 260 px, and
     // nothing when the application has no menu. It grows at once. It shrinks a moment later,
@@ -100,6 +100,7 @@ GridLayout {
         id: workspaces
         onWindowsRequested: left.windowsRequested()
         barWindow: left.barWindow
+        desktop: left.desktop
         onLauncherRequested: left.launcherRequested()
         onLogoMenuRequested: item => left.logoMenuRequested(item)
         onWorkspaceNameMenuRequested: item => left.workspaceNameMenuRequested(item)
@@ -125,16 +126,6 @@ GridLayout {
         }
     }
     BarReorderItem {
-        id: nameSlot
-        reorderKey: "left:workspace-name"
-        column: left.columnFor(reorderKey)
-        reorderSurface: left
-        onDropped: (key, positionX) => left.drop(key, positionX)
-        control: Loader {
-            sourceComponent: workspaces.nameComponent
-        }
-    }
-    BarReorderItem {
         id: layoutSlot
         reorderKey: "left:layout"
         column: left.columnFor(reorderKey)
@@ -144,24 +135,6 @@ GridLayout {
             layoutState: left.workspaceLayouts
             onMenuRequested: item => left.workspaceLayoutMenuRequested(item)
             onHoverChanged: inside => left.workspaceLayoutHoverChanged(inside)
-        }
-    }
-    BarReorderItem {
-        id: separatorSlot
-        reorderKey: "left:separator"
-        column: left.columnFor(reorderKey)
-        reorderSurface: left
-        onDropped: (key, positionX) => left.drop(key, positionX)
-        control: Text {
-            renderType: Text.CurveRendering
-            text: "|"
-            color: Theme.muted
-            font.family: Appearance.uiFont
-            font.pixelSize: 12
-            height: Appearance.barControlHeight
-            verticalAlignment: Text.AlignVCenter
-            horizontalAlignment: Text.AlignHCenter
-            width: 8
         }
     }
     BarReorderItem {

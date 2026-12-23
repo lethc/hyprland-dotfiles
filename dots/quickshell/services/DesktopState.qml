@@ -76,6 +76,10 @@ Scope {
         }
         return appIcons[name] || Quickshell.iconPath(name, "application-x-executable");
     }
+    // The icon of a window's application, from its Wayland app id.
+    function windowIcon(appId) {
+        return appIcon(DesktopEntries.heuristicLookup(appId || "")?.icon || appId || "application-x-executable");
+    }
     function audioCommand(args) {
         Language.execDetached(["python3", Paths.script("audio-command.py")].concat(args));
     }

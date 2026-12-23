@@ -10,7 +10,6 @@ BarTile {
     signal hoverChanged(bool inside)
     icon: layoutState.selected.icon
     iconSize: 15
-    label: layoutState.selected.shortName
     implicitHeight: Appearance.barControlHeight
     ink: Theme.text
     fill: "transparent"

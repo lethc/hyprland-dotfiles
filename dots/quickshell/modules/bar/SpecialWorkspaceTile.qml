@@ -17,7 +17,7 @@ BarTile {
     hoverFill: selected ? Appearance.pressed : Appearance.hover
     hoverInk: selected ? Theme.text : Theme.accent
     iconSize: 15
-    ink: selected ? Theme.accent : Theme.muted
+    ink: selected ? Theme.accent : Theme.text
     interactive: true
     padding: 5
     scrollable: true
