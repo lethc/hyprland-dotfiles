@@ -253,11 +253,13 @@ class ThemeTests(unittest.TestCase):
 
     def test_failed_runtime_reload_is_retried(self):
         self.manager.no_runtime = False
-        from unittest.mock import Mock
+        from unittest.mock import Mock, patch
         self.manager.reload_apps = Mock(side_effect=[(['Temporary failure'], 'A', 'RoseMidnight-A'), ([], 'B', 'RoseMidnight-B')])
-        self.manager.change('set', 'rose-midnight')
-        self.manager.change('tick')
-        self.manager.change('tick')
+        # Not under test here, and it would write to the user's own icon themes.
+        with patch('folder_tint.ensure', side_effect=lambda base, *args, **options: base):
+            self.manager.change('set', 'rose-midnight')
+            self.manager.change('tick')
+            self.manager.change('tick')
         self.assertEqual(self.manager.reload_apps.call_count, 2)
 
     def test_daemon_retains_interval_on_invalid_settings(self):
