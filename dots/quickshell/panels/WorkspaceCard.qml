@@ -9,6 +9,8 @@ Rectangle {
     required property var controller
     required property var record
     property var monitor: null
+    // An empty one: only its name, still a place to drop a window.
+    property bool compact: false
     readonly property var windows: controller.matches.filter(window => controller.workspaceName(window) === record.name)
     readonly property var previewLayout: Overview.previewLayout(previewWindows, monitor, tiles.width, tiles.height)
     property var previewWindows: []
@@ -56,8 +58,8 @@ Rectangle {
     }
     Text {
         x: 12
-        y: 11
-        width: parent.width - 72
+        y: card.compact ? (parent.height - height) / 2 : 11
+        width: parent.width - (card.compact ? 40 : 72)
         text: card.record.label
         textFormat: Text.PlainText
         color: card.current ? Appearance.uiText : Appearance.uiMuted
@@ -97,15 +99,16 @@ Rectangle {
         x: parent.width - 23
         y: 17
         color: Appearance.uiAccent
-        visible: card.current && !hover.hovered
+        visible: card.current && !hover.hovered && !card.compact
     }
     Text {
-        anchors.centerIn: tiles
+        x: card.compact ? parent.width - width - 10 : tiles.x + (tiles.width - width) / 2
+        y: card.compact ? (parent.height - height) / 2 : tiles.y + (tiles.height - height) / 2
         text: "add"
-        visible: card.shown === 0 && !hover.hovered && !card.controller.dragActive
+        visible: card.shown === 0 && (card.compact || !hover.hovered && !card.controller.dragActive)
         color: Theme.alpha(Appearance.uiMuted, 0.28)
         font.family: "Material Symbols Rounded"
-        font.pixelSize: 22
+        font.pixelSize: card.compact ? 16 : 22
     }
     Text {
         anchors.centerIn: tiles
@@ -113,7 +116,7 @@ Rectangle {
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.Wrap
         text: card.record.count && card.controller.query.length ? Language.t("Sin coincidencias") : Language.t("Arrastra una ventana aquí")
-        visible: card.shown === 0 && (hover.hovered || card.controller.dragActive)
+        visible: !card.compact && card.shown === 0 && (hover.hovered || card.controller.dragActive)
         color: Appearance.uiMuted
         font.family: Appearance.uiFont
         font.pixelSize: 11
@@ -128,7 +131,7 @@ Rectangle {
         height: 28
         radius: DesktopStyle.i3 ? 0 : 8
         color: listMouse.containsMouse ? Appearance.uiHover : "transparent"
-        visible: hover.hovered
+        visible: hover.hovered && !card.compact
         Text {
             anchors.centerIn: parent
             text: "format_list_bulleted"

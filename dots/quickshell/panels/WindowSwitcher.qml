@@ -39,8 +39,11 @@ PanelWindow {
     readonly property var selectedWindow: matches.find(window => windowAddress(window) === selectedAddress) || matches[0] || null
     readonly property int selectedIndex: matches.indexOf(selectedWindow)
     readonly property var visibleWorkspaces: workspaceList.filter(record => !query || matches.some(window => workspaceName(window) === record.name) || Overview.matches(query, [record.name, record.label]))
-    readonly property var workspaceGroupsModel: Overview.groups(visibleWorkspaces, Quickshell.screens.map(screen => screen.name), text => Language.t(text))
+    readonly property var workspaceGroupsModel: Overview.groups(visibleWorkspaces, Array.from(Quickshell.screens).sort((a, b) => a.x - b.x || a.y - b.y).map(screen => screen.name), text => Language.t(text), workspaceHomes)
+    // From Hyprland's rules, read each time it opens.
+    property var workspaceHomes: ({})
     readonly property int cardHeight: 132
+    readonly property int emptyCardHeight: 48
     readonly property int cardGap: 14
     readonly property int sectionHeading: 28
     readonly property int contentTop: 108
@@ -213,7 +216,19 @@ PanelWindow {
             destinationName = barWindow.taskWorkspaceName || "1";
             Hyprland.refreshToplevels();
             Hyprland.refreshMonitors();
+            rules.running = true;
             search.forceActiveFocus();
+        }
+    }
+    Process {
+        id: rules
+        command: ["hyprctl", "workspacerules", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    switcher.workspaceHomes = Overview.homes(JSON.parse(text));
+                } catch (e) {}
+            }
         }
     }
     Process {
@@ -416,7 +431,7 @@ PanelWindow {
                             id: workspaceGrid
                             y: switcher.sectionHeading
                             width: parent.width
-                            columns: switcher.columns
+                            columns: section.modelData.empty ? switcher.columns * 2 : switcher.columns
                             spacing: switcher.cardGap
                             Repeater {
                                 model: section.modelData.workspaces
@@ -426,7 +441,8 @@ PanelWindow {
                                     record: modelData
                                     monitor: Quickshell.screens.find(screen => screen.name === modelData.monitor) ?? null
                                     width: (workspaceGrid.width - (workspaceGrid.columns - 1) * workspaceGrid.spacing) / workspaceGrid.columns
-                                    height: switcher.cardHeight
+                                    compact: section.modelData.empty
+                                    height: compact ? switcher.emptyCardHeight : switcher.cardHeight
                                 }
                             }
                         }

@@ -21,17 +21,27 @@ TestCase {
         compare(rows.find(row => row.name === "__proto__").count, 1);
         compare(rows.find(row => row.name === "__proto__").label, "__proto__");
     }
-    function test_two_monitor_categories_ignore_previous_location() {
-        const rows = Overview.workspaces([{name: "1", monitor: "eDP-1"}, {name: "L:extraOne", monitor: "HDMI-A-1"}, {name: "special:notes", monitor: "HDMI-A-1"}], []);
-        const groups = Overview.groups(rows, ["eDP-1", "HDMI-A-1"]);
-        compare(groups.length, 2);
-        compare(groups[0].name, "HDMI-A-1");
-        compare(groups[0].workspaces.map(row => row.name), ["1","2","3","4","5","6","7","8","9","10"]);
-        compare(groups[1].name, "eDP-1");
-        compare(groups[1].workspaces.map(row => row.name), ["L:extraOne", "special:notes"]);
+    function names(groups) { return groups.map(group => [group.name].concat(group.workspaces.map(row => row.name)).join(" ")); }
+    function test_each_workspace_is_under_the_monitor_it_is_on() {
+        const open = [{name: "1", monitor: "HDMI-A-1"}, {name: "3", monitor: "eDP-1"}, {name: "special:notes", monitor: "eDP-1"}, {name: "special:notes-pair", monitor: "HDMI-A-1"}];
+        const rows = Overview.workspaces(open, [{workspace: "1"}, {workspace: "3"}]);
+        const homes = Overview.homes([{workspaceString: "1", monitor: "HDMI-A-1"}, {workspaceString: "4", monitor: "HDMI-A-1"}, {workspaceString: "name:K:extra", monitor: "eDP-1"}, {workspaceString: "5", monitor: "DP-9"}, {workspaceString: "6", monitor: "eDP-1", enabled: false}, {workspaceString: "special:notes"}]);
+        const groups = Overview.groups(rows, ["HDMI-A-1", "eDP-1"], undefined, homes);
+        // 4 is empty but a rule gives it a monitor; 5's is not connected.
+        compare(names(groups), ["HDMI-A-1 1 4 special:notes-pair", "eDP-1 3 special:notes", " 2 5 6 7 8 9 10"]);
+        compare(groups.map(group => group.empty), [false, false, true]);
+        compare(names(Overview.groups(rows, ["eDP-1", "HDMI-A-1"]))[0], "eDP-1 3 special:notes");
+        // Moved to the other monitor, whatever its rule says.
+        open[0].monitor = "eDP-1";
+        compare(names(Overview.groups(Overview.workspaces(open, []), ["HDMI-A-1", "eDP-1"], undefined, homes))[1], "eDP-1 1 3 special:notes");
+    }
+    function test_a_window_is_never_among_the_empty_ones_and_empty_groups_are_left_out() {
+        const rows = Overview.workspaces([], [{workspace: "7"}]);
+        compare(names(Overview.groups(rows.filter(row => row.name === "7"), ["HDMI-A-1", "eDP-1"])), ["HDMI-A-1 7"]);
+        compare(Overview.groups([], ["HDMI-A-1", "eDP-1"]), []); compare(Object.keys(Overview.homes(null)).length, 0);
     }
     function test_unplug_combines_and_replug_separates() {
-        const rows = Overview.workspaces([{name: "L:extraOne"}], []);
+        const rows = Overview.workspaces([{name: "L:extraOne", monitor: "eDP-1"}], []);
         const single = Overview.groups(rows, ["eDP-1"]);
         compare(single.length, 1);
         compare(single[0].name, "eDP-1");

@@ -94,18 +94,25 @@ function previewLayout(windows, monitor, width, height) {
     });
 }
 
-// Stable desktop categories; a hotplug merges them onto the remaining screen.
-function groups(records, monitorNames, translate) {
+// The monitor a rule of Hyprland gives to each workspace: {"1": "HDMI-A-1"}. An empty one opens there.
+function homes(rules) {
+    const result = Object.create(null);
+    for (const rule of Array.isArray(rules) ? rules : [])
+        if (rule && rule.enabled !== false && typeof rule.workspaceString === "string" && rule.monitor)
+            result[rule.workspaceString.replace(/^name:/, "")] = rule.monitor;
+    return result;
+}
+
+// Each workspace under the monitor it is on, in the order given (left to right). The empty ones
+// that belong to no monitor go last, in a compact group. With one monitor they are all together.
+function groups(records, monitorNames, translate, homeOf) {
     const t = translate || (value => value);
     const monitors = monitorNames.filter((name, index, names) => name && names.indexOf(name) === index);
     if (monitors.length < 2) {
-        return records.length ? [{name: monitors[0] || "eDP-1", label: (monitors[0] || "eDP-1") + " · " + t("Todos los espacios"), workspaces: records}] : [];
+        return records.length ? [{name: monitors[0] || "eDP-1", label: (monitors[0] || "eDP-1") + " · " + t("Todos los espacios"), empty: false, workspaces: records}] : [];
     }
-    const laptop = monitors.includes("eDP-1") ? "eDP-1" : monitors[monitors.length - 1];
-    const external = monitors.includes("HDMI-A-1") ? "HDMI-A-1" : monitors.find(name => name !== laptop);
-    const numbered = record => /^(?:[1-9]|10)$/.test(record.name);
-    return [
-        {name: external, label: external + " · " + t("Espacios 1–10"), workspaces: records.filter(numbered)},
-        {name: laptop, label: laptop + " · Extras", workspaces: records.filter(record => !numbered(record))}
-    ].filter(group => group.workspaces.length);
+    const place = record => [record.monitor, homeOf?.[record.name], record.count > 0 ? monitors[0] : ""].find(name => monitors.includes(name)) || "";
+    return monitors.map(name => ({name: name, label: name, empty: false, workspaces: records.filter(record => place(record) === name)}))
+        .concat([{name: "", label: t("Vacíos · se abren en el monitor en uso"), empty: true, workspaces: records.filter(record => !place(record))}])
+        .filter(group => group.workspaces.length);
 }
