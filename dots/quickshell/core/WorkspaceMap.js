@@ -76,6 +76,16 @@ function pieces(windows, box, width, height) {
     return shown.sort((a, b) => a.address < b.address ? -1 : a.address > b.address ? 1 : 0);
 }
 
+// The radius of each corner of a piece, clockwise from the top left. Near a corner of the box it
+// follows the capsule around the plan (`outer`); between windows it keeps the small one.
+function corners(piece, width, height, outer, inner) {
+    if (!piece)
+        return [0, 0, 0, 0];
+    const left = piece.x, top = piece.y, right = width - piece.x - piece.width, bottom = height - piece.y - piece.height;
+    const most = Math.min(piece.width, piece.height) / 2;
+    return [[left, top], [right, top], [right, bottom], [left, bottom]].map(gap => Math.min(most, Math.max(inner, outer - Math.max(gap[0], gap[1]))));
+}
+
 // The piece under a point, the front one first, or null.
 function pieceAt(list, x, y) {
     const hit = list.filter(p => x >= p.x - 1 && x < p.x + p.width + 1 && y >= p.y - 1 && y < p.y + p.height + 1);

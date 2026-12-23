@@ -92,6 +92,8 @@ BarTile {
 
                 required property int index
                 readonly property var place: map.pieces[index] ?? null
+                // Round like the capsule where they meet; the islands have squarer tiles.
+                readonly property var corners: Plan.corners(place, canvas.width, canvas.height, Appearance.barIslands ? 3 : canvas.height / 2, 3)
 
                 x: place?.x ?? 0
                 y: place?.y ?? 0
@@ -114,7 +116,10 @@ BarTile {
                 }
                 Rectangle {
                     anchors.fill: parent
-                    radius: Math.min(3, height / 2)
+                    topLeftRadius: piece.corners[0]
+                    topRightRadius: piece.corners[1]
+                    bottomRightRadius: piece.corners[2]
+                    bottomLeftRadius: piece.corners[3]
                     // Opaque: a see-through one would show the window under it.
                     color: map.selected && piece.place?.active ? Theme.accent : Qt.tint(Theme.background, Theme.alpha(Theme.text, map.selected ? .60 : .45))
                 }

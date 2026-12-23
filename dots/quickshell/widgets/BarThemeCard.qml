@@ -58,6 +58,12 @@ AbstractButton {
                     width: modelData
                     height: 11
                     radius: 3
+                    // The ends are as round as the capsule of the glass.
+                    readonly property real end: card.islands ? 3 : height / 2
+                    topLeftRadius: index === 0 ? end : 3
+                    bottomLeftRadius: topLeftRadius
+                    topRightRadius: index === (plan.current ? 1 : 0) ? end : 3
+                    bottomRightRadius: topRightRadius
                     color: plan.current && index === 0 ? Theme.accent : Theme.alpha(Theme.text, .42)
                 }
             }

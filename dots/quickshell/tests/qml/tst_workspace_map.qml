@@ -34,6 +34,16 @@ TestCase {
         // A cascade steps less than what can be drawn: a stack too.
         compare(plan([win("0xa", [2057, 636], [1092, 582], {floating: true, order: 1}), win("0xb", [2096, 675], [1092, 582], {floating: true, order: 0})]).filter(w => w.height === 1).map(w => w.address), ["0xa"]);
     }
+    function test_the_outer_corners_follow_the_capsule() {
+        const corners = windows => plan(windows).map(p => Plan.corners(p, 28, 12, 6, 3));
+        compare(corners([win("0xa", [1920, 539], [1366, 744])]), [[6, 6, 6, 6]]);
+        compare(corners([win("0xa", [1920, 539], [683, 744]), win("0xb", [2603, 539], [683, 744])]), [[6, 3, 3, 6], [3, 6, 6, 3]]);
+        // The one in the middle touches no end; a line of a stack is as round as it can be.
+        compare(corners([win("0xa", [1920, 539], [455, 744]), win("0xb", [2375, 539], [455, 744]), win("0xc", [2830, 539], [456, 744])])[1], [3, 3, 3, 3]);
+        compare(corners([win("0xa", [1920, 539], [1366, 744], {order: 0}), win("0xb", [1920, 539], [1366, 744], {order: 1})]), [[4, 4, 5, 5], [.5, .5, .5, .5]]);
+        // The islands keep their squarer tiles.
+        compare(Plan.corners(plan([win("0xa", [1920, 539], [1366, 744])])[0], 28, 12, 3, 3), [3, 3, 3, 3]); compare(Plan.corners(null, 28, 12, 6, 3), [0, 0, 0, 0]);
+    }
     function test_a_floating_window_is_over_the_tiled_ones() {
         const p = plan([win("0xa", [1920, 539], [1366, 744], {order: 0}), win("0xb", [2200, 700], [600, 350], {floating: true, order: 9})]);
         verify(p[1].z > p[0].z); verify(p[1].over); verify(!p[0].over);
