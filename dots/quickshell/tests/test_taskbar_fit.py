@@ -44,6 +44,17 @@ TestCase {
   const made = make(5, 2); bar.availableWidth = 230; compare(bar.namedIndex, 2);
   made[2].activated = false; compare(bar.namedIndex, 2); compare(bar.fit.mode, "active");
  }
+ // A window opens and closes before the bar has drawn it: its delegate is only created on the
+ // next polish, when Hyprland's list still counts the window. This crashed Quickshell at startup.
+ function test_a_window_closes_before_it_is_drawn() {
+  for (let n = 0; n < 20; ++n) {
+   Hyprland.list = []; wait(0);
+   const made = make(2, 0);
+   made[1].destroy(); made.length = 0; wait(20);
+   compare(bar.fit.widths.length, 2);
+  }
+  Hyprland.list = [];
+ }
  // A window dies before Hyprland's list says so, and the room changes in between.
  function test_room_changes_while_windows_close() {
   for (let n = 0; n < 60; ++n) {

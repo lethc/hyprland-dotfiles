@@ -72,7 +72,9 @@ Item {
         }
         onCountChanged: Qt.callLater(revealActive)
         onWidthChanged: Qt.callLater(revealActive)
-        model: tasks.windows
+        // A count, never the windows themselves: the view would keep raw pointers to them, and drawing
+        // one that closed meanwhile crashes Quickshell. Each delegate reads its window from the list.
+        model: tasks.windows.length
         orientation: ListView.Horizontal
         spacing: Fit.gap
 
@@ -80,8 +82,8 @@ Item {
             id: app
 
             readonly property string name: tasks.appName(modelData)
-            required property var modelData
             required property int index
+            readonly property var modelData: tasks.windows[index] ?? null
             readonly property bool named: tasks.fit.mode === "names" || (tasks.fit.mode === "active" && index === tasks.namedIndex)
 
             color: appMouse.pressed ? Appearance.pressed : modelData?.activated && !DesktopStyle.skyline ? Appearance.selection : appMouse.containsMouse ? Appearance.hover : "transparent"
@@ -118,7 +120,7 @@ Item {
                 color: Theme.text
                 font.family: Appearance.uiFont
                 font.pixelSize: 12
-                font.bold: app.modelData?.activated
+                font.bold: app.modelData?.activated ?? false
                 text: app.name
                 textFormat: Text.PlainText
                 elide: Text.ElideRight
