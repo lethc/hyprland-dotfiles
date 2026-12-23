@@ -46,6 +46,12 @@ Item {
     signal dragCanceled
     signal dragEnd(var item, real x, real y)
     readonly property bool circle: shape === "circle"
+    readonly property bool horizontal: ["pill", "triple", "wide"].includes(shape)
+    // A slider across the tile: a thin line between a low and a high icon, with no title.
+    readonly property bool strip: horizontal && !!info.slider
+    readonly property bool dimmed: info.active === false || info.enabled === false
+    // The other horizontal ones: neutral glass, with the state on the disc behind the icon.
+    readonly property bool badged: horizontal && !strip && !info.avatar
     readonly property bool appSquare: shape === "square" && info.kind === "app"
     opacity: !ghost && ControlCenter.drag?.id === controlId ? .3 : 1
     Accessible.name: info.name || controlId
@@ -68,16 +74,17 @@ Item {
             }
             // Always keep the neutral glass beneath the tint, so active controls
             // remain readable over bright wallpapers as well as dark ones.
-            color: Appearance.panel
+            color: tile.strip ? Appearance.strip : Appearance.panel
             SurfaceEdge {
                 anchors.fill: parent
                 radius: material.radius
+                sheen: tile.horizontal ? .7 : 0
             }
             Rectangle {
                 anchors.fill: parent
                 radius: parent.radius
                 color: Appearance.selection
-                visible: !!tile.info.active
+                visible: !!tile.info.active && !tile.horizontal
             }
             Rectangle {
                 anchors.fill: parent
@@ -93,7 +100,7 @@ Item {
             parent: tile
             objectName: "control-tooltip"
             visible: hover.hovered && !tile.editing && !tile.ghost && !detailsHandle.hovered
-            text: (tile.info.name || tile.controlId) + (tile.info.subtitle ? "\n" + tile.info.subtitle : "")
+            text: (tile.info.name || tile.controlId) + (tile.info.slider ? " · " + Math.round(level.value) + "%" : tile.info.subtitle ? "\n" + tile.info.subtitle : "")
         }
         MouseArea {
             anchors.fill: parent
@@ -117,13 +124,22 @@ Item {
                 item.shape = Qt.binding(() => tile.shape);
             }
         }
+        Rectangle {
+            objectName: "control-badge"
+            anchors.centerIn: symbol
+            width: 36
+            height: 36
+            radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 4 : 18)
+            color: tile.info.active ? Theme.accent : Appearance.hover
+            visible: tile.badged && !appIcon.visible
+        }
         Image {
             id: appIcon
             objectName: "control-app-icon"
             width: tile.appSquare ? Math.min(56, tile.width - 24, tile.height - 24) : tile.circle ? 36 : 26
             height: width
-            x: tile.circle || tile.appSquare || tile.previewOnly ? (parent.width - width) / 2 : 12
-            y: tile.previewOnly && tile.info.slider ? 8 : tile.circle || tile.previewOnly ? (parent.height - height) / 2 : tile.appSquare ? Math.max(12, (parent.height - 40 - height) / 2) : 12
+            x: tile.strip ? 26 - width / 2 : tile.circle || tile.appSquare || tile.previewOnly ? (parent.width - width) / 2 : tile.horizontal ? 28 - width / 2 : 12
+            y: tile.previewOnly && tile.info.slider && !tile.strip ? 8 : tile.circle || tile.previewOnly || tile.horizontal ? (parent.height - height) / 2 : tile.appSquare ? Math.max(12, (parent.height - 40 - height) / 2) : 12
             Behavior on x {
                 enabled: tile.animateGeometry
                 NumberAnimation {
@@ -152,8 +168,12 @@ Item {
             visible: source.toString().length > 0 && status === Image.Ready
         }
         Text {
-            x: tile.circle || tile.previewOnly ? (parent.width - width) / 2 : 12
-            y: tile.previewOnly && tile.info.slider ? 8 : tile.circle || tile.previewOnly ? (parent.height - height) / 2 : 12
+            id: symbol
+            objectName: "control-symbol"
+            // A filled symbol drawn from its raster shows its overlaps as cuts.
+            renderType: tile.strip ? Text.CurveRendering : Text.QtRendering
+            x: tile.strip ? 26 - width / 2 : tile.circle || tile.previewOnly ? (parent.width - width) / 2 : tile.horizontal ? 28 - width / 2 : 12
+            y: tile.previewOnly && tile.info.slider && !tile.strip ? 8 : tile.circle || tile.previewOnly || tile.horizontal ? (parent.height - height) / 2 : 12
             visible: !appIcon.visible && !tile.info.avatar
             Behavior on x {
                 enabled: tile.animateGeometry
@@ -170,17 +190,34 @@ Item {
                 }
             }
             text: tile.info.kind === "app" ? "apps" : tile.info.icon || "widgets"
-            color: tile.info.active ? Theme.accent : Theme.text
+            color: tile.strip ? Theme.text : tile.badged && tile.info.active ? Theme.onAccent : tile.info.active ? Theme.accent : Theme.text
+            opacity: tile.strip && tile.dimmed ? .6 : 1
             font.family: "Material Symbols Rounded"
-            font.pixelSize: tile.circle ? 28 : 24
+            // Where both ends share the icon, the low one is the small one.
+            font.pixelSize: tile.circle ? 28 : tile.strip && tile.info.icon === tile.info.highIcon ? 18 : tile.horizontal ? 22 : 24
+            font.variableAxes: ({FILL: tile.strip ? 1 : 0, wght: 400, GRAD: 0, opsz: 24})
+        }
+        Text {
+            objectName: "control-high-symbol"
+            renderType: Text.CurveRendering
+            x: parent.width - 26 - width / 2
+            y: (parent.height - height) / 2
+            visible: tile.strip
+            // Under the pointer it gives way to the arrow that opens the control.
+            opacity: detailsHandle.visible && detailsHandle.hovered ? 0 : tile.dimmed ? .6 : 1
+            text: tile.info.highIcon || tile.info.icon || ""
+            color: Theme.text
+            font.family: "Material Symbols Rounded"
+            font.pixelSize: 24
+            font.variableAxes: ({FILL: 1, wght: 400, GRAD: 0, opsz: 24})
         }
         Text {
             objectName: "control-title"
-            x: tile.appSquare ? 8 : 44
-            y: tile.appSquare ? Math.max(0, parent.height - 36) : 11
+            x: tile.appSquare ? 8 : tile.badged ? 54 : 44
+            y: tile.appSquare ? Math.max(0, parent.height - 36) : tile.badged ? parent.height / 2 - (tile.info.subtitle ? 18 : 9) : 11
             height: tile.appSquare ? 28 : 18
             width: parent.width - x - (tile.info.details && !tile.appSquare ? 37 : 10)
-            opacity: !tile.circle && !tile.previewOnly && !tile.info.avatar ? 1 : 0
+            opacity: !tile.circle && !tile.strip && !tile.previewOnly && !tile.info.avatar ? 1 : 0
             visible: opacity > 0
             Behavior on opacity {
                 enabled: tile.animateGeometry
@@ -201,8 +238,8 @@ Item {
             font.bold: true
         }
         Text {
-            x: tile.shape === "square" ? (cover.visible ? 72 : 14) : 44
-            y: tile.shape === "square" ? 53 : 30
+            x: tile.shape === "square" ? (cover.visible ? 72 : 14) : 54
+            y: tile.shape === "square" ? 53 : parent.height / 2 + 1
             width: parent.width - x - 12
             height: tile.shape === "square" ? 48 : 18
             opacity: !tile.circle && !tile.appSquare && !tile.info.slider && !tile.previewOnly && !tile.info.avatar ? 1 : 0
@@ -260,10 +297,12 @@ Item {
         Slider {
             id: level
             objectName: "control-level"
-            x: 12
-            y: parent.height - 31
-            width: parent.width - 24
-            height: 24
+            // The strip's line is thin, so it takes the pointer well above and below it.
+            x: tile.strip ? 40 : 12
+            y: tile.strip ? (parent.height - height) / 2 : parent.height - 31
+            width: parent.width - x - (tile.strip ? 44 : 12)
+            height: tile.strip ? 40 : 24
+            hoverEnabled: true
             visible: !tile.circle && !!tile.info.slider
             enabled: !tile.editing && !tile.previewOnly && tile.info.enabled !== false
             from: tile.info.minimum || 0
@@ -283,17 +322,28 @@ Item {
                 x: level.leftPadding
                 y: (level.height - height) / 2
                 width: level.availableWidth
-                height: 6
-                radius: DesktopStyle.i3 ? 0 : 3
-                color: Appearance.hover
+                height: 5
+                radius: DesktopStyle.i3 ? 0 : height / 2
+                color: Theme.alpha(Theme.text, .2)
                 Rectangle {
-                    width: parent.width * level.visualPosition
+                    objectName: "control-level-fill"
+                    // As far as the middle of the handle, or the whole line at its end.
+                    width: level.visualPosition >= 1 ? parent.width : level.visualPosition <= 0 ? 0 : level.handle.x + level.handle.width / 2 - level.leftPadding
                     height: parent.height
-                    radius: DesktopStyle.i3 ? 0 : 3
-                    color: Theme.accent
+                    radius: parent.radius
+                    color: Theme.text
+                    opacity: tile.dimmed ? .5 : 1
                 }
             }
             handle: Rectangle {
+                objectName: "control-level-handle"
+                // The strip is only a line until the pointer comes to move it.
+                opacity: !tile.strip || level.pressed || (level.hovered && level.enabled) ? 1 : 0
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: 140
+                    }
+                }
                 x: level.leftPadding + level.visualPosition * (level.availableWidth - width)
                 y: (level.height - height) / 2
                 width: 14
@@ -330,10 +380,11 @@ Item {
         ControlHandle {
             id: detailsHandle
             objectName: "control-details"
-            x: parent.width - 29
-            y: 6
-            width: 24
-            height: 24
+            x: tile.strip ? parent.width - 40 : parent.width - 29
+            y: tile.strip ? (parent.height - height) / 2 : 6
+            width: tile.strip ? 28 : 24
+            height: width
+            opacity: !tile.strip || hovered || activeFocus ? 1 : 0
             symbol: "chevron_right"
             hint: Language.tr("Abrir control", "Open control")
             visible: !tile.circle && !!tile.info.details && !tile.editing && !tile.previewOnly

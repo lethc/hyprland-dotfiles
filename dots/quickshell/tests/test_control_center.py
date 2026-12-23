@@ -26,6 +26,7 @@ class ControlCenterTests(unittest.TestCase):
                 shutil.copyfile(ROOT/'widgets'/f'{name}.qml',root/'widgets'/f'{name}.qml')
             for name in ['ControlGallery','ControlSettingsPage']:
                 shutil.copyfile(ROOT/'panels'/f'{name}.qml',root/'panels'/f'{name}.qml')
+            (root/'widgets/BusyCursor.qml').write_text('import QtQuick\nItem { property bool busy }')
             (root/'widgets/BarTooltip.qml').write_text('import QtQuick\nItem { property Item target; property bool hovered; property string text }')
             (root/'core/PwObjectTracker.qml').write_text('import QtQuick\nQtObject { property var objects }')
             (root/'core/FileView.qml').write_text('''import QtQuick
@@ -52,7 +53,7 @@ QtObject {
  function move(key,before,keys,side="right",output=""){if(unlocked)snapshot=Object.assign({},snapshot,{monitorOrders:Order.moveOutput(snapshot,output,side,keys,key,before)});}''',
                 'Language':'''property bool english:false;readonly property var locale:Qt.locale(english?"en_GB":"es_PE");function tr(es,en){return english?en:es;}function t(text){return text;}''',
                 'Theme':'''property color blue:accent;property color red:"#ff6478";property color background:"#17171a";property color surface:"#25262a";property color surfaceAlt:"#34373e";property color text:"#eeeeee";property color muted:"#acb4c2";property color accent:"#78abff";readonly property color onAccent:Qt.rgba(.09,.09,.1,1);property color accentHover:accent;property color pressed:"#345070";function alpha(c,a){return Qt.rgba(c.r,c.g,c.b,a);}''',
-                'Appearance':'''function menuFill(h,c){return DesktopStyle.deepin&&h?Theme.accent:c;}function menuInk(h,c){return DesktopStyle.deepin&&h?Theme.onAccent:c;}property bool light:false;property color deepinTop:panel;property color deepinBottom:panel;property color card:panel;property color bar:panel;property int panelRadius:20;property int controlRadius:9;property int barControlHeight:20;property color panel:"#d017171a";property color control:"#282a2d";property color hover:"#34363d";property color pressed:"#454850";property color selection:"#344866";property color sheen:"#505050";property color hairline:"#555555";'''
+                'Appearance':'''function menuFill(h,c){return DesktopStyle.deepin&&h?Theme.accent:c;}function menuInk(h,c){return DesktopStyle.deepin&&h?Theme.onAccent:c;}property bool light:false;property color deepinTop:panel;property color deepinBottom:panel;property color card:panel;property color bar:panel;property int panelRadius:20;property int controlRadius:9;property int barControlHeight:20;property color panel:"#d017171a";property color strip:"#90202024";property color control:"#282a2d";property color hover:"#34363d";property color pressed:"#454850";property color selection:"#344866";property color sheen:"#505050";property color hairline:"#555555";'''
             }
             for name,body in definitions.items():
                 (root/'core'/f'{name}.qml').write_text('pragma Singleton\nimport QtQuick\n'+('import "BarOrder.js" as Order\n' if name=='BarLayout' else '')+'QtObject{'+body+'}')
@@ -70,6 +71,8 @@ TestCase {
  property int clicks:0
  property int resizeRequests:0
  property int valueChanges:0
+ property int muted:0
+ property int opened:0
  property string lastShape:""
  property var storage
  QtObject {
@@ -84,6 +87,8 @@ TestCase {
   id:volumeTile;x:100;y:500;width:344;height:80;controlId:"volume";shape:"wide"
   info:({name:"Volume",icon:"volume_up",slider:true,value:50});editing:false
   onValueCommitted:test.valueChanges++
+  onTriggered:test.muted++
+  onDetailsRequested:test.opened++
   onDragBegin:(item,x,y)=>ControlCenter.beginDrag(controlId,"panel","eDP-1",x,y)
  }
  GlassSurface{id:embeddedSurface;width:200;height:80;visible:false}
@@ -121,34 +126,34 @@ TestCase {
  }
  }
  function initTestCase(){storage=findChild(ControlCenter,"storage");tryCompare(ControlCenter,"ready",true);}
- function init(){DesktopStyle.deepin=false;ControlCenter.cancelDrag();ControlCenter.leftControl=false;ControlCenter.rightControl=false;ControlCenter.snapshot={};ControlCenter.ready=true;ControlCenter.editing=false;BarLayout.unlocked=false;BarLayout.snapshot={};BarLayout.previews={};ControlCenter.regions={};clicks=0;resizeRequests=0;valueChanges=0;lastShape="";gallery.visible=false;settingsPage.visible=false;tile.editing=true;grid.entries=[{id:"first",shape:"circle"},{id:"second",shape:"circle"}];}
+ function init(){DesktopStyle.deepin=false;ControlCenter.cancelDrag();ControlCenter.leftControl=false;ControlCenter.rightControl=false;ControlCenter.snapshot={};ControlCenter.ready=true;ControlCenter.editing=false;BarLayout.unlocked=false;BarLayout.snapshot={};BarLayout.previews={};ControlCenter.regions={};clicks=0;resizeRequests=0;valueChanges=0;muted=0;opened=0;lastShape="";gallery.visible=false;settingsPage.visible=false;tile.controlId="bluetooth";tile.editing=true;grid.entries=[{id:"first",shape:"circle"},{id:"second",shape:"circle"}];}
  function cleanup(){ControlCenter.cancelDrag();wait(5);}
  function test_monitor_compositions_are_independent_and_persist(){
   const untouched=JSON.stringify(ControlCenter.snapshot);ControlCenter.resetMonitorBar("eDP-1");compare(JSON.stringify(ControlCenter.snapshot),untouched);
   const hdmi=ControlCenter.barIdsFor("HDMI-A-1");
-  ControlCenter.moveBarControl("eDP-1","bluetooth","volume");
-  verify(ControlCenter.inBar("bluetooth","eDP-1"));verify(!ControlCenter.inBar("bluetooth","HDMI-A-1"));
-  compare(ControlCenter.barIdsFor("HDMI-A-1"),hdmi);compare(ControlCenter.location("bluetooth"),"gallery");
-  const ids=ControlCenter.barIdsFor("eDP-1");verify(ids.indexOf("bluetooth")<ids.indexOf("volume"));
+  ControlCenter.moveBarControl("eDP-1","screenshot","volume");
+  verify(ControlCenter.inBar("screenshot","eDP-1"));verify(!ControlCenter.inBar("screenshot","HDMI-A-1"));
+  compare(ControlCenter.barIdsFor("HDMI-A-1"),hdmi);compare(ControlCenter.location("screenshot"),"gallery");
+  const ids=ControlCenter.barIdsFor("eDP-1");verify(ids.indexOf("screenshot")<ids.indexOf("volume"));
   ControlCenter.snapshot.unknown="preserved";ControlCenter.moveBarControl("HDMI-A-1","volume","",false);
   verify(ControlCenter.inBar("volume","eDP-1"));verify(!ControlCenter.inBar("volume","HDMI-A-1"));
   const saved=storage.written;storage.reload();verify(ControlCenter.ready);compare(ControlCenter.snapshot.unknown,"preserved");
   compare(ControlCenter.barIdsFor("eDP-1"),ids);
-  ControlCenter.resetMonitorBar("eDP-1");verify(!ControlCenter.inBar("bluetooth","eDP-1"));
+  ControlCenter.resetMonitorBar("eDP-1");verify(!ControlCenter.inBar("screenshot","eDP-1"));
   verify(!ControlCenter.inBar("volume","HDMI-A-1"));
   storage.written=JSON.stringify({version:1,controls:{},monitorBars:{"eDP-1":["volume","volume"]}});storage.reload();verify(!ControlCenter.ready);
   storage.written=saved;storage.reload();verify(ControlCenter.ready);
  }
  function test_monitor_specific_menu_destinations_and_bar_drag(){
-  ControlCenter.moveBarControl("eDP-1","bluetooth");
+  ControlCenter.moveBarControl("eDP-1","screenshot");
   ControlCenter.placeFromMonitor("eDP-1","volume","bar");
   verify(ControlCenter.inBar("volume","eDP-1"));verify(!ControlCenter.panelIds.includes("volume"));verify(ControlCenter.inBar("volume","HDMI-A-1"));
   ControlCenter.placeFromMonitor("eDP-1","volume","panel");
   verify(!ControlCenter.inBar("volume","eDP-1"));verify(ControlCenter.panelIds.includes("volume"));verify(ControlCenter.inBar("volume","HDMI-A-1"));
   ControlCenter.placeFromMonitor("eDP-1","clock","gallery");verify(!ControlCenter.inBar("clock","eDP-1"));verify(ControlCenter.inBar("clock","HDMI-A-1"));
-  BarLayout.unlocked=true;ControlCenter.beginDrag("bluetooth","bar","eDP-1",2200,525);
+  BarLayout.unlocked=true;ControlCenter.beginDrag("screenshot","bar","eDP-1",2200,525);
   ControlCenter.finishDrag(2100,850);wait(5);
-  verify(!ControlCenter.inBar("bluetooth","eDP-1"));verify(!ControlCenter.inBar("bluetooth","HDMI-A-1"));
+  verify(!ControlCenter.inBar("screenshot","eDP-1"));verify(!ControlCenter.inBar("screenshot","HDMI-A-1"));
  }
  function test_deepin_calendar_date_selection_and_month_navigation(){
   calendarDemo.visible=true;calendarDemo.today=new Date(2026,9,30);calendarDemo.month=calendarDemo.today;calendarDemo.selected=calendarDemo.today;
@@ -179,6 +184,7 @@ TestCase {
   verify(valueChanges>0);compare(ControlCenter.drag,null);DesktopStyle.deepin=false;
  }
  function test_settings_gallery_drag_to_monitor_and_between_previews(){
+  ControlCenter.snapshot={version:1,controls:{bluetooth:{location:"gallery"}}};
   BarLayout.unlocked=true;
   settingsPage.visible=true;wait(30);waitForPolish(settingsPage);
   const cardA=findChild(settingsPage,"monitor-card-eDP-1"),cardB=findChild(settingsPage,"monitor-card-HDMI-A-1");
@@ -478,13 +484,47 @@ TestCase {
   compare(ControlCenter.location("volume"),"both");compare(ControlCenter.snapshot,{});
  }
  function test_panel_drag_works_outside_edit_mode_and_does_not_click(){
+  tile.controlId="lock";
   tile.editing=false;mouseDrag(tile,35,35,180,140,Qt.LeftButton);
-  tryCompare(ControlCenter,"drag",null);tryVerify(()=>ControlCenter.location("bluetooth")==="gallery");compare(clicks,0);
+  tryCompare(ControlCenter,"drag",null);tryVerify(()=>ControlCenter.location("lock")==="gallery");compare(clicks,0);
  }
  function test_volume_slider_keeps_its_own_drag_without_moving_the_tile(){
   const slider=findChild(volumeTile,"control-level");
   mouseDrag(slider,slider.width/2,slider.height/2,70,0,Qt.LeftButton);
   compare(ControlCenter.drag,null);compare(ControlCenter.location("volume"),"both");verify(valueChanges>0);
+ }
+ function part(name){return findChild(volumeTile,name);}
+ function test_a_wide_slider_is_a_line_between_two_icons(){
+  const plain=volumeTile.info,level=part("control-level"),handle=part("control-level-handle");
+  volumeTile.info=({name:"Volume",icon:"volume_down",highIcon:"volume_up",slider:true,value:50,active:true,details:true});
+  mouseMove(test,5,300);waitForPolish(volumeTile);
+  verify(!part("control-title").visible);verify(!part("control-badge").visible);tryCompare(handle,"opacity",0);
+  const low=part("control-symbol"),high=part("control-high-symbol");
+  compare(low.text,"volume_down");compare(high.text,"volume_up");verify(high.visible);
+  verify(low.x+low.width<=level.x+level.leftPadding);verify(high.x>=level.x+level.width-level.rightPadding);
+  // Both ends and the line share the middle of the tile.
+  for(const item of [low,high,level])fuzzyCompare(item.y+item.height/2,volumeTile.height/2,1);
+  compare(part("control-level-fill").opacity,1);
+  mouseMove(level,level.width/2,level.height/2);tryCompare(handle,"opacity",1);
+  mouseClick(volumeTile,24,volumeTile.height/2);compare(muted,1);compare(opened,0);
+  mouseClick(volumeTile,volumeTile.width-26,volumeTile.height/2);compare(opened,1);compare(muted,1);
+  volumeTile.info=Object.assign({},volumeTile.info,{active:false});compare(part("control-level-fill").opacity,.5);
+  volumeTile.shape="square";verify(!high.visible);tryCompare(handle,"opacity",1);
+  volumeTile.shape="wide";volumeTile.info=plain;
+ }
+ function test_the_line_ends_where_the_value_is(){
+  const level=part("control-level"),fill=part("control-level-fill"),plain=volumeTile.info;
+  for(const [value,share] of [[0,0],[50,.5],[100,1]]){
+   volumeTile.info=Object.assign({},plain,{value});fuzzyCompare(fill.width/fill.parent.width,share,.01);
+  }
+  volumeTile.info=plain;
+ }
+ function test_other_horizontal_tiles_show_their_state_on_a_disc(){
+  tile.editing=false;tile.shape="pill";tile.width=160;wait(260);waitForPolish(tile);
+  const badge=findChild(tile,"control-badge");verify(badge.visible);compare(badge.color,Theme.accent);
+  fuzzyCompare(badge.y+badge.height/2,tile.height/2,1);
+  tile.info=({name:"Bluetooth",icon:"bluetooth",active:false});compare(badge.color,Appearance.hover);
+  tile.info=({name:"Bluetooth",icon:"bluetooth",active:true});tile.shape="circle";tile.width=80;verify(!badge.visible);wait(260);
  }
  function test_locked_bar_does_not_reorder_on_a_horizontal_drag(){
   mouseDrag(slot,12,10,100,0,Qt.LeftButton,Qt.NoModifier);
@@ -494,8 +534,9 @@ TestCase {
   tile.editing=false;mouseClick(tile,35,35);compare(clicks,1);compare(ControlCenter.drag,null);
  }
  function test_panel_drag_works_without_executing_control(){
+  tile.controlId="lock";
   mouseDrag(tile,35,35,180,140,Qt.LeftButton);
-  tryCompare(ControlCenter,"drag",null);tryVerify(()=>ControlCenter.location("bluetooth")==="gallery");compare(clicks,0);
+  tryCompare(ControlCenter,"drag",null);tryVerify(()=>ControlCenter.location("lock")==="gallery");compare(clicks,0);
  }
  function test_drag_to_registered_panel(){
   ControlCenter.editing=true;

@@ -33,6 +33,9 @@ QtObject {
     // The global menu's cascade is more see-through than a panel in Skyline, where the blur carries
     // it. Keep it above 0.5: the bar's layer rule (config/layer_rule.lua) stops blurring its popups below.
     readonly property color cascadePanel: DesktopStyle.bottom || DesktopStyle.kali ? panel : Theme.alpha(Theme.background, light ? 0.66 : 0.60)
+    // The slider strips of quick settings hold icons and a line, no small text, so they are thinner
+    // glass (icons keep 3:1 over a white wallpaper). Above 0.5 for the same layer rule.
+    readonly property color strip: DesktopStyle.skyline ? Theme.alpha(Qt.tint(Theme.background, Theme.alpha(Theme.text, .06)), light ? 0.62 : 0.56) : panel
     readonly property color notification: DesktopStyle.kali ? Theme.alpha(Theme.background,.97) : Theme.alpha(Theme.background, light ? 0.68 : 0.62)
     readonly property color dock: DesktopStyle.kali ? Theme.alpha(Theme.background, DesktopStyle.profile.panelOpacity) : DesktopStyle.deepin ? deepinTop : Theme.alpha(Theme.background, panelTint)
     readonly property color card: Theme.alpha(Theme.surfaceAlt, light ? 0.62 : 0.58)

@@ -123,7 +123,8 @@ PanelWindow {
             d.details = true;
             d.active = !Audio.allMuted(streams);
             d.subtitle = d.enabled ? d.value + "%" : Language.tr("Sin audio activo", "No active audio");
-            d.icon = "volume_up";
+            d.icon = d.active || !d.enabled ? "volume_down" : "volume_off";
+            d.highIcon = "volume_up";
             if (meta.icon)
                 d.iconSource = desktop.appIcon(meta.icon);
             return d;
@@ -205,7 +206,9 @@ PanelWindow {
             d.slider = true;
             d.value = Number(audioStatus?.percentage || 0);
             d.active = audioStatus?.alt !== "muted";
-            d.icon = desktop.audioIcon;
+            // The low end keeps a small speaker; headphones, headsets and mute show their own.
+            d.icon = ["volume_up", "volume_mute"].includes(desktop.audioIcon) ? "volume_down" : desktop.audioIcon;
+            d.highIcon = "volume_up";
             d.enabled = !!audioStatus;
             d.details = true;
             break;
@@ -213,6 +216,8 @@ PanelWindow {
             d.slider = true;
             d.minimum = 10;
             d.value = sunset.brightness;
+            d.icon = "light_mode";
+            d.highIcon = "light_mode";
             d.active = true;
             break;
         case "sunset":

@@ -35,6 +35,12 @@ que la barra, dentro del panel derecho. La vinculación Bluetooth está disponib
 con forma de pastilla también aparece una flecha para abrirla. El desplegable de temas de la barra abre hacia
 la derecha y se ajusta al borde de cada monitor.
 
+En horizontal, brillo, volumen y el audio de cada aplicación son una línea fina entre
+dos iconos, sin título: el izquierdo silencia (o alterna el brillo), el derecho abre el
+mezclador y el porcentaje sale en el tooltip; el tirador aparece con el puntero. Los
+demás controles horizontales usan el mismo cristal neutro y muestran su estado en el
+disco del icono.
+
 Los controles flotan individualmente a la derecha, adaptando su tamaño al monitor y
 reservando espacio para el dock. **Editar controles** o **+** abre una galería con
 búsqueda y categorías: sistema, aplicaciones instaladas, audio de aplicaciones y
