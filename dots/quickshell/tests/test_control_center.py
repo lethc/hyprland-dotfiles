@@ -341,6 +341,38 @@ TestCase {
   compare(BarLayout.unlocked,false);compare(ControlCenter.editing,false);
   compare(ControlCenter.drag,null);compare(ControlCenter.snapshot,{});
  }
+ function test_bar_editing_ends_once_the_bar_is_left_alone(){
+  const idle=findChild(ControlCenter,"bar-idle");compare(idle.interval,4000);idle.interval=60;
+  ControlCenter.editBar();verify(BarLayout.unlocked);verify(idle.running);
+  // On a bar, on the gallery or in the menu it goes on; going from one to the other too.
+  ControlCenter.touchBar("bar:eDP-1",true);wait(100);verify(BarLayout.unlocked);
+  ControlCenter.touchBar("gallery:eDP-1",true);ControlCenter.touchBar("bar:eDP-1",false);wait(100);verify(BarLayout.unlocked);
+  // A control in the hand holds it wherever the pointer is, and so does a pressed item of the bar.
+  ControlCenter.beginDrag("bluetooth","bar-gallery","eDP-1",2100,750);ControlCenter.touchBar("gallery:eDP-1",false);
+  wait(100);verify(BarLayout.unlocked);verify(ControlCenter.drag!==null);
+  mousePress(slot,12,10);ControlCenter.cancelDrag();mouseMove(slot,12,200);wait(100);verify(BarLayout.unlocked);
+  const spy=Qt.createQmlObject('import QtTest; SignalSpy {}',test);
+  spy.target=ControlCenter;spy.signalName="editingFinished";
+  mouseRelease(slot,12,200);tryCompare(BarLayout,"unlocked",false);
+  verify(!ControlCenter.barEditing);compare(spy.count,1);spy.destroy();idle.interval=4000;
+ }
+ function test_typing_keeps_bar_editing_and_locking_elsewhere_ends_it(){
+  const idle=findChild(ControlCenter,"bar-idle");idle.interval=120;
+  ControlCenter.editBar();
+  for(let i=0;i<4;i++){wait(60);ControlCenter.barActivity();}
+  verify(BarLayout.unlocked);BarLayout.setUnlocked(false);verify(!ControlCenter.barEditing);verify(!idle.running);
+  idle.interval=4000;
+ }
+ function test_other_ways_of_editing_do_not_end_by_themselves(){
+  const idle=findChild(ControlCenter,"bar-idle");idle.interval=40;
+  BarLayout.setUnlocked(true);wait(80);verify(BarLayout.unlocked);
+  ControlCenter.editBar();ControlCenter.editing=true;wait(80);verify(ControlCenter.editing);verify(BarLayout.unlocked);
+  ControlCenter.editing=false;verify(!BarLayout.unlocked);idle.interval=4000;
+ }
+ function test_leaving_the_settings_page_locks_the_bars(){
+  settingsPage.visible=true;BarLayout.setUnlocked(true);settingsPage.visible=false;verify(!BarLayout.unlocked);
+  settingsPage.visible=true;ControlCenter.editing=true;settingsPage.visible=false;verify(BarLayout.unlocked);
+ }
  function test_repeated_escape_after_editing_is_a_noop(){
   const spy=Qt.createQmlObject('import QtTest; SignalSpy {}',test);
   spy.target=ControlCenter;spy.signalName="editingFinished";

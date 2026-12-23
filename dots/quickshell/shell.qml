@@ -189,6 +189,8 @@ ShellRoot {
                 ready: ControlCenter.ready,
                 error: ControlCenter.error,
                 editing: ControlCenter.editing,
+                barEditing: ControlCenter.barEditing,
+                barTouches: Object.keys(ControlCenter.barTouches),
                 controlHeld: ControlCenter.controlHeld,
                 panel: ControlCenter.panelIds,
                 bar: ControlCenter.barIds,

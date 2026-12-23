@@ -384,9 +384,10 @@ Scope {
         id: barSettingsMenu
         barWindow: popups.barWindow
         onSettingsRequested: popups.openDesktopSettings()
-        onControlsRequested: {
-            BarLayout.setUnlocked(true);
-            barControls.opened = true;
+        onEditRequested: {
+            ControlCenter.editBar();
+            // The i3 bar shows its own blocks: they can be moved, but it has no controls to add.
+            barControls.opened = !DesktopStyle.i3;
         }
     }
     BarControlGallery {

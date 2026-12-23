@@ -16,8 +16,14 @@ Item {
         drag = null;
         ++dragSerial;
     }
+    // The bars are locked again when their editing here ends by going away.
+    function leave() {
+        cancelDrag();
+        if (BarLayout.unlocked && !ControlCenter.editing && !ControlCenter.barEditing)
+            BarLayout.setUnlocked(false);
+    }
     onVisibleChanged: if (!visible)
-        cancelDrag()
+        leave()
     onMonitorsChanged: {
         if (!monitors.some(m => m.name === selectedOutput))
             selectedOutput = monitors[0]?.name || "";

@@ -49,27 +49,31 @@ Los controles de aplicación dependen de lo que publique cada aplicación: acces
 de apertura, volumen de sus streams PipeWire y reproducción mediante MPRIS.
 
 - Activar la edición de Quicksettings (también al abrir la galería de controles)
-  activa «Permitir mover los elementos» en la barra. Al terminar la edición o
+  desbloquea también la barra. Al terminar la edición o
   cerrar Quicksettings, la barra vuelve a bloquearse. Un arrastre normal no
   activa el modo edición por sí solo.
 - Arrastra los controles desde Quicksettings hacia la barra superior sin necesidad
-  de entrar en edición del panel, con «Permitir mover los elementos» activado
-  en la barra. La barra se ilumina al aceptar el control y muestra una
+  de entrar en edición del panel, con la barra desbloqueada. La barra se ilumina al aceptar el control y muestra una
   versión compacta. En edición puedes también ordenarlos y llevarlos a la galería.
 - Arrastra la esquina inferior derecha para cambiar entre círculo, cuadrado,
   pastilla y pastilla ancha. Clic derecho ofrece también las formas y destinos.
-- «Permitir mover los elementos», desde el menú de la barra, permite ordenar y
-  retirar controles sin abrir Ajustes rápidos. «Añadir controles a la barra…»
-  abre la galería por separado; sus controles se arrastran únicamente a la barra.
-  Escape termina la edición de ambos, bloquea la barra y cancela cualquier
-  arrastre pendiente; también cierra las galerías de controles abiertas.
+- «Editar la barra…», en el menú de la barra (clic derecho en una zona vacía), la
+  desbloquea y abre la galería a la vez, sin abrir Ajustes rápidos: se ordenan y
+  retiran los controles, y los de la galería se arrastran únicamente a la barra.
+  La edición termina, y la barra vuelve a bloquearse, al cerrar la galería (botón,
+  clic fuera o Escape), con «Terminar de editar» en el mismo menú, o sola cuando pasan
+  4 segundos sin el puntero en ninguna barra, en la galería ni en ese menú. Mientras se
+  arrastra algo no termina, y escribir en el buscador vuelve a empezar la cuenta.
+  `ControlCenter.barEditing` y `touchBar()` llevan esa cuenta; la edición desde Ajustes
+  rápidos y desde Ajustes no caduca: acaba al salir de ellos. Al iniciar Quickshell la
+  barra está siempre bloqueada.
 - En la barra desbloqueada, el cursor es una mano abierta y se cierra al empezar a arrastrar.
   Puedes arrastrar inmediatamente o mantener pulsado para sujetar el control;
   la captura se conserva al salir del borde de la barra.
   Tira del control hacia abajo para llevarlo al panel o retirarlo,
   **sin mantener Ctrl**. Soltarlo fuera de ambas zonas lo guarda en la galería.
   Tanto retirarlos como trasladarlos al panel o reordenarlos requieren
-  «Permitir mover los elementos». Con la barra bloqueada no se aceptan
+  la barra desbloqueada. Con la barra bloqueada no se aceptan
   arrastres que cambien sus controles. Dentro del panel,
   Escape cancela el arrastre.
 - Los iconos externos de la bandeja conservan sus propios menús y el reordenamiento
@@ -533,7 +537,7 @@ Clic izquierdo en el logo: abrir el launcher. Clic derecho: elegir **Seguir el t
 
 En los estilos distintos de Skyline, el nombre del workspace también tiene un menú con clic derecho (en Skyline, el color y el estilo del número están en Ajustes → Personalización → Barra superior): **Neutro (blanco/negro)** sigue `Theme.text` y **Acento del tema** sigue `Theme.accent`. La elección predeterminada es neutra; se guarda como `workspaceNameMode` en `state/appearance.json`, compartida por los monitores y conservando las demás preferencias. El mismo menú permite activar o desactivar **Negrita**, **Cursiva** y **Contorno de las letras** de forma independiente, con efecto inmediato y persistencia en `workspaceNameBold`, `workspaceNameItalic` y `workspaceNameOutline`. Por defecto la negrita está activada y la cursiva y el contorno, desactivados. Estas opciones mantienen el menú abierto para poder combinarlas.
 
-Al activar «Permitir mover los elementos», los módulos de ambos lados de la barra se balancean suavemente, muestran un contorno discreto y la barra resalta su línea inferior con el acento del tema. Los textos anchos tienen un movimiento más reducido para mantener su legibilidad. Al pulsar un módulo se detiene su balanceo para facilitar el arrastre; la zona de interacción y el orden guardado no dependen de la animación. «Bloquear posición de los elementos» elimina el resaltado y detiene las animaciones. El menú indica si la barra está en edición o bloqueada.
+Al activar «Editar la barra…», los módulos de ambos lados de la barra se balancean suavemente, muestran un contorno discreto y la barra resalta su línea inferior con el acento del tema. Los textos anchos tienen un movimiento más reducido para mantener su legibilidad. Al pulsar un módulo se detiene su balanceo para facilitar el arrastre; la zona de interacción y el orden guardado no dependen de la animación. Al bloquearse la barra desaparece el resaltado y se detienen las animaciones. El menú indica si la barra está en edición o bloqueada.
 
 `widgets/ArchLogo.qml` reutiliza la geometría y el azul del SVG oficial de `assets/ArchLinux.svg`, con un relleno vectorial reactivo a `Theme.accent`. No genera imágenes al cambiar de tema. `DesktopButton.qml` y `DesktopSwitch.qml` definen los controles compactos utilizados en los paneles de red, VPN, calendario y horario.
 
@@ -582,11 +586,11 @@ Atajos principales: `Super+Espacio` aplicaciones, `Super+Tab` ventanas, `Super+Q
 
 ### Reordenar la barra derecha
 
-Clic derecho en una zona vacía de la barra → **Permitir mover los elementos**. Arrastra con el botón izquierdo cualquiera de los controles de la derecha, incluido el reloj y cada icono de bandeja. En el lado izquierdo también puedes ordenar el logo de Arch, los espacios y los bloques de aplicaciones y menú global. Cada lado conserva su orden independiente. Durante la edición el arrastre sustituye al clic normal de esos controles. El mismo menú permite **Bloquear posición de los elementos** y **Restablecer el orden**. Por defecto está bloqueado. El orden y el bloqueo se comparten entre monitores y se guardan en `state/bar-layout.json`, separado de los temas. Las posiciones de iconos de bandeja ausentes se conservan al reconectarlos.
+Clic derecho en una zona vacía de la barra → **Editar la barra…**. Arrastra con el botón izquierdo cualquiera de los controles de la derecha, incluido el reloj y cada icono de bandeja. En el lado izquierdo también puedes ordenar el logo de Arch, los espacios y los bloques de aplicaciones y menú global. Cada lado conserva su orden independiente. Durante la edición el arrastre sustituye al clic normal de esos controles. El mismo menú permite **Terminar de editar** y **Restablecer el orden**. Por defecto está bloqueada, y vuelve a bloquearse sola al dejar de usarla. El orden y el bloqueo se comparten entre monitores y se guardan en `state/bar-layout.json`, separado de los temas. Las posiciones de iconos de bandeja ausentes se conservan al reconectarlos.
 
 ### Reordenar la barra inferior (estilo i3)
 
-En el estilo i3 la barra de abajo se ordena igual que la de Skyline: clic derecho en una zona vacía → **Permitir mover los elementos**, y se arrastran los bloques de la línea de estado (fecha, volumen, red, batería…) y cada icono de la bandeja, que pueden quedar mezclados. Los botones de workspaces siguen fijos a la izquierda. El menú ofrece también **Bloquear posición de los elementos** y **Restablecer el orden**. El orden se guarda por monitor como `i3Order` en `state/bar-layout.json`, aparte de los de Skyline, así que cambiar de estilo no lo altera. Cada bloque se identifica por su módulo (`i3:cpu_temperature`, `i3:tztime`…; un módulo repetido lleva `#1`, `#2`) y los iconos con las mismas claves que en Skyline. Los huecos de un módulo que desaparece se conservan hasta que vuelve. Con la barra desbloqueada el arrastre sustituye al clic de cada elemento; clic derecho sobre uno abre el menú de la barra.
+En el estilo i3 la barra de abajo se ordena igual que la de Skyline: clic derecho en una zona vacía → **Editar la barra…** (sin galería: sus bloques no son controles), y se arrastran los bloques de la línea de estado (fecha, volumen, red, batería…) y cada icono de la bandeja, que pueden quedar mezclados. Los botones de workspaces siguen fijos a la izquierda. El menú ofrece también **Terminar de editar** y **Restablecer el orden**. El orden se guarda por monitor como `i3Order` en `state/bar-layout.json`, aparte de los de Skyline, así que cambiar de estilo no lo altera. Cada bloque se identifica por su módulo (`i3:cpu_temperature`, `i3:tztime`…; un módulo repetido lleva `#1`, `#2`) y los iconos con las mismas claves que en Skyline. Los huecos de un módulo que desaparece se conservan hasta que vuelve. Con la barra desbloqueada el arrastre sustituye al clic de cada elemento; clic derecho sobre uno abre el menú de la barra.
 
 ### Vista de ventanas y espacios
 

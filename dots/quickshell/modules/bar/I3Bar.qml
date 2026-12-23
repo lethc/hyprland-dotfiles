@@ -13,7 +13,7 @@ import "I3Logic.js" as I3
 // i3bar look: workspace buttons on the left, an i3status line and the tray
 // on the right, in i3wm's stock colours and a small monospace font. The status
 // blocks and the tray icons are one row whose order can be changed while the bar
-// is unlocked ("Permitir mover los elementos"), saved as `i3Order` in BarLayout.
+// is unlocked ("Editar la barra…"), saved as `i3Order` in BarLayout.
 Rectangle {
     id: root
 

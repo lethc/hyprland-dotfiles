@@ -78,8 +78,8 @@ FloatingWindow {
             HyprSettings.refresh();
             return;
         }
-        if (controlPage)
-            controlPage.cancelDrag();
+        if (controlPage?.visible)
+            controlPage.leave();
         rememberSize();
     }
     // Stable identity for the narrowly scoped floating/decoration rules.

@@ -48,7 +48,8 @@ Item {
  property string barMaterial:"glass";function setBarMaterial(s){}''',
                 'BarLayout': '''property bool ready:true;property bool unlocked:false;property string error:""
  function resetMonitor(s){}function resetOrder(){}function setUnlocked(s){}''',
-                'ControlCenter': 'function resetMonitorBar(s){}',
+                'ControlCenter': '''property var touches:({});property int finished:0
+ function resetMonitorBar(s){}function touchBar(name,on){touches[name]=on;}function finishEditing(){finished++;}''',
             }
             for name, body in definitions.items():
                 (root / f'core/{name}.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject {' + body + '}')
@@ -63,13 +64,14 @@ import "panels"
 TestCase {
  id:test;name:"DeepinContextMenus";when:windowShown;width:800;height:600;visible:true
  property int triggered:0
+ property int edits:0
  Item {id:bar;width:800;height:52;property var screen:({name:"test",height:600})}
  Action {id:openAction;property bool available:true;text:"Open";onTriggered:test.triggered++}
  Action {id:unpinAction;property bool available:true;text:"Undock";onTriggered:test.triggered++}
  Action {id:unavailable;property bool available:false;text:"Hidden action"}
  Action {id:disabled;property bool available:true;text:"Disabled action";enabled:false;onTriggered:test.triggered++}
  BarAppMenu {id:menu;barWindow:bar;actions:[openAction,unavailable,disabled,unpinAction];x:300;y:40}
- BarSettingsMenu {id:barMenu;barWindow:bar;x:20;y:40}
+ BarSettingsMenu {id:barMenu;barWindow:bar;x:20;y:40;onEditRequested:test.edits++}
  MenuSurface {id:surface;width:180;height:70;visible:false}
  ControlToolTip {id:tip;text:"Browser"}
  function label(node,text){
@@ -106,6 +108,15 @@ TestCase {
    mouseMove(t.parent,45,13);wait(20);
    compare(t.parent.color,Theme.accent);compare(t.color,Appearance.menuAccentInk);
   }
+ }
+ function test_one_entry_starts_and_finishes_editing_the_bar(){
+  barMenu.visible=true;waitForPolish(barMenu);compare(ControlCenter.touches["menu:test"],true);
+  verify(!label(barMenu,"Finish editing"));verify(!label(barMenu,"Allow moving items"));verify(!label(barMenu,"Add controls to menu bar…"));
+  mouseClick(label(barMenu,"Edit the bar…").parent,45,13);tryCompare(test,"edits",1);
+  verify(!barMenu.visible);compare(ControlCenter.touches["menu:test"],false);
+  BarLayout.unlocked=true;barMenu.visible=true;waitForPolish(barMenu);wait(30);verify(!label(barMenu,"Edit the bar…"));
+  mouseClick(label(barMenu,"Finish editing").parent,45,13);tryCompare(ControlCenter,"finished",1);
+  compare(test.edits,1);BarLayout.unlocked=false;
  }
  function test_kali_compact_corners_and_contrasting_menu_rows(){
   DesktopStyle.styleName="kali";

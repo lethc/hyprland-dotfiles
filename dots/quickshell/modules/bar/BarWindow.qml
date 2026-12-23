@@ -127,6 +127,10 @@ PanelWindow {
         historyVisible: popups.historyVisible
         hub: bar.hub
     }
+    // Tells the editing of the bar that it is still in use.
+    HoverHandler {
+        onHoveredChanged: ControlCenter.touchBar("bar:" + bar.screen.name, hovered)
+    }
     BarSurface {
         id: surface
         anchors.fill: parent

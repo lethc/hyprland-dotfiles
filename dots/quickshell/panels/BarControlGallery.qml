@@ -31,6 +31,7 @@ PanelWindow {
             closeHold.stop();
             return;
         }
+        ControlCenter.touchBar("gallery:" + barWindow.screen.name, false);
         closeHold.restart();
         if (ControlCenter.drag?.source === "bar-gallery" && dragging)
             ControlCenter.cancelDrag("bar gallery closed");
@@ -65,7 +66,7 @@ PanelWindow {
         MouseArea {
             anchors.fill: parent
             enabled: panel.opened
-            onClicked: panel.opened = false
+            onClicked: ControlCenter.finishEditing()
         }
         ControlGallery {
             BarReveal { shown: panel.opened }
@@ -78,7 +79,13 @@ PanelWindow {
             height: Math.min(720, panel.area.height)
             x: panel.area.x + panel.area.width - width
             y: panel.area.y
-            onCloseRequested: panel.opened = false
+            onCloseRequested: ControlCenter.finishEditing()
+            onQueryChanged: ControlCenter.barActivity()
+            onCategoryChanged: ControlCenter.barActivity()
+            HoverHandler {
+                enabled: panel.opened
+                onHoveredChanged: ControlCenter.touchBar("gallery:" + panel.barWindow.screen.name, hovered)
+            }
             onSelected: id => {
                 if (BarLayout.unlocked)
                     ControlCenter.moveBarControl(panel.barWindow.screen.name,id);

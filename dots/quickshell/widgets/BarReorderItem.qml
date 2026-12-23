@@ -117,6 +117,10 @@ Item {
             slot.moved = false;
             pressPoint = Qt.point(event.x, event.y);
         }
+        // The pointer leaves the bar while it carries an item.
+        onPressedChanged: ControlCenter.touchBar("item", pressed)
+        Component.onDestruction: if (pressed)
+            ControlCenter.touchBar("item", false)
         onPressAndHold: event => slot.startControlDrag(event.x, event.y)
         onPositionChanged: event => {
             if (!pressed)

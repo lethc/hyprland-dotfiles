@@ -15,11 +15,57 @@ Scope {
     property bool ready: false
     property string error: ""
     property bool editing: false
-    onEditingChanged: BarLayout.setUnlocked(editing)
+    onEditingChanged: {
+        // Ajustes rápidos takes over, and has its own end.
+        if (editing)
+            barEditing = false;
+        BarLayout.setUnlocked(editing);
+    }
     signal editingFinished
-    function finishEditing() {
-        if (!editing && !BarLayout.unlocked && !drag)
+    // Editing from the bar's own menu, with its gallery. It ends by itself once nothing has touched the
+    // bar or the gallery for a while; editing from Ajustes rápidos or Settings ends when those close.
+    property bool barEditing: false
+    // What is being touched, by name: the pointer on a bar or on the gallery, a pressed control, a menu.
+    property var barTouches: ({})
+    readonly property bool barTouched: Object.keys(barTouches).length > 0
+    function editBar() {
+        BarLayout.setUnlocked(true);
+        barEditing = BarLayout.unlocked;
+    }
+    function touchBar(name, touching) {
+        if (touching === !!barTouches[name])
             return;
+        const next = Object.assign({}, barTouches);
+        if (touching)
+            next[name] = true;
+        else
+            delete next[name];
+        barTouches = next;
+    }
+    // Something was done without the pointer, such as typing in the gallery's search.
+    function barActivity() {
+        if (barIdle.running)
+            barIdle.restart();
+    }
+    Timer {
+        id: barIdle
+        objectName: "bar-idle"
+        interval: 4000
+        running: state.barEditing && !state.barTouched && !state.drag
+        onTriggered: state.finishEditing()
+    }
+    Connections {
+        target: BarLayout
+        // Locked from somewhere else, such as Settings.
+        function onUnlockedChanged() {
+            if (!BarLayout.unlocked && state.barEditing)
+                state.finishEditing();
+        }
+    }
+    function finishEditing() {
+        if (!editing && !barEditing && !BarLayout.unlocked && !drag)
+            return;
+        barEditing = false;
         if (drag)
             cancelDrag("edit mode finished");
         editing = false;
@@ -192,6 +238,9 @@ Scope {
         const next = Object.assign({}, regions);
         delete next[output];
         regions = next;
+        touchBar("bar:" + output, false);
+        touchBar("menu:" + output, false);
+        touchBar("gallery:" + output, false);
         if (drag?.output === output)
             cancelDrag();
     }
@@ -295,7 +344,12 @@ Scope {
             dragCompleted(target.place);
         });
     }
-    Component.onCompleted: storage.text()
+    Component.onCompleted: {
+        storage.text();
+        // Nothing is being edited yet: a session that ended in the middle of it left the bar unlocked.
+        if (BarLayout.unlocked)
+            BarLayout.setUnlocked(false);
+    }
     FileView {
         id: storage
         path: Paths.controlCenterState

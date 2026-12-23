@@ -9,7 +9,7 @@ AnimatedPopup {
     required property var barWindow
     property real positionX: 8
     signal settingsRequested
-    signal controlsRequested
+    signal editRequested
     anchor.window: barWindow
     anchor.rect.x: Math.max(8, Math.min(positionX, barWindow.width - implicitWidth - 8))
     anchor.rect.y: DesktopStyle.popupY(barWindow.height, implicitHeight, 6)
@@ -17,6 +17,7 @@ AnimatedPopup {
     implicitHeight: content.implicitHeight + 12
     color: "transparent"
     visible: false
+    onVisibleChanged: ControlCenter.touchBar("menu:" + barWindow.screen.name, visible)
     MenuSurface {
         BarReveal { shown: menu.visible }
         anchors.fill: parent
@@ -43,14 +44,9 @@ AnimatedPopup {
                 model: [
                     {icon:"settings", name:Language.tr("Ajustes del escritorio…", "Desktop settings…"),action:"desktop"},
                     {
-                        icon: BarLayout.unlocked ? "lock" : "drag_indicator",
-                        name: Language.t(BarLayout.unlocked ? "Bloquear posición de los elementos" : "Permitir mover los elementos"),
-                        action: "lock"
-                    },
-                    {
-                        icon: "add_circle",
-                        name: Language.tr("Añadir controles a la barra…", "Add controls to menu bar…"),
-                        action: "controls"
+                        icon: BarLayout.unlocked ? "lock" : "edit",
+                        name: BarLayout.unlocked ? Language.tr("Terminar de editar", "Finish editing") : Language.tr("Editar la barra…", "Edit the bar…"),
+                        action: BarLayout.unlocked ? "finish" : "edit"
                     },
                     {
                         icon: "restart_alt",
@@ -93,10 +89,10 @@ AnimatedPopup {
                             menu.visible = false;
                             Qt.callLater(() => {
                                 if (action === "desktop") menu.settingsRequested();
-                                else if (action === "lock")
-                                    BarLayout.setUnlocked(!BarLayout.unlocked);
-                                else if (action === "controls")
-                                    menu.controlsRequested();
+                                else if (action === "edit")
+                                    menu.editRequested();
+                                else if (action === "finish")
+                                    ControlCenter.finishEditing();
                                 else {
                                     ControlCenter.resetMonitorBar(barWindow.screen.name);
                                     BarLayout.resetMonitor(barWindow.screen.name);
