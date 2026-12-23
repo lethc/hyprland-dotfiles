@@ -39,3 +39,8 @@ transición de geometría y la minimización utiliza la animación del dock.
 1–10 está siempre en él y el portátil se queda con los tres extra (`K:extra`, `L:extraOne`
 y `M:extraTwo`, en `Super + Alt + 1/2/3`). Sin él, el portátil los tiene todos. Al conectarlo,
 los demás espacios pasan solos al externo y el que se estaba usando sigue a la vista allí.
+
+Las ventanas flotantes se ajustan a la pantalla a la que llega su espacio (`config/window_fit.lua`):
+las encajadas con Snap llenan la misma zona y las libres conservan su proporción de la pantalla. Los
+diálogos y las ventanas fijadas o con tamaño propio solo se reducen si no caben. Al volver al
+monitor anterior sin haberlas tocado, recuperan su sitio exacto.

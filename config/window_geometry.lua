@@ -609,7 +609,8 @@ function geometry.maximize(window, requested)
         place(window,saved.rect,true,false)
     else
         if not complete then
-            maximized_frames[window.stable_id]={pid=window.pid,monitor=window.monitor.id,workspace=window.workspace.name,rect=rect}
+            maximized_frames[window.stable_id]={pid=window.pid,monitor=window.monitor.id,workspace=window.workspace.name,rect=rect,
+                x=window.monitor.x,y=window.monitor.y}
             geometry.snap(window,window.monitor,0,0,1,1)
         end
         hl.dispatch(hl.dsp.window.fullscreen_state({window="address:"..window.address,internal=0,client=1}))
@@ -639,6 +640,82 @@ function geometry.restore_dock(window,x,y,width,height,origin_x,origin_y,floatin
     end
     if snapped then flush_style(window,snap_flush,full_zone(zone)) end
     place(window,{x=window.monitor.x+x-origin_x,y=window.monitor.y+y-origin_y-bar,width=width,height=height+bar},false,arranged,snapped)
+end
+
+-- The frame of a window, from the corner of its monitor when `relative`.
+function geometry.window_frame(window, relative)
+    local rect = frame(window)
+    if relative then rect.x=rect.x-window.monitor.x;rect.y=rect.y-window.monitor.y end
+    return rect
+end
+local function near(a, b)
+    return math.abs(a.x-b.x)<=2 and math.abs(a.y-b.y)<=2
+        and math.abs(a.width-b.width)<=2 and math.abs(a.height-b.height)<=2
+end
+function geometry.same_frame(window, rect) return near(frame(window),rect) end
+
+-- The same place and share of the screen on another monitor. Dialogs and windows whose size a rule
+-- chose (`fixed`) keep it while there is room.
+local least = {width=420,height=260}
+local function translate(rect, from, to, fixed)
+    local sx,sy=to.width/from.width,to.height/from.height
+    local width,height=rect.width*sx,rect.height*sy
+    if fixed then
+        width=math.min(rect.width,to.width*geometry.ratio)
+        height=math.min(rect.height,to.height*geometry.ratio)
+    else
+        -- Never so small that it is of no use, unless it already was.
+        width=math.max(width,math.min(rect.width,least.width))
+        height=math.max(height,math.min(rect.height,least.height))
+    end
+    local x=to.x+(rect.x+rect.width/2-from.x)*sx-width/2
+    local y=to.y+(rect.y+rect.height/2-from.y)*sy-height/2
+    return {x=math.floor(x+.5),y=math.floor(y+.5),width=math.floor(width+.5),height=math.floor(height+.5)}
+end
+
+-- Fit a floating window that came along with its workspace from the monitor `move.from`, which may be
+-- gone. Hyprland left it at the same distance from the corner, with the same size in pixels. `memory`
+-- keeps its frame on each monitor: going back unchanged returns it exactly to where it was.
+function geometry.refit(window, move, memory)
+    if not live(window) or not window.floating or geometry.is_fullscreen(window) then return end
+    local monitor,from=window.monitor,move.from
+    move.rect=move.rect or geometry.window_frame(window,true)
+    local source,target=geometry.area(from),geometry.area(monitor)
+    local maximized=maximized_frames[window.stable_id]
+    if maximized and maximized.pid==window.pid then
+        -- Where it goes when it stops being maximised.
+        move.maximized=move.maximized or {x=maximized.rect.x-maximized.x,y=maximized.rect.y-maximized.y,
+            width=maximized.rect.width,height=maximized.rect.height}
+        maximized.rect=translate(move.maximized,source,target)
+        maximized.monitor,maximized.x,maximized.y=monitor.id,monitor.x,monitor.y
+    end
+    local zone
+    for _,tag in ipairs(window.tags or {}) do zone=tag_zone(tag) or zone end
+    if zone then
+        local client=tonumber(window.fullscreen_client) or 0
+        geometry.snap(window,monitor,zone[1],zone[2],zone[3],zone[4],false)
+        -- place() clears it; it is what makes a title bar offer "restore".
+        if client==1 then hl.dispatch(hl.dsp.window.fullscreen_state({window="address:"..window.address,internal=0,client=1})) end
+        return
+    end
+    local screen=function(m) return ("%s %s %s %s"):format(m.width,m.height,m.scale,m.transform) end
+    memory.frames=memory.frames or {}
+    local back,last=memory.frames[monitor.name],memory.last
+    if back and back.screen==screen(monitor) and last and last.monitor==from.name and near(last.rect,move.rect) then
+        move.back={monitor=monitor.name,rect=back.rect}
+    end
+    local rect
+    if move.back and move.back.monitor==monitor.name then
+        local r=move.back.rect
+        rect={x=r.x+monitor.x,y=r.y+monitor.y,width=r.width,height=r.height}
+    end
+    memory.frames[from.name]={rect=move.rect,screen=screen(from)}
+    local auxiliary=geometry.auxiliary(window)
+    local fixed=auxiliary or window.pinned or geometry.has_explicit_placement(window)
+    rect=rect or translate(move.rect,source,target,fixed)
+    local arranged=false
+    if auxiliary or window.pinned or geometry.is_arranged(window) then arranged=nil end
+    place(window,rect,true,arranged)
 end
 
 function geometry.cancel_pending(window)
