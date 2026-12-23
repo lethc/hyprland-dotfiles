@@ -37,6 +37,8 @@ Rectangle {
     property bool scrollable: false
     property bool secondaryClick: false
     property int textSize: 12
+    // Room at the end for something the tile draws itself: the icon and label centre in the rest.
+    property int trailing: 0
     property string tooltipText: ""
     property bool volumeControls: false
 
@@ -81,6 +83,7 @@ Rectangle {
         id: caption
 
         anchors.centerIn: parent
+        anchors.horizontalCenterOffset: -tile.trailing / 2
         // Room for the level's line.
         anchors.verticalCenterOffset: tile.tiled && plate.lined ? -1 : 0
         spacing: tile.icon && tile.label ? (tile.tiled ? 3 : 4) : 0

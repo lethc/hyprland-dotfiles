@@ -61,6 +61,7 @@ function appearance(snapshot) {
         barTheme: ["islands", "mix"].includes(s.barTheme) ? s.barTheme : "glass",
         archLogoMode: s.archLogoMode === "original" ? "original" : "theme",
         workspaceNameMode: s.workspaceNameMode === "accent" ? "accent" : "neutral",
+        workspaceNameShown: s.workspaceNameShown === true,
         workspaceNameBold: s.workspaceNameBold !== false,
         workspaceNameItalic: s.workspaceNameItalic === true,
         workspaceNameOutline: s.workspaceNameOutline === true,
@@ -102,6 +103,7 @@ function appearanceGroups(snapshot, english, engines, blocked) {
             named(pick(logoModes, "archLogoMode"), tr(english, "Color", "Colour"))]},
         {id: "workspace-name", title: tr(english, "Nombre del espacio", "Workspace name"), rows: [
             named(pick(nameModes, "workspaceNameMode"), tr(english, "Color", "Colour")),
+            flag("workspaceNameShown", tr(english, "Mostrar el número en Skyline", "Show the number in Skyline")),
             flag("workspaceNameBold", tr(english, "Negrita", "Bold")),
             flag("workspaceNameItalic", tr(english, "Cursiva", "Italic")),
             flag("workspaceNameOutline", tr(english, "Contorno de las letras", "Letter outline"))]},

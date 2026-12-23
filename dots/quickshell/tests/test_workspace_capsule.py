@@ -34,7 +34,8 @@ TestCase {
  QtObject { id: desktop; function windowIcon(id) { return "icon:" + id } }
  WorkspaceGroup {
   id: group; barWindow: barWindow; desktop: desktop
-  layoutState: ({selected: {icon: "filter_none", name: "Libre"}})
+  layoutState: ({selected: {icon: "filter_none", name: "Libre"}, layoutOf: name => ({name: name === "4" ? "Dwindle" : "Libre"})})
+  onLayoutMenuToggled: item => test.asked.push("layout of " + item.workspace)
   onLayoutMenuRequested: item => test.asked.push("layout")
   onLayoutHoverChanged: inside => test.hovers.push(inside)
   onWindowsRequested: test.asked.push("windows")
@@ -94,10 +95,10 @@ TestCase {
  function test_a_workspace_is_the_plan_of_its_windows() {
   plans(three); const m = maps();
   compare(m.map(s => s.modelData), ["3", "4", "10", "special:notes"]);
-  compare(m.map(s => s.width), [38, 38, 38, 18]); compare(m.map(s => s.pieces.length), [2, 1, 0, 0]);
+  compare(m.map(s => s.width), [54, 38, 38, 18]); compare(m.map(s => s.pieces.length), [2, 1, 0, 0]);
   compare(m[0].pieces.map(p => [p.x, p.width, p.active]), [[0, 17, true], [18, 12, false]]);
   compare(m.map(s => s.lit), [true, false, false, false]);
-  compare(m[1].tooltipText, "Espacio IV · App 0xc"); compare(m[0].tooltipText, "");
+  compare(m[1].tooltipText, "Espacio IV · Dwindle · App 0xc"); compare(m[0].tooltipText, "Espacio III · Libre · App 0xa · App 0xb"); compare(m[3].tooltipText, "Notas · Libre");
  }
  function test_a_click_on_the_plan_goes_to_that_window() {
   plans(three); const m = maps();
@@ -106,26 +107,43 @@ TestCase {
   mouseClick(m[1], 8, 10); verify(Language.commands[1].includes("workspace = 4") && Language.commands[1].includes("address:0xc"));
   mouseClick(m[2], 8, 10); verify(Language.commands[2].includes("workspace = 10")); verify(!Language.commands[2].includes("address:"));
   mouseClick(m[3], 8, 10); verify(Language.commands[3].includes('toggle_special("notes")'));
-  mouseClick(m[1], 8, 10, Qt.RightButton); compare(asked, ["windows", "menu"]);
+  // A right click on another one goes there, and the menu of its layout opens on arrival.
+  mouseClick(m[1], 8, 10, Qt.RightButton); verify(Language.commands[4].includes("workspace = 4") && !Language.commands[4].includes("address:")); compare(asked, ["windows"]);
+  mouseClick(m[3], 8, 10, Qt.RightButton); compare(asked.length, 1);
+  // Even if the one it left was empty and is gone, with all the plans made again.
+  Hyprland.spaces = Hyprland.spaces.filter(w => w.name !== "10"); barWindow.taskWorkspaceName = "4"; tryVerify(() => asked.length === 2); compare(asked[1], "layout of 4"); compare(group.layoutWanted, "");
+  // One that never arrives is forgotten.
+  mouseClick(maps()[0], 8, 10, Qt.RightButton); compare(group.layoutWanted, "3"); tryCompare(group, "layoutWanted", "", 2500); barWindow.taskWorkspaceName = "3"; wait(300); compare(asked.length, 2);
  }
- function test_only_the_current_plan_opens_the_layouts() {
+ function glyph(m) { return m.children.find(c => c.objectName === "workspace-layout") }
+ // Resting the pointer opens nothing: the menu of the layout is for a click.
+ function test_the_current_plan_shows_its_layout() {
   plans(three); const m = maps();
-  mouseMove(m[1], 8, 10); wait(450); compare(asked, []);
-  mouseMove(m[0], 8, 10); tryVerify(() => asked.length === 1); compare(asked, ["layout"]); compare(hovers.slice(-1), [true]);
-  mouseMove(test, 590, 35); tryVerify(() => hovers.slice(-1)[0] === false);
-  BarLayout.unlocked = true; mouseMove(m[0], 9, 10); wait(450); compare(asked, ["layout"]);
+  compare(m.map(s => glyph(s).visible), [true, false, false, false]); compare(glyph(m[0]).text, "filter_none");
+  verify(glyph(m[0]).x > 4 + 30); verify(glyph(m[0]).x + glyph(m[0]).width < m[0].width);
+  mouseMove(m[0], 8, 10); wait(450); compare(asked, []); compare(hovers, []); verify(!m[0].onLayout);
+  mouseMove(m[0], 46, 10); verify(m[0].onLayout);
+  mouseClick(m[0], 46, 10); compare(asked, ["layout of 3"]);
+  mouseClick(m[0], 8, 10, Qt.RightButton); compare(asked, ["layout of 3", "layout of 3"]); compare(Language.commands, []);
+  barWindow.taskWorkspaceName = "special:notes"; compare(m.map(s => glyph(s).visible), [false, false, false, true]); compare(m[3].width, 34); compare(m[0].width, 38);
+  mouseClick(m[3], 8, 10, Qt.RightButton); compare(asked.slice(-1), ["layout of special:notes"]);
+ }
+ function test_no_hint_over_what_a_click_opened() {
+  plans(three); const m = maps();
+  mouseMove(m[0], 8, 10); verify(m[0].tooltipText !== ""); mouseClick(m[0], 8, 10); compare(asked, ["windows"]); compare(m[0].tooltipText, "");
+  mouseMove(test, 590, 35); verify(m[0].tooltipText !== "");
  }
  function icons(item) { let found = []; for (const c of item.children) { if (c.iconSource !== undefined && c.visible) found.push(c.iconSource); found = found.concat(icons(c)) } return found }
  function test_the_mix_shows_the_applications_and_islands_do_not() {
   plans(three); compare(icons(maps()[0]), []);
   Appearance.barLook = "mix"; waitForPolish(test); wait(250); let m = maps();
-  compare(m[0].width, 46); compare(icons(m[0]).sort(), ["icon:0xa", "icon:0xb"]); compare(icons(m[1]), ["icon:0xc"]); compare(m[0].lit, false); verify(m[0].fill.a > 0); compare(m[1].fill.a, 0);
-  Appearance.barLook = "islands"; waitForPolish(test); wait(250); m = maps(); compare(m[0].width, 34); compare(icons(m[0]), []);
+  compare(m[0].width, 62); compare(icons(m[0]).sort(), ["icon:0xa", "icon:0xb"]); compare(icons(m[1]), ["icon:0xc"]); compare(m[0].lit, false); verify(m[0].fill.a > 0); compare(m[1].fill.a, 0);
+  Appearance.barLook = "islands"; waitForPolish(test); wait(250); m = maps(); compare(m[0].width, 50); compare(icons(m[0]), []);
  }
  function test_the_number_is_optional() {
   plans(three); AppearanceSettings.workspaceNameShown = true; waitForPolish(test); wait(50);
-  const m = maps(); compare(m[1].x, Math.round(m[1].x)); verify(m[0].width > 44); compare(m[3].width, 18);
-  mouseClick(m[0], m[0].width - 6, 10); verify(Language.commands[0].includes('address:0xb'));
+  const m = maps(); compare(m[1].x, Math.round(m[1].x)); verify(m[0].width > 60); compare(m[3].width, 18);
+  mouseClick(m[0], m[0].width - 22, 10); verify(Language.commands[0].includes('address:0xb'));
  }
  function test_segments_survive_a_new_window() {
   const before = segments()[1]; windows({"4": ["foot", "other"]});
@@ -177,7 +195,7 @@ class WorkspaceCapsuleTests(unittest.TestCase):
                 (root / f'bar/{name}.qml').write_text(source)
             (root / 'bar/Scope.qml').write_text('import QtQuick\nItem {}\n')
             (root / 'tst_capsule.qml').write_text(TEST)
-            result = subprocess.run([str(RUNNER), '-input', str(root / 'tst_capsule.qml')], text=True, capture_output=True, timeout=30,
+            result = subprocess.run([str(RUNNER), '-input', str(root / 'tst_capsule.qml')], text=True, errors='replace', capture_output=True, timeout=30,
                                     env={**os.environ, 'QT_QPA_PLATFORM': 'offscreen', 'QT_QUICK_BACKEND': 'software'})
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertNotIn('TypeError', result.stdout + result.stderr)

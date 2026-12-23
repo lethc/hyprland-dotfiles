@@ -1,10 +1,13 @@
 pragma ComponentBehavior: Bound
 import Quickshell
+import Quickshell.Hyprland
 import QtQuick
 import "../core"
 import "../widgets"
 
-// Hover menus cannot request an xdg_popup grab: hover supplies no click serial.
+// The layouts of the current workspace. On hover it closes when the pointer leaves, and has no
+// xdg_popup grab: hover supplies no click serial. From a click (`pinned`) it stays until a
+// choice or a click outside, which a Hyprland focus grab reports.
 PopupWindow {
     id: menu
     required property var barWindow
@@ -12,6 +15,12 @@ PopupWindow {
     property real positionX: 8
     property bool floatingOptions: false
     property bool triggerHovered: false
+    property bool pinned: false
+    property real dismissedAt: 0
+    // The click outside that closed it may be the one on its own button.
+    function justDismissed() {
+        return Date.now() - dismissedAt < 350;
+    }
     readonly property bool hovered: pointer.hovered
     anchor.window: barWindow
     anchor.rect.x: Math.max(6, Math.min(positionX, barWindow.width - implicitWidth - 6))
@@ -26,16 +35,34 @@ PopupWindow {
     onVisibleChanged: if (visible) {
         state.refresh();
         closeDelay.restart();
+        // Wait for the backing surface; an earlier grab whitelists nothing.
+        Qt.callLater(() => grab.active = menu.visible && menu.pinned);
+    } else {
+        grab.active = false;
+    }
+    HyprlandFocusGrab {
+        id: grab
+        windows: [menu]
+        onCleared: {
+            menu.dismissedAt = Date.now();
+            menu.visible = false;
+        }
     }
     Connections {
         target: menu.state
         function onContextKeyChanged() { menu.visible = false; }
-        function onBusyChanged() { if (!menu.state.busy) closeDelay.restart(); }
+        function onBusyChanged() {
+            if (menu.state.busy)
+                return;
+            if (menu.pinned && !menu.state.error)
+                menu.visible = false;
+            closeDelay.restart();
+        }
     }
     Timer {
         id: closeDelay
         interval: 300
-        onTriggered: if (!menu.triggerHovered && !menu.hovered && !menu.state.busy)
+        onTriggered: if (!menu.pinned && !menu.triggerHovered && !menu.hovered && !menu.state.busy)
             menu.visible = false
     }
     MenuSurface {
@@ -127,6 +154,56 @@ PopupWindow {
                         function choose() { menu.state.choose(row.modelData.id); }
                         onClicked: choose()
                     }
+                }
+            }
+            Rectangle {
+                visible: DesktopStyle.skyline
+                width: content.width - 12
+                x: 6
+                height: 1
+                color: Appearance.divider
+            }
+            // The plans of the Skyline bar have no name: its style is in Settings.
+            Rectangle {
+                id: numberRow
+                objectName: "workspace-number"
+                visible: DesktopStyle.skyline
+                width: content.width
+                height: 32
+                radius: 9
+                color: Appearance.menuFill(numberMouse.containsMouse, numberMouse.containsMouse ? Appearance.hover : "transparent")
+                opacity: AppearanceSettings.ready ? 1 : .5
+                Accessible.name: numberLabel.text
+                Accessible.role: Accessible.CheckBox
+                Accessible.checked: AppearanceSettings.workspaceNameShown
+                Accessible.onPressAction: numberMouse.toggle()
+                Text {
+                    x: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: AppearanceSettings.workspaceNameShown ? "check" : "tag"
+                    color: Appearance.menuInk(numberMouse.containsMouse, AppearanceSettings.workspaceNameShown ? Theme.accent : Theme.muted)
+                    font.family: "Material Symbols Rounded"
+                    font.pixelSize: 18
+                }
+                Text {
+                    id: numberLabel
+                    x: 34
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Language.tr("Mostrar el número en la barra", "Show the number in the bar")
+                    color: Appearance.menuInk(numberMouse.containsMouse, Theme.text)
+                    font.family: Appearance.uiFont
+                    font.pixelSize: 12
+                }
+                MouseArea {
+                    id: numberMouse
+                    anchors.fill: parent
+                    enabled: AppearanceSettings.ready
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    function toggle() {
+                        AppearanceSettings.setWorkspaceNameStyle("workspaceNameShown", !AppearanceSettings.workspaceNameShown);
+                    }
+                    onClicked: toggle()
                 }
             }
             Text {

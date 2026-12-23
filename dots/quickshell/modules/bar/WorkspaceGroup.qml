@@ -59,6 +59,18 @@ Scope {
     signal workspaceNameMenuRequested(var item)
     signal layoutMenuRequested(var item)
     signal layoutHoverChanged(bool inside)
+    // Skyline: with a click.
+    signal layoutMenuToggled(var item)
+    // The workspace whose layouts open when it arrives on screen. By name: leaving an empty
+    // workspace removes it, and all the plans are made again.
+    property string layoutWanted: ""
+    onLayoutWantedChanged: if (layoutWanted)
+        wantedLimit.restart()
+    Timer {
+        id: wantedLimit
+        interval: 1500
+        onTriggered: group.layoutWanted = ""
+    }
 
     function isSpecial(name) {
         return name.startsWith("special:");
@@ -90,9 +102,10 @@ Scope {
         });
     }
     function describe(name) {
+        const layout = layoutState.layoutOf(name).name;
         if (isSpecial(name))
-            return labelFor(name);
-        return [Language.tr("Espacio ", "Workspace ") + labelFor(name)].concat(Array.from(new Set(appIdsOn(name).map(id => appName(id))))).join(" · ");
+            return [labelFor(name), layout].join(" · ");
+        return [Language.tr("Espacio ", "Workspace ") + labelFor(name), layout].concat(Array.from(new Set(appIdsOn(name).map(id => appName(id))))).join(" · ");
     }
     function windowCommand(address) {
         return /^0x[0-9a-fA-F]+$/.test(address ?? "") ? 'hl.dispatch(hl.dsp.focus({ window = "address:' + address + '" }))' : "";

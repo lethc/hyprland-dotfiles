@@ -6,8 +6,8 @@ import "../../widgets"
 
 // A workspace of the Skyline bar: the plan of its windows, the focused one in the accent and,
 // in the "mix" theme, each with the icon of its application. A click goes to the window under
-// the pointer. The current workspace stands out, and holding the pointer over it opens the menu
-// of its layout. The special ones have an icon.
+// the pointer. The current workspace stands out and has the icon of its layout, whose menu opens
+// with a click on it or a right click anywhere. The special ones have an icon instead of a plan.
 BarTile {
     id: map
 
@@ -23,27 +23,37 @@ BarTile {
     readonly property bool icons: Appearance.barLook === "mix"
     // Glass around the plan: more where its ends are round.
     readonly property int margin: Appearance.barIslands ? 3 : 4
+    readonly property int numeralWidth: numeral.visible ? Math.ceil(numeral.implicitWidth) + 5 : 0
+    readonly property bool onLayout: hovered && selected && pointerX >= width - trailing - margin
+    // After a click the hint would come up over what the click opened.
+    property bool quiet: false
 
     active: selected
     bare: Appearance.barIslands
     cornerRadius: Appearance.barIslands ? 5 : 9
     fill: Appearance.barIslands && selected ? Theme.alpha(Theme.text, .16) : "transparent"
     tiled: true
-    implicitWidth: special ? (Appearance.barIslands ? 20 : 18) : canvas.width + 2 * margin + (numeral.visible ? Math.ceil(numeral.implicitWidth) + 5 : 0)
+    trailing: selected ? 16 : 0
+    implicitWidth: (special ? (Appearance.barIslands ? 20 : 18) : canvas.width + 2 * margin + numeralWidth) + trailing
     icon: special ? group.specialIcons[workspace] || "layers" : ""
     iconSize: Appearance.barIslands ? 14 : 13
     interactive: true
     scrollable: true
-    secondaryClick: !special
-    // The current one opens the menu of its layout in the same place.
-    tooltipText: selected ? "" : group.describe(workspace)
+    secondaryClick: !special || selected
+    tooltipText: quiet ? "" : group.describe(workspace)
 
     function pieceAt(x, y) {
         return Plan.pieceAt(pieces, x - canvas.x, y - canvas.y);
     }
 
+    onHoveredChanged: if (!hovered)
+        quiet = false
     onClicked: {
-        layoutDelay.stop();
+        quiet = true;
+        if (onLayout) {
+            group.layoutMenuToggled(map);
+            return;
+        }
         const piece = pieceAt(pointerX, pointerY);
         if (special)
             group.toggleSpecial(workspace);
@@ -55,35 +65,39 @@ BarTile {
             group.windowsRequested();
     }
     onRightClicked: {
-        layoutDelay.stop();
-        group.workspaceNameMenuRequested(map);
+        quiet = true;
+        // The layout of a workspace is chosen while it is on screen: go there first.
+        if (selected) {
+            group.layoutMenuToggled(map);
+        } else {
+            group.layoutWanted = workspace;
+            group.activateWorkspace(workspace);
+        }
     }
     onScrolled: direction => group.scrollWorkspace(direction)
-    // Each change once, and only its own: leaving a neighbour comes after entering this one.
-    property bool layoutHovered: false
-    function reportHover(inside) {
-        if (inside === layoutHovered)
-            return;
-        layoutHovered = inside;
-        group.layoutHoverChanged(inside);
-    }
-    onSelectedChanged: if (!selected)
-        reportHover(false)
-    onHoveredChanged: {
-        reportHover(hovered && selected);
-        if (hovered && selected && !BarLayout.unlocked)
-            layoutDelay.restart();
-        else
-            layoutDelay.stop();
-    }
-    // One that goes away under the pointer would leave the menu waiting for it.
-    Component.onDestruction: reportHover(false)
-
+    // Once the compositor has settled the focus there, which would close the menu.
     Timer {
-        id: layoutDelay
-        interval: 350
-        onTriggered: if (map.hovered && map.selected && !BarLayout.unlocked)
-            map.group.layoutMenuRequested(map)
+        interval: 150
+        running: map.selected && map.group.layoutWanted === map.workspace
+        onTriggered: {
+            map.group.layoutWanted = "";
+            map.group.layoutMenuToggled(map);
+        }
+    }
+    Text {
+        objectName: "workspace-layout"
+        x: map.width - map.margin - width + 1
+        height: parent.height
+        width: 13
+        verticalAlignment: Text.AlignVCenter
+        horizontalAlignment: Text.AlignHCenter
+        renderType: Text.CurveRendering
+        visible: map.selected
+        color: Theme.alpha(Theme.text, map.onLayout ? 1 : .80)
+        font.family: "Material Symbols Rounded"
+        font.pixelSize: 13
+        font.variableAxes: ({FILL: 0, wght: 400, GRAD: 0, opsz: 24})
+        text: map.group.layoutState.selected.icon
     }
     Text {
         id: numeral
@@ -107,7 +121,7 @@ BarTile {
         id: canvas
 
         visible: !map.special
-        x: map.width - width - map.margin
+        x: map.margin + map.numeralWidth
         y: 4
         width: map.icons ? 40 : Appearance.barIslands ? 28 : 30
         height: map.height - 8

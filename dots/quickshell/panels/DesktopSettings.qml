@@ -29,7 +29,7 @@ FloatingWindow {
             else if (key === "barTheme") AppearanceSettings.setBarTheme(value);
             else if (key === "archLogoMode") AppearanceSettings.setArchLogoMode(value);
             else if (key === "workspaceNameMode") AppearanceSettings.setWorkspaceNameMode(value);
-            else if (["workspaceNameBold", "workspaceNameItalic", "workspaceNameOutline"].includes(key)) AppearanceSettings.setWorkspaceNameStyle(key, value);
+            else if (["workspaceNameShown", "workspaceNameBold", "workspaceNameItalic", "workspaceNameOutline"].includes(key)) AppearanceSettings.setWorkspaceNameStyle(key, value);
             else if (key === "systemStatsMode") AppearanceSettings.setSystemStatsMode(value);
             else if (key === "updatesCountMode") AppearanceSettings.setUpdatesCountMode(value);
             else if (key === "webSearchEngine") AppearanceSettings.setWebSearchEngine(value);

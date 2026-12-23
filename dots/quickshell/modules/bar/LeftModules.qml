@@ -84,6 +84,7 @@ GridLayout {
     signal windowsRequested
     signal workspaceLayoutMenuRequested(var item)
     signal workspaceLayoutHoverChanged(bool inside)
+    signal workspaceLayoutMenuToggled(var item)
     signal activationRequested
     signal contextMenuRequested(var target, real positionX)
     signal desktopActionRequested(string action, var item)
@@ -113,6 +114,7 @@ GridLayout {
         layoutState: left.workspaceLayouts
         onLayoutMenuRequested: item => left.workspaceLayoutMenuRequested(item)
         onLayoutHoverChanged: inside => left.workspaceLayoutHoverChanged(inside)
+        onLayoutMenuToggled: item => left.workspaceLayoutMenuToggled(item)
         onLauncherRequested: left.launcherRequested()
         onLogoMenuRequested: item => left.logoMenuRequested(item)
         onWorkspaceNameMenuRequested: item => left.workspaceNameMenuRequested(item)

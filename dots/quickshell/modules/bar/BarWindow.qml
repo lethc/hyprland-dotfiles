@@ -231,6 +231,7 @@ PanelWindow {
             onWindowsRequested: bar.commands.toggleWindows()
             onWorkspaceLayoutMenuRequested: item => popups.openWorkspaceLayoutMenu(item)
             onWorkspaceLayoutHoverChanged: inside => popups.setLayoutTriggerHovered(inside)
+            onWorkspaceLayoutMenuToggled: item => popups.toggleWorkspaceLayoutMenu(item)
             onActivationRequested: popups.dismissTaskMenu()
             onContextMenuRequested: (target, positionX) => popups.toggleTaskMenu(target, positionX)
             onDesktopActionRequested: (action, item) => popups.openDesktopAction(action, item)

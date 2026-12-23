@@ -246,7 +246,15 @@ Scope {
     function openWorkspaceLayoutMenu(item) {
         hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, bluetoothPopup, notificationCenter, powerMenu, taskMenu]);
         workspaceLayoutMenu.positionX = item.mapToItem(barWindow.contentItem, 0, 0).x;
+        workspaceLayoutMenu.pinned = false;
         workspaceLayoutMenu.visible = true;
+    }
+    // From a click: it stays until a choice or a click outside.
+    function toggleWorkspaceLayoutMenu(item) {
+        const again = workspaceLayoutMenu.visible || workspaceLayoutMenu.justDismissed();
+        openWorkspaceLayoutMenu(item);
+        workspaceLayoutMenu.pinned = true;
+        workspaceLayoutMenu.visible = !again;
     }
     function toggleWorkspaceNameMenu(item) {
         const wasVisible = workspaceNameMenu.visible;

@@ -20,14 +20,8 @@ Scope {
         return Hyprland.workspaces.values.find(w => w.name === workspaceName && w.monitor?.name === barWindow.screen.name);
     }
     readonly property string workspaceAddress: workspace?.address || ""
-    readonly property string contextKey: barWindow.screen.name + ":" + workspaceAddress + ":" + workspaceName
-    readonly property bool hasTiled: workspace?.toplevels.values.some(window => {
-        const client = window.lastIpcObject;
-        return client?.mapped && client.floating === false;
-    }) ?? false
-    readonly property string nativeMode: workspace?.lastIpcObject?.tiledLayout || "dwindle"
-    // Without tiled windows or a choice, the workspace uses the default from Settings.
-    readonly property string mode: hasTiled ? nativeMode : choices[contextKey] || HyprSettings.effectiveLayout
+    readonly property string contextKey: keyOf(workspace, workspaceName)
+    readonly property string mode: modeOf(workspace)
     readonly property var layouts: [
         {id: "auto", name: Language.tr("Flotante (cascada)", "Floating (cascade)"), shortName: Language.tr("Libre", "Free"), icon: "filter_none", detail: Language.tr("Ventanas escalonadas y Snap manual", "Cascaded windows and manual Snap")},
         {id: "dwindle", name: "Dwindle", shortName: "Dwindle", icon: "view_quilt", detail: "Mosaico con divisiones sucesivas"},
@@ -36,6 +30,23 @@ Scope {
         {id: "monocle", name: "Monocle", shortName: "Monocle", icon: "crop_square", detail: "Una ventana visible cada vez"}
     ]
     readonly property var selected: layouts.find(layout => layout.id === mode) || layouts[0]
+
+    function keyOf(space, name) {
+        return barWindow.screen.name + ":" + (space?.address || "") + ":" + name;
+    }
+    // Without tiled windows or a choice, a workspace uses the default from Settings.
+    function modeOf(space) {
+        const tiled = space?.toplevels.values.some(window => {
+            const client = window.lastIpcObject;
+            return client?.mapped && client.floating === false;
+        }) ?? false;
+        return tiled ? space.lastIpcObject?.tiledLayout || "dwindle" : choices[keyOf(space, space?.name ?? workspaceName)] || HyprSettings.effectiveLayout;
+    }
+    // The layout of any workspace of this screen, by its name.
+    function layoutOf(name) {
+        const space = name === workspaceName ? workspace : Hyprland.workspaces.values.find(w => w.name === name && w.monitor?.name === barWindow.screen.name);
+        return layouts.find(layout => layout.id === modeOf(space)) || layouts[0];
+    }
     onContextKeyChanged: error = ""
 
     function refresh() {
