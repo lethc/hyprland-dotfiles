@@ -430,20 +430,20 @@ TestCase {
   keyClick(Qt.Key_Escape);
   compare(center.visible,false);
  }
- function test_clock_menu_preserves_preferences_and_stays_open_for_combined_choices() {
+ SignalSpy { id: clockSettings; target: clockMenu; signalName: "settingsRequested" }
+ function test_clock_menu_has_the_everyday_options_and_leads_to_the_rest() {
   center.visible=false;clockMenu.visible=true;waitForRendering(clockMenu);
-  const hours=findChild(clockMenu,"clock-option-clock24Hour");
-  const weekday=findChild(clockMenu,"clock-option-clockWeekdayStyle-short");
-  verify(hours!==null);verify(weekday!==null);
+  const hours=findChild(clockMenu,"clock-option-clock24Hour"),seconds=findChild(clockMenu,"clock-option-clockShowSeconds"),more=findChild(clockMenu,"clock-more");
+  verify(hours!==null);verify(seconds!==null);verify(more!==null);
   mouseClick(hours,hours.width/2,hours.height/2);
   compare(AppearanceSettings.clock.clock24Hour,true);
   compare(clockMenu.visible,true);
   compare(AppearanceSettings.snapshot.webSearchEngine,"y");
-  mouseClick(weekday,weekday.width/2,weekday.height/2);
-  compare(AppearanceSettings.clock.clockWeekdayStyle,"short");
+  mouseClick(seconds,seconds.width/2,seconds.height/2);
+  compare(AppearanceSettings.clock.clockShowSeconds,true);
   compare(clockMenu.visible,true);
   grabImage(clockMenu).save("MENU_IMAGE");
-  clockMenu.visible=false;
+  mouseClick(more,more.width/2,more.height/2);compare(clockSettings.count,1);compare(clockMenu.visible,false);
  }
  function test_calendar_navigation_survives_embedding_and_leap_years() {
   const calendar=findChild(center,"date-center-calendar");

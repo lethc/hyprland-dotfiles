@@ -688,6 +688,10 @@ Scope {
     ClockMenu {
         id: clockMenu
         barWindow: popups.barWindow
+        onSettingsRequested: {
+            desktopSettings.page = "system/datetime";
+            popups.openDesktopSettings();
+        }
     }
     ThemePopup {
         id: themePopup

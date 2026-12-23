@@ -44,6 +44,21 @@ TestCase {
         for (const [key,value] of [["clockOrder","random"],["clockShowDate","yes"],["__proto__",{}],["unknown",true]])
             compare(Clock.validChange({},key,value),null);
     }
+    function test_each_part_of_the_clock_is_one_choice() {
+        compare(["weekday", "date", "time"].map(part => Clock.chosen({}, part)), ["short", "text", "12h"]);
+        for (const part of Object.keys(Clock.choices)) for (const value of Object.keys(Clock.choices[part])) {
+            const next = Clock.choose({webSearchEngine: "y"}, part, value);
+            compare(Clock.chosen(next, part), value); compare(next.webSearchEngine, "y");
+        }
+        compare(Clock.chosen({clock24Hour: true, clockShowPeriod: false}, "time"), "24h");
+        const onlyTime = {clockShowDate: false, clockShowWeekday: false};
+        compare(Clock.choose(onlyTime, "time", "none"), null); compare(Clock.chosen(Clock.choose(onlyTime, "date", "dmy"), "date"), "dmy");
+        for (const [part, value] of [["time", "13h"], ["second", "none"], ["__proto__", "x"], ["date", "constructor"]]) compare(Clock.choose({}, part, value), null);
+    }
+    function test_restoring_forgets_only_the_clock() {
+        verify(!Clock.changed({})); verify(!Clock.changed({clockShowYear: false, webSearchEngine: "y"})); verify(Clock.changed({clock24Hour: true}));
+        compare(Clock.restored({clock24Hour: true, clockOrder: "time-date", webSearchEngine: "y"}), {webSearchEngine: "y"});
+    }
     function test_notification_age_updates_and_handles_clock_skew() {
         const now=1700000000000;
         compare(Age.label(now-45000,now,false),"ahora");

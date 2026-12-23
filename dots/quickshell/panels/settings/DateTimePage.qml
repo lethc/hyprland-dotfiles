@@ -14,6 +14,15 @@ SettingsPage {
     function set(key, value) {
         AppearanceSettings.setClockOption(key, value);
     }
+    // An afternoon hour, so 12 and 24 hours look different.
+    readonly property date sample: {
+        const date = new Date();
+        date.setHours(17, 5, 0);
+        return date;
+    }
+    function example(pattern) {
+        return sample.toLocaleString(Language.locale, pattern);
+    }
     Timer {
         interval: 1000
         running: page.visible
@@ -48,6 +57,14 @@ SettingsPage {
         title: Language.tr("Reloj de la barra", "Bar clock")
         SettingsRow {
             title: Language.tr("Vista previa", "Preview")
+            ConfirmButton {
+                objectName: "clock-reset"
+                anchors.verticalCenter: parent.verticalCenter
+                visible: ClockFormat.changed(AppearanceSettings.snapshot)
+                flat: !armed
+                label: Language.tr("Restablecer", "Reset")
+                onConfirmed: AppearanceSettings.resetClock()
+            }
             Text {
                 objectName: "clock-preview"
                 anchors.verticalCenter: parent.verticalCenter
@@ -58,56 +75,36 @@ SettingsPage {
                 font.bold: true
             }
         }
-        SettingsRow {
-            title: Language.tr("Formato de 24 horas", "24-hour format")
-            DesktopSwitch { anchors.verticalCenter: parent.verticalCenter; checked: page.clock.clock24Hour; onToggled: page.set("clock24Hour", checked) }
+        ClockChoice {
+            part: "weekday"
+            title: Language.tr("Día de la semana", "Day of the week")
+            labels: ({short: page.example("ddd"), long: page.example("dddd")})
+        }
+        ClockChoice {
+            part: "date"
+            title: Language.tr("Fecha", "Date")
+            labels: ({text: page.example("d MMM"), dmy: page.example("dd/MM") + Language.tr(" · día/mes", " · day/month"), mdy: page.example("MM/dd") + Language.tr(" · mes/día", " · month/day")})
         }
         SettingsRow {
-            title: Language.tr("Mostrar la hora", "Show the time")
-            DesktopSwitch { anchors.verticalCenter: parent.verticalCenter; checked: page.clock.clockShowTime; onToggled: page.set("clockShowTime", checked) }
+            objectName: "clock-year"
+            visible: page.clock.clockShowDate
+            title: Language.tr("Mostrar el año", "Show the year")
+            DesktopSwitch { anchors.verticalCenter: parent.verticalCenter; checked: page.clock.clockShowYear; onToggled: page.set("clockShowYear", checked) }
+        }
+        ClockChoice {
+            part: "time"
+            title: Language.tr("Hora", "Time")
+            labels: ({"12h": page.example("h:mm AP"), "12h-plain": page.example("h:mm AP").replace(/\s.*$/, "") + Language.tr(" · sin a. m. / p. m.", " · without AM / PM"), "24h": page.example("HH:mm") + Language.tr(" · 24 horas", " · 24-hour")})
         }
         SettingsRow {
+            objectName: "clock-seconds"
             visible: page.clock.clockShowTime
             title: Language.tr("Mostrar segundos", "Show seconds")
             DesktopSwitch { anchors.verticalCenter: parent.verticalCenter; checked: page.clock.clockShowSeconds; onToggled: page.set("clockShowSeconds", checked) }
         }
         SettingsRow {
-            visible: page.clock.clockShowTime && !page.clock.clock24Hour
-            title: Language.tr("Mostrar a. m. / p. m.", "Show AM / PM")
-            DesktopSwitch { anchors.verticalCenter: parent.verticalCenter; checked: page.clock.clockShowPeriod; onToggled: page.set("clockShowPeriod", checked) }
-        }
-        SettingsRow {
-            title: Language.tr("Mostrar el día de la semana", "Show the weekday")
-            DesktopSwitch { anchors.verticalCenter: parent.verticalCenter; checked: page.clock.clockShowWeekday; onToggled: page.set("clockShowWeekday", checked) }
-        }
-        SettingsRow {
-            visible: page.clock.clockShowWeekday
-            title: Language.tr("Nombre del día", "Weekday name")
-            SettingsCombo {
-                options: [{value: "long", label: Language.tr("Completo", "Full")}, {value: "short", label: Language.tr("Abreviado", "Short")}]
-                value: page.clock.clockWeekdayStyle
-                onPicked: v => page.set("clockWeekdayStyle", v)
-            }
-        }
-        SettingsRow {
-            title: Language.tr("Mostrar la fecha", "Show the date")
-            DesktopSwitch { anchors.verticalCenter: parent.verticalCenter; checked: page.clock.clockShowDate; onToggled: page.set("clockShowDate", checked) }
-        }
-        SettingsRow {
-            visible: page.clock.clockShowDate
-            title: Language.tr("Formato de fecha", "Date format")
-            SettingsCombo {
-                options: [{value: "text", label: Language.tr("17 nov", "17 Nov")}, {value: "dmy", label: "17/11"}, {value: "mdy", label: "11/17"}]
-                value: page.clock.clockDateFormat
-                onPicked: v => page.set("clockDateFormat", v)
-            }
-        }
-        SettingsRow {
-            visible: page.clock.clockShowDate
-            title: Language.tr("Mostrar el año", "Show the year")
-            DesktopSwitch { anchors.verticalCenter: parent.verticalCenter; checked: page.clock.clockShowYear; onToggled: page.set("clockShowYear", checked) }
-        }
-        SettingsRow {
+            objectName: "clock-order"
+            visible: page.clock.clockShowTime && (page.clock.clockShowDate || page.clock.clockShowWeekday)
             title: Language.tr("Orden", "Order")
             SettingsCombo {
                 options: [{value: "date-time", label: Language.tr("Fecha · hora", "Date · time")}, {value: "time-date", label: Language.tr("Hora · fecha", "Time · date")}]

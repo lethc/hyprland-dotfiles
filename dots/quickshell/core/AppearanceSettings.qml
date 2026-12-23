@@ -83,9 +83,17 @@ Scope {
     }
 
     function setClockOption(key, value) {
-        if (!ready) return;
-        const next = ClockFormat.validChange(snapshot, key, value);
-        if (!next) return;
+        saveClock(ClockFormat.validChange(snapshot, key, value));
+    }
+    // A whole part of the clock: "weekday", "date" or "time" (ClockFormat.choices).
+    function setClockChoice(part, value) {
+        saveClock(ClockFormat.choose(snapshot, part, value));
+    }
+    function resetClock() {
+        saveClock(ClockFormat.restored(snapshot));
+    }
+    function saveClock(next) {
+        if (!ready || !next) return;
         error = "";
         snapshot = Object.assign({}, next, {version: 1});
         storage.setText(JSON.stringify(snapshot, null, 2));

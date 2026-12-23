@@ -53,6 +53,35 @@ function validChange(snapshot, key, value) {
     return s.clockShowWeekday || s.clockShowDate || s.clockShowTime ? next : null;
 }
 
+// What Settings offers: each part of the clock is one choice, hidden included, over the same
+// saved keys.
+var choices = {
+    weekday: {short: {clockShowWeekday: true, clockWeekdayStyle: "short"}, long: {clockShowWeekday: true, clockWeekdayStyle: "long"}, none: {clockShowWeekday: false}},
+    date: {text: {clockShowDate: true, clockDateFormat: "text"}, dmy: {clockShowDate: true, clockDateFormat: "dmy"}, mdy: {clockShowDate: true, clockDateFormat: "mdy"}, none: {clockShowDate: false}},
+    time: {"12h": {clockShowTime: true, clock24Hour: false, clockShowPeriod: true}, "12h-plain": {clockShowTime: true, clock24Hour: false, clockShowPeriod: false},
+        "24h": {clockShowTime: true, clock24Hour: true}, none: {clockShowTime: false}}
+};
+function chosen(snapshot, part) {
+    const s = settings(snapshot);
+    return Object.keys(choices[part]).find(value => Object.keys(choices[part][value]).every(key => s[key] === choices[part][value][key]));
+}
+// The snapshot with that choice, or null when it is unknown or would leave the clock empty.
+function choose(snapshot, part, value) {
+    const own = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+    if (!own(choices, part) || !own(choices[part], value)) return null;
+    const patch = choices[part][value];
+    return Object.keys(patch).reduce((next, key) => next && validChange(next, key, patch[key]), snapshot || {});
+}
+function changed(snapshot) {
+    const s = settings(snapshot), d = settings({});
+    return Object.keys(d).some(key => s[key] !== d[key]);
+}
+function restored(snapshot) {
+    const next = Object.assign({}, snapshot);
+    Object.keys(settings({})).forEach(key => delete next[key]);
+    return next;
+}
+
 // Deepin splits the existing clock preferences across two compact lines.
 function deepinLines(date,locale,snapshot) {
     const raw=Object.assign({clockShowWeekday:false,clockShowYear:true,clockDateFormat:"dmy",clockOrder:"time-date"},snapshot || {});
