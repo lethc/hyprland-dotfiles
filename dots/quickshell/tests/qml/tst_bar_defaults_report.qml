@@ -15,7 +15,7 @@ TestCase {
         const rows = rowsById(groups);
         compare(rows.barMaterial.defaultValue, "Degradado"); compare(rows.barMaterial.edit.value, "gradient");
         verify(rowsById(Report.report({appearance: {barMaterial: "glass"}}, false, [])).barMaterial.changed); verify(!rowsById(Report.report({appearance: {barMaterial: "gradient"}}, false, [])).barMaterial.changed);
-        compare(rows.barTheme.defaultValue, "Vidrio"); compare(rows.barTheme.edit.options.map(o => o.value), ["glass", "islands", "mix"]);
+        compare(rows.barTheme.defaultValue, "Clásica"); compare(rows.barTheme.edit.options.map(o => o.value), ["glass", "islands", "mix"]);
         compare(rowsById(Report.report({appearance: {barTheme: "mix"}}, false, [])).barTheme.currentValue, "Mezcla"); verify(!rowsById(Report.report({appearance: {barTheme: "?"}}, false, [])).barTheme.changed);
         compare(rows.workspaceNameBold.defaultValue, "Sí");
         compare(rows.workspaceNameOutline.defaultValue, "No");

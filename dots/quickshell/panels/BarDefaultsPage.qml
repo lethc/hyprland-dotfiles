@@ -126,7 +126,7 @@ Item {
                         spacing: 12
                         Repeater {
                             model: [
-                                {id: "glass", title: Language.tr("Vidrio", "Glass"), subtitle: Language.tr("Una pieza por elemento", "A piece for each item")},
+                                {id: "glass", title: Language.tr("Clásica", "Classic"), subtitle: Language.tr("Una pieza por elemento", "A piece for each item")},
                                 {id: "islands", title: Language.tr("Islas", "Islands"), subtitle: Language.tr("Grupos con sus números", "Groups with their numbers")},
                                 {id: "mix", title: Language.tr("Mezcla", "Mix"), subtitle: Language.tr("Grupos con columnas", "Groups with columns")}
                             ]

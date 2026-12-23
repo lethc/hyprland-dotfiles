@@ -91,12 +91,12 @@ de 12 píxeles bajo la barra para facilitar la suelta.
 recolocación durante 220 ms; las zonas de arrastre siguen la geometría visible.
 Los tooltips y botones pequeños usan superficies redondeadas opacas para mantener
 el contraste. La galería reserva un único bloque de hasta dos líneas por nombre.
-**Ajustes del escritorio → Controles** integra también la galería dentro de la
+**Ajustes → Personalización → Controles** integra también la galería dentro de la
 ventana normal de configuración, sin sustituir la galería de Ajustes rápidos.
 La barra lateral permanece visible en esta página. Muestra los monitores
 conectados y una vista previa de cada barra, con los módulos de la izquierda,
 la bandeja y los controles de la derecha. En Skyline la vista previa es la barra tal
-como está en pantalla: el tema en uso (Vidrio, Islas o Mezcla), su material sobre el
+como está en pantalla: el tema en uso (Clásica, Islas o Mezcla), su fondo sobre el
 fondo de pantalla de ese monitor, los planos de los workspaces, el layout y los valores al
 momento; mientras se pueden mover los elementos aparecen todos, cada uno en su sitio.
 La página lleva la misma cabecera que las demás (volver, «Personalización / Controles»
@@ -154,7 +154,7 @@ de una ventana a pantalla completa. Ni la barra ni la franja piden blur al compo
 Los controles, indicadores, aplicaciones y menú global comparten resaltados en forma de pastilla
 con el contorno de `SurfaceEdge`, animaciones breves y contraste adaptado al tema.
 Los demás estilos (Kali, Deepin, barra inferior) conservan su material plano con blur.
-Clic derecho en un espacio vacío de la barra → **Apariencia de la barra** permite elegir
+Clic derecho en un espacio vacío de la barra → **Fondo de la barra** permite elegir
 **Degradado** (por defecto), **Cristal** o **Sin efecto**, que elimina todo el material.
 
 **Cristal** imita el Liquid Glass de Apple con capas de Qt, porque Qt no puede ver lo que hay tras la
@@ -288,7 +288,7 @@ El estado existente se conserva en `state/launcher-state.json` y `state/notifica
 - **Mover**: mantén pulsado el botón izquierdo sobre un icono y arrastra; el cursor pasa a un puño. Un archivo se arrastra con su icono; varios muestran una pila de miniaturas con un contador en la esquina superior izquierda. Soltar sobre una carpeta mueve los archivos a ella; soltar en el escritorio los recoloca conservando la forma del grupo.
 - **Teclado**: Supr (papelera), F2 (renombrar en línea), Ctrl+C/X/V, Ctrl+Mayús+N (nueva carpeta), F5, flechas, Esc y Alt+O (ocultar/mostrar colecciones).
 - **Menú contextual** (clic derecho, en la capa superior para quedar sobre las ventanas): nueva carpeta, nuevo documento (texto vacío o plantillas de `~/Templates`), seleccionar todo, pegar, actualizar, organizar escritorio, ordenar por (nombre, fecha de modificación, fecha de creación, tamaño, tipo), ajustes del escritorio, terminal, carpeta Escritorio, ajustes de pantalla (`nwg-displays`) y cambiar fondo (abre el selector de fondos en arco, el mismo de `Ctrl + P`). Sobre un archivo: abrir, cortar, copiar, copiar ruta, renombrar, mostrar en el gestor de archivos y mover a la papelera.
-- **Ajustes del escritorio**: organizar iconos automáticamente, tamaño de icono (5 pasos), organizador del escritorio, categorías, ocultar colecciones con Alt+O y monitor de los iconos.
+- **Iconos del escritorio…**: organizar iconos automáticamente, tamaño de icono (5 pasos), organizador del escritorio, categorías, ocultar colecciones con Alt+O y monitor de los iconos.
 - **Organizador**: activado por defecto, pero no agrupa nada hasta pulsar **Organizar escritorio**. Agrupa por Aplicaciones, Documentos, Imágenes, Vídeos, Música, Carpetas y Otros (según las casillas) en colecciones translúcidas a la derecha; una colección con más archivos de los que caben se desplaza con la rueda. Arrastrar un archivo fuera de su colección lo deja en el escritorio; **Devolver a su colección** o soltarlo de nuevo en ella lo reincorpora. El botón ⋯ de cada colección permite contraerla, ordenar, ocultar las colecciones o desagrupar.
 
 Las posiciones, el orden, los ajustes y el estado del organizador se guardan en `state/desktop.json` (ignorado por Git). `config/desktop.json` define el terminal, el gestor de archivos y la herramienta de pantallas. `scripts/desktop-files.py` vigila la carpeta con inotify y valida cada operación: solo actúa sobre elementos directos del Escritorio, no ejecuta su contenido, envía a la papelera con `gio trash` y usa `wl-copy`/`wl-paste` (`text/uri-list`) para copiar y pegar.
@@ -327,7 +327,7 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | --- | --- |
 | `modules/bar/WorkspaceGroup.qml` | Launcher y workspaces. En Skyline cada workspace es un plano (`WorkspaceMap.qml`); en los demás estilos, cada segmento es un workspace de esa pantalla: el activo lleva la píldora (clic, «Ventanas y espacios»; clic derecho, estilo del número) con el botón de su layout (`WorkspaceLayoutButton.qml`), y los demás muestran además los iconos de sus aplicaciones (`core/WorkspaceApps.js`). Al final van los especiales con ventanas (Tareas, Notas y otros), cuyo clic los abre o cierra. |
 | `modules/bar/WorkspaceMap.qml` / `core/WorkspaceMap.js` | Plano de un workspace en la barra Skyline: sus ventanas en su sitio, en píxeles enteros, con la enfocada en el acento. Las que quedan tapadas asoman como tarjetas (dos como mucho). Clic en una ventana: va a ella; clic en la que ya tiene el foco o en un hueco: «Ventanas y espacios». Tras los workspaces, `WorkspaceLayoutPiece.qml` muestra el icono y el nombre del layout del actual: un clic en ella abre el menú de layouts, que incluye **Mostrar el número en la barra** (`workspaceNameShown`). El clic derecho en un workspace no abre nada. Dejar el puntero quieto solo muestra una etiqueta con el espacio, su layout y sus aplicaciones, y no vuelve a salir tras un clic hasta que el puntero se va. `services/WindowGeometry.qml` mantiene al día las posiciones: con cada evento de Hyprland y cada 3 s, porque mover o redimensionar no avisa. |
-| `widgets/BarPlate.qml` / `widgets/BarCell.qml` | El cristal de los controles de la barra Skyline, de 18 px de alto, según el tema de la barra. En Vidrio cada control tiene el suyo, se rellena hasta su nivel y va en el acento si está encendido (`active`); en los otros temas solo aparece bajo el puntero, y en Islas el nivel es una línea al pie. `BarTile` lo usa con `tiled` (con `bare`, solo bajo el puntero); `BarCell` es el control de estado que lo lleva en Skyline y es un `StatusTile` normal en los demás estilos. |
+| `widgets/BarPlate.qml` / `widgets/BarCell.qml` | El cristal de los controles de la barra Skyline, de 18 px de alto, según el tema de la barra. En Clásica cada control tiene el suyo, se rellena hasta su nivel y va en el acento si está encendido (`active`); en los otros temas solo aparece bajo el puntero, y en Islas el nivel es una línea al pie. `BarTile` lo usa con `tiled` (con `bare`, solo bajo el puntero); `BarCell` es el control de estado que lo lleva en Skyline y es un `StatusTile` normal en los demás estilos. |
 | `modules/bar/BarIslands.qml` / `core/BarIslands.js` | Las islas de cristal de los temas Islas y Mezcla: espacios, sistema (RAM, disco, CPU y red) y controles. Siguen el orden que tenga la barra; el sistema se junta en una sola isla salvo al editarla. El reloj, las aplicaciones y el menú van fuera. |
 | `widgets/BarThemeCard.qml` | Tarjeta con vista previa de cada tema de la barra en Ajustes → Personalización → Barra superior. |
 | `modules/bar/NetworkSpark.qml` | Las 12 últimas lecturas de red en la tesela: descarga hacia arriba y subida hacia abajo. Las cifras están en el tooltip. |
@@ -547,7 +547,7 @@ El calendario conserva Año/Mes/Semana/Día y comparte el panel de la fecha con 
 
 En modo **siempre visible**, el dock reserva espacio de trabajo en su borde para que las ventanas en mosaico o maximizadas no lo invadan. En fullscreen se oculta y libera esa reserva, independientemente del ocultamiento automático; al salir recupera su estado. El modo automático sigue sin reservar espacio.
 
-La barra conserva sus 24 px: workspaces, aplicaciones y menús a la izquierda; indicadores y bandeja a la derecha, seguidos por el reloj. En Skyline la barra tiene tres temas, que se eligen en Ajustes → Personalización → Barra superior (`barTheme` en `state/appearance.json`): **Vidrio** (`glass`, el predeterminado), una pieza de cristal por elemento; **Islas** (`islands`), los elementos en tres grupos con sus números y una línea de nivel; y **Mezcla** (`mix`), las mismas islas con RAM, disco y CPU como columnas, con las cifras en el tooltip. Los demás estilos conservan la píldora en el workspace y la aplicación activos. La flecha que sigue al último icono de la bandeja oculta o muestra esos iconos (no los controles); el estado se guarda en `state/appearance.json` (`trayExpanded`), vale para todas las pantallas y al editar la barra los iconos se muestran siempre. El módulo multimedia de la barra está desactivado; los controles de reproducción siguen disponibles en los ajustes rápidos.
+La barra conserva sus 24 px: workspaces, aplicaciones y menús a la izquierda; indicadores y bandeja a la derecha, seguidos por el reloj. En Skyline la barra tiene tres temas, que se eligen en Ajustes → Personalización → Barra superior (`barTheme` en `state/appearance.json`): **Clásica** (`glass`, el predeterminado), una pieza de cristal por elemento; **Islas** (`islands`), los elementos en tres grupos con sus números y una línea de nivel; y **Mezcla** (`mix`), las mismas islas con RAM, disco y CPU como columnas, con las cifras en el tooltip. Los demás estilos conservan la píldora en el workspace y la aplicación activos. La flecha que sigue al último icono de la bandeja oculta o muestra esos iconos (no los controles); el estado se guarda en `state/appearance.json` (`trayExpanded`), vale para todas las pantallas y al editar la barra los iconos se muestran siempre. El módulo multimedia de la barra está desactivado; los controles de reproducción siguen disponibles en los ajustes rápidos.
 
 
 El menú global también admite GMenu/GAction de GTK mediante `scripts/global_menu_gtk.py`. El exportador GTK 2/3 se activa por defecto con `scripts/build-gtk-appmenu.sh` y `scripts/gtk-global-menu.py enable-global`, ocultando los menús internos mientras esté disponible el registrador y conservando los GMenu nativos de Inkscape. También se detectan las instancias independientes de GIMP. La activación persiste al cambiar de tema; consulta [la guía GTK](modules/bar/GLOBAL_MENU.md#aplicaciones-gtk) para reproducirla en otra PC o deshabilitarla. GTK 4 requiere una barra GMenu exportada por la propia aplicación.
@@ -1010,7 +1010,7 @@ original de la imagen, sujeta al límite de memoria del decodificador de Qt.
 
 ### Ventana de Ajustes
 
-Clic derecho en un espacio libre de la barra → **Ajustes del escritorio…**, o:
+Clic derecho en un espacio libre de la barra → **Ajustes…**, o:
 
 ```bash
 qs ipc -p ~/.config/quickshell call settings open desktop

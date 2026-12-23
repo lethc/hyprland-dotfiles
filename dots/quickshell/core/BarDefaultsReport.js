@@ -37,7 +37,7 @@ function options(english, labels, blocked) {
     return Object.keys(labels).map(value => {
         const refused = (blocked || []).includes(value);
         const label = choice(english, labels, value);
-        return {value: value, label: refused ? label + tr(english, " · no disponible con este fondo", " · unavailable on this wallpaper") : label, blocked: refused};
+        return {value: value, label: refused ? label + tr(english, " · no disponible con este fondo de pantalla", " · unavailable on this wallpaper") : label, blocked: refused};
     });
 }
 
@@ -72,7 +72,7 @@ function appearance(snapshot) {
 }
 
 var materials = {glass: ["Cristal", "Glass"], gradient: ["Degradado", "Gradient"], none: ["Sin efecto", "No effect"]};
-var barThemes = {glass: ["Vidrio", "Glass"], islands: ["Islas", "Islands"], mix: ["Mezcla", "Mix"]};
+var barThemes = {glass: ["Clásica", "Classic"], islands: ["Islas", "Islands"], mix: ["Mezcla", "Mix"]};
 var logoModes = {theme: ["Seguir el tema", "Follow the theme"], original: ["Azul original de Arch", "Original Arch blue"]};
 var nameModes = {neutral: ["Neutro (blanco/negro)", "Neutral (white/black)"], accent: ["Acento del tema", "Theme accent"]};
 var statsModes = {compact: ["Nombre y porcentaje", "Name and percentage"], rings: ["Anillos e iconos", "Rings and icons"], grouped: ["Barra compacta", "Compact bar"]};
@@ -98,7 +98,7 @@ function appearanceGroups(snapshot, english, engines, blocked) {
     return [
         {id: "bar", title: tr(english, "Apariencia de la barra", "Bar appearance"), rows: [
             named(pick(barThemes, "barTheme"), tr(english, "Tema", "Theme")),
-            named(pick(materials, "barMaterial"), tr(english, "Material", "Material"))]},
+            named(pick(materials, "barMaterial"), tr(english, "Fondo", "Background"))]},
         {id: "arch", title: tr(english, "Logo de Arch", "Arch logo"), rows: [
             named(pick(logoModes, "archLogoMode"), tr(english, "Color", "Colour"))]},
         {id: "workspace-name", title: tr(english, "Nombre del espacio", "Workspace name"), rows: [

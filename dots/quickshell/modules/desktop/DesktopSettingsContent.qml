@@ -5,7 +5,7 @@ import "../../core"
 import "../../widgets"
 import "../../services/DesktopLayout.js" as Layout
 
-// "Desktop settings" body: arrangement, icon size and the desktop organiser.
+// "Desktop icons" body: arrangement, icon size and the desktop organiser.
 Item {
     id: page
 
@@ -74,7 +74,7 @@ Item {
         y: 18
         width: parent.width
         horizontalAlignment: Text.AlignHCenter
-        text: Language.tr("Ajustes del escritorio", "Desktop settings")
+        text: Language.tr("Iconos del escritorio", "Desktop icons")
         font.family: Appearance.uiFont
         font.pixelSize: 14
         font.bold: true

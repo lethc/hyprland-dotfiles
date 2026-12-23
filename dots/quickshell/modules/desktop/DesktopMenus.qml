@@ -51,7 +51,7 @@ QtObject {
             rows.push({text: Language.tr("Desagrupar escritorio", "Ungroup desktop"), icon: "grid_view", run: () => store.ungroup()});
         }
         rows.push({text: Language.tr("Ordenar por", "Sort by"), icon: "sort", children: sortMenu()});
-        rows.push({text: Language.tr("Ajustes del escritorio", "Desktop settings"), icon: "tune", run: () => menus.settingsRequested()});
+        rows.push({text: Language.tr("Iconos del escritorio…", "Desktop icons…"), icon: "tune", run: () => menus.settingsRequested()});
         rows.push(separator());
         rows.push({text: Language.tr("Abrir en el terminal", "Open in terminal"), icon: "terminal", run: () => store.openTerminal("")});
         rows.push({text: Language.tr("Abrir la carpeta Escritorio", "Open Desktop folder"), icon: "folder_open", run: () => store.openFolder()});
@@ -93,7 +93,7 @@ QtObject {
             separator(),
             {text: Language.tr("Ocultar colecciones", "Hide collections"), icon: "visibility_off", shortcut: store.hideShortcut ? "Alt+O" : "", enabled: store.hideShortcut, run: () => store.toggleCollections()},
             {text: Language.tr("Desagrupar escritorio", "Ungroup desktop"), icon: "grid_view", run: () => store.ungroup()},
-            {text: Language.tr("Ajustes del escritorio", "Desktop settings"), icon: "tune", run: () => menus.settingsRequested()}
+            {text: Language.tr("Iconos del escritorio…", "Desktop icons…"), icon: "tune", run: () => menus.settingsRequested()}
         ];
     }
 }

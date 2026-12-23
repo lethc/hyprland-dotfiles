@@ -102,7 +102,7 @@ TestCase {
   }
  }
  function test_bar_context_all_groups_use_contrasting_selection(){
-  for(const text of ["Desktop settings…","Gradient"]){
+  for(const text of ["Settings…","Gradient"]){
    barMenu.visible=true;waitForPolish(barMenu);
    const t=label(barMenu,text);verify(!!t,text);
    mouseMove(t.parent,45,13);wait(20);

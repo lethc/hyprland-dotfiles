@@ -42,7 +42,7 @@ AnimatedPopup {
             }
             Repeater {
                 model: [
-                    {icon:"settings", name:Language.tr("Ajustes del escritorio…", "Desktop settings…"),action:"desktop"},
+                    {icon:"settings", name:Language.tr("Ajustes…", "Settings…"),action:"desktop"},
                     {
                         icon: BarLayout.unlocked ? "lock" : "edit",
                         name: BarLayout.unlocked ? Language.tr("Terminar de editar", "Finish editing") : Language.tr("Editar la barra…", "Edit the bar…"),
@@ -114,7 +114,7 @@ AnimatedPopup {
                 height: 26
                 leftPadding: 8
                 verticalAlignment: Text.AlignVCenter
-                text: Language.tr("Apariencia de la barra", "Bar appearance")
+                text: Language.tr("Fondo de la barra", "Bar background")
                 color: Theme.muted
                 font.family: Appearance.uiFont
                 font.pixelSize: 11
@@ -192,7 +192,7 @@ AnimatedPopup {
                 width: parent.width - 12
                 x: 6
                 visible: BarBackdropState.noneBlocked
-                text: Language.tr("«Sin efecto» no está disponible con este fondo: el texto no se leería.", "“No effect” is unavailable on this wallpaper: the text could not be read.")
+                text: Language.tr("«Sin efecto» no está disponible con este fondo de pantalla: el texto no se leería.", "“No effect” is unavailable on this wallpaper: the text could not be read.")
                 color: Theme.muted
                 font.family: Appearance.uiFont
                 font.pixelSize: 11
