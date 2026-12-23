@@ -224,7 +224,11 @@ bind(groups, "SUPER + CTRL + SHIFT + TAB", "Ventana anterior del grupo", hl.dsp.
 bind(groups, shift .. " + G", "Bloquear o desbloquear grupo", hl.dsp.group.lock())
 
 local capture = "05 Capturas y herramientas"
-run(capture, "Print", "Capturar región al portapapeles", config.scripts .. "utils/screenshot screenshot")
+-- Print belongs to HyprCapture while the plugin is loaded (config/plugin/hyprcapture.lua): two binds on one
+-- key both run. The region capture keeps CTRL + ALT + A.
+if not (hl.plugin and hl.plugin.hyprcapture) then
+	run(capture, "Print", "Capturar región al portapapeles", config.scripts .. "utils/screenshot screenshot")
+end
 run(capture, "SHIFT + Print", "Guardar captura de región", config.scripts .. "utils/screenshot saveScreenshot")
 run(
 	capture,
