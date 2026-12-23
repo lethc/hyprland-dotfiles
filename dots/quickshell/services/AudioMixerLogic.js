@@ -58,15 +58,11 @@ function streamEntries(nodes) {
 function nodesForStream(nodes, id) {
     return nodes.filter(node => isPlayback(node) && node.ready && streamId(node) === id);
 }
-// The output volume is shown as amplitude, the scale of pw-volume. PipeWire's is its cube root
-// (what wpctl and the applications' rows show): 0.52 there is 14 % here. Both end at 100 %.
-function shown(volume, device) {
-    return device ? Math.pow(volume, 3) : volume;
-}
+// Every volume, of an application or of the output, is on PipeWire's own scale, the one of wpctl.
 function percentage(nodes, device) {
     const usable = device ? adjustable : isPlayback;
     const valid = nodes.filter(node => usable(node) && node.ready && Number.isFinite(node.audio.volume));
-    return valid.length ? Math.round(valid.reduce((sum,node) => sum+shown(node.audio.volume, device),0)/valid.length*100) : 0;
+    return valid.length ? Math.round(valid.reduce((sum,node) => sum+node.audio.volume,0)/valid.length*100) : 0;
 }
 // The volume of an output device as the bars show it, or null while there is none.
 function deviceStatus(node) {
@@ -79,7 +75,7 @@ function stepDevice(node, delta, limit) {
     const status = deviceStatus(node), top = limit || 100;
     if (!status) return false;
     if (delta < 0 || status.percentage < top)
-        node.audio.volume = Math.cbrt(Math.max(0, Math.min(top, status.percentage + delta)) / 100);
+        node.audio.volume = Math.max(0, Math.min(top, status.percentage + delta)) / 100;
     return true;
 }
 function allMuted(nodes, device) {
@@ -90,8 +86,7 @@ function allMuted(nodes, device) {
 function setPercentage(nodes, value, device) {
     const usable = device ? adjustable : isPlayback;
     if (!Number.isFinite(value)) return;
-    const share = Math.max(0, Math.min(100, value))/100;
-    const volume = device ? Math.cbrt(share) : share;
+    const volume = Math.max(0, Math.min(100, value))/100;
     for (const node of nodes) {
         if (usable(node) && node.ready) node.audio.volume = volume;
     }

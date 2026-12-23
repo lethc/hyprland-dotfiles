@@ -48,7 +48,7 @@ Scope {
         onTriggered: desktop.refreshQuickStatus()
     }
     // The default output, straight from PipeWire: it follows every change, whoever makes it, and
-    // a change shows at once. {percentage (amplitude), muted}, or null without an output.
+    // a change shows at once. {percentage, muted}, or null without an output.
     readonly property var audioSink: Pipewire.defaultAudioSink
     readonly property var audioStatus: Audio.deviceStatus(audioSink)
     PwObjectTracker {

@@ -21,8 +21,8 @@ TestCase {
         compare(playback.audio.volume,1);
         // Only the system volume row opts in to devices.
         const sink={id:9,isStream:false,isSink:true,ready:true,audio:{volume:.5,muted:false}};
-        compare(Mixer.percentage([sink]),0);compare(Mixer.percentage([sink],true),13);
-        Mixer.setPercentage([sink],30,true);fuzzyCompare(sink.audio.volume,.6694,.0001);
+        compare(Mixer.percentage([sink]),0);compare(Mixer.percentage([sink],true),50);
+        Mixer.setPercentage([sink],30,true);compare(sink.audio.volume,.3);
         Mixer.toggleMute([sink],true);verify(sink.audio.muted);verify(Mixer.allMuted([sink],true));
     }
     function test_same_app_groups_multiple_streams_and_fallbacks_are_stable() {
@@ -120,8 +120,8 @@ TestCase {
     }
     function output(volume, muted) { return {ready: true, isStream: false, isSink: true, audio: {volume: volume, muted: !!muted}}; }
     function test_the_output_of_the_bars() {
-        compare(Mixer.deviceStatus(output(.5165)), {percentage: 14, muted: false});
-        compare(Mixer.deviceStatus(output(.4, true)), {percentage: 6, muted: true});
+        compare(Mixer.deviceStatus(output(.5165)), {percentage: 52, muted: false});
+        compare(Mixer.deviceStatus(output(.4, true)), {percentage: 40, muted: true});
         compare(Mixer.deviceStatus(null), null);
         compare(Mixer.deviceStatus({ready: false, isSink: true, audio: {volume: 1}}), null);
         compare(Mixer.deviceStatus(output(NaN)), null);
@@ -142,8 +142,8 @@ TestCase {
     function test_quick_steps_add_up_and_stay_within_range() {
         const sink = output(.5165);
         for (let i = 0; i < 4; ++i) Mixer.stepDevice(sink, 5);
-        compare(Mixer.deviceStatus(sink).percentage, 34);
-        for (let i = 0; i < 20; ++i) Mixer.stepDevice(sink, 5);
+        compare(Mixer.deviceStatus(sink).percentage, 72);
+        for (let i = 0; i < 9; ++i) Mixer.stepDevice(sink, 5);
         compare(sink.audio.volume, 1);
         for (let i = 0; i < 30; ++i) Mixer.stepDevice(sink, -5);
         compare(sink.audio.volume, 0);
