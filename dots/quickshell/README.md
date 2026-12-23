@@ -310,9 +310,9 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 
 | Archivo | Responsabilidad |
 | --- | --- |
-| `modules/bar/WorkspaceGroup.qml` | Launcher y cápsula de workspaces. Cada segmento es un workspace de esa pantalla: el activo lleva la píldora (clic, «Ventanas y espacios»; clic derecho, estilo del número) con el botón de su layout (`WorkspaceLayoutButton.qml`), y los demás muestran además los iconos de sus aplicaciones (`core/WorkspaceApps.js`). Al final van los especiales con ventanas (Tareas, Notas y otros), cuyo clic los abre o cierra. |
+| `modules/bar/WorkspaceGroup.qml` | Launcher y workspaces, sin fondo sobre la barra. Cada segmento es un workspace de esa pantalla: el activo lleva la píldora (clic, «Ventanas y espacios»; clic derecho, estilo del número) con el botón de su layout (`WorkspaceLayoutButton.qml`), y los demás muestran además los iconos de sus aplicaciones (`core/WorkspaceApps.js`). Al final van los especiales con ventanas (Tareas, Notas y otros), cuyo clic los abre o cierra. |
 | `widgets/WorkspaceStar.qml` | Dibujo del símbolo del workspace activo. |
-| `modules/bar/Taskbar.qml` | Aplicaciones abiertas en el workspace visible; emite las solicitudes de menú. Son los segmentos de una cápsula, con una píldora en la activa. Según el espacio (`core/TaskbarFit.js`) muestra iconos con nombre, solo el nombre de la activa o solo iconos; `LeftModules.qml` le deja al menú global lo que necesita, hasta 260 px, y nada si la aplicación no tiene menú. |
+| `modules/bar/Taskbar.qml` | Aplicaciones abiertas en el workspace visible; emite las solicitudes de menú. Van sin fondo sobre la barra, con una píldora en la activa. Según el espacio (`core/TaskbarFit.js`) muestra iconos con nombre, solo el nombre de la activa o solo iconos; `LeftModules.qml` le deja al menú global lo que necesita, hasta 260 px, y nada si la aplicación no tiene menú. |
 | `widgets/AppIcon.qml` / `assets/AppIcons.json` | Imagen con fallback y correspondencias de iconos de aplicaciones. |
 | `modules/bar/BarClock.qml` | Fecha/hora configurable, día de la semana y acceso al panel de la fecha: clic en la mitad izquierda, notificaciones; en la derecha, calendario. |
 | `modules/bar/DesktopMenuModel.qml` | Menús del escritorio cuando no hay una ventana enfocada; acciones y carpetas XDG. |
@@ -527,7 +527,7 @@ El calendario conserva Año/Mes/Semana/Día y comparte el panel de la fecha con 
 
 En modo **siempre visible**, el dock reserva espacio de trabajo en su borde para que las ventanas en mosaico o maximizadas no lo invadan. En fullscreen se oculta y libera esa reserva, independientemente del ocultamiento automático; al salir recupera su estado. El modo automático sigue sin reservar espacio.
 
-La barra conserva sus 24 px: workspaces, aplicaciones y menús a la izquierda; indicadores y bandeja a la derecha, seguidos por el reloj. La bandeja es transparente; las aplicaciones van en una cápsula y una píldora identifica la activa. El módulo multimedia de la barra está desactivado; los controles de reproducción siguen disponibles en los ajustes rápidos.
+La barra conserva sus 24 px: workspaces, aplicaciones y menús a la izquierda; indicadores y bandeja a la derecha, seguidos por el reloj. Los dos lados van sin fondo y con iconos de 14 a 18 px; solo el workspace y la aplicación activos llevan una píldora. El módulo multimedia de la barra está desactivado; los controles de reproducción siguen disponibles en los ajustes rápidos.
 
 
 El menú global también admite GMenu/GAction de GTK mediante `scripts/global_menu_gtk.py`. El exportador GTK 2/3 se activa por defecto con `scripts/build-gtk-appmenu.sh` y `scripts/gtk-global-menu.py enable-global`, ocultando los menús internos mientras esté disponible el registrador y conservando los GMenu nativos de Inkscape. También se detectan las instancias independientes de GIMP. La activación persiste al cambiar de tema; consulta [la guía GTK](modules/bar/GLOBAL_MENU.md#aplicaciones-gtk) para reproducirla en otra PC o deshabilitarla. GTK 4 requiere una barra GMenu exportada por la propia aplicación.
@@ -566,7 +566,7 @@ Atajos principales: `Super+Espacio` aplicaciones, `Super+Tab` ventanas, `Super+Q
 
 ### Reordenar la barra derecha
 
-Clic derecho en una zona vacía de la barra → **Permitir mover los elementos**. Arrastra con el botón izquierdo cualquiera de los controles de la derecha, incluido el reloj y cada icono de bandeja. En el lado izquierdo también puedes ordenar el logo de Arch, la cápsula de espacios y los bloques de aplicaciones y menú global. Cada lado conserva su orden independiente. Durante la edición el arrastre sustituye al clic normal de esos controles. El mismo menú permite **Bloquear posición de los elementos** y **Restablecer el orden**. Por defecto está bloqueado. El orden y el bloqueo se comparten entre monitores y se guardan en `state/bar-layout.json`, separado de los temas. Las posiciones de iconos de bandeja ausentes se conservan al reconectarlos.
+Clic derecho en una zona vacía de la barra → **Permitir mover los elementos**. Arrastra con el botón izquierdo cualquiera de los controles de la derecha, incluido el reloj y cada icono de bandeja. En el lado izquierdo también puedes ordenar el logo de Arch, los espacios y los bloques de aplicaciones y menú global. Cada lado conserva su orden independiente. Durante la edición el arrastre sustituye al clic normal de esos controles. El mismo menú permite **Bloquear posición de los elementos** y **Restablecer el orden**. Por defecto está bloqueado. El orden y el bloqueo se comparten entre monitores y se guardan en `state/bar-layout.json`, separado de los temas. Las posiciones de iconos de bandeja ausentes se conservan al reconectarlos.
 
 ### Reordenar la barra inferior (estilo i3)
 

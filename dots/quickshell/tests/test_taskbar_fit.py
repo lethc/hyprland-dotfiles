@@ -38,7 +38,7 @@ TestCase {
   make(5, 2); bar.availableWidth = 800;
   compare(bar.fit.mode, "names"); compare(bar.namedIndex, 2); compare(bar.width, bar.fit.width);
   bar.availableWidth = 230; compare(bar.fit.mode, "active");
-  bar.availableWidth = 150; compare(bar.fit.mode, "icons"); compare(bar.width, 142);
+  bar.availableWidth = 150; compare(bar.fit.mode, "icons"); compare(bar.width, 138);
  }
  function test_the_name_stays_while_the_focus_is_elsewhere() {
   const made = make(5, 2); bar.availableWidth = 230; compare(bar.namedIndex, 2);

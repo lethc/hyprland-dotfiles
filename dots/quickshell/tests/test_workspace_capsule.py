@@ -1,4 +1,4 @@
-"""The bar's workspace capsule: numerals, applications, special workspaces, layout and what each click does."""
+"""The bar's workspaces: numerals, applications, special workspaces, layout and what each click does."""
 import os
 from pathlib import Path
 import shutil

@@ -6,7 +6,7 @@ import "../../core"
 import "../../core/TaskbarFit.js" as Fit
 import "../../widgets"
 
-Rectangle {
+Item {
     id: tasks
 
     property real availableWidth: 0
@@ -16,7 +16,7 @@ Rectangle {
     // Read this list, never `apps.model`: Qt gives that back as raw pointers, and reading one
     // of a window that has just closed crashes Quickshell. Here a closed window is null.
     readonly property var windows: Hyprland.toplevels.values.filter(window => window.workspace?.name !== DockConfig.minimizedWorkspace && tasks.barWindow.taskWorkspaceName !== "" && window.workspace?.name === tasks.barWindow.taskWorkspaceName && window.wayland).map(window => window.wayland)
-    // One capsule with a segment per application. Icons with names, icons with only the
+    // A segment per application, with a pill on the active one. Icons with names, icons with only the
     // active name, or icons alone: whichever fits (TaskbarFit.js).
     // The named one stays named while the focus is on the other screen.
     property var lastActive: null
@@ -52,8 +52,6 @@ Rectangle {
         font.bold: true
     }
 
-    color: Theme.alpha(Theme.text, 0.09)
-    radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 3 : height / 2)
     height: Appearance.barControlHeight
     visible: apps.count > 0 && width >= Appearance.barControlHeight
     implicitWidth: Math.max(0, Math.min(tasks.fit.width, tasks.availableWidth))
@@ -63,7 +61,6 @@ Rectangle {
         id: apps
 
         anchors.fill: parent
-        anchors.margins: Fit.inset(count)
         clip: true
         // The view resets its own index with each new list; the active one is tasks.activeIndex.
         currentIndex: -1
@@ -118,7 +115,7 @@ Rectangle {
                 anchors.fill: parent
                 anchors.leftMargin: 26
                 anchors.rightMargin: 5
-                color: app.modelData?.activated ? Theme.text : Theme.alpha(Theme.text, 0.78)
+                color: Theme.text
                 font.family: Appearance.uiFont
                 font.pixelSize: 12
                 font.bold: app.modelData?.activated

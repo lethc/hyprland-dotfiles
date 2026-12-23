@@ -119,18 +119,14 @@ Scope {
             }
         }
     }
-    // One capsule with a segment per workspace of this screen, then the special ones. The
+    // A segment per workspace of this screen, then the special ones, straight on the bar. The
     // current one has the pill, and in it the button of its layout; the other numbered ones
     // show what is open in them.
     readonly property Component workspacesComponent: Component {
-        Rectangle {
-            id: capsule
-
+        Item {
             anchors.verticalCenter: parent.verticalCenter
-            color: Theme.alpha(Theme.text, 0.09)
             height: Appearance.barControlHeight
-            radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 3 : height / 2)
-            width: segments.implicitWidth + 4
+            width: segments.implicitWidth
 
             Row {
                 id: segments
@@ -150,11 +146,11 @@ Scope {
                         readonly property var appIds: special ? [] : group.appIdsOn(modelData)
                         readonly property var apps: selected ? {shown: [], more: 0} : Apps.summary(appIds, group.barWindow.width < 1500 ? 2 : 3)
                         // The part that is the workspace itself; the rest of the pill is its layout.
-                        readonly property real ownWidth: Math.max(22, content.implicitWidth + (special ? 8 : selected ? 11 : 14))
+                        readonly property real ownWidth: Math.max(22, content.implicitWidth + (special ? 10 : selected ? 13 : 14))
 
                         Accessible.name: selected && !special ? Language.tr("Ventanas y espacios", "Windows and workspaces") : tooltipText
                         hoverFill: Appearance.hover
-                        implicitHeight: capsule.height - 4
+                        implicitHeight: Appearance.barControlHeight
                         implicitWidth: ownWidth + (selected ? layoutButton.implicitWidth : 0)
                         interactive: true
                         scrollable: true
@@ -179,7 +175,7 @@ Scope {
                             id: content
 
                             anchors.verticalCenter: parent.verticalCenter
-                            spacing: 4
+                            spacing: 5
                             x: (segment.ownWidth - width) / 2
 
                             Text {
@@ -188,7 +184,7 @@ Scope {
                                 visible: segment.special
                                 color: Theme.text
                                 font.family: "Material Symbols Rounded"
-                                font.pixelSize: 14
+                                font.pixelSize: 16
                                 font.variableAxes: ({FILL: 0, wght: 400, GRAD: 0, opsz: 24})
                                 text: group.specialIcons[segment.modelData] || "layers"
                             }
@@ -196,7 +192,7 @@ Scope {
                                 anchors.verticalCenter: content.verticalCenter
                                 renderType: Text.CurveRendering
                                 visible: !segment.special
-                                color: !segment.selected ? Theme.alpha(Theme.text, segment.hovered ? 1 : 0.7) : AppearanceSettings.workspaceNameMode === "accent" ? Theme.accent : Theme.text
+                                color: segment.selected && AppearanceSettings.workspaceNameMode === "accent" ? Theme.accent : Theme.text
                                 font.family: Appearance.uiFont
                                 font.pixelSize: 12
                                 font.bold: segment.selected && AppearanceSettings.workspaceNameBold
@@ -215,9 +211,9 @@ Scope {
                                     required property string modelData
 
                                     anchors.verticalCenter: content.verticalCenter
-                                    width: 13
-                                    height: 13
-                                    sourceSize: Qt.size(26, 26)
+                                    width: 14
+                                    height: 14
+                                    sourceSize: Qt.size(28, 28)
                                     iconSource: group.desktop.windowIcon(modelData)
                                 }
                             }

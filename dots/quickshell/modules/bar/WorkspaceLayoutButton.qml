@@ -10,8 +10,8 @@ BarTile {
     signal menuRequested(var item)
     signal hoverChanged(bool inside)
     icon: layoutState.selected.icon
-    iconSize: 13
-    implicitWidth: 24
+    iconSize: 15
+    implicitWidth: 26
     ink: Theme.text
     fill: "transparent"
     outline: "transparent"
