@@ -1,15 +1,13 @@
 pragma ComponentBehavior: Bound
-import Quickshell.Io
 import QtQuick
 import "../../core"
 import "../../widgets"
 import "../../core/ClockFormat.js" as ClockFormat
 
-// A large live clock, then the bar clock's format and the time zone.
+// A large live clock, then the bar clock's format.
 SettingsPage {
     id: page
     property date now: new Date()
-    property string timezone: ""
     readonly property var clock: AppearanceSettings.clock
     function set(key, value) {
         AppearanceSettings.setClockOption(key, value);
@@ -29,13 +27,6 @@ SettingsPage {
         repeat: true
         triggeredOnStart: true
         onTriggered: page.now = new Date()
-    }
-    Process {
-        running: true
-        command: ["timedatectl", "show", "-p", "Timezone", "--value"]
-        stdout: StdioCollector {
-            onStreamFinished: page.timezone = this.text.trim()
-        }
     }
     Column {
         width: parent.width
@@ -110,20 +101,6 @@ SettingsPage {
                 options: [{value: "date-time", label: Language.tr("Fecha · hora", "Date · time")}, {value: "time-date", label: Language.tr("Hora · fecha", "Time · date")}]
                 value: page.clock.clockOrder
                 onPicked: v => page.set("clockOrder", v)
-            }
-        }
-    }
-    SettingsGroup {
-        title: Language.tr("Zona horaria", "Time zone")
-        SettingsRow {
-            title: Language.tr("Zona horaria del sistema", "System time zone")
-            detail: Language.tr("Se cambia con timedatectl set-timezone", "Change it with timedatectl set-timezone")
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: page.timezone.replace(/_/g, " ") || "—"
-                color: Theme.muted
-                font.family: Appearance.uiFont
-                font.pixelSize: 12
             }
         }
     }

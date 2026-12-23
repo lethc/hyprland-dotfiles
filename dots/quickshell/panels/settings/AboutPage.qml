@@ -63,12 +63,14 @@ SettingsPage {
                 [Language.tr("Gráficos", "Graphics"), page.info.gpu],
                 [Language.tr("Memoria", "Memory"), page.info.memory ? page.info.memory[Language.english ? 1 : 0] : ""],
                 [Language.tr("Sesión", "Session"), page.info.session ? page.info.session.replace("wayland", "Wayland") : ""],
-                [Language.tr("Tiempo encendido", "Uptime"), page.info.uptime !== undefined ? page.uptime(page.info.uptime) : ""]
+                [Language.tr("Tiempo encendido", "Uptime"), page.info.uptime !== undefined ? page.uptime(page.info.uptime) : ""],
+                [Language.tr("Zona horaria", "Time zone"), (page.info.timezone || "").replace(/_/g, " "), Language.tr("Se cambia con timedatectl set-timezone", "Change it with timedatectl set-timezone")]
             ]
             SettingsRow {
                 id: fact
                 required property var modelData
                 title: modelData[0]
+                detail: modelData[2] || ""
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(implicitWidth, fact.width * .6)

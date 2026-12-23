@@ -75,4 +75,5 @@ print(json.dumps({
     "quickshell": run("qs", "--version").split("\n")[0],
     "session": os.environ.get("XDG_SESSION_TYPE", ""),
     "uptime": uptime,
+    "timezone": run("timedatectl", "show", "-p", "Timezone", "--value"),
 }))

@@ -277,6 +277,12 @@ TestCase {
   const before=barEdits.count;findChild(places,"bar-defaults-choice-control:vpn").activated(0);compare(barEdits.count,before+1);compare(barEdits.signalArguments[before][1],"both");
   page.back();compare(page.path,"personalization/bar");page.barReport=[];
  }
+ function test_the_time_zone_is_with_the_facts_of_the_computer(){
+  page.searchField.text="zona horaria";settle();verify(findChild(page,"settings-result-system/about")!==null||findChild(page,"settings-link-about")!==null);page.searchField.clear();
+  const about=open("system/about");about.info={timezone:"America/Argentina/Buenos_Aires"};waitForPolish(page);
+  const texts=[];(function walk(item){if(item.text!==undefined)texts.push(item.text);for(const child of item.children||[])walk(child)})(about);
+  verify(texts.includes("Zona horaria"));verify(texts.includes("America/Argentina/Buenos Aires"));
+ }
  function test_the_clock_is_three_choices(){
   AppearanceSettings.snapshot={};const time=open("system/datetime");
   const day=findChild(time,"clock-weekday"),date=findChild(time,"clock-date"),hour=findChild(time,"clock-time"),reset=findChild(time,"clock-reset");
