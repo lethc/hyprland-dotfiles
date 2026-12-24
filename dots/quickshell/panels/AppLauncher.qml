@@ -11,6 +11,7 @@ import "../services/UniversalSearchLogic.js" as SearchLogic
 import "../services/LauncherGeometry.js" as LauncherGeometry
 import "../core/DesktopStyles.js" as DesktopStyles
 import "../services/EmojiLogic.js" as EmojiLogic
+import "../services/AppIndexLogic.js" as AppIndex
 
 PanelWindow {
     id: launcher
@@ -63,6 +64,9 @@ PanelWindow {
     readonly property var webIntent: WebSearch.intent(universal.engines, AppearanceSettings.webSearchEngine, chosenEngine, query.text)
     readonly property var matches: buildResults()
     readonly property bool grid: !query.text && !previewOpen && mode === "files"
+    // Apps without a query: the whole catalogue, with an A–Z index at the edge.
+    readonly property bool appIndex: mode === "apps" && !query.text && !preferencesOpen
+    readonly property bool alphabetical: appIndex && state.alphabetical
     // Fondos: a list with the selected wallpaper previewed large beside it.
     readonly property bool wallpaperMode: mode === "wallpaper"
     readonly property real previewSplit: wallpaperMode ? .36 : .50
@@ -81,7 +85,21 @@ PanelWindow {
         {id:"audio",label:Language.tr("Audio", "Audio")}, {id:"folders",label:Language.tr("Carpetas", "Folders")}
     ]
     function icon(app) { return app.icon?.startsWith("/") ? "file://" + app.icon : resolveIcon(app.icon || app.id); }
-    function appResult(app) { return {source: "app", id: app.id, title: app.name, subtitle: app.genericName || app.id, app: app, icon: app.icon}; }
+    // Opens the A–Z list at a letter, with its first application selected.
+    function showLetter(letter) {
+        state.setAlphabetical(true);
+        const index=matches.findIndex(m=>m.letter===letter);
+        if (index<0) return;
+        selected=index;
+        results.positionViewAtIndex(index,ListView.Beginning);
+        results.pickedLetter=letter;results.pickedY=results.contentY;
+        query.forceActiveFocus();
+    }
+    function setAlphabetical(value) {
+        state.setAlphabetical(value);
+        selected=0;results.positionViewAtBeginning();query.forceActiveFocus();
+    }
+    function appResult(app) { return {source: "app", letter: AppIndex.letter(app.name), id: app.id, title: app.name, subtitle: app.genericName || app.id, app: app, icon: app.icon}; }
     // Workspace layouts matching `text` (name, description or "layout").
     function layoutResults(text) {
         const current=workspaceLayouts?.mode || "";
@@ -138,7 +156,9 @@ PanelWindow {
         }
         let apps=[];
         if (["all","apps"].includes(mode) && universal.enabledSources.includes("apps") && !query.text.startsWith("/") && !/(?:ext|type|tag|tipo|etiqueta):/.test(query.text) && !query.text.startsWith("#")) {
-            apps=(query.text || mode === "apps" ? state.results(query.text) : state.pinnedApps).slice(0,mode === "apps" ? 60 : 5).map(appResult);
+            // Apps lists them all; All keeps a few before the other sources.
+            apps=mode === "apps" ? (query.text || !state.alphabetical ? state.results(query.text) : state.byName()).map(appResult)
+                : (query.text ? state.results(query.text) : state.pinnedApps).slice(0,5).map(appResult);
         }
         let items = mode === "apps" ? [] : universal.items;
         if (mode === "all" && query.text.trim() && !fileMode && universal.enabledSources.includes("apps")) {
@@ -206,7 +226,7 @@ PanelWindow {
         if (!matches.length) return;
         navigationActive=true; selected=(selected+delta+matches.length)%matches.length;
         if (grid) suggestions.positionViewAtIndex(selected,GridView.Contain);
-        else results.positionViewAtIndex(selected,ListView.Contain);
+        else { results.pickedLetter="";results.positionViewAtIndex(selected,ListView.Contain); }
         if (previewOpen) look();
     }
     function look() {
@@ -493,6 +513,18 @@ PanelWindow {
             }
         }
         Row {
+            objectName:"launcher-app-order"
+            x:dialog.width-54-width;y:113;spacing:6;visible:launcher.appIndex
+            ChoiceChip {
+                height:26;text:Language.tr("Más usadas", "Most used");chosen:!launcher.state.alphabetical
+                onClicked:launcher.setAlphabetical(false)
+            }
+            ChoiceChip {
+                height:26;text:"A–Z";chosen:launcher.state.alphabetical
+                onClicked:launcher.setAlphabetical(true)
+            }
+        }
+        Row {
             x:20;y:150;spacing:8
             visible:!!launcher.scopePath || !!launcher.chosenEngine
             Text {text:(launcher.scopePath || WebSearch.engine(launcher.universal.engines,launcher.chosenEngine)?.label || "")+"  ×";color:launcher.inkAccent;font.family:launcher.uiFont;font.pixelSize:12
@@ -547,8 +579,26 @@ PanelWindow {
             ListView {
                 id:results;objectName:"universal-search-results"
                 x:0;y:answerCard.height+(answerCard.height ? 8 : 0)
-                width:launcher.previewOpen ? body.width*launcher.previewSplit-12 : body.width
+                width:launcher.previewOpen ? body.width*launcher.previewSplit-12 : body.width-(launcher.appIndex ? 32 : 0)
                 height:body.height-y;clip:true;spacing:3
+                // The letter being read. Near the end of the list a letter cannot
+                // reach the top, so the one just picked counts until it scrolls.
+                property string pickedLetter:""
+                property real pickedY:0
+                readonly property string letter: {
+                    if (!launcher.alphabetical || !count) return "";
+                    if (pickedLetter && Math.abs(contentY-pickedY)<1) return pickedLetter;
+                    // Below a letter's heading when that is what is on top.
+                    const index=Math.max(indexAt(10,contentY+4),indexAt(10,contentY+letterHeight+4));
+                    return launcher.matches[Math.max(0,index)]?.letter || "";
+                }
+                readonly property int letterHeight:26
+                section.property:launcher.alphabetical ? "letter" : ""
+                section.delegate:Text {
+                    required property string section
+                    width:results.width;height:results.letterHeight;leftPadding:14;verticalAlignment:Text.AlignVCenter
+                    text:section;color:launcher.inkAccent;font.family:launcher.uiFont;font.pixelSize:12;font.bold:true
+                }
                 // Hidden while translating: even empty, it sat above the
                 // translation and took the mouse, so text could not be selected.
                 visible:!launcher.grid && !launcher.preferencesOpen && !launcher.translating && !launcher.emojiMode
@@ -602,6 +652,18 @@ PanelWindow {
                         onClicked:{launcher.selected=row.index;launcher.look();query.forceActiveFocus();}
                     }
                 }
+            }
+            // Taller than the list, from the order buttons down to the footer, so
+            // that each letter gets as much room as the launcher has.
+            LetterRail {
+                id:letterRail;objectName:"launcher-letters"
+                x:body.width-width+4;y:-37;height:body.height+37+40
+                visible:launcher.appIndex
+                names:visible ? launcher.state.apps.map(app=>app.name) : []
+                current:results.letter
+                ink:launcher.ink;inkMuted:launcher.inkMuted;inkAccent:launcher.inkAccent;selFill:launcher.selFill
+                bubbleFill:Theme.accent;uiFont:launcher.uiFont
+                onPicked:letter=>launcher.showLetter(letter)
             }
             GridView {
                 id:suggestions;x:0;y:0;width:body.width;height:body.height;clip:true

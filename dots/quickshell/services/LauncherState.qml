@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import "../core"
+import "AppIndexLogic.js" as AppIndex
 
 Scope {
     id: state
@@ -15,6 +16,8 @@ Scope {
     property string error: ""
     readonly property var pinnedApps: pins.map(id => apps.find(app => app.id === id)).filter(app => !!app)
     property var pins: ["zen", "foot", "org.kde.dolphin", "google-chrome"]
+    // The Apps mode without a query: most used first, or by name.
+    property bool alphabetical: false
     property bool ready: false
     property var usage: ({})
 
@@ -37,6 +40,16 @@ Scope {
         Language.launch(command ? {command: command, workingDirectory: app.workingDirectory} : app);
         if (app.command?.length) applicationLaunched(app.id);
     }
+    function setAlphabetical(value) {
+        if (alphabetical === value)
+            return;
+        alphabetical = value;
+        save();
+    }
+    // Every application by name, for the A–Z index.
+    function byName() {
+        return AppIndex.sorted(apps);
+    }
     function results(query) {
         const words = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
         return apps.filter(app => {
@@ -52,7 +65,8 @@ Scope {
         if (ready)
             settings.setText(JSON.stringify({
                 pins: pins,
-                usage: usage
+                usage: usage,
+                alphabetical: alphabetical
             }, null, 2));
     }
     function togglePin(app) {
@@ -76,6 +90,7 @@ Scope {
                     state.pins = data.pins.filter(id => typeof id === "string");
                 if (data.usage && typeof data.usage === "object")
                     state.usage = data.usage;
+                state.alphabetical = data.alphabetical === true;
                 state.ready = true;
             } catch (e) {
                 state.error = "No se pudieron leer las aplicaciones fijadas.";
