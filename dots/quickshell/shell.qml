@@ -88,6 +88,10 @@ ShellRoot {
     ScreenRecorderState {
         id: screenRecorder
     }
+    InputShowState {
+        id: inputShow
+        recorder: screenRecorder
+    }
     IdleRecovery {
         enabled: startup.ready
     }
@@ -150,6 +154,22 @@ ShellRoot {
             screen: modelData
             outputName: modelData.name
             state: osdState
+        }
+    }
+    // What a recording shows of the keyboard and the mouse; no windows while it was not asked to.
+    Variants {
+        model: startup.ready && (inputShow.keys || inputShow.clicks) ? Quickshell.screens : []
+        Scope {
+            id: recorded
+            required property var modelData
+            ClicksShownPanel {
+                output: recorded.modelData
+                state: inputShow
+            }
+            KeysShownPanel {
+                output: recorded.modelData
+                state: inputShow
+            }
         }
     }
     IpcHandler {

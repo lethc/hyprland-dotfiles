@@ -8,7 +8,8 @@ function read(text) {
     } catch (e) {}
     const phase = ["choosing", "starting", "recording", "paused", "saving"].includes(state.phase) ? state.phase : "idle";
     return {phase, last: typeof state.last === "string" ? state.last : "", before: Number(state.before) || 0, since: Number(state.since) || 0,
-        area: state.area === true, output: String(state.output || ""), sound: state.sound === true, microphone: state.microphone === true};
+        area: state.area === true, output: String(state.output || ""), region: String(state.region || ""), sound: state.sound === true, microphone: state.microphone === true,
+        keys: state.keys === true, clicks: state.clicks === true};
 }
 // Seconds of video so far. `now` in milliseconds, like Date.now().
 function elapsed(state, now) {
@@ -27,9 +28,10 @@ function options(text) {
     try {
         saved = JSON.parse(text) || {};
     } catch (e) {}
-    // The microphone is only on for who asks for it.
-    return {area: saved.area === true, sound: saved.sound !== false, microphone: saved.microphone === true, cursor: saved.cursor !== false};
+    // The microphone and what is typed are only for who asks for them.
+    return {area: saved.area === true, sound: saved.sound !== false, microphone: saved.microphone === true, cursor: saved.cursor !== false,
+        keys: saved.keys === true, clicks: saved.clicks === true};
 }
 function startArguments(options, output, colour, english) {
-    return ["start", "--output", output, "--colour", colour].concat(["area", "sound", "microphone", "cursor"].filter(name => options[name]).map(name => "--" + name), english ? ["--english"] : []);
+    return ["start", "--output", output, "--colour", colour].concat(["area", "sound", "microphone", "cursor", "keys", "clicks"].filter(name => options[name]).map(name => "--" + name), english ? ["--english"] : []);
 }

@@ -91,6 +91,13 @@ Rectangle {
             previousItem: cancelButton
             onAccepted: form.submit()
             onTextChanged: invalid = false
+            Connections {
+                target: field.input
+                function onActiveFocusChanged() {
+                    if (field.input.activeFocus)
+                        SecretInput.field = field.input;
+                }
+            }
         }
         Text {
             Layout.fillWidth: true

@@ -112,6 +112,7 @@ PanelWindow {
                 width: parent.width
                 implicitHeight: 34
                 echoMode: TextInput.Password
+                onActiveFocusChanged: if (activeFocus) SecretInput.field = field
                 passwordCharacter: "•"
                 inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase | Qt.ImhHiddenText
                 color: Theme.text

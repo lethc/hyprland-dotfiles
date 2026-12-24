@@ -14,6 +14,8 @@ BatteryPopup 1.0 BatteryPopup.qml
 BluetoothPopup 1.0 BluetoothPopup.qml
 RecordingPopup 1.0 RecordingPopup.qml
 ScreenRecorderPopup 1.0 ScreenRecorderPopup.qml
+KeysShownPanel 1.0 KeysShownPanel.qml
+ClicksShownPanel 1.0 ClicksShownPanel.qml
 PowerProfilePicker 1.0 PowerProfilePicker.qml
 ThemePopup 1.0 ThemePopup.qml
 TaskMenu 1.0 TaskMenu.qml

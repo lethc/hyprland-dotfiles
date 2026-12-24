@@ -125,8 +125,9 @@ class RecorderTests(unittest.TestCase):
 
     def test_an_area_or_a_window(self):
         (self.root / 'region').write_text('300x200+5+6')
-        self.start('--area')
+        self.start('--area', '--keys')
         self.recording()
+        self.assertEqual([self.state()[name] for name in ('region', 'keys', 'clicks')], ['300x200+5+6', True, False])
         command = self.log('gpu-screen-recorder')[0]
         self.assertEqual(command[:4], ['-w', 'region', '-region', '300x200+5+6'])
         # The screen in logical pixels and the windows in sight, not those of other workspaces.

@@ -24,3 +24,4 @@ TickTickState 1.0 TickTickState.qml
 singleton I3StatusState 1.0 I3StatusState.qml
 EmojiState 1.0 EmojiState.qml
 ScreenRecorderState 1.0 ScreenRecorderState.qml
+InputShowState 1.0 InputShowState.qml

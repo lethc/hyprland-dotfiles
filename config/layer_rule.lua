@@ -65,6 +65,12 @@ hl.layer_rule({
     blur = false,
 })
 
+-- The rings of the clicks in a screen recording: a transparent surface over the whole screen.
+hl.layer_rule({
+    match = { namespace = "^quickshell-recorder-clicks$" },
+    blur = false,
+})
+
 -- Panels that fade out when they close: the bar (its popups use the bar's
 -- rule), Quick Settings, the power menu, the bar control gallery and the level of the
 -- volume and the brightness. Hyprland

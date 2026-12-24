@@ -273,6 +273,7 @@ Item {
                 Layout.fillWidth: true
                 color: Theme.text
                 echoMode: TextInput.Password
+                onActiveFocusChanged: if (activeFocus) SecretInput.field = password
                 enabled: !wifi.busy
                 placeholderText: wifi.selected?.saved ? Language.t("Contraseña guardada (escribe para reemplazarla)") : Language.t("Contraseña de la red")
                 placeholderTextColor: Theme.muted

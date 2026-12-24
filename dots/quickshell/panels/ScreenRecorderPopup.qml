@@ -68,7 +68,9 @@ AnimatedPopup {
             Repeater {
                 model: popup.recorder.active ? [] : [{name: "sound", symbol: "volume_up", label: Language.tr("Sonido del equipo", "Computer sound")},
                     {name: "microphone", symbol: "mic", label: Language.tr("Micrófono", "Microphone")},
-                    {name: "cursor", symbol: "arrow_selector_tool", label: Language.tr("Mostrar el puntero", "Show the pointer")}]
+                    {name: "cursor", symbol: "arrow_selector_tool", label: Language.tr("Mostrar el puntero", "Show the pointer")},
+                    {name: "clicks", symbol: "mouse", label: Language.tr("Mostrar los clics", "Show the clicks")},
+                    {name: "keys", symbol: "keyboard", label: Language.tr("Mostrar las teclas", "Show the keys")}]
                 SwitchRow {
                     required property var modelData
                     objectName: "recorder-" + modelData.name
@@ -77,6 +79,16 @@ AnimatedPopup {
                     on: popup.options[modelData.name] === true
                     onFlipped: popup.recorder.setOption(modelData.name, !on)
                 }
+            }
+            Text {
+                visible: !popup.recorder.active && popup.options.keys === true
+                width: parent.width
+                leftPadding: 6; rightPadding: 6
+                text: Language.tr("El vídeo mostrará lo que escribas. Se ocultan las contraseñas de la terminal, del bloqueo y del sistema, pero no las que escribas en páginas web.",
+                    "The video will show what you type. Passwords of the terminal, the lock screen and the system are hidden, but not those typed in web pages.")
+                color: Theme.orange
+                font.family: Appearance.uiFont; font.pixelSize: 11
+                wrapMode: Text.Wrap
             }
             DesktopButton {
                 objectName: "recorder-start"

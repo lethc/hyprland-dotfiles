@@ -96,6 +96,7 @@ class Recorder:
         self.options = options
         self.state = {'phase': 'choosing' if options.area else 'starting', 'pid': os.getpid(), 'last': read().get('last', ''),
                       'area': options.area, 'output': options.output, 'sound': options.sound, 'microphone': options.microphone,
+                      'keys': options.keys, 'clicks': options.clicks, 'region': '',
                       'before': 0, 'since': 0}
         self.child = None
         self.stopped = False
@@ -168,7 +169,7 @@ class Recorder:
                                      preexec_fn=die_with_parent(signal.SIGTERM))
         except OSError:
             awake = None
-        self.say(phase='recording', since=time.time())
+        self.say(phase='recording', since=time.time(), region=region)
         if self.stopped:  # Asked for between the two lines above.
             self.stop()
         problem = ''
@@ -239,7 +240,7 @@ def main():
     begin = commands.add_parser('start')
     begin.add_argument('--output', default='screen')
     begin.add_argument('--colour', default='')
-    for flag in ('area', 'sound', 'microphone', 'cursor', 'english'):
+    for flag in ('area', 'sound', 'microphone', 'cursor', 'keys', 'clicks', 'english'):
         begin.add_argument('--' + flag, action='store_true')
     for name in ('stop', 'pause', 'check', 'reveal'):
         commands.add_parser(name)

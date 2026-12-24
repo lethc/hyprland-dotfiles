@@ -19,9 +19,9 @@ TestCase {
         compare([state.phase, state.before, state.area, state.output, state.sound], ["paused", 4.5, true, "eDP-1", false]);
     }
     function test_the_options() {
-        compare(Recorder.options(""), {area: false, sound: true, microphone: false, cursor: true});
-        const saved = Recorder.options('{"area":true,"sound":false,"microphone":true,"cursor":false}');
-        compare(Recorder.startArguments(saved, "eDP-1", "#fff", true), ["start", "--output", "eDP-1", "--colour", "#fff", "--area", "--microphone", "--english"]);
+        compare(Recorder.options(""), {area: false, sound: true, microphone: false, cursor: true, keys: false, clicks: false});
+        const saved = Recorder.options('{"area":true,"sound":false,"microphone":true,"cursor":false,"keys":true}');
+        compare(Recorder.startArguments(saved, "eDP-1", "#fff", true), ["start", "--output", "eDP-1", "--colour", "#fff", "--area", "--microphone", "--keys", "--english"]);
     }
     function test_it_goes_before_the_updates_in_a_saved_bar() {
         const ids = ["cpu", "record", "updates", "volume"];
