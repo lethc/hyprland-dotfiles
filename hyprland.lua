@@ -58,7 +58,9 @@ hl.config({
 		kb_layout = "es",
 		kb_variant = "",
 		kb_model = "",
-		kb_options = "grp:alt_shift_toggle",
+		-- Not grp:alt_shift_toggle: with Alt held, Shift then changes the layout instead of
+		-- being Shift, and ALT + SHIFT shortcuts (going back in Alt+Tab) never match.
+		kb_options = "",
 		kb_rules = "",
 		follow_mouse = 2, -- default 1
 		focus_on_close = 1,

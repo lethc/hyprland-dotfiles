@@ -478,7 +478,7 @@ Item {
         HyprOptionsPage {
             Component.onCompleted: HyprSettings.refresh()
             groups: [
-                {title: Language.tr("Distribución", "Layout"), detail: Language.tr("Alt + Mayús cambia entre distribuciones", "Alt + Shift switches between layouts"), keys: ["input.kb_layout"]},
+                {title: Language.tr("Distribución", "Layout"), keys: ["input.kb_layout"]},
                 {title: Language.tr("Repetición de teclas", "Key repeat"), keys: ["input.repeat_delay", "input.repeat_rate"]},
                 {title: Language.tr("Otros", "Other"), keys: ["input.numlock_by_default"]}
             ]
