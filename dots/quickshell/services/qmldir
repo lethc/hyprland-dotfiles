@@ -1,6 +1,7 @@
 DesktopState 1.0 DesktopState.qml
 OsdState 1.0 OsdState.qml
 AudioCaptureState 1.0 AudioCaptureState.qml
+IdleRecovery 1.0 IdleRecovery.qml
 LauncherState 1.0 LauncherState.qml
 NetworkState 1.0 NetworkState.qml
 BluetoothState 1.0 BluetoothState.qml

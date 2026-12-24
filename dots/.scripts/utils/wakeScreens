@@ -1,0 +1,12 @@
+#!/bin/bash
+# Undoes the idle dimming and the screens turned off by hypridle, when it forgot to: hypridle 0.1.8
+# loses a pending on-resume if an application drops an idle inhibitor while the screen is dimmed
+# (hyprwm/hypridle#215). Quickshell runs this when you come back. Without anything to undo it
+# changes nothing, so it may run next to hypridle's own on-resume.
+
+here=$(dirname "$(readlink -f "$0")")
+if hyprctl monitors -j 2>/dev/null | grep -qE '"dpmsStatus": *false'; then
+  hyprctl dispatch 'hl.dsp.dpms({action = "on"})' >/dev/null
+fi
+"$here/brightness" restore idle
+"$here/externalBrightness" restore

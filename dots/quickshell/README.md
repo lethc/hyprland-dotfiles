@@ -445,6 +445,11 @@ el panel de audio. Las teclas de brillo usan `~/.scripts/utils/brightness`, que 
 portátil mediante logind y avisa a la barra con `qs ipc call brightness level 60`; la rueda sobre el
 sol muestra su propio nivel. El brillo no suena.
 
+`hypridle.conf` atenúa las pantallas por inactividad y las apaga. Como hypridle 0.1.8 puede olvidar
+deshacerlo (si una aplicación retira su petición de no apagar la pantalla cuando ya está atenuada),
+`services/IdleRecovery.qml` ejecuta `~/.scripts/utils/wakeScreens` cada vez que vuelves tras 30 s sin
+teclado ni ratón: enciende las pantallas y restaura el brillo solo si quedó algo pendiente.
+
 Ejemplo con el calendario:
 
 ```text

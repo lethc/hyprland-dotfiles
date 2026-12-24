@@ -83,6 +83,9 @@ ShellRoot {
     AudioCaptureState {
         id: captureState
     }
+    IdleRecovery {
+        enabled: startup.ready
+    }
     NetworkState {
         id: networkState
     }
