@@ -19,7 +19,7 @@ TaskMenu 1.0 TaskMenu.qml
 PowerMenu 1.0 PowerMenu.qml
 TrayMenu 1.0 TrayMenu.qml
 LauncherAppMenu 1.0 LauncherAppMenu.qml
-LetterReel 1.0 LetterReel.qml
+LetterTab 1.0 LetterTab.qml
 SnapLayoutPanel 1.0 SnapLayoutPanel.qml
 SnapAssistPanel 1.0 SnapAssistPanel.qml
 LevelOsd 1.0 LevelOsd.qml
