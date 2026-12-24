@@ -220,6 +220,8 @@ ShellRoot {
         // Records the focused monitor (or asks for the area) with the options left in the panel.
         function start(): void { screenRecorder.start(Hyprland.focusedMonitor?.name || ""); }
         function pause(): void { screenRecorder.pause(); }
+        // SUPER + SHIFT + R: starts, or stops what is being recorded.
+        function record(): void { screenRecorder.active ? stop() : start(); }
         function stop(): void { screenRecorder.stop(); }
     }
     IpcHandler {

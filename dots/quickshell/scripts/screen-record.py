@@ -218,6 +218,8 @@ def start(options):
     finally:
         write({'phase': 'idle', 'last': str(video or recorder.state['last'])})
         held.close()
+        # Only the notification is left, and it can be closed with the session.
+        signal.signal(signal.SIGTERM, signal.SIG_DFL)
     if problem:
         notify(tr, '-u', 'critical', '-i', 'dialog-error', tr('No se pudo grabar la pantalla', 'Could not record the screen'), problem)
         return 1

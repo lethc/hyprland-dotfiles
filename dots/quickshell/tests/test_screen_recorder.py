@@ -34,6 +34,7 @@ elif name == 'hyprctl':
 elif name == 'xdg-user-dir':
     print(os.environ['HOME'])
 elif name == 'notify-send':
+    if (root / 'wait').exists(): time.sleep(20)
     print((root / 'click').read_text() if (root / 'click').exists() else '')
 elif name == 'systemd-inhibit':
     time.sleep(30)
@@ -156,6 +157,16 @@ class RecorderTests(unittest.TestCase):
         self.assertEqual(self.state()['phase'], 'recording')
         self.run_script('stop')
         self.assertEqual(self.state()['phase'], 'idle')
+
+    def test_the_wait_for_the_notification_can_be_ended(self):
+        (self.root / 'wait').touch()
+        process = self.start()
+        self.recording()
+        self.run_script('stop')
+        self.until(lambda: self.log('notify-send'))
+        self.assertEqual(self.state()['phase'], 'idle')
+        process.terminate()
+        self.assertEqual(process.wait(3), -signal.SIGTERM)
 
     def test_the_buttons_of_the_notification(self):
         (self.root / 'click').write_text('view')

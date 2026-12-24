@@ -264,6 +264,7 @@ run(
 	"Reconocer texto en coreano (OCR)",
 	config.scripts .. "utils/screenshot korOcrScreenshot"
 )
+run(capture, shift .. " + R", "Grabar pantalla o detener la grabación", ipc .. "screen-recorder record")
 run(capture, shift .. " + X", "Elegir color de la pantalla", config.scripts .. "utils/colorpicker")
 run(
 	capture,

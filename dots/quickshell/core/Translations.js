@@ -408,6 +408,7 @@ var english = {
     "Ventana anterior del grupo": "Previous window in group",
     "Bloquear o desbloquear grupo": "Lock or unlock group",
     "Capturar región al portapapeles": "Capture region to clipboard",
+    "Grabar pantalla o detener la grabación": "Record the screen or stop recording",
     "Abrir HyprCapture": "Open HyprCapture",
     "Abrir el editor de HyprCapture": "Open the HyprCapture editor",
     "Guardar captura de región": "Save region screenshot",
