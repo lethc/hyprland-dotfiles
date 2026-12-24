@@ -195,6 +195,8 @@ PanelWindow {
         mode=value; kind=""; scopePath=""; chosenEngine=""; choosingDefault=false;
         previewOpen=false; preferencesOpen=false; query.text=text; selected=0; navigationActive=false;
         wallpaperPreviewDismissed=false;
+        // The list keeps its scroll while its contents do not change.
+        results.pickedLetter="";results.positionViewAtBeginning();
         query.forceActiveFocus(); debounce.restart();
         Qt.callLater(showModeChip);
     }
@@ -514,7 +516,7 @@ PanelWindow {
         }
         Row {
             objectName:"launcher-app-order"
-            x:dialog.width-54-width;y:113;spacing:6;visible:launcher.appIndex
+            x:dialog.width-14-letterReel.width-6-width;y:113;spacing:6;visible:launcher.appIndex
             ChoiceChip {
                 height:26;text:Language.tr("Más usadas", "Most used");chosen:!launcher.state.alphabetical
                 onClicked:launcher.setAlphabetical(false)
@@ -579,7 +581,7 @@ PanelWindow {
             ListView {
                 id:results;objectName:"universal-search-results"
                 x:0;y:answerCard.height+(answerCard.height ? 8 : 0)
-                width:launcher.previewOpen ? body.width*launcher.previewSplit-12 : body.width-(launcher.appIndex ? 32 : 0)
+                width:launcher.previewOpen ? body.width*launcher.previewSplit-12 : body.width-(launcher.appIndex ? letterReel.width+6 : 0)
                 height:body.height-y;clip:true;spacing:3
                 // The letter being read. Near the end of the list a letter cannot
                 // reach the top, so the one just picked counts until it scrolls.
@@ -653,16 +655,15 @@ PanelWindow {
                     }
                 }
             }
-            // Taller than the list, from the order buttons down to the footer, so
-            // that each letter gets as much room as the launcher has.
-            LetterRail {
-                id:letterRail;objectName:"launcher-letters"
+            // Taller than the list, from the order buttons down to the footer.
+            LetterReel {
+                id:letterReel;objectName:"launcher-letters"
                 x:body.width-width+4;y:-37;height:body.height+37+40
                 visible:launcher.appIndex
                 names:visible ? launcher.state.apps.map(app=>app.name) : []
                 current:results.letter
                 ink:launcher.ink;inkMuted:launcher.inkMuted;inkAccent:launcher.inkAccent;selFill:launcher.selFill
-                bubbleFill:Theme.accent;uiFont:launcher.uiFont
+                uiFont:launcher.uiFont
                 onPicked:letter=>launcher.showLetter(letter)
             }
             GridView {
@@ -713,7 +714,7 @@ PanelWindow {
         Text {
             // Fondos needs the room for the preview; errors still show.
             visible:!launcher.deepinCompact && (!launcher.wallpaperMode || !!launcher.universal.error)
-            x:22;y:parent.height-36;width:parent.width-44;height:28
+            x:22;y:parent.height-36;width:parent.width-44-(launcher.appIndex ? letterReel.width : 0);height:28
             text:launcher.universal.error || (launcher.showPath && launcher.matches[launcher.selected]?.path ? launcher.matches[launcher.selected].path : launcher.emojiMode ? (launcher.state.emoji.canType ? Language.tr("↵ Escribe y copia · Ctrl+↵: copiar y seguir · ← ↑ ↓ →: moverse · Tab: categoría · Alt+0–5: tono de piel · Esc: cerrar", "↵ Types and copies · Ctrl+↵: copy and stay · ← ↑ ↓ →: move · Tab: category · Alt+0–5: skin tone · Esc: close") : Language.tr("↵ Copia y cierra · Ctrl+↵: copiar y seguir · ← ↑ ↓ →: moverse · Tab: categoría · Alt+0–5: tono de piel · Esc: cerrar", "↵ Copies and closes · Ctrl+↵: copy and stay · ← ↑ ↓ →: move · Tab: category · Alt+0–5: skin tone · Esc: close")) : launcher.translating ? Language.tr("↵ Copia la traducción y cierra · Ctrl+C: copiar sin cerrar · Seleccionar copia esa parte · Ctrl+S: intercambiar · Ctrl+O / Ctrl+Shift+O: idioma · Esc: volver", "↵ Copies the translation and closes · Ctrl+C: copy without closing · Selecting copies that part · Ctrl+S: swap · Ctrl+O / Ctrl+Shift+O: language · Esc: back") : launcher.universal.indexing ? Language.tr("Indexando ", "Indexing ")+launcher.universal.indexedCount+Language.tr(" archivos · ya puedes buscar", " files · search is available") : Language.tr("↵ Abrir · ↓ y Espacio: vista previa · Ctrl+R: mostrar · Esc: volver", "↵ Open · ↓ then Space: preview · Ctrl+R: reveal · Esc: back"))
             textFormat:Text.PlainText;color:launcher.universal.error ? launcher.inkAccent : launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:10;elide:Text.ElideMiddle;verticalAlignment:Text.AlignVCenter
         }
