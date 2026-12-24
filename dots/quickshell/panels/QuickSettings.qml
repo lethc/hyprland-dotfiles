@@ -22,6 +22,8 @@ PanelWindow {
     required property string memory
     required property var desktop
     required property var launcherState
+    // Shared ScreenRecorderState.
+    property var recorder: null
     required property var updates
     required property var vpn
     readonly property var adapter: Bluetooth.defaultAdapter
@@ -158,8 +160,10 @@ PanelWindow {
             d.subtitle = seconds ? Language.tr("Encendido hace ", "Up for ") + awake : Language.tr("Tu cuenta", "Your account");
             break;
         case "record":
-            d.enabled=launcherState.apps.some(app=>/obsproject|^obs(?:$|[.-])/i.test(app.id));
-            d.subtitle=d.enabled?"OBS Studio":Language.tr("Grabador no disponible", "Recorder unavailable");
+            d.enabled = !!recorder;
+            d.active = !!recorder?.active;
+            d.icon = d.active ? "stop_circle" : "screen_record";
+            d.subtitle = recorder?.running ? recorder.time : d.active ? recorder.summary : Language.tr("Pantalla, área o ventana", "Screen, area or window");
             break;
         case "network":
             d.active = status.wifi === true;
@@ -306,10 +310,14 @@ PanelWindow {
             return;
         }
         switch (id) {
-        case "record":{
-            const app=launcherState.apps.find(app=>/obsproject|^obs(?:$|[.-])/i.test(app.id));
-            if(app){visible=false;launcherState.launch(app);}break;
-        }
+        case "record":
+            if (recorder.active)
+                recorder.stop();
+            else {
+                shown = false;
+                systemRequested(id);
+            }
+            break;
         case "screenshot":
             visible=false;captureDelay.restart();break;
         case "search":

@@ -1,8 +1,8 @@
 .pragma library
 
-var nativeBar = ["vpn","bluetooth","sunset","battery","ram","disk","cpu","network-speed","updates","theme","power","volume","network","settings","clock","presentation"];
+var nativeBar = ["vpn","bluetooth","sunset","battery","ram","disk","cpu","network-speed","record","updates","theme","power","volume","network","settings","clock","presentation"];
 // Native slot identities remain stable when optional controls are added again.
-var barDefaults = ["sunset","vpn","ram","disk","cpu","network-speed","updates","volume","battery","bluetooth","network","settings","clock"];
+var barDefaults = ["sunset","vpn","ram","disk","cpu","network-speed","record","updates","volume","battery","bluetooth","network","settings","clock"];
 var panelDefaults = ["account","power","network","microphone","media","vpn","notifications","brightness","volume","theme","colour-mode","lock","language","system","presentation"];
 var defaultShapes = {system:"pill"};
 // Widths of 1, 2 (pill and square), 3 and 4 of the four panel columns.
@@ -20,9 +20,12 @@ function shape(snapshot,id,meta) {
     return shapes.includes(value) ? value : "circle";
 }
 // The account tile arrived after orders had been saved: it leads, with power
-// beside it, until either is moved.
+// beside it, until either is moved. The recorder did too: it goes before the updates.
 function seeded(snapshot,place) {
-    if(place!=="panel")return snapshot.barOrder || barDefaults;
+    if(place!=="panel"){
+        const bar=snapshot.barOrder || barDefaults, updates=bar.indexOf("updates");
+        return bar.includes("record") || updates<0 ? bar : bar.slice(0,updates).concat("record",bar.slice(updates));
+    }
     const saved=snapshot.order || panelDefaults;
     return saved.includes("account") ? saved : ["account","power"].concat(saved.filter(id=>id!=="power"));
 }

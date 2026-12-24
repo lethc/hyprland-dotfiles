@@ -22,6 +22,8 @@ Rectangle {
     property var desktop: null
     // Shared AudioCaptureState: who records audio.
     property var capture: null
+    // Shared ScreenRecorderState.
+    property var recorder: null
     readonly property var colors: DesktopStyle.i3Colors
     readonly property string output: barWindow.screen?.name ?? ""
     readonly property bool monitorFocused: barWindow.isFocused
@@ -54,7 +56,8 @@ Rectangle {
     readonly property var defaultKeys: blockKeys.concat(trayKeys)
     readonly property var savedKeys: BarLayout.arrange(defaultKeys, "i3", output)
     readonly property string recordingKey: "i3:" + Defaults.recording
-    readonly property var orderedKeys: Defaults.withRecording(savedKeys, !!capture?.recording, "i3:volume", trayKeys, recordingKey)
+    readonly property string recorderKey: "i3:screen-recorder"
+    readonly property var orderedKeys: (recorder?.active ? [recorderKey] : []).concat(Defaults.withRecording(savedKeys, !!capture?.recording, "i3:volume", trayKeys, recordingKey))
     function columnFor(key) {
         return Math.max(0, orderedKeys.indexOf(key));
     }
@@ -144,6 +147,21 @@ Rectangle {
                     separated: I3.isBlock(root.previousKey(blockSlot.modelData))
                     onStatusRequested: (module, item) => root.statusRequested(module, item)
                 }
+            }
+        }
+
+        // Only while the screen is recorded, before everything; a click stops it.
+        BarReorderItem {
+            reorderKey: root.recorderKey
+            fixed: true
+            visible: !!root.recorder?.active
+            column: root.columnFor(reorderKey)
+            reorderSurface: right
+            Layout.leftMargin: root.gapBefore(reorderKey)
+            control: I3Block {
+                colors: root.colors
+                info: ({name: "screen-recorder", text: (root.recorder?.paused ? "‖ " : "■ ") + (root.recorder?.running ? root.recorder.time : "…"), color: root.recorder?.paused ? "degraded" : "bad"})
+                onStatusRequested: (module, item) => root.statusRequested(module, item)
             }
         }
 

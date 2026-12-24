@@ -8,6 +8,12 @@ El control **Bluetooth** tiene un icono propio en la barra (a la izquierda del W
 
 Mientras algo **graba audio** aparece un micrófono en el color de acento, parpadeando, justo a la derecha del control de volumen (esté donde esté) y en todos los estilos; en i3 es el bloque `● REC`. Desaparece en cuanto la grabación para o se pone en pausa, así que no forma parte del orden ni de la galería de controles. Un clic abre una ventana con cada aplicación (y la página, si el navegador la dice: «Zen · Meet»), qué escucha (micrófono o sonido del equipo), por qué dispositivo y su proceso. `services/AudioCaptureState.qml` lo lee de PipeWire: cuentan las aplicaciones con un enlace de grabación **activo**, no los medidores de nivel de un mezclador ni los filtros (supresión de ruido, bucles).
 
+### Grabar la pantalla
+
+El control **Grabar pantalla** está a la izquierda de las actualizaciones. Un clic abre su panel: esta pantalla, o un área o ventana (arrastrar, o pulsar una ventana; Esc cancela), con sonido del equipo, micrófono (apagado mientras no se active) y puntero. Las opciones se recuerdan en `state/screen-recorder.json`. Mientras graba, el control se vuelve rojo con el tiempo: un clic detiene y guarda, y el clic derecho abre el panel con **Pausar**. Si se quitó de la barra, aparece solo mientras graba; en i3 es el bloque `■ 0:42`. Los vídeos van a `~/Videos/Screencasts` (MP4, H.264 y AAC, 60 fps) y una notificación permite verlos o abrir su carpeta. Un área de una ventana es fija: no la sigue si se mueve.
+
+`scripts/screen-record.py` usa `gpu-screen-recorder` (y `slurp` para el área) en un proceso aparte, así que recargar la barra no corta el vídeo; mientras graba impide que la pantalla se atenúe o el equipo se suspenda. Cuenta lo que hace en `$XDG_RUNTIME_DIR/hypr-screen-record/state.json`, que lee `services/ScreenRecorderState.qml`. `qs ipc call screen-recorder start|pause|stop|toggle|status` sirve para un atajo de teclado. El micrófono parpadeante (arriba) no cuenta esta grabación, que ya tiene su control.
+
 ## Ubicación e instalación
 
 Los archivos viven en `~/.config/hypr/dots/quickshell`, junto al resto de dotfiles.
@@ -1148,8 +1154,8 @@ Los paneles Deepin usan gradientes de la paleta activa, radios menores, selecci�
 con acento sólido y controles rectangulares con sliders neutros. El calendario
 abre un panel horizontal con fecha grande; su botón permite volver a la vista
 completa de notificaciones/calendario. Ajustes rápidos conserva los controles y
-su edición, y añade accesos a captura, grabación con OBS Studio si está instalado, portapapeles
-y monitor del sistema. La grabación abre OBS; no comienza a grabar sin interacción.
+su edición, y añade accesos a captura, grabación de pantalla, portapapeles
+y monitor del sistema.
 No cambia el wallpaper, los temas de aplicaciones externas, ni las preferencias
 de los otros estilos. No requiere paquetes adicionales.
 

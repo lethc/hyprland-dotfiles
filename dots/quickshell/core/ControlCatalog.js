@@ -29,7 +29,7 @@ function base(english) {
       ["windows","Ventanas","Windows","grid_view","Sistema","circle"],
       ["settings","Ajustes rápidos","Quick settings","tune","Sistema","circle"],
       ["screenshot","Captura de pantalla","Screenshot","screenshot_region","Sistema","circle"],
-      ["record","Grabar pantalla","Screen recording","radio_button_checked","Sistema","circle"],
+      ["record","Grabar pantalla","Screen recording","screen_record","Sistema","circle"],
       ["clipboard","Portapapeles","Clipboard","content_paste","Sistema","circle"],
       ["search","Búsqueda universal","Universal search","search","Sistema","circle"]];
     const categories={"Conectividad":"Connectivity","Pantalla":"Display","Sistema":"System","Audio":"Audio","Sesión":"Session","Aplicaciones":"Applications"};

@@ -24,6 +24,8 @@ GridLayout {
     required property var bluetooth
     // Shared AudioCaptureState: who records audio.
     property var capture: null
+    // Shared ScreenRecorderState.
+    property var recorder: null
     required property var controlProvider
     signal detailsRequested(bool battery, var item)
     signal statsMenuRequested(var item)
@@ -40,6 +42,7 @@ GridLayout {
     signal vpnRequested
     signal bluetoothRequested(var item)
     signal recordingRequested(var item)
+    signal screenRecorderRequested(var item)
     signal calendarRequested(var item)
     signal notificationsRequested(var item)
     signal clockPointed(string tab)
@@ -60,7 +63,8 @@ GridLayout {
         }
     }
     function showControl(id) {
-        return (id === "presentation" && PresentationMode.active) || ControlCenter.inBar(id, barWindow.screen.name);
+        // What is on can be turned off from here, also where its control is not in the bar.
+        return (id === "presentation" && PresentationMode.active) || (id === "record" && !!recorder?.active) || ControlCenter.inBar(id, barWindow.screen.name);
     }
     readonly property var extraControls: ControlCenter.barIdsFor(barWindow.screen.name).filter(id => !Defaults.status.includes(id))
     readonly property var defaultKeys: {
@@ -598,6 +602,42 @@ GridLayout {
                     color: Theme.muted
                     font: rateWidth.font
                 }
+            }
+        }
+    }
+    // A click opens its panel, or stops the recording; right click always opens the panel.
+    BarReorderItem {
+        reorderKey: "record"
+        visible: status.showControl("record")
+        column: status.columnFor(reorderKey)
+        reorderSurface: status
+        onDropped: (key, positionX) => status.drop(key, positionX)
+        control: BarCell {
+            id: recorderTile
+            readonly property bool on: !!status.recorder?.active
+            readonly property bool running: !!status.recorder?.running
+            readonly property bool paused: !!status.recorder?.paused
+            anchors.verticalCenter: parent.verticalCenter
+            icon: !on ? "screen_record" : paused ? "pause_circle" : "stop_circle"
+            label: running ? status.recorder.time : ""
+            emphasized: on
+            ink: !on ? Theme.text : paused ? Theme.orange : Theme.red
+            hoverInk: ink
+            // As wide as any time with those digits.
+            implicitWidth: running ? iconSize + (tiled ? 3 : 4) + Math.ceil(recorderTime.advanceWidth) + padding * 2 : tiled ? 18 : implicitHeight
+            tooltipText: !on ? Language.tr("Grabar pantalla", "Record the screen")
+                : running ? (paused ? Language.tr("Grabación en pausa", "Recording paused") : Language.tr("Grabando la pantalla", "Recording the screen")) + " · " + status.recorder.summary
+                    + "\n" + Language.tr("Clic: detener y guardar · Clic derecho: más opciones", "Click: stop and save · Right-click: more options")
+                : status.recorder.summary
+            Accessible.name: tooltipText
+            interactive: true
+            secondaryClick: true
+            onClicked: on ? status.recorder.stop() : status.screenRecorderRequested(recorderTile)
+            onRightClicked: status.screenRecorderRequested(recorderTile)
+            TextMetrics {
+                id: recorderTime
+                font.family: Appearance.uiFont; font.pixelSize: recorderTile.textSize; font.weight: recorderTile.tiled ? Font.Bold : Font.Medium
+                text: recorderTile.label.replace(/[0-9]/g, "0")
             }
         }
     }

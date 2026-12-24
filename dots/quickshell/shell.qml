@@ -21,6 +21,7 @@ ShellRoot {
     signal toggleSettings
     signal toggleBluetooth
     signal toggleRecording
+    signal toggleScreenRecorder
     signal openSettings(string page)
     signal closeSettings
     signal toggleShortcuts
@@ -82,6 +83,10 @@ ShellRoot {
     }
     AudioCaptureState {
         id: captureState
+        announced: screenRecorder.active ? "gpu-screen-recorder" : ""
+    }
+    ScreenRecorderState {
+        id: screenRecorder
     }
     IdleRecovery {
         enabled: startup.ready
@@ -204,6 +209,18 @@ ShellRoot {
         }
         // Their popup, on the focused monitor; nothing to open while nobody records.
         function toggle(): void { if (captureState.recording) shell.toggleRecording(); }
+    }
+    IpcHandler {
+        target: "screen-recorder"
+        function status(): string {
+            return JSON.stringify({phase: screenRecorder.phase, time: screenRecorder.time, summary: screenRecorder.summary, last: screenRecorder.last, options: screenRecorder.options});
+        }
+        // Its panel, on the focused monitor.
+        function toggle(): void { shell.toggleScreenRecorder(); }
+        // Records the focused monitor (or asks for the area) with the options left in the panel.
+        function start(): void { screenRecorder.start(Hyprland.focusedMonitor?.name || ""); }
+        function pause(): void { screenRecorder.pause(); }
+        function stop(): void { screenRecorder.stop(); }
     }
     IpcHandler {
         target: "language"
@@ -330,6 +347,7 @@ ShellRoot {
             vpn: vpnState
             bluetooth: bluetoothState
             capture: captureState
+            recorder: screenRecorder
         }
     }
     Variants {

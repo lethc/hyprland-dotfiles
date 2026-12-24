@@ -9,7 +9,7 @@ TestCase {
     }
     function test_reference_right_order_and_new_tray() {
         const chat = Defaults.tray[0];
-        compare(Defaults.right(["tray:new", chat]), [chat, "tray:new"].concat(["sunset", "vpn", "ram", "disk", "cpu", "network-speed", "updates", "volume", "battery", "bluetooth", "network", "settings", "presentation", "clock", "theme", "power"]));
+        compare(Defaults.right(["tray:new", chat]), [chat, "tray:new"].concat(["sunset", "vpn", "ram", "disk", "cpu", "network-speed", "record", "updates", "volume", "battery", "bluetooth", "network", "settings", "presentation", "clock", "theme", "power"]));
     }
     function test_blueberry_tray_icon_is_hidden() {
         verify(Defaults.trayHidden({id: "BlueBerry"}));

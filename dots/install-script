@@ -382,7 +382,7 @@ python3 "${HOME}/.config/hypr/theme/ensure-hyprbars-hover.py" || exit 1
 # yay -S --noconfirm --answerclean All --answerdiff None hyprland cpio meson cmake hyprland-qtutils xdg-desktop-portal-hyprland xdg-desktop-portal-gtk hyprlock hypridle hyprpicker
 
 # JQ is really important for my scripts
-yay -S --noconfirm --answerclean All --answerdiff None jq nm-connection-editor acpi nwg-look nwg-displays grim slurp
+yay -S --noconfirm --answerclean All --answerdiff None jq nm-connection-editor acpi nwg-look nwg-displays grim slurp gpu-screen-recorder
 
 # SCREENSHOT script: grim slurp
 # ASK

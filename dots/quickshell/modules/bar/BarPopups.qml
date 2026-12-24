@@ -24,6 +24,7 @@ Scope {
     required property var vpn
     required property var bluetooth
     required property var capture
+    required property var recorder
 
     function openUniversal(query="") {
         hidePanels([quickSettings,notificationCenter,powerMenu,themePopup,trayMenu,cpuPopup, ramPopup, diskPopup, networkPopup,batteryPopup, bluetoothPopup]);
@@ -95,6 +96,7 @@ Scope {
             scriptMenu.cancel();
         updatesPopup.visible = false;
         recordingPopup.visible = false;
+        screenRecorderPopup.visible = false;
         updatesMenu.visible = false;
         statsMenu.visible = false;
         clockMenu.visible = false;
@@ -340,6 +342,17 @@ Scope {
         hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, bluetoothPopup, notificationCenter, powerMenu, taskMenu]);
         recordingPopup.positionX = item.mapToItem(barWindow.contentItem, item.width - recordingPopup.implicitWidth, 0).x;
         recordingPopup.visible = !wasVisible;
+    }
+    function toggleScreenRecorder(item) {
+        const wasVisible = screenRecorderPopup.visible;
+        hidePanels([appLauncher, windowSwitcher, shortcutGuide, quickSettings, themePopup, trayMenu, archLogoMenu, cpuPopup, ramPopup, diskPopup, networkPopup, batteryPopup, bluetoothPopup, notificationCenter, powerMenu, taskMenu]);
+        screenRecorderPopup.positionX = item.mapToItem(barWindow.contentItem, item.width - screenRecorderPopup.implicitWidth, 0).x;
+        screenRecorderPopup.visible = !wasVisible;
+    }
+    ScreenRecorderPopup {
+        id: screenRecorderPopup
+        barWindow: popups.barWindow
+        recorder: popups.recorder
     }
     RecordingPopup {
         id: recordingPopup
@@ -594,6 +607,10 @@ Scope {
             if (popups.barWindow.isFocused)
                 popups.toggleRecording(popups.barWindow.contentItem);
         }
+        function onToggleScreenRecorder() {
+            if (popups.barWindow.isFocused)
+                popups.toggleScreenRecorder(popups.barWindow.contentItem);
+        }
         function onToggleWindows() {
             appSwitcher.visible=false;
             if (scriptMenu.opened)
@@ -660,6 +677,7 @@ Scope {
         desktop: popups.desktop
         launcherState: popups.launcherState
         updates: popups.updates
+        recorder: popups.recorder
         sunset: popups.barWindow.sunset
         vpn: popups.vpn
 
@@ -677,6 +695,10 @@ Scope {
             }
             if (id === "clock") {
                 popups.toggleCalendar(popups.barWindow.contentItem);
+                return;
+            }
+            if (id === "record") {
+                popups.toggleScreenRecorder(popups.barWindow.contentItem);
                 return;
             }
             if (id === "updates") {
