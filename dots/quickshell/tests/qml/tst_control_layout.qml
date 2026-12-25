@@ -18,6 +18,8 @@ TestCase {
         compare(Controls.order({},ids,"panel"),["account","power","network","microphone","media","vpn","notifications","brightness","volume","theme","colour-mode","lock","language","system","presentation"]);
         compare(Controls.location({},"power"),"panel");compare(Controls.location({},"theme"),"panel");
         compare(Controls.location({},"bluetooth"),"bar");
+        // There to be added, and nowhere until then.
+        verify(ids.includes("wallpaper"));compare(Controls.location({},"wallpaper"),"gallery");
         compare(Controls.shape({},"system",Catalog.base(false).find(c=>c.id==="system")),"pill");
         const custom={controls:{power:{location:"bar"},theme:{location:"both"},system:{shape:"circle"}}};
         compare(Controls.location(custom,"power"),"bar");compare(Controls.location(custom,"theme"),"both");

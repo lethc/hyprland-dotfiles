@@ -192,6 +192,9 @@ PanelWindow {
             d.subtitle = d.active ? Language.tr("Oscuro", "Dark") : Language.tr("Claro", "Light");
             d.enabled = !Theme.busy;
             break;
+        case "wallpaper":
+            d.subtitle = Language.tr("Elegir imagen", "Choose image");
+            break;
         case "language":
             d.subtitle = Language.displayName;
             d.details = true;

@@ -693,6 +693,10 @@ Scope {
                 windowSwitcher.visible = true;
                 return;
             }
+            if (id === "wallpaper") {
+                popups.toggleWallpaperPicker();
+                return;
+            }
             if (id === "clock") {
                 popups.toggleCalendar(popups.barWindow.contentItem);
                 return;
