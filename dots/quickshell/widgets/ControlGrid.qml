@@ -15,9 +15,14 @@ Item {
     // While a corner is being dragged: {id, shape} and the box it would take
     // after release, which is not always where the control is now.
     property var resizing: null
-    readonly property var landing: resizing ? Layout.pack(entries.map(entry => entry.id === resizing.id ? {id: entry.id, shape: resizing.shape} : entry), width).boxes.find(box => box.id === resizing.id) ?? null : null
+    // While a control is carried over the grid: the others make room for it, and `landing` is its place.
+    property string movingId: ""
+    property string movingShape: "circle"
+    property string movingBefore: ""
+    readonly property var settled: movingId ? Layout.pack(Layout.placed(entries, {id: movingId, shape: movingShape}, movingBefore), width) : arrangement
+    readonly property var landing: movingId ? settled.boxes.find(box => box.id === movingId) : resizing ? Layout.pack(entries.map(entry => entry.id === resizing.id ? {id: entry.id, shape: resizing.shape} : entry), width).boxes.find(box => box.id === resizing.id) ?? null : null
     readonly property real cell: (width - 24) / 4
-    height: landing ? Math.max(arrangement.height, landing.y + landing.height) : arrangement.height
+    height: landing ? Math.max(arrangement.height, settled.height, landing.y + landing.height) : arrangement.height
     signal triggered(string id)
     signal detailsRequested(string id)
     signal menuRequested(string id)
@@ -60,21 +65,6 @@ Item {
                 return tiles.itemAt(i);
         return null;
     }
-    function currentBoxes() {
-        const result = [];
-        for (let i = 0; i < tiles.count; i++) {
-            const tile = tiles.itemAt(i);
-            if (tile)
-                result.push({
-                    id: tile.controlId,
-                    x: tile.x,
-                    y: tile.y,
-                    width: tile.width,
-                    height: tile.height
-                });
-        }
-        return result;
-    }
     onEntriesChanged: {
         resizing = null;
         synchronize();
@@ -100,7 +90,9 @@ Item {
         ControlTile {
             id: tile
             required property string entryId
-            readonly property var box: grid.arrangement.boxes.find(b => b.id === entryId) || ({
+            // The carried one stays, unseen, under the pointer that holds it.
+            vacated: grid.movingId === entryId
+            readonly property var box: (vacated ? grid.arrangement : grid.settled).boxes.find(b => b.id === entryId) || ({
                     x: 0,
                     y: 0,
                     width: 1,
@@ -119,14 +111,14 @@ Item {
             onWidthChanged: Qt.callLater(grid.notifyGeometry)
             onHeightChanged: Qt.callLater(grid.notifyGeometry)
             Behavior on x {
-                enabled: grid.ready && grid.visible
+                enabled: grid.ready && grid.visible && !tile.vacated
                 NumberAnimation {
                     duration: 220
                     easing.type: Easing.OutCubic
                 }
             }
             Behavior on y {
-                enabled: grid.ready && grid.visible
+                enabled: grid.ready && grid.visible && !tile.vacated
                 NumberAnimation {
                     duration: 220
                     easing.type: Easing.OutCubic
@@ -145,14 +137,22 @@ Item {
             onDragEnd: (item, x, y) => grid.dragEnd(item, x, y)
         }
     }
-    // The empty cells, and over them the space the control is about to take.
+    // The space a control is about to take, over the empty cells when it is being resized.
     Item {
+        id: preview
+        // It appears in its place, and only then moves from one to another.
+        property bool gliding: false
+        onVisibleChanged: {
+            gliding = false;
+            if (visible)
+                Qt.callLater(() => gliding = visible);
+        }
         objectName: "resize-preview"
         anchors.fill: parent
         z: 10
         visible: grid.landing !== null
         Repeater {
-            model: grid.landing ? Math.ceil((grid.height + 8) / (grid.cell + 8)) * 4 : 0
+            model: grid.resizing ? Math.ceil((grid.height + 8) / (grid.cell + 8)) * 4 : 0
             Rectangle {
                 required property int index
                 x: (index % 4) * (grid.cell + 8)
@@ -179,11 +179,12 @@ Item {
             color: Theme.alpha(Theme.accent, .45)
             border.width: 3
             border.color: Theme.accent
-            Behavior on x { NumberAnimation { duration: 120 } }
-            Behavior on y { NumberAnimation { duration: 120 } }
-            Behavior on width { NumberAnimation { duration: 120 } }
-            Behavior on height { NumberAnimation { duration: 120 } }
+            Behavior on x { enabled: preview.gliding; NumberAnimation { duration: 120 } }
+            Behavior on y { enabled: preview.gliding; NumberAnimation { duration: 120 } }
+            Behavior on width { enabled: preview.gliding; NumberAnimation { duration: 120 } }
+            Behavior on height { enabled: preview.gliding; NumberAnimation { duration: 120 } }
             Rectangle {
+                visible: grid.resizing !== null
                 anchors.centerIn: parent
                 width: size.implicitWidth + 18
                 height: size.implicitHeight + 8

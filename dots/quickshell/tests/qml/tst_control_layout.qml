@@ -98,6 +98,33 @@ TestCase {
         compare(Controls.dropTarget(regions,2100,491).place,"gallery");
         compare(Controls.dropTarget(regions,1900,500).place,"gallery");
     }
+    function test_a_carried_control_lands_where_the_pointer_is() {
+        // Cells of 80 with gaps of 8: four circles fill the first row, and a pill and two more the second.
+        const items=[["a","circle"],["b","circle"],["c","circle"],["d","circle"],["e","pill"],["f","circle"],["g","circle"]].map(([id,shape])=>({id,shape}));
+        const at=(id,x,y)=>Controls.landing(items,344,items.find(i=>i.id===id),x,y);
+        const order=(id,x,y)=>Controls.placed(items,items.find(i=>i.id===id),at(id,x,y).before).map(i=>i.id).join("");
+        // Forwards and backwards it takes the cell it is over, also the last one.
+        compare(at("a",216,40).box.x,176);compare(order("a",216,40),"bcadefg");
+        compare(at("d",40,40).box.x,0);compare(order("d",40,40),"dabcefg");
+        compare(at("a",304,128).before,"");compare(order("a",304,128),"bcdefga");
+        // Over its own place, or close to it, nothing changes.
+        for(const item of items){const box=Controls.pack(items,344).boxes.find(b=>b.id===item.id);
+            const same=Controls.landing(items,344,item,box.x+box.width/2+9,box.y+box.height/2-9);
+            compare(same.box,box);compare(Controls.placed(items,item,same.before),items);}
+        // One that comes from the gallery or the bar, and the first one of an empty panel.
+        const fresh=Controls.landing(items,344,{id:"new",shape:"wide"},170,128);
+        compare(fresh.box,{id:"new",x:0,y:88,width:344,height:80});
+        compare(Controls.landing([],344,{id:"new",shape:"circle"},300,300).box.x,0);
+    }
+    function test_the_panel_keeps_the_order_that_was_shown_with_unsaved_controls() {
+        const saved={version:1,controls:{},order:["account","power","network"]};
+        const ids=["account","power","network","media","lock"];
+        const last=Controls.enterPanel(saved,ids,"power","",null);
+        compare(Controls.order(last,ids,"panel"),["account","network","media","lock","power"]);
+        const middle=Controls.enterPanel(saved,ids,"account","lock",null);
+        compare(Controls.order(middle,ids,"panel"),["power","network","media","account","lock"]);
+        compare(saved.order.length,3);
+    }
     function test_resize_gesture_and_bilingual_registry() {
         compare(Controls.resizeShape(80,80,80),"circle");compare(Controls.resizeShape(168,168,80),"square");
         compare(Controls.resizeShape(168,80,80),"pill");compare(Controls.resizeShape(256,80,80),"triple");

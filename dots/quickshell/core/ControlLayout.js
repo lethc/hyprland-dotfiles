@@ -78,10 +78,32 @@ function dropTarget(regions,x,y) {
     for(const output of Object.keys(regions))if(contains(regions[output].panel,x,y))return {place:"panel",output};
     return {place:"gallery",output:""};
 }
-function nearest(boxes,x,y,ignore) {
-    const candidates=(boxes||[]).filter(b=>b.id!==ignore);
-    candidates.sort((a,b)=>Math.hypot(x-a.x-a.width/2,y-a.y-a.height/2)-Math.hypot(x-b.x-b.width/2,y-b.y-b.height/2));
-    return candidates[0]?.id || "";
+// The same controls with one of them, or a new one, ahead of another; last when `before` is "".
+function placed(items,item,before) {
+    const values=items.filter(other=>other.id!==item.id), index=values.findIndex(other=>other.id===before);
+    values.splice(index<0 ? values.length : index,0,item);
+    return values;
+}
+// Where a control carried over the grid would land: of the places it can take, the one closest to
+// the pointer and, among equals, the one that moves the fewest of the others.
+function landing(items,width,item,x,y) {
+    const resting={};
+    pack(items,width).boxes.forEach(box=>resting[box.id]=box);
+    const own=items.findIndex(other=>other.id===item.id), ids=items.map(other=>other.id).filter(id=>id!==item.id).concat("");
+    let best=null;
+    // Its own place goes first: another one that looks the same must not change the order.
+    for(const before of own<0 ? ids : [ids[own]].concat(ids)) {
+        const boxes=pack(placed(items,item,before),width).boxes, box=boxes.find(b=>b.id===item.id);
+        const away=Math.hypot(x-box.x-box.width/2,y-box.y-box.height/2);
+        const moved=boxes.filter(b=>b.x!==resting[b.id]?.x || b.y!==resting[b.id]?.y).length;
+        if(!best || away<best.away-.5 || away<best.away+.5 && moved<best.moved)best={before,box,away,moved};
+    }
+    return {before:best.before,box:best.box};
+}
+// Puts a control in the panel, also counting the ones there whose place was never saved.
+function enterPanel(snapshot,panelIds,id,before,meta) {
+    const whole=[...new Set(seeded(snapshot,"panel").concat(panelIds))];
+    return move(Object.assign({},snapshot,{order:whole}),id,"panel",before,meta);
 }
 function resizeShape(width,height,unit) {
     const columns=Math.max(1,Math.round((width+8)/(unit+8)));

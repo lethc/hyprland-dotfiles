@@ -14,6 +14,8 @@ Item {
     property bool previewOnly: false
     readonly property bool deepinFace: DesktopStyle.deepin && !editing && !previewOnly && !ghost && !info.avatar
     property bool ghost: false
+    // Carried elsewhere in the grid, while the others already take this place.
+    property bool vacated: false
     property bool geometryReady: false
     readonly property bool animateGeometry: geometryReady && visible && !previewOnly && !ghost
     Component.onCompleted: Qt.callLater(() => geometryReady = true)
@@ -53,7 +55,7 @@ Item {
     // The other horizontal ones show their state on the disc behind the icon, not on the glass.
     readonly property bool badged: horizontal && !strip && !info.avatar
     readonly property bool appSquare: shape === "square" && info.kind === "app"
-    opacity: !ghost && ControlCenter.drag?.id === controlId ? .3 : 1
+    opacity: !ghost && ControlCenter.drag?.id === controlId ? (vacated ? 0 : .3) : 1
     Accessible.name: info.name || controlId
     Accessible.role: Accessible.Button
     Item {

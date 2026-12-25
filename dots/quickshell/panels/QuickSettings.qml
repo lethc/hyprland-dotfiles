@@ -438,13 +438,12 @@ PanelWindow {
             width: 0,
             height: 0
         });
-        ControlCenter.setRegion(screen.name, "boxes", controlGrid.currentBoxes().map(b => ({
-                    id: b.id,
-                    x: origin.x + p.x + b.x,
-                    y: origin.y + p.y + b.y - controls.contentY,
-                    width: b.width,
-                    height: b.height
-                })));
+        ControlCenter.setRegion(screen.name, "grid", {
+            x: origin.x + p.x,
+            y: origin.y + p.y - controls.contentY,
+            width: controlGrid.width,
+            height: controlGrid.height
+        });
     }
     // Do not steal the bar's native pointer grab while it is dragging into this surface.
     // Keep native keyboard interactivity stable while the button is held.
@@ -558,6 +557,9 @@ PanelWindow {
             focus: true
             BarReveal {
                 shown: panel.shown
+                // Measured on the way in, the drop places would stay a few pixels off.
+                onProgressChanged: if (progress === 1)
+                    panel.updateRegions()
             }
             GlassSurface {
                 anchors.fill:parent
@@ -618,6 +620,8 @@ PanelWindow {
                 target: controls
                 key: panel.viewKey
                 forward: panel.viewForward
+                onProgressChanged: if (progress === 1)
+                    panel.updateRegions()
             }
             Flickable {
                 id: controls
@@ -642,6 +646,10 @@ PanelWindow {
                     entries: panel.items
                     provider: panel
                     editing: ControlCenter.editing
+                    readonly property var landing: ControlCenter.drag?.landing?.output === panel.screen.name ? ControlCenter.drag.landing : null
+                    movingId: landing ? ControlCenter.drag.id : ""
+                    movingShape: landing ? ControlCenter.shape(ControlCenter.drag.id) : "circle"
+                    movingBefore: landing?.before ?? ""
                     onGeometryChanged: panel.updateRegions()
                     onTriggered: id => panel.trigger(id)
                     onDetailsRequested: id => panel.details(id)
@@ -928,6 +936,10 @@ PanelWindow {
             }
         }
         ControlTile {
+            id: carried
+            // Smaller over the grid, so that the place it is about to take shows around it.
+            scale: ControlCenter.drag?.landing ? .6 : 1
+            Behavior on scale { NumberAnimation { duration: 120 } }
             visible: ControlCenter.drag !== null && ControlCenter.drag.output === panel.screen.name
             enabled: false
             z: 1000
@@ -939,6 +951,35 @@ PanelWindow {
             shape: "circle"
             controlId: ControlCenter.drag?.id || ""
             info: panel.dataFor(controlId)
+        }
+        // Away from the grid there is no place to mark: say what letting go would do.
+        Rectangle {
+            objectName: "drop-effect"
+            readonly property string label: ({
+                    bar: Language.tr("A la barra", "To the bar"),
+                    gallery: Language.tr("A la galería", "To the gallery"),
+                    locked: Language.tr("No se moverá: la barra está bloqueada", "It will not move: the bar is locked"),
+                    none: Language.tr("No se moverá", "It will not move")
+                })[ControlCenter.dragEffect] || ""
+            readonly property real below: carried.y + carried.height + 8
+            visible: carried.visible && label.length > 0
+            z: 1000
+            x: Math.max(8, Math.min(panel.width - width - 8, carried.x + (carried.width - width) / 2))
+            y: below + height + 8 > panel.height ? carried.y - height - 8 : below
+            width: effectText.implicitWidth + 20
+            height: effectText.implicitHeight + 10
+            radius: DesktopStyle.i3 ? 0 : (DesktopStyle.kali ? 4 : height / 2)
+            color: Theme.background
+            border.width: 1
+            border.color: Theme.alpha(Theme.text, .35)
+            Text {
+                id: effectText
+                anchors.centerIn: parent
+                text: parent.label
+                color: Theme.text
+                font.family: Appearance.uiFont
+                font.pixelSize: 12
+            }
         }
     }
 

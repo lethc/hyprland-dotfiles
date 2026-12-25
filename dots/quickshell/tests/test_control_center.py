@@ -83,6 +83,12 @@ TestCase {
   id:grid;x:550;y:100;width:344;editing:true;provider:fakeProvider
   entries:[{id:"first",shape:"circle"},{id:"second",shape:"circle"}]
  }
+ ControlGrid {
+  id:shown;width:344;visible:false;provider:fakeProvider
+  entries:ControlCenter.panelIds.map(id=>({id,shape:ControlCenter.shape(id)}))
+  readonly property var spot:ControlCenter.drag?.landing||null
+  movingId:spot?ControlCenter.drag.id:"";movingShape:spot?ControlCenter.shape(ControlCenter.drag.id):"circle";movingBefore:spot?spot.before:""
+ }
  ControlTile {
   id:volumeTile;x:100;y:500;width:344;height:80;controlId:"volume";shape:"wide"
   info:({name:"Volume",icon:"volume_up",slider:true,value:50});editing:false
@@ -587,6 +593,54 @@ TestCase {
   ControlCenter.setRegion("eDP-1","panel",{x:2100,y:291,width:400,height:500});
   ControlCenter.beginDrag("volume","bar","eDP-1",1950,166);ControlCenter.finishDrag(2200,341);
   tryVerify(()=>ControlCenter.location("volume")==="panel");
+ }
+ function test_carrying_a_control_shows_its_place_and_drops_it_there(){
+  const ids=ControlCenter.panelIds,origin={x:2100,y:300};
+  ControlCenter.setRegion("eDP-1","panel",{x:origin.x,y:origin.y,width:344,height:800});
+  ControlCenter.setRegion("eDP-1","grid",{x:origin.x,y:origin.y,width:344,height:800});
+  shown.visible=true;
+  tryVerify(()=>findChild(shown,"control-material")!==null);
+  const preview=findChild(shown,"resize-preview"),mark=findChild(shown,"resize-footprint"),size=findChild(shown,"resize-size");
+  const tileOf=id=>shown.itemFor(id),boxOf=id=>shown.arrangement.boxes.find(b=>b.id===id);
+  verify(!preview.visible);
+  const lock=boxOf("lock"),target=boxOf("microphone"),before=JSON.stringify(ControlCenter.snapshot);
+  ControlCenter.beginDrag("lock","panel","eDP-1",origin.x+lock.x+40,origin.y+lock.y+40);
+  compare(ControlCenter.dragEffect,"panel");verify(preview.visible);compare(mark.box.x,lock.x);compare(mark.box.y,lock.y);
+  compare(mark.x,lock.x);compare(mark.y,lock.y);verify(!size.visible);
+  compare(tileOf("lock").opacity,0);
+  ControlCenter.updateDrag(origin.x+target.x+40,origin.y+target.y+40);
+  // Marked under the pointer; the others give way, and the carried one stays where its grab is.
+  compare(mark.box.x,target.x);compare(mark.box.y,target.y);
+  tryCompare(mark,"x",target.x);tryCompare(mark,"y",target.y);
+  tryVerify(()=>tileOf("microphone").x!==target.x||tileOf("microphone").y!==target.y);
+  compare(tileOf("lock").x,lock.x);compare(tileOf("lock").y,lock.y);
+  compare(JSON.stringify(ControlCenter.snapshot),before);
+  // Outside, everything returns and only the effect is told.
+  ControlCenter.updateDrag(1500,900);
+  verify(!preview.visible);compare(ControlCenter.dragEffect,"gallery");compare(tileOf("lock").opacity,.3);
+  tryVerify(()=>tileOf("microphone").x===target.x&&tileOf("microphone").y===target.y);
+  ControlCenter.updateDrag(origin.x+target.x+40,origin.y+target.y+40);
+  ControlCenter.finishDrag(origin.x+target.x+40,origin.y+target.y+40);
+  tryCompare(ControlCenter,"drag",null);
+  compare(boxOf("lock").x,target.x);compare(boxOf("lock").y,target.y);
+  compare(tileOf("lock").x,target.x);compare(tileOf("lock").y,target.y);compare(tileOf("lock").opacity,1);
+  verify(!preview.visible);compare(ControlCenter.panelIds.length,ids.length);
+  shown.visible=false;
+ }
+ function test_effect_of_letting_go(){
+  ControlCenter.setRegion("eDP-1","bar",{x:1920,y:156,width:1366,height:24});
+  ControlCenter.setRegion("eDP-1","panel",{x:2100,y:300,width:344,height:800});
+  ControlCenter.setRegion("eDP-1","grid",{x:2100,y:300,width:344,height:800});
+  compare(ControlCenter.dragEffect,"");
+  ControlCenter.beginDrag("volume","panel","eDP-1",2200,170);compare(ControlCenter.dragEffect,"locked");
+  ControlCenter.updateDrag(1000,900);compare(ControlCenter.dragEffect,"locked");
+  BarLayout.unlocked=true;compare(ControlCenter.dragEffect,"gallery");
+  ControlCenter.updateDrag(2200,170);compare(ControlCenter.dragEffect,"bar");
+  ControlCenter.cancelDrag();
+  ControlCenter.beginDrag("screenshot","gallery","eDP-1",1000,900);compare(ControlCenter.dragEffect,"none");
+  verify(!ControlCenter.drag.landing);
+  ControlCenter.updateDrag(2200,400);compare(ControlCenter.dragEffect,"panel");compare(ControlCenter.drag.landing.output,"eDP-1");
+  ControlCenter.cancelDrag();compare(ControlCenter.dragEffect,"");
  }
  function test_drop_just_below_the_thin_bar_is_accepted(){
   BarLayout.unlocked=true;

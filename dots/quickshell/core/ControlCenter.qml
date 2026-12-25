@@ -256,17 +256,47 @@ Scope {
             output,
             x,
             y,
+            landing: null,
             token: ++dragSerial
         };
+        updateDrag(x, y);
         // A pointer gesture alone must not enter edit mode and unlock the bar.
         dragStarted(output);
     }
     function updateDrag(x, y) {
-        if (drag)
-            drag = Object.assign({}, drag, {
-                x,
-                y
-            });
+        if (!drag)
+            return;
+        const target = destination(x, y);
+        // Only the pointer changes it: the controls that make room must not.
+        const grid = target.place === "panel" && !barLocked(drag, target) ? regions[target.output]?.grid : null;
+        const spot = grid ? Layout.landing(panelIds.map(id => ({
+                    id,
+                    shape: shape(id)
+                })), grid.width, {
+            id: drag.id,
+            shape: shape(drag.id)
+        }, x - grid.x, y - grid.y) : null;
+        drag = Object.assign({}, drag, {
+            x,
+            y,
+            landing: spot ? {
+                output: target.output,
+                before: spot.before
+            } : null
+        });
+    }
+    // The bar may be locked, and then nothing that changes it is accepted.
+    function barLocked(request, target) {
+        return !BarLayout.unlocked && (request.source === "bar" || target.place === "bar" || (request.source !== target.place && inBar(request.id)));
+    }
+    // What letting go now would do: "panel", "bar", "gallery", "locked" or "none"; "" with nothing carried.
+    readonly property string dragEffect: {
+        if (!drag)
+            return "";
+        const target = destination(drag.x, drag.y);
+        if (target.place === "gallery" && drag.source.endsWith("gallery"))
+            return "none";
+        return barLocked(drag, target) ? "locked" : target.place;
     }
     function cancelDrag(reason = "cancelled") {
         if (drag)
@@ -287,6 +317,8 @@ Scope {
     function finishDrag(x, y) {
         if (!drag)
             return;
+        if (x !== drag.x || y !== drag.y)
+            updateDrag(x, y);
         // Keep delegates alive until the pointer release has finished, and
         // reject any deferred drop whose gesture was explicitly cancelled.
         drag = Object.assign({}, drag, {
@@ -305,14 +337,13 @@ Scope {
             target: target.place,
             targetOutput: target.output
         });
-        const before = target.place === "panel" ? Layout.nearest(regions[target.output]?.boxes, x, y, request.id) : "";
+        const before = request.landing?.before || "";
         Qt.callLater(() => {
             if (!drag || drag.token !== request.token)
                 return;
             // Check again after release: the bar may have been locked while
             // dragging. Panel-only rearrangement remains independent of it.
-            const changesBar = request.source === "bar" || target.place === "bar" || (request.source !== target.place && inBar(request.id));
-            if (changesBar && !BarLayout.unlocked) {
+            if (barLocked(request, target)) {
                 cancelDrag("bar movement locked");
                 return;
             }
@@ -327,19 +358,21 @@ Scope {
                         moveBarControl(target.output, request.id);
                 } else if (target.place === "panel") {
                     const globalBar = Layout.inPlace(snapshot, request.id, "bar");
-                    const next = Layout.move(snapshot, request.id, "panel", before, meta(request.id));
+                    const next = Layout.enterPanel(snapshot, panelIds, request.id, before, meta(request.id));
                     next.controls[request.id].location = globalBar ? "both" : "panel";
                     save(next);
                 }
             } else if (request.source === target.place && target.place !== "gallery") {
                 if (target.place === "panel") {
                     const old = location(request.id);
-                    const next = Layout.move(snapshot, request.id, "panel", before, meta(request.id));
+                    const next = Layout.enterPanel(snapshot, panelIds, request.id, before, meta(request.id));
                     next.controls[request.id].location = old;
                     save(next);
                 }
-            } else
-                move(request.id, target.place, before);
+            } else if (target.place === "panel")
+                save(Layout.enterPanel(snapshot, panelIds, request.id, before, meta(request.id)));
+            else
+                move(request.id, target.place);
             drag = null;
             if (target.place === "bar")
                 barDrop(request.id, target.output, x);

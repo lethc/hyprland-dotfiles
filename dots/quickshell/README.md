@@ -65,6 +65,9 @@ de apertura, volumen de sus streams PipeWire y reproducción mediante MPRIS.
 - Arrastra los controles desde Quicksettings hacia la barra superior sin necesidad
   de entrar en edición del panel, con la barra desbloqueada. La barra se ilumina al aceptar el control y muestra una
   versión compacta. En edición puedes también ordenarlos y llevarlos a la galería.
+- Al arrastrar un control sobre el panel, los demás se apartan y el hueco marcado con el
+  acento enseña dónde y con qué forma quedará. Fuera del panel, una etiqueta junto al
+  puntero dice qué pasará al soltarlo: a la barra, a la galería o que no se moverá.
 - Arrastra la esquina inferior derecha para cambiar entre círculo, cuadrado,
   pastilla y pastilla ancha. Clic derecho ofrece también las formas y destinos.
 - «Editar la barra…», en el menú de la barra (clic derecho en una zona vacía), la
@@ -99,6 +102,8 @@ de 12 píxeles bajo la barra para facilitar la suelta.
 `ControlLayout.js` resuelve el empaquetado y las coordenadas globales por monitor.
 `widgets/ControlGrid.qml` conserva los controles por ID y anima tamaño, forma y
 recolocación durante 220 ms; las zonas de arrastre siguen la geometría visible.
+`ControlLayout.landing()` elige, entre los sitios que el control puede ocupar, el más
+cercano al puntero; `ControlCenter.drag.landing` lo guarda y es el mismo que se usa al soltar.
 Los tooltips y botones pequeños usan superficies redondeadas opacas para mantener
 el contraste. La galería reserva un único bloque de hasta dos líneas por nombre.
 **Ajustes → Personalización → Controles** integra también la galería dentro de la
