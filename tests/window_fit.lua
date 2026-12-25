@@ -52,7 +52,7 @@ end
 local external, laptop
 local function start()
     windows, monitors, spaces, handlers, timers = {}, {}, {}, {}, {}
-    external, laptop = monitor(1, 'HDMI-A-1', 0, 0, 1920, 1080), monitor(0, 'eDP-1', 1920, 156, 1366, 768)
+    external, laptop = monitor(1, 'HDMI-A-1', 0, 0, 1920, 1080), monitor(0, 'eDP-1', 1120, 1080, 1366, 768)
     spaces['2'] = { name = '2', monitor = external }
     for _, name in ipairs({ 'window_geometry', 'window_fit' }) do package.loaded['config.' .. name] = nil end
     geometry = require('config.window_geometry')
@@ -94,7 +94,7 @@ require('config.window_fit').setup()
 local function before() is(whole, 9, 33, 1902, 1038); is(half, 966, 33, 945, 1038); is(free, 800, 300, 1000, 700); is(small, 1500, 900, 400, 150); is(dialog, 700, 300, 500, 400) end
 before()
 send(laptop); monitors['HDMI-A-1'] = nil; wait()
-is(whole, 1929, 189, 1348, 726); is(half, 2609, 189, 668, 726)
+is(whole, 1129, 1113, 1348, 726); is(half, 1809, 1113, 668, 726)
 assert(free.size.x == 709 and free.size.y == 490 and small.size.x == 400 and small.size.y == 150 and dialog.size.x == 500 and dialog.size.y == 400)
 for _, w in pairs(windows) do inside(w) end
 monitors['HDMI-A-1'] = external; send(external); wait(); before()
@@ -106,7 +106,7 @@ is(whole, 9, 9, 1902, 1062); external.reserved.top = 24; wait(3); before()
 wait(); assert(#timers == 0 or not timers[1].on, 'It stops looking')
 
 -- One the user moved meanwhile keeps its new share instead.
-send(laptop); wait(); free.at, free.size = { x = 1929, y = 189 }, { x = 674, y = 363 }; send(external); wait()
+send(laptop); wait(); free.at, free.size = { x = 1129, y = 1113 }, { x = 674, y = 363 }; send(external); wait()
 is(free, 9, 33, 951, 519)
 
 -- Fullscreen stays, and its frame is fitted when it leaves.
@@ -123,14 +123,14 @@ local app = make('1', 100, 100, 1200, 800)
 geometry.maximize(app, true); wait(1)
 require('config.window_fit').setup()
 send(laptop); wait()
-is(app, 1929, 189, 1348, 726); assert(app.fullscreen_client == 1)
+is(app, 1129, 1113, 1348, 726); assert(app.fullscreen_client == 1)
 geometry.maximize(app, false); inside(app); assert(app.size.x == 850 and app.size.y == 560, app.size.x)
 
 -- Pinned to the laptop: Hyprland pushes it off the screen when its workspace arrives.
 start()
-local pinned = make('1', 2500, 441, 560, 320, { pinned = true, monitor = laptop })
+local pinned = make('1', 1700, 1365, 560, 320, { pinned = true, monitor = laptop })
 require('config.window_fit').setup()
-send(laptop); wait(); is(pinned, 2500, 441, 560, 320)
+send(laptop); wait(); is(pinned, 1700, 1365, 560, 320)
 
 -- Tiled windows and the dock's parking are left to others.
 start()
@@ -164,12 +164,12 @@ fit.send(2); wait(); is(sent, 800, 300, 1000, 700)
 fit.send('name:K:extra'); fit.send(2); fit.send('name:K:extra'); wait(1); fit.send(3); wait(); is(sent, 800, 300, 1000, 700)
 timers = {}; fit.send(2); assert(#timers == 0 and sent.fullscreen_client == 0); is(sent, 800, 300, 1000, 700)
 geometry.maximize(sent, true); wait(1); fit.send('name:K:extra'); wait()
-is(sent, 1929, 189, 1348, 726); assert(sent.fullscreen_client == 1)
+is(sent, 1129, 1113, 1348, 726); assert(sent.fullscreen_client == 1)
 geometry.maximize(sent, false); assert(sent.size.x == 709 and sent.size.y == 490, 'It restores its own frame')
 -- In fullscreen: fitted from its own frame when it leaves.
 active = stays; stays.fullscreen, stays.fullscreen_client, stays.at, stays.size = 2, 2, { x = 0, y = 0 }, { x = 1920, y = 1080 }
 fit.send('name:K:extra'); wait(); assert(stays.fullscreen == 2 and stays.size.x == 1920)
-stays.fullscreen, stays.fullscreen_client, stays.at, stays.size = 0, 0, { x = 2020, y = 256 }, { x = 1200, y = 800 }
+stays.fullscreen, stays.fullscreen_client, stays.at, stays.size = 0, 0, { x = 1220, y = 1180 }, { x = 1200, y = 800 }
 handlers['window.fullscreen'](stays); wait(); inside(stays); assert(stays.size.x == 850)
 active = nil; fit.send(2)
 print('ok')

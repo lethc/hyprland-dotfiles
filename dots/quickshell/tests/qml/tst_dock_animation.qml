@@ -13,9 +13,9 @@ TestCase {
         compare(Geometry.restoreOutput(null,{monitor:0},[],outputs),"eDP-1");
     }
     function test_global_to_local_for_offset_and_negative_outputs() {
-        compare(Geometry.localRect({at:[2050,281],size:[900,500]},{x:1920,y:156}),{x:130,y:125,width:900,height:500});
+        compare(Geometry.localRect({at:[1250,1205],size:[900,500]},{x:1120,y:1080}),{x:130,y:125,width:900,height:500});
         compare(Geometry.localRect({at:[-1800,50],size:[900,500]},{x:-1920,y:0}),{x:120,y:50,width:900,height:500});
-        compare(Geometry.localRect({at:{0:2050,1:281,length:2},size:{0:900,1:500,length:2}},{x:1920,y:156}),{x:130,y:125,width:900,height:500});
+        compare(Geometry.localRect({at:{0:1250,1:1205,length:2},size:{0:900,1:500,length:2}},{x:1120,y:1080}),{x:130,y:125,width:900,height:500});
         compare(Geometry.localRect({at:[NaN,1],size:[4,5]},{x:0,y:0}),null);
         compare(Geometry.localRect({at:[1,1],size:[0,5]},{x:0,y:0}),null);
     }

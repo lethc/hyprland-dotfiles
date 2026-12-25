@@ -15,6 +15,6 @@ hl.monitor(user_settings.monitor({
 	-- next to external monitor
 	-- position = "1920x312",
 	mode = "preferred",
-	position = "1920x156",
+	position = "1120x1080",
 	scale = 1,
 }))

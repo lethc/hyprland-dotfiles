@@ -35,10 +35,10 @@ TestCase {
             ["Re Pág", "Page Up", "F5", "Favorites", "constructor"]);
     }
     function test_the_recorded_part_of_each_screen() {
-        const laptop = {name: "eDP-1", x: 1920, y: 156, width: 1366, height: 768}, external = {name: "HDMI-A-1", x: 0, y: 0, width: 1920, height: 1080};
+        const laptop = {name: "eDP-1", x: 1120, y: 1080, width: 1366, height: 768}, external = {name: "HDMI-A-1", x: 0, y: 0, width: 1920, height: 1080};
         compare(Show.area(laptop, "eDP-1", ""), {x: 0, y: 0, width: 1366, height: 768}); compare(Show.area(external, "eDP-1", ""), null);
-        compare(Show.area(laptop, "HDMI-A-1", "300x200+2000+256"), {x: 80, y: 100, width: 300, height: 200});
-        compare(Show.area(external, "HDMI-A-1", "300x200+2000+256"), null);
+        compare(Show.area(laptop, "HDMI-A-1", "300x200+1200+1180"), {x: 80, y: 100, width: 300, height: 200});
+        compare(Show.area(external, "HDMI-A-1", "300x200+1200+1180"), null);
         const area = Show.area(external, "", "300x200+1800+1000"); compare(area, {x: 1800, y: 1000, width: 120, height: 80});
         verify(Show.inside(area, 1800, 1000)); verify(!Show.inside(area, 1799, 1000)); verify(!Show.inside(null, 1, 1));
     }

@@ -84,14 +84,14 @@ TestCase {
  }
  // Skyline: the plan of each workspace instead of its numeral and icons.
  function plans(list) {
-  barWindow.monitor = {lastIpcObject: {x: 1920, y: 156, width: 1366, height: 768, scale: 1, transform: 0, reserved: [0, 24, 0, 0]}};
+  barWindow.monitor = {lastIpcObject: {x: 1120, y: 1080, width: 1366, height: 768, scale: 1, transform: 0, reserved: [0, 24, 0, 0]}};
   Hyprland.windows = list.map(w => ({workspace: {name: w[0]}, wayland: {appId: w[1], activated: !!w[4]},
    lastIpcObject: {address: w[1], at: w[2], size: w[3], floating: false, fullscreen: 0, focusHistoryID: w[4] ? 0 : 1}}));
   DesktopStyle.skyline = true; Appearance.barLook = "glass"; waitForPolish(test); wait(250);
  }
  function cleanup() { DesktopStyle.skyline = false; Appearance.barLook = ""; barWindow.monitor = null; AppearanceSettings.workspaceNameShown = false; BarLayout.unlocked = false }
  function maps() { return capsule.item.children.filter(c => c.modelData !== undefined) }
- readonly property var three: [["3", "0xa", [1920, 180], [820, 744], true], ["3", "0xb", [2740, 180], [546, 744]], ["4", "0xc", [1920, 180], [1366, 744]], ["special:notes", "0xd", [0, 0], [10, 10]]]
+ readonly property var three: [["3", "0xa", [1120, 1104], [820, 744], true], ["3", "0xb", [1940, 1104], [546, 744]], ["4", "0xc", [1120, 1104], [1366, 744]], ["special:notes", "0xd", [0, 0], [10, 10]]]
  function test_a_workspace_is_the_plan_of_its_windows() {
   plans(three); const m = maps();
   compare(m.map(s => s.modelData), ["3", "4", "10", "special:notes"]);

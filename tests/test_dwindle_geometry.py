@@ -22,7 +22,7 @@ function hl.dsp.layout(msg)return msg end
 function hl.dispatch(op)ops[#ops+1]=op end
 function hl.exec_scheduled_prop_refresh_immediately()end
 '''
-        for width,height,x,y in [(1920,1048,0,32),(1366,736,1920,188),(768,1300,-768,24)]:
+        for width,height,x,y in [(1920,1048,0,32),(1366,736,1120,1112),(768,1300,-768,24)]:
             for layout in layouts:
                 if len(layout['zones'])<2:continue
                 items=[dict(address=str(i),x=x+int(z[0]*width),y=y+int(z[1]*height),width=int(z[2]*width),height=int(z[3]*height)) for i,z in enumerate(layout['zones'])]

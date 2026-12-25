@@ -78,7 +78,7 @@ TestCase {
  function test_bottom_controls_and_popups_on_small_and_scaled_monitors(){
   for(const height of [720,768,1080]){
    const y=Styles.barY(height,44,true);compare(y,height-44);
-   compare(Controls.dropTarget({test:{bar:{x:1920,y:156+y-12,width:1366,height:56}}},2000,156+y+10),{place:"bar",output:"test"});
+   compare(Controls.dropTarget({test:{bar:{x:1120,y:1080+y-12,width:1366,height:56}}},1200,1080+y+10),{place:"bar",output:"test"});
    const area=Geometry.bounds(1366,height,44,{enabled:false},true);
    verify(area.y+area.height<=y);compare(area.y,24);
    compare(Styles.popupY(44,240,true,6),-246);

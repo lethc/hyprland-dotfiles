@@ -93,11 +93,11 @@ TestCase {
         }
     }
     function test_drop_regions_handle_different_monitor_offsets() {
-        const regions={external:{bar:{x:0,y:0,width:1920,height:24},panel:{x:1552,y:80,width:344,height:800}},laptop:{bar:{x:1920,y:156,width:1366,height:24},panel:{x:2918,y:250,width:344,height:480}}};
-        compare(Controls.dropTarget(regions,3000,166),{place:"bar",output:"laptop"});
-        compare(Controls.dropTarget(regions,3000,341),{place:"panel",output:"laptop"});
+        const regions={external:{bar:{x:0,y:0,width:1920,height:24},panel:{x:1552,y:80,width:344,height:800}},laptop:{bar:{x:1120,y:1080,width:1366,height:24},panel:{x:2118,y:1174,width:344,height:480}}};
+        compare(Controls.dropTarget(regions,2200,1090),{place:"bar",output:"laptop"});
+        compare(Controls.dropTarget(regions,2200,1265),{place:"panel",output:"laptop"});
         compare(Controls.dropTarget(regions,1600,700),{place:"panel",output:"external"});
-        compare(Controls.dropTarget(regions,2100,491).place,"gallery");
+        compare(Controls.dropTarget(regions,1300,1415).place,"gallery");
         compare(Controls.dropTarget(regions,1900,500).place,"gallery");
     }
     function test_a_carried_control_lands_where_the_pointer_is() {
