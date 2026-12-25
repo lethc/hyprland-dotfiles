@@ -275,10 +275,47 @@ TestCase {
         compare(controller.lastMove, null);
         compare(controller.lastSwap, null);
     }
-    function test_movement_before_hold_does_not_activate_or_move() {
-        const tile = findTile(sourceCard);
-        mouseDrag(tile, tile.width / 2, tile.height / 2, 30, 0, Qt.LeftButton);
+    function test_moving_starts_the_drag_without_holding() {
+        const tile = findTile(sourceCard), x = tile.width / 2, y = tile.height / 2;
+        mousePress(tile, x, y, Qt.LeftButton);
+        mouseMove(tile, x + 10, y, -1, Qt.LeftButton);
+        // At once: well before a press counts as held.
+        compare(controller.dragActive, true);
+        const target = findTile(targetCard, test.otherWorkspaceWindow);
+        const point = target.mapToItem(tile, target.width / 2, target.height / 2);
+        mouseMove(tile, point.x, point.y, -1, Qt.LeftButton);
+        // Let go in the same instant, as a quick flick does.
+        mouseRelease(tile, point.x, point.y, Qt.LeftButton);
+        tryVerify(() => controller.lastMove !== null, 1000);
+        compare(controller.lastMove, {address: "0xabc", workspace: "2"});
+        compare(controller.activatedWindow, null);
         compare(controller.dragActive, false);
+    }
+    function test_a_click_that_trembles_is_still_a_click() {
+        const tile = findTile(sourceCard), x = tile.width / 2, y = tile.height / 2;
+        mousePress(tile, x, y, Qt.LeftButton);
+        mouseMove(tile, x + 4, y + 3, -1, Qt.LeftButton);
+        compare(controller.dragActive, false);
+        mouseRelease(tile, x + 4, y + 3, Qt.LeftButton);
+        compare(controller.activatedWindow, test.modelWindow);
+        compare(controller.lastMove, null);
+    }
+    function test_nothing_is_lifted_in_the_list_with_the_right_button_or_while_busy() {
+        const tile = findTile(sourceCard);
+        mouseDrag(listTile, 20, 16, 40, 0, Qt.LeftButton);
+        compare(controller.dragPayload, null);
+        mousePress(tile, 20, 20, Qt.RightButton);
+        mouseMove(tile, 40, 20, -1, Qt.RightButton);
+        compare(controller.dragActive, false);
+        mouseRelease(tile, 40, 20, Qt.RightButton);
+        tileMenu.close();
+        controller.activatedWindow = null;
+        controller.busy = true;
+        mousePress(tile, 20, 20, Qt.LeftButton);
+        mouseMove(tile, 40, 20, -1, Qt.LeftButton);
+        compare(controller.dragActive, false);
+        controller.busy = false;
+        mouseRelease(tile, 40, 20, Qt.LeftButton);
         compare(controller.activatedWindow, null);
         compare(controller.lastMove, null);
     }

@@ -531,7 +531,7 @@ PanelWindow {
             x: 24
             y: parent.height - 27
             width: parent.width - 48
-            text: switcher.error || switcher.message || (switcher.showingOverview ? Language.t("Clic o Enter para activar · Mantén pulsado y arrastra para mover o intercambiar · Clic derecho para abrir o cerrar · Esc para cerrar") : Language.t("Clic para activar · Clic derecho para abrir o cerrar · ↑ ↓ para recorrer · Esc para cerrar"))
+            text: switcher.error || switcher.message || (switcher.showingOverview ? Language.t("Clic o Enter para activar · Arrastra para mover o intercambiar · Clic derecho para abrir o cerrar · Esc para cerrar") : Language.t("Clic para activar · Clic derecho para abrir o cerrar · ↑ ↓ para recorrer · Esc para cerrar"))
             textFormat: Text.PlainText
             color: switcher.error ? Theme.red : Appearance.uiMuted
             elide: Text.ElideRight

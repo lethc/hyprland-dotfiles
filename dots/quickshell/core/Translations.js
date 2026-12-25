@@ -277,7 +277,7 @@ var english = {
     "Azul original de Arch": "Original Arch blue",
     "Barra superior": "Top bar",
     "Cambiar al perfil seleccionado": "Switch to the selected profile",
-    "Clic o Enter para activar · Mantén pulsado y arrastra para mover o intercambiar · Clic derecho para abrir o cerrar · Esc para cerrar": "Click or Enter to activate · Press and hold, then drag to move or swap · Right-click to open or close · Esc to close",
+    "Clic o Enter para activar · Arrastra para mover o intercambiar · Clic derecho para abrir o cerrar · Esc para cerrar": "Click or Enter to activate · Drag to move or swap · Right-click to open or close · Esc to close",
     "Clic para activar · Clic derecho para abrir o cerrar · ↑ ↓ para recorrer · Esc para cerrar": "Click to activate · Right-click to open or close · ↑ ↓ to navigate · Esc to close",
     "Color del logo de Arch": "Arch logo colour",
     "Color del nombre del workspace": "Workspace name colour",

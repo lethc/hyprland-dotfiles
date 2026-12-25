@@ -120,6 +120,14 @@ Rectangle {
         pressAndHoldInterval: 275
         cursorShape: tile.beingDragged ? Qt.ClosedHandCursor : Qt.PointingHandCursor
 
+        // The window comes along as soon as the pointer moves with the button down, or after holding it still.
+        function lift(event) {
+            suppressClick = true;
+            if (tile.controller.busy)
+                return;
+            tile.controller.prepareDrag(tile.windowData, mapToItem(tile.controller.contentItem, event.x, event.y));
+            tile.controller.dragActive = !!tile.controller.dragPayload;
+        }
         onPressed: event => {
             if (event.button === Qt.LeftButton) {
                 pressPosition = Qt.point(event.x, event.y);
@@ -132,16 +140,14 @@ Rectangle {
                 event.accepted = false;
                 return;
             }
-            suppressClick = true;
-            tile.controller.prepareDrag(tile.windowData, mapToItem(tile.controller.contentItem, event.x, event.y));
-            tile.controller.dragActive = !!tile.controller.dragPayload;
+            lift(event);
         }
         onPositionChanged: event => {
             if (tile.beingDragged) {
                 tile.controller.positionDrag(mapToItem(tile.controller.contentItem, event.x, event.y));
-            } else if (!tile.listMode && (pressedButtons & Qt.LeftButton)
+            } else if (!tile.listMode && !suppressClick && (pressedButtons & Qt.LeftButton)
                 && Math.hypot(event.x - pressPosition.x, event.y - pressPosition.y) >= 8) {
-                suppressClick = true;
+                lift(event);
             }
         }
         onReleased: event => {
