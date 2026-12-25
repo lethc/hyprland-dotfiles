@@ -322,10 +322,9 @@ PanelWindow {
             }
             break;
         case "screenshot":
-            visible=false;captureDelay.restart();break;
-        case "search":
-        case "clipboard":
-            visible=false;systemRequested(id);break;
+            shown = false;
+            captureDelay.restart();
+            break;
         case "network":
             wifiPane.request("toggle", {
                 enabled: !status.wifi
@@ -388,7 +387,8 @@ PanelWindow {
             break;
         }
     }
-    Timer {id:captureDelay;interval:200;onTriggered:Language.execDetached([Quickshell.env("HOME")+"/.scripts/utils/screenshot","screenshot"])}
+    // Once the panel has faded out, or it would come out in the capture.
+    Timer {id:captureDelay;interval:closeHold.interval + 120;onTriggered:Language.execDetached([Quickshell.env("HOME")+"/.scripts/utils/screenshot","screenshot"])}
     function setValue(id, value) {
         if (id === "brightness")
             sunset.setBrightness(value);
