@@ -12,8 +12,6 @@ var english = {
     "Contador de actualizaciones": "Update counter",
     "Un solo contador (total)": "Single counter (total)",
     "Separar Arch y AUR": "Separate Arch and AUR",
-    "Mostrar todas las fuentes": "Show all sources",
-    "Mostrar solo esta fuente": "Show only this source",
     "Sin actualizaciones": "No updates",
     "Brillo de todas las pantallas": "Brightness for all displays",
     "Falta hyprctl o hyprsunset": "hyprctl or hyprsunset is missing",
@@ -35,7 +33,6 @@ var english = {
     "Ocultar volumen por aplicación": "Hide application volume",
     "Mostrar volumen por aplicación": "Show application volume",
 
-    "No hay actualizaciones en las fuentes comprobadas": "No updates in the checked sources",
     "Falta checkupdates (pacman-contrib)": "checkupdates is missing (pacman-contrib)",
     "Respuesta de paquetes no válida": "Invalid package response",
     "La consulta terminó con un error": "The check returned an error",

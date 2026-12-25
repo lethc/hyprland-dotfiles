@@ -31,6 +31,7 @@ WorkspaceLayoutMenu 1.0 WorkspaceLayoutMenu.qml
 ThemeContent 1.0 ThemeContent.qml
 LanguagePane 1.0 LanguagePane.qml
 UpdatesPopup 1.0 UpdatesPopup.qml
+UpdatesSourceCard 1.0 UpdatesSourceCard.qml
 AudioMixer 1.0 AudioMixer.qml
 AudioMixerControl 1.0 AudioMixerControl.qml
 UpdatesMenu 1.0 UpdatesMenu.qml
