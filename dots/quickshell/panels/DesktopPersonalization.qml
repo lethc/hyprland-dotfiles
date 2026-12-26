@@ -340,6 +340,7 @@ Item {
                         desktop: desktopPage,
                         countdowns: countdownPage,
                         focus: focusPage,
+                        english: englishPage,
                         wallpaper: wallpaperPage,
                         dock: dockPage,
                         effects: effectsPage,
@@ -378,6 +379,7 @@ Item {
     Component { id: colorsPage; ColorsPage {} }
     Component { id: desktopPage; DesktopPage { desktopFiles: page.desktopFiles; onWidgetOptionsRequested: id => page.open("personalization/" + id) } }
     Component { id: countdownPage; CountdownPage { desktopFiles: page.desktopFiles } }
+    Component { id: englishPage; EnglishPage { desktopFiles: page.desktopFiles } }
     Component { id: focusPage; FocusPage { desktopFiles: page.desktopFiles } }
     Component { id: wallpaperPage; WallpaperPage {} }
     Component { id: dockPage; DockPage {} }

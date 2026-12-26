@@ -52,6 +52,9 @@ QtObject {
     property string today: "2026-12-25"
     property real minute: new Date(2026, 11, 25, 15, 25).getTime()
     property var focus: null
+    property var english: null
+    property var patches: ({})
+    function updateWidget(id, patch) { patches = {[id]: patch}; }
     property var habits: null
     property bool hasHabits: false
     readonly property string widgetSize: Countdowns.sizeOf(preferences.widgetSize)
@@ -103,6 +106,7 @@ TEST = r'''import QtQuick
 import QtTest
 import "modules/desktop"
 import "services/DesktopWidgets.js" as Widgets
+import "services/English.js" as English
 TestCase {
     id: test
     name: "DesktopSurface"
@@ -205,7 +209,7 @@ TestCase {
         rows[rows.length - 1].run();
         verify(!store.widgetEnabled("countdowns"));
         const entries = menus.desktopRows(null).find(row => row.text === "Widgets").children;
-        compare(entries.map(row => row.text), ["Countdowns", "Now", "Today", "Habits", "Week", "Progress", "Focus"]);
+        compare(entries.map(row => row.text), ["Countdowns", "Now", "Today", "Habits", "Week", "Progress", "Focus", "English"]);
         verify(!entries[0].checked && entries[1].checked);
         entries[0].run();
         verify(store.widgetEnabled("countdowns"));
@@ -227,7 +231,7 @@ TestCase {
         desk.takeFocus();
         const moved = desk.widgetRests.length > 0 || findChild(desk, "desktop-widgets").sliding;
         store.tasks = null; store.doneTasks = []; store.addingTasks = []; store.taskError = "";
-        store.habits = null; store.hasHabits = false; store.scheduledTasks = null; store.recentTasks = null; store.focus = null; store.countdowns = [];
+        store.habits = null; store.hasHabits = false; store.scheduledTasks = null; store.recentTasks = null; store.focus = null; store.english = null; store.countdowns = [];
         // The icons go back to the cells the widgets leave.
         if (moved) wait(420);
     }
@@ -286,6 +290,82 @@ TestCase {
             found = found.concat(findChildren(child, name));
         }
         return found;
+    }
+    QtObject {
+        id: english
+        property string look: "card"
+        property string group: "all"
+        property var words: English.parse("## Words\nwobbly (/w/) = tambaleante, e.g. A bit wobbly.\nhint (/h/) = pista, e.g. Give me a hint.\nswamp = pantano, e.g. In that swamp.")
+        property var word: words[0]
+        property var daily: words
+        property int open: 0
+        property int reviewed: 3
+        property bool revealed: false
+        property var calls: []
+        function log(name) { calls = calls.concat([name]); }
+        function turn(steps) { log("turn " + steps); } function mark(known) { log("mark " + known); }
+        function renew() { log("renew"); } function openFile() { log("file"); }
+    }
+    function test_english_styles() {
+        english.calls = [];
+        store.english = english;
+        wait(30);
+        const widget = findChild(desk, "desktop-english");
+        verify(widget.visible);
+        compare(findChild(widget, "english-word").text, "wobbly");
+        compare(findChild(widget, "english-ipa").text, "/w/");
+        compare(findChild(widget, "english-meaning").text, "tambaleante");
+        mouseClick(findChild(widget, "english-next"));
+        mouseClick(findChild(widget, "english-previous"));
+        mouseWheel(widget, 100, 60, 0, -120);
+        mouseDoubleClickSequence(widget, 100, 140);
+        compare(english.calls, ["turn 1", "turn -1", "turn 1", "file"]);
+
+        english.look = "review";
+        wait(30);
+        verify(!findChild(widget, "english-meaning").visible);
+        mouseClick(findChild(widget, "english-reveal"));
+        verify(findChild(widget, "english-meaning").visible);
+        mouseClick(findChild(widget, "english-again"));
+        mouseClick(findChild(widget, "english-known"));
+        compare(english.calls.slice(4), ["mark false", "mark true"]);
+
+        english.look = "gap";
+        english.revealed = false;
+        wait(30);
+        verify(findChild(widget, "english-sentence").text.includes("______"));
+        mouseClick(findChild(widget, "english-reveal"));
+        verify(findChild(widget, "english-sentence").text.includes("wobbly") && findChild(widget, "english-word").visible);
+
+        english.look = "list";
+        wait(30);
+        const tall = widget.height;
+        mouseClick(widget, 100, 38 + 83 + 14);
+        compare(english.open, 1);
+        compare(widget.height, tall);
+        const rows = findChildren(widget, "english-row");
+        verify(rows[1].opened && !rows[0].opened);
+        // A drag that starts on a row takes the widget.
+        mousePress(widget, 100, 38 + 14);
+        mouseMove(widget, 100, 38 + 40);
+        mouseMove(widget, 100, 38 + 60);
+        verify(widget.dragging);
+        mouseRelease(widget, 100, 38 + 20);
+
+        english.look = "compact";
+        wait(30);
+        verify(widget.height < 90);
+        const menu = menus.widgetRows("english");
+        compare(menu.slice(0, 2).map(row => row.children.length), [5, 3]);
+        verify(menu[0].children[2].checked);
+        menu[0].children[1].run();
+        compare(store.patches, {english: {style: "review"}});
+        menu.find(row => row.text === "Another word").run();
+        menu.find(row => row.text === "Open the notes").run();
+        compare(english.calls.slice(-2), ["renew", "file"]);
+        verify(!menu.some(row => row.text === "Open TickTick"));
+        english.words = [];
+        verify(!widget.visible);
     }
     function test_focus_buttons_and_task() {
         timer.calls = [];
@@ -581,7 +661,7 @@ class DesktopSurfaceTests(unittest.TestCase):
             for folder in ('core', 'widgets', 'services', 'modules'):
                 (root / folder).mkdir()
             shutil.copytree(ROOT / 'modules/desktop', root / 'modules/desktop')
-            for name in ('DesktopLayout.js', 'Countdowns.js', 'DesktopWidgets.js', 'DesktopAgenda.js', 'TickTickAgenda.js', 'FocusTimer.js'):
+            for name in ('DesktopLayout.js', 'Countdowns.js', 'DesktopWidgets.js', 'DesktopAgenda.js', 'TickTickAgenda.js', 'FocusTimer.js', 'English.js'):
                 shutil.copyfile(ROOT / 'services' / name, root / 'services' / name)
             (root / 'core/qmldir').write_text('singleton Theme 1.0 Theme.qml\nsingleton Appearance 1.0 Appearance.qml\n'
                                               'singleton Language 1.0 Language.qml\nsingleton DesktopStyle 1.0 DesktopStyle.qml\n')

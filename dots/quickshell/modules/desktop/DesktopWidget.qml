@@ -1,7 +1,7 @@
 import QtQuick
 import "../../services/Countdowns.js" as Countdowns
 
-// What the TickTick widgets share: their place in the board, dragging, the
+// What the widgets share: their place in the board, dragging, the
 // menu and the double click. Their content goes over the mouse area, so its
 // own buttons come first.
 Item {
@@ -19,6 +19,8 @@ Item {
     property int wantedRows: 0
     // With fewer rows than this it goes to another column.
     property int leastRows: 1
+    // What the double click does.
+    property var opens: () => board.store.openTickTick()
     property real naturalHeight: height
     readonly property int rows: board.rows[widgetId] ?? wantedRows
     readonly property bool dragging: board.dragged === widgetId
@@ -27,6 +29,8 @@ Item {
 
     // Wheel steps, down is positive.
     signal turned(int steps)
+    // A click on what has no buttons of its own, which may also be dragged.
+    signal tapped(real x, real y)
 
     visible: shown
     x: dragging ? board.at.x : spot?.x ?? 0
@@ -69,6 +73,8 @@ Item {
                 widget.board.menuRequested(widget.widgetId, p.x, p.y);
                 return;
             }
+            if (held && !widget.dragging)
+                widget.tapped(event.x, event.y);
             held = false;
             widget.board.finish(true);
             widget.board.controller.interacted();
@@ -79,7 +85,7 @@ Item {
         }
         onDoubleClicked: event => {
             if (event.button === Qt.LeftButton)
-                widget.board.store.openTickTick();
+                widget.opens();
         }
         onWheel: event => {
             wheelRest += event.angleDelta.y;

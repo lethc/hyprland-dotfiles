@@ -17,3 +17,4 @@ NowWidget 1.0 NowWidget.qml
 WeekWidget 1.0 WeekWidget.qml
 ProgressWidget 1.0 ProgressWidget.qml
 FocusWidget 1.0 FocusWidget.qml
+EnglishWidget 1.0 EnglishWidget.qml

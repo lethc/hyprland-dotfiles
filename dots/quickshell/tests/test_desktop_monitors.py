@@ -203,7 +203,7 @@ class DesktopMonitorTests(unittest.TestCase):
             for folder in ('core', 'widgets', 'services', 'modules'):
                 (root / folder).mkdir()
             shutil.copytree(ROOT / 'modules/desktop', root / 'modules/desktop')
-            for name in ('DesktopLayout.js', 'Countdowns.js', 'DesktopOutputs.js', 'DesktopWidgets.js', 'DesktopAgenda.js', 'TickTickAgenda.js', 'FocusTimer.js', 'DesktopFilesState.qml'):
+            for name in ('DesktopLayout.js', 'Countdowns.js', 'DesktopOutputs.js', 'DesktopWidgets.js', 'DesktopAgenda.js', 'TickTickAgenda.js', 'FocusTimer.js', 'English.js', 'DesktopFilesState.qml'):
                 shutil.copyfile(ROOT / 'services' / name, root / 'services' / name)
             for name, body in SINGLETONS.items():
                 (root / 'core' / f'{name}.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject{' + body + '}')

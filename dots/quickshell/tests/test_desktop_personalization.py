@@ -91,7 +91,7 @@ TestCase {
   property string monitorChoice:"eDP-1";property var widgetMonitors:({});function widgetMonitor(id){return widgetMonitors[id]??""}function setMonitor(n){monitorChoice=n}function setWidgetMonitor(id,n){widgetMonitors=Object.assign({},widgetMonitors,{[id]:n})}
   property var categories:({documents:true,pictures:true,apps:false});property bool hideShortcut:true;property string error:""
   property var countdowns:[{id:"w",name:"Weekend",color:"#92D0FF",icon:"",date:"2026-12-26",days:1,progress:.8},{id:"y",name:"New Year",color:"#F796A7",icon:"",date:"2027-01-01",days:7,progress:.9}]
-  property var enabledWidgets:({countdowns:true,now:true,today:true,habits:false,week:true,progress:true,focus:true});property var focusOptions:({});function widgetOptions(id){return id==="focus"?focusOptions:({})}function updateWidget(id,p){focusOptions=Object.assign({},focusOptions,p)}readonly property bool countdownEnabled:widgetEnabled("countdowns");property string countdownStyle:"list";property string widgetSize:"normal";property var countdownHidden:[];property var widgetMessages:({habits:"Sin hábitos"});readonly property var visibleCountdowns:countdowns.filter(c=>!countdownHidden.includes(c.id))
+  property var enabledWidgets:({countdowns:true,now:true,today:true,habits:false,week:true,progress:true,focus:true,english:true});property var englishOptions:({});property var english:({look:englishOptions.style||"card",group:englishOptions.group||"all",period:60,words:[],message:"",shownFile:englishOptions.file||"~/a.md",openFile:()=>{}});property var focusOptions:({});function widgetOptions(id){return id==="focus"?focusOptions:({})}function updateWidget(id,p){if(id==="english")englishOptions=Object.assign({},englishOptions,p);else focusOptions=Object.assign({},focusOptions,p)}readonly property bool countdownEnabled:widgetEnabled("countdowns");property string countdownStyle:"list";property string widgetSize:"normal";property var countdownHidden:[];property var widgetMessages:({habits:"Sin hábitos"});readonly property var visibleCountdowns:countdowns.filter(c=>!countdownHidden.includes(c.id))
   function widgetEnabled(id){return enabledWidgets[id]}function setWidgetEnabled(id,v){enabledWidgets=Object.assign({},enabledWidgets,{[id]:v})}function setCountdownStyle(v){countdownStyle=v}function setWidgetSize(v){widgetSize=v}function setCountdownVisible(id,v){countdownHidden=countdownHidden.filter(o=>o!==id).concat(v?[]:[id])}
   function organize(){organized=true}function ungroup(){organized=false}function setHideShortcut(v){hideShortcut=v}function setCategory(id,v){categories=Object.assign({},categories,{[id]:v})}
   function setEnabled(value){enabled=value}function setIconSize(v){iconSizeIndex=v}function setSort(v){sort=v}function setAutoArrange(v){autoArrange=v}}
@@ -223,14 +223,14 @@ TestCase {
   compare(icons.options.map(o=>o.value),["","*","eDP-1","HDMI-A-1"]);compare(icons.value,"");
   general.picked("*");compare(desktopStore.monitorChoice,"*");compare(general.displayText,"Todos los monitores");
   icons.picked("HDMI-A-1");compare(icons.value,"HDMI-A-1");compare(counts.value,"");
-  for(const id of ["countdowns","now","today","week","progress","focus"]){const own=findChild(desktop,"widget-monitor-"+id);verify(own.visible);own.picked("eDP-1");compare(desktopStore.widgetMonitors[id],"eDP-1");}
+  for(const id of ["countdowns","now","today","week","progress","focus","english"]){const own=findChild(desktop,"widget-monitor-"+id);verify(own.visible);own.picked("eDP-1");compare(desktopStore.widgetMonitors[id],"eDP-1");}
   desktopStore.monitorNames=["eDP-1"];desktopStore.widgetMonitors={};desktopStore.monitorChoice="eDP-1";settle();verify(!counts.visible);
  }
  function test_the_ticktick_widgets_are_in_the_desktop_page(){
   // One place for the three; the countdowns' own options are a page inside it.
   verify(!findChild(page,"settings-link-countdowns"));
   const desktop=open("personalization/desktop");settle();const group=findChild(desktop,"desktop-widgets");verify(group.visible);
-  for(const id of ["countdowns","now","today","habits","week","progress","focus"]){const toggle=findChild(group,"widget-switch-"+id),before=desktopStore.widgetEnabled(id);
+  for(const id of ["countdowns","now","today","habits","week","progress","focus","english"]){const toggle=findChild(group,"widget-switch-"+id),before=desktopStore.widgetEnabled(id);
    compare(toggle.checked,before);toggle.toggle();toggle.toggled();compare(desktopStore.widgetEnabled(id),!before);compare(toggle.checked,!before);
    toggle.toggle();toggle.toggled();compare(desktopStore.widgetEnabled(id),before);}
   findChild(group,"widget-size").picked("large");compare(desktopStore.widgetSize,"large");desktopStore.widgetSize="normal";
@@ -244,6 +244,15 @@ TestCase {
   compare(work.value,25);work.picked(50);compare(desktopStore.focusOptions.work,50);compare(work.value,50);
   findChild(focus,"focus-rounds").picked(2);compare(desktopStore.focusOptions.rounds,2);
   verify(save.checked);save.toggle();save.toggled();compare(desktopStore.focusOptions.save,false);verify(!save.checked);desktopStore.focusOptions={};
+ }
+ function test_english_options(){
+  const english=open("personalization/english");settle();
+  for(const id of ["card","review","compact","list","gap"])verify(findChild(english,"english-style-"+id),id);
+  verify(findChild(english,"english-style-card").chosen);const gap=findChild(english,"english-style-gap");mouseClick(gap);compare(desktopStore.englishOptions.style,"gap");verify(gap.chosen);
+  findChild(english,"english-group").picked("phrasal");compare(findChild(english,"english-group").value,"phrasal");
+  findChild(english,"english-period").picked(15);compare(desktopStore.englishOptions.period,15);
+  const file=findChild(english,"english-file");compare(file.text,"~/a.md");file.text=" ~/b.md ";file.editingFinished();compare(desktopStore.englishOptions.file,"~/b.md");compare(file.text,"~/b.md");
+  desktopStore.englishOptions={};compare(file.text,"~/a.md");
  }
  function test_countdown_widget_options(){
   const desktop=open("personalization/countdowns");settle();
@@ -392,7 +401,7 @@ TestCase {
   input.clear();
  }
  function test_every_page_renders_in_light_dark_and_narrow(){
-  for(const path of ["system/account","system/display","system/language","system/datetime","personalization/theme","personalization/colors","personalization/dock","personalization/desktop","personalization/countdowns","personalization/focus","personalization/wallpaper","windows/effects","windows/layout","devices/keyboard","devices/mouse","devices/gestures","search/sources"]){
+  for(const path of ["system/account","system/display","system/language","system/datetime","personalization/theme","personalization/colors","personalization/dock","personalization/desktop","personalization/countdowns","personalization/focus","personalization/english","personalization/wallpaper","windows/effects","windows/layout","devices/keyboard","devices/mouse","devices/gestures","search/sources"]){
    const item=open(path);verify(item,path);verify(item.contentItem.children.length>0,path);
   }
   for(const mode of ["light","dark"]){Theme.mode=mode;waitForPolish(page);verify(grabImage(page).width===940);}
@@ -580,9 +589,9 @@ class SettingsWindowTests(unittest.TestCase):
             widgets.mkdir(parents=True)
             (widgets / 'ClippingRectangle.qml').write_text('import QtQuick\nRectangle{clip:true}')
             (widgets / 'qmldir').write_text('module Quickshell.Widgets\nClippingRectangle 1.0 ClippingRectangle.qml\n')
-            shutil.copytree(ROOT / 'modules/desktop/countdowns', root / 'modules/desktop/countdowns')
+            shutil.copytree(ROOT / 'modules/desktop', root / 'modules/desktop')
             (root / 'services').mkdir()
-            for name in ('Countdowns.js', 'DesktopOutputs.js', 'DesktopWidgets.js', 'FocusTimer.js'):
+            for name in ('Countdowns.js', 'DesktopOutputs.js', 'DesktopWidgets.js', 'FocusTimer.js', 'English.js'):
                 shutil.copyfile(ROOT / 'services' / name, root / 'services' / name)
             (root / 'services/I3StatusState.qml').write_text(I3_STUB)
             (root / 'services/qmldir').write_text('singleton I3StatusState 1.0 I3StatusState.qml\n')

@@ -29,7 +29,7 @@ SettingsPage {
     SettingsGroup {
         objectName: "desktop-widgets"
         visible: page.ready && page.desktopFiles.enabled
-        title: Language.tr("Widgets de TickTick", "TickTick widgets")
+        title: Language.tr("Widgets", "Widgets")
         detail: Language.tr("Los que están en el mismo lado se apilan solos, y los que no caben pasan a otra columna; arrástralos para cambiar el orden o llevarlos a otro sitio", "The ones on the same side stack up by themselves, and those that do not fit go to another column; drag them to change the order or take them elsewhere")
         Repeater {
             model: page.ready ? Widgets.IDS : []

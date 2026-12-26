@@ -324,9 +324,9 @@ qs ipc call desktop monitor all '*'              # todos; también un nombre, co
 qs ipc call desktop monitor countdowns eDP-1     # solo ese widget (o icons, today, week…); '' = igual que el general
 ```
 
-### Widgets de TickTick
+### Widgets del escritorio
 
-`modules/desktop/WidgetBoard.qml` coloca siete widgets sobre el fondo, cada uno en el monitor general o en el suyo: **Cuentas regresivas**, **Ahora**, **Hoy**, **Hábitos**, **Semana**, **Progreso** y **Enfoque**. Ajustes → Personalización → **Escritorio** → *Widgets de TickTick* tiene un interruptor para cada uno y el tamaño, común a todos.
+`modules/desktop/WidgetBoard.qml` coloca ocho widgets sobre el fondo, cada uno en el monitor general o en el suyo: **Cuentas regresivas**, **Ahora**, **Hoy**, **Hábitos**, **Semana**, **Progreso** y **Enfoque**, con datos de TickTick, e **Inglés**, con tus apuntes. Ajustes → Personalización → **Escritorio** → *Widgets* tiene un interruptor para cada uno y el tamaño, común a todos.
 
 - **Columna**: los que comparten lado se apilan solos, desde arriba a la derecha. Arrastrar uno cambia el orden (el recuadro indica dónde quedará y los demás le hacen sitio) o lo lleva a otra parte, donde se queda solo. Si la columna no cabe en el monitor, las listas largas enseñan menos filas (la rueda recorre el resto) y los widgets que aun así no caben pasan a otra columna, hacia el centro. **Flotante junto al widget** reserva la segunda columna solo si entre las dos no pasan del 40 % del ancho; en un portátil la tapan las ventanas. Las reglas están en `services/DesktopWidgets.js`.
 - **Hoy** (`TodayWidget.qml`): las tareas atrasadas y las de hoy, con el color de su prioridad, y las que ya has terminado, tachadas. El círculo completa una tarea y la última línea añade otra para hoy (Intro la envía, Esc la descarta). Para elegir hora, lista o avisos, clic derecho → **Nueva tarea con detalles…**
@@ -335,13 +335,14 @@ qs ipc call desktop monitor countdowns eDP-1     # solo ese widget (o icons, tod
 - **Semana** (`WeekWidget.qml`): un punto por tarea pendiente en cada día (rojo si se pasó) y las próximas. Un clic en un día muestra sus tareas y la rueda cambia de semana. De las tareas que se repiten, TickTick solo envía la próxima.
 - **Progreso** (`ProgressWidget.qml`): las tareas terminadas cada día de los últimos siete.
 - **Enfoque** (`FocusWidget.qml`): un temporizador de sesiones y descansos, descrito abajo.
+- **Inglés** (`EnglishWidget.qml`): una palabra o phrasal verb con su pronunciación, significado y ejemplo, descrito abajo.
 - **Datos**: los mismos de la barra, cada 5 minutos. `ticktick.py today done N` añade lo terminado en los últimos N días (7 con Progreso, 1 solo con Hoy); los hábitos se piden solo mientras su widget está activo. Las reglas de Ahora, Semana y Progreso están en `services/DesktopAgenda.js`.
-- **Ratón**: doble clic abre TickTick y clic derecho abre el menú de cada widget: tamaño, actualizar, opciones y ocultar.
+- **Ratón**: doble clic abre TickTick (o los apuntes, en Inglés) y clic derecho abre el menú de cada widget: tamaño, actualizar, opciones y ocultar.
 
-Cada widget guarda `enabled` y `position` en su clave de `state/desktop.json` (`countdown` y, para los demás, su nombre: `now`, `today`, `habits`, `week`, `progress` y `focus`); el orden está en `widgetOrder` y el tamaño en `widgetSize`.
+Cada widget guarda `enabled` y `position` en su clave de `state/desktop.json` (`countdown` y, para los demás, su nombre: `now`, `today`, `habits`, `week`, `progress`, `focus` y `english`); el orden está en `widgetOrder` y el tamaño en `widgetSize`.
 
 ```bash
-qs ipc call desktop widget today off   # countdowns, now, today, habits, week, progress o focus; on, off o '' para consultar
+qs ipc call desktop widget today off   # countdowns, now, today, habits, week, progress, focus o english; on, off o '' para consultar
 ```
 
 #### Enfoque
@@ -356,6 +357,24 @@ qs ipc call desktop widget today off   # countdowns, now, today, habits, week, p
 
 ```bash
 qs ipc call focus toggle   # empezar, pausar o continuar; también skip, stop y status
+```
+
+#### Inglés
+
+`services/EnglishState.qml` lee un archivo de apuntes (por defecto `~/Home/English Words.md`) y vuelve a leerlo cada vez que se guarda; nunca escribe en él. Muestra las filas con significado que están bajo `## Single Words` y `## Phrasal Verbs`; la pronunciación y el ejemplo pueden faltar:
+
+```markdown
+whippersnapper (/ˈwɪp.əˌsnæp.əʳ/) = mocoso, e.g. Listen to me, you young whippersnapper!
+```
+
+- **Estilos** (`modules/desktop/english/`): *Tarjeta* (por defecto), *Repaso* (descubres el significado y dices si la sabías), *Compacta*, *Lista del día* (tres palabras; un clic abre cada una) y *Hueco* (el ejemplo sin la palabra; solo salen las que aparecen en su ejemplo).
+- **Cambio**: cada hora, otra palabra al azar; ninguna se repite hasta que han salido todas. Las flechas y la rueda pasan a la siguiente o vuelven a la anterior.
+- **Repaso**: una fallada vuelve a los dos minutos y una acertada, a los 1, 3, 7, 16 y 35 días. El contador es de tarjetas al día, sobre 10.
+- **Opciones**: el estilo, solo palabras o solo phrasal verbs, cada cuánto cambia y el archivo, en Ajustes → Personalización → Escritorio → Inglés → **Opciones**; el estilo y el grupo, también con clic derecho.
+- Las reglas están en `services/English.js` y lo visto y repasado, en `state/english.json`.
+
+```bash
+qs ipc call english next   # también previous y status
 ```
 
 ### Cuentas regresivas de TickTick
@@ -378,7 +397,7 @@ python3 scripts/ticktick.py countdowns
 
 IPC: `qs ipc call desktop status`, `enable`, `disable`, `toggle`, `refresh`, `organize`, `ungroup`, `toggleCollections` y `settings`. Puedes asignar Alt+O u otra combinación global a `toggleCollections`; dentro del escritorio ya funciona sin atajo de Hyprland.
 
-Pruebas: `python -m unittest tests.test_desktop_files tests.test_desktop_layout tests.test_desktop_surface tests.test_desktop_widgets tests.test_desktop_agenda tests.test_focus_timer tests.test_focus_state tests.test_desktop_monitors tests.test_desktop_personalization`.
+Pruebas: `python -m unittest tests.test_desktop_files tests.test_desktop_layout tests.test_desktop_surface tests.test_desktop_widgets tests.test_desktop_agenda tests.test_focus_timer tests.test_focus_state tests.test_english tests.test_english_state tests.test_desktop_monitors tests.test_desktop_personalization`.
 
 ## Dock
 

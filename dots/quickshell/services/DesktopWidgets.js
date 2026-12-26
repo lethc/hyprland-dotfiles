@@ -1,11 +1,11 @@
 .pragma library
 .import "Countdowns.js" as Countdowns
-// The TickTick widgets of the desktop: which ones there are, how the ones that
+// The widgets of the desktop: which ones there are, how the ones that
 // share a side stack up, and the wording of the tasks and habits they show.
 
-var IDS = ["countdowns", "now", "today", "habits", "week", "progress", "focus"];
+var IDS = ["countdowns", "now", "today", "habits", "week", "progress", "focus", "english"];
 // The ones with a page of their own in Settings.
-var PAGES = ["countdowns", "focus"];
+var PAGES = ["countdowns", "focus", "english"];
 var GAP = 12;
 // A widget dropped this close to its place in the column goes to it.
 var NEAR = 36;
@@ -19,7 +19,8 @@ function title(id, language) {
         habits: language.tr("Hábitos", "Habits"),
         week: language.tr("Semana", "Week"),
         progress: language.tr("Progreso", "Progress"),
-        focus: language.tr("Enfoque", "Focus")
+        focus: language.tr("Enfoque", "Focus"),
+        english: language.tr("Inglés", "English")
     }[id] || id;
 }
 // What each one shows, for Settings.
@@ -31,7 +32,8 @@ function detail(id, language) {
         habits: language.tr("El progreso y la racha de cada hábito, para marcarlo", "The progress and streak of each habit, to check it in"),
         week: language.tr("Qué días vienen cargados y lo próximo", "Which days are busy and what comes next"),
         progress: language.tr("Cuántas tareas terminaste cada día", "How many tasks you finished each day"),
-        focus: language.tr("Un temporizador de sesiones y descansos, ligado a una tarea", "A timer of sessions and rests, linked to a task")
+        focus: language.tr("Un temporizador de sesiones y descansos, ligado a una tarea", "A timer of sessions and rests, linked to a task"),
+        english: language.tr("Palabras y phrasal verbs de tus apuntes, con su pronunciación y un ejemplo", "Words and phrasal verbs from your notes, with their pronunciation and an example")
     }[id] || "";
 }
 function orderOf(value) {

@@ -2,7 +2,7 @@ import QtQuick
 import "../../core"
 import "../../services/DesktopWidgets.js" as Logic
 
-// The TickTick widgets of a monitor. The ones that share a side stack up by
+// The widgets of a monitor. The ones that share a side stack up by
 // themselves, in a second column when one is full; dragging one changes the order or takes it elsewhere.
 Item {
     id: board
@@ -12,7 +12,7 @@ Item {
     property string output: ""
     // The ids this monitor shows.
     property var allowed: []
-    readonly property var widgets: ({countdowns: countdowns, now: now, today: today, habits: habits, week: week, progress: progress, focus: focusWidget})
+    readonly property var widgets: ({countdowns: countdowns, now: now, today: today, habits: habits, week: week, progress: progress, focus: focusWidget, english: english})
     readonly property var shown: store.widgetOrderOn(output).filter(id => widgets[id].shown)
     readonly property var rows: Logic.fit(shown.map(id => ({id: id, place: store.widgetPlaceOn(id, output), w: widgets[id].width,
         h: widgets[id].naturalHeight, rowHeight: widgets[id].rowHeight, rows: widgets[id].wantedRows, least: widgets[id].leastRows})), width, height)
@@ -96,6 +96,11 @@ Item {
     FocusWidget {
         id: focusWidget
         objectName: "desktop-focus"
+        board: board
+    }
+    EnglishWidget {
+        id: english
+        objectName: "desktop-english"
         board: board
     }
     HabitsWidget {

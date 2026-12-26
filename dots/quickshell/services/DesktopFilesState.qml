@@ -87,7 +87,7 @@ Scope {
             excluded: excluded
         })
 
-    // --------------------------------------------------- TickTick's widgets
+    // -------------------------------------------------------------- widgets
     // The widgets over the wallpaper (Widgets.IDS). Each one keeps
     // its options under Widgets.key(id): {enabled, position, ...}.
     function widgetOptions(id) {
@@ -145,6 +145,8 @@ Scope {
     property real minute: 0
     // The focus timer (FocusState).
     property var focus: null
+    // The words of the vocabulary widget (EnglishState).
+    property var english: null
     property var addingTasks: []
     property string taskError: ""
     // Today's habits (null until read) and whether there are any at all.

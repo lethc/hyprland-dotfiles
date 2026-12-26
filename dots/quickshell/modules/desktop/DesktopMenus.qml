@@ -3,6 +3,7 @@ import QtQuick
 import "../../core"
 import "../../services/Countdowns.js" as Countdowns
 import "../../services/DesktopWidgets.js" as Widgets
+import "../../services/English.js" as English
 
 // Menu rows for the desktop, its files and collections.
 QtObject {
@@ -99,9 +100,19 @@ QtObject {
             rows.splice(1, 0, {text: Language.tr("Terminar", "Stop"), icon: "stop", run: () => focus.stop()});
         return rows;
     }
+    function englishRows() {
+        const english = store.english;
+        const choices = (list, label, value, key) => list.map(id => ({text: label(id, Language), checked: value === id,
+            run: () => store.updateWidget("english", {[key]: id})}));
+        return [
+            {text: Language.tr("Estilo", "Style"), icon: "style", children: choices(English.STYLES, English.styleLabel, english.look, "style")},
+            {text: Language.tr("Qué mostrar", "What to show"), icon: "checklist", children: choices(English.GROUPS, English.groupLabel, english.group, "group")}
+        ];
+    }
     function widgetRows(id) {
         const own = id === "countdowns" ? countdownRows()
             : id === "focus" ? focusRows()
+            : id === "english" ? englishRows()
             : id === "today" ? [{text: Language.tr("Nueva tarea con detalles…", "New task with details…"), icon: "add_task", run: () => store.calendarRequested()}] : [];
         return own.concat([
             {text: Language.tr("Tamaño de los widgets", "Widget size"), icon: "format_size", children: Object.keys(Countdowns.SIZES).map(size => ({
@@ -110,8 +121,10 @@ QtObject {
                 run: () => store.setWidgetSize(size)
             }))},
             separator(),
-            {text: Language.tr("Actualizar", "Refresh"), icon: "refresh", run: () => store.widgetRefreshRequested(id)},
-            {text: Language.tr("Abrir TickTick", "Open TickTick"), icon: "open_in_new", run: () => store.openTickTick()},
+            id === "english" ? {text: store.english.look === "list" ? Language.tr("Otras palabras", "Other words") : Language.tr("Otra palabra", "Another word"), icon: "refresh", run: () => store.english.renew()}
+                : {text: Language.tr("Actualizar", "Refresh"), icon: "refresh", run: () => store.widgetRefreshRequested(id)},
+            id === "english" ? {text: Language.tr("Abrir los apuntes", "Open the notes"), icon: "open_in_new", run: () => store.english.openFile()}
+                : {text: Language.tr("Abrir TickTick", "Open TickTick"), icon: "open_in_new", run: () => store.openTickTick()},
             separator(),
             {text: Language.tr("Opciones del widget…", "Widget options…"), icon: "tune", run: () => store.widgetOptionsRequested(id)},
             {text: Language.tr("Ocultar", "Hide"), icon: "visibility_off", run: () => store.setWidgetEnabled(id, false)}

@@ -17,6 +17,7 @@ QtObject {
     readonly property string dockState: Quickshell.shellPath("state/dock-state.json")
     readonly property string desktopProfilesState: Quickshell.shellPath("state/desktop-profiles.json")
     readonly property string desktopState: Quickshell.shellPath("state/desktop.json")
+    readonly property string englishState: Quickshell.shellPath("state/english.json")
     readonly property string focusState: Quickshell.shellPath("state/focus.json")
     readonly property string launcherState: Quickshell.shellPath("state/launcher-state.json")
     readonly property string notificationHistory: Quickshell.shellPath("state/notification-history.json")

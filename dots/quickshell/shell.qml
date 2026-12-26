@@ -133,6 +133,11 @@ ShellRoot {
         options: desktopFiles.widgetOptions("focus")
         wanted: desktopFiles.widgetWanted("focus")
     }
+    EnglishState {
+        id: englishState
+        options: desktopFiles.widgetOptions("english")
+        wanted: desktopFiles.widgetWanted("english")
+    }
     NotificationHub {
         id: notifications
     }
@@ -147,6 +152,7 @@ ShellRoot {
         today: tickTick.localDay
         minute: Math.floor(tickTick.now.getTime() / 60000) * 60000
         focus: focusState
+        english: englishState
         addingTasks: tickTick.adding
         taskError: tickTick.error
         habits: tickTick.habits ? tickTick.habitsToday : null
@@ -159,6 +165,7 @@ ShellRoot {
                 week: unread,
                 progress: connect || (tickTick.doneRead ? "" : tickTick.error),
                 focus: focusState.saves && focusState.error || "",
+                english: englishState.message,
                 countdowns: tickTick.countdowns.length ? "" : connect || tickTick.countdownError
                     || (tickTick.countdownDay ? Language.tr("No tienes cuentas regresivas en TickTick", "You have no countdowns in TickTick") : ""),
                 today: unread,
