@@ -588,7 +588,12 @@ function geometry.set_snap_flush(enabled, corners)
     for address,record in pairs(records) do
         local w=hl.get_window("address:"..address)
         if holds_cell(w,record) then
-            geometry.snap(w,w.monitor,record.zone[1],record.zone[2],record.zone[3],record.zone[4],false)
+            local flush=false
+            for _,tag in ipairs(w.tags or {}) do if tag:gsub("%*$","")==flush_tag then flush=true end end
+            -- After a reload the cells are already in place, and the bar may not have reserved its
+            -- edge yet: placing them again would put them under it.
+            if flush==enabled then flush_style(w,enabled)
+            else geometry.snap(w,w.monitor,record.zone[1],record.zone[2],record.zone[3],record.zone[4],false) end
         else snap_cells[address]=nil end
     end
 end

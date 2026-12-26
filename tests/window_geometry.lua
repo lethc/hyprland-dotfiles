@@ -186,7 +186,12 @@ assert(b.at.x>1803 and b.size.x<683)
 print('PASS: flush Snap cells, complete zone, per-window corner tag, free/dialog isolation and reversible preference')
 
 geometry.set_snap_flush(true);geometry.snap(b,monitor,0,0,1,1)
-geometry=dofile('config/window_geometry.lua');geometry.set_snap_flush(true)
+-- A reload finds the cells in place and must not move them, even while the bar reserves nothing.
+geometry=dofile('config/window_geometry.lua');do
+ local x,y,width,height=b.at.x,b.at.y,b.size.x,b.size.y
+ monitor.reserved.top=0;geometry.set_snap_flush(true);monitor.reserved.top=24
+ assert(b.at.x==x and b.at.y==y and b.size.x==width and b.size.y==height,'A reload moved a Snap cell')
+end
 same(b,{1120,1104,1366,744});assert(tagged(b));same(a,free);same(child,child_before)
 geometry.set_snap_flush(false);assert(not tagged(b));assert(b.at.x==1129 and b.at.y==1113)
 print('PASS: explicit cell tags survive reload and preferences remain reversible')
