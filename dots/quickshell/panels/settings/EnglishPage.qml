@@ -53,6 +53,21 @@ SettingsPage {
             }
         }
         SettingsRow {
+            visible: page.english?.look === "review" && !!page.english.review
+            title: Language.tr("Palabras nuevas al día", "New words a day")
+            detail: Language.tr("Las que ya has visto vuelven solas, justo antes de que las olvides", "The ones already seen come back by themselves, just before you forget them")
+            SettingsCombo {
+                objectName: "english-new"
+                options: {
+                    const own = page.english?.review?.settings?.new ?? 5;
+                    const list = Logic.FRESH.includes(own) ? Logic.FRESH : Logic.FRESH.concat([own]).sort((a, b) => a - b);
+                    return list.map(count => ({value: count, label: count ? String(count) : Language.tr("Ninguna", "None")}));
+                }
+                value: page.english?.review?.settings?.new ?? 5
+                onPicked: v => page.english.setNew(v)
+            }
+        }
+        SettingsRow {
             // The review goes at the user's pace, and the list lasts a day.
             visible: !["review", "list"].includes(page.english?.look ?? "")
             title: Language.tr("Cambiar de palabra", "Change the word")

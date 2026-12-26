@@ -15,7 +15,8 @@ Item {
         const own = (desktopFiles?.english?.words ?? []).filter(entry => entry.ipa && entry.parts[1] && entry.example.length < 60);
         return own.length > 2 ? own.slice(0, 3) : Logic.parse("## Words\nwobbly (/ˈwɒb.əl.i/) = tambaleante, e.g. This table is a bit wobbly.\nhint (/hɪnt/) = pista, e.g. Give me a hint.\nswamp (/swɒmp/) = pantano, e.g. Alligators live in that swamp.");
     }
-    readonly property var samples: ({word: entries[0], daily: entries, open: 0, reviewed: 3, revealed: false})
+    readonly property var samples: ({word: entries[0], daily: entries, open: 0, revealed: false,
+        review: {counts: {total: 20, seen: 6, learnt: 2, learning: 1, due: 3, new: 2, today: 4}, choices: [], wake: null}})
     width: parent ? parent.width : 0
     height: grid.y + grid.height + 14
 

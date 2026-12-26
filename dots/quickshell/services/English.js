@@ -7,11 +7,8 @@ var GROUPS = ["all", "word", "phrasal"];
 // Minutes each word stays; 0 leaves it until it is changed by hand.
 var PERIODS = [15, 30, 60, 180, 1440, 0];
 var DAILY = 3;
-var GOAL = 10;
-// Days until a word that was known so many times in a row comes back.
-var REST = [1, 3, 7, 16, 35];
-// A missed one comes back in the same sitting.
-var AGAIN = 2 * 60000;
+// New cards a day in the review.
+var FRESH = [0, 3, 5, 10, 15, 20];
 
 function pick(list, value) { return list.indexOf(value) >= 0 ? value : list[0]; }
 function styleOf(value) { return pick(STYLES, value); }
@@ -104,23 +101,48 @@ function pool(entries, group, style) {
 }
 function find(list, id) { return list.find(entry => entry.id === id) || null; }
 
+// -------------------------------------------------------------------- review
+// A card of the `flashcards` program, as a word of the notes.
+function fromCard(card) {
+    if (!card) return null;
+    const entry = {id: card.id, kind: card.kind, word: card.front, ipa: card.ipa || "", meaning: card.back, example: card.example || ""};
+    entry.parts = parts(entry);
+    return entry;
+}
+function left(counts) { return counts ? counts.learning + counts.due + counts.new : 0; }
+function ratingLabel(rating, language) {
+    return [language.tr("Otra vez", "Again"), language.tr("Difícil", "Hard"), language.tr("Bien", "Good"), language.tr("Fácil", "Easy")][rating - 1] || "";
+}
+function decimal(value, language) { return String(Math.round(value * 10) / 10).replace(".", language.tr(",", ".")); }
+// How long until the card comes back, short enough for a button.
+function waitLabel(choice, language) {
+    if (!choice.days) return choice.minutes + " min";
+    if (choice.days < 60) return language.tr(choice.days + " d", choice.days + "d");
+    if (choice.days < 365) return language.tr(Math.round(choice.days / 30.4) + " meses", Math.round(choice.days / 30.4) + " mo");
+    const years = decimal(choice.days / 365, language);
+    return language.tr(years + (years === "1" ? " año" : " años"), years + "y");
+}
+// When there will be something to review again.
+function wakeLabel(wake, now, language) {
+    if (!wake) return "";
+    const minutes = Math.max(1, Math.ceil((wake - now) / 60000));
+    if (minutes < 60) return language.tr("Vuelve en " + minutes + " min", "Come back in " + minutes + " min");
+    const day = time => { const d = new Date(time); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); };
+    const days = day(wake) - day(now);
+    if (days < 1) return language.tr("Vuelve en " + Math.round(minutes / 60) + " h", "Come back in " + Math.round(minutes / 60) + " h");
+    return days === 1 ? language.tr("Vuelve mañana", "Come back tomorrow") : language.tr("Vuelve en " + days + " días", "Come back in " + days + " days");
+}
+
 // --------------------------------------------------------------------- state
 function strings(value) { return Array.isArray(value) ? value.filter(id => typeof id === "string") : []; }
 function restore(data) {
     const d = data && typeof data === "object" && !Array.isArray(data) ? data : {};
-    const day = d.day && typeof d.day === "object" ? d.day : {}, done = d.done && typeof d.done === "object" ? d.done : {};
-    const marks = {};
-    if (d.marks && typeof d.marks === "object")
-        for (const id of Object.keys(d.marks)) {
-            const mark = d.marks[id];
-            if (mark && Number.isInteger(mark.level) && mark.level >= 0 && mark.due > 0) marks[id] = {level: mark.level, due: mark.due};
-        }
+    const day = d.day && typeof d.day === "object" ? d.day : {};
     const trail = strings(d.trail);
     return {
         trail: trail, at: Number.isInteger(d.at) && d.at >= 0 && d.at < trail.length ? d.at : Math.max(0, trail.length - 1),
-        since: d.since > 0 ? d.since : 0, marks: marks, card: typeof d.card === "string" ? d.card : "",
-        day: {date: typeof day.date === "string" ? day.date : "", ids: strings(day.ids), past: strings(day.past)},
-        done: {date: typeof done.date === "string" ? done.date : "", count: Number.isInteger(done.count) ? done.count : 0}
+        since: d.since > 0 ? d.since : 0,
+        day: {date: typeof day.date === "string" ? day.date : "", ids: strings(day.ids), past: strings(day.past)}
     };
 }
 function any(list, random) { return list[Math.min(list.length - 1, Math.floor(random() * list.length))]; }
@@ -149,26 +171,6 @@ function turn(state, list, steps, now, random) {
     }
     return change(state, {trail: trail, at: at, since: now});
 }
-// Which card of the review comes next: one that is due, then a new one, then
-// the one that is due the soonest.
-function draw(state, list, now, random) {
-    const others = list.filter(entry => entry.id !== state.card), from = others.length ? others : list;
-    if (!from.length) return "";
-    const due = entry => state.marks[entry.id] ? state.marks[entry.id].due : Infinity;
-    const soonest = from.reduce((best, entry) => due(entry) < due(best) ? entry : best);
-    if (due(soonest) <= now) return soonest.id;
-    const fresh = from.filter(entry => !state.marks[entry.id]);
-    return fresh.length ? any(fresh, random).id : soonest.id;
-}
-function mark(state, list, known, now, today, random) {
-    if (!find(list, state.card)) return state;
-    const level = known ? (state.marks[state.card] ? state.marks[state.card].level : 0) + 1 : 0;
-    const due = known ? now + REST[Math.min(level, REST.length) - 1] * 86400000 : now + AGAIN;
-    const next = change(state, {marks: Object.assign({}, state.marks, {[state.card]: {level: level, due: due}}),
-                                done: {date: today, count: reviewed(state, today) + 1}});
-    return change(next, {card: draw(next, list, now, random)});
-}
-function reviewed(state, today) { return state.done.date === today ? state.done.count : 0; }
 // The words of a day; `renew` changes them.
 function daily(state, list, today, renew, random) {
     const size = Math.min(DAILY, list.length), same = state.day.date === today && !renew;
@@ -190,8 +192,7 @@ function daily(state, list, today, renew, random) {
 // another one when its time is over.
 function settle(state, list, style, period, now, today, random) {
     if (!list.length) return state;
-    if (style === "review")
-        return find(list, state.card) ? state : change(state, {card: draw(state, list, now, random)});
+    if (style === "review") return state;  // FlashcardsState
     if (style === "list")
         return daily(state, list, today, false, random);
     if (!find(list, state.trail[state.at]))

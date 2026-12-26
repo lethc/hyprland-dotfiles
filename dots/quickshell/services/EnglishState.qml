@@ -27,14 +27,18 @@ Scope {
     property bool missing: false
     readonly property var words: Logic.pool(entries, group, look)
     readonly property string message: !read ? "" : missing ? Language.tr("No se encuentra ", "Cannot find ") + shownFile
+        : look === "review" && flashcards.error ? flashcards.error
         : words.length ? "" : Language.tr("No hay filas «palabra = significado, e.g. ejemplo» que mostrar en ", "No rows “word = meaning, e.g. example” to show in ") + shownFile
 
     property var memory: Logic.restore(null)
     property bool ready: false
     property string today: Agenda.key(new Date())
-    readonly property var word: Logic.find(words, look === "review" ? memory.card : memory.trail[memory.at])
+    readonly property var word: look === "review" ? flashcards.word : Logic.find(words, memory.trail[memory.at])
     readonly property var daily: look === "list" ? memory.day.ids.map(id => Logic.find(words, id)).filter(entry => entry) : []
-    readonly property int reviewed: Logic.reviewed(memory, today)
+    // The last reply of the review: the counts and the possible answers.
+    readonly property var review: flashcards.reply
+    readonly property real asked: flashcards.asked
+    readonly property string reviewError: missing ? message : flashcards.error
     // The meaning of the review, or the missing word, is in sight.
     property bool revealed: false
     // The open one of the day's list.
@@ -78,24 +82,29 @@ Scope {
         if (look === "list") {
             open = 0;
             store(Logic.daily(memory, words, today, true, Math.random));
-        } else if (look === "review") {
-            store(Object.assign({}, memory, {card: Logic.draw(memory, words, Date.now(), Math.random)}));
         } else {
             turn(1);
         }
     }
-    function mark(known) {
-        today = Agenda.key(new Date());
-        store(Logic.mark(memory, words, known, Date.now(), today, Math.random));
-        // The same card again when it is the only one.
-        revealed = false;
-    }
+    function mark(rating) { flashcards.mark(rating); }
+    function undo() { flashcards.undo(); }
+    function more() { flashcards.more(); }
+    function setNew(count) { flashcards.setNew(count); }
     function openFile() {
         // A note inside an Obsidian vault opens there, whatever handles .md.
         Language.execDetached(["sh", "-c", 'd=$(dirname "$1"); while [ "$d" != / ] && [ "$d" != . ]; do [ -d "$d/.obsidian" ] && exec xdg-open "obsidian://open?path=$2"; d=$(dirname "$d"); done; exec xdg-open "$1"',
             "sh", file, encodeURIComponent(file)]);
     }
 
+    FlashcardsState {
+        id: flashcards
+        wanted: english.wanted && english.look === "review"
+        file: english.file
+        group: english.group
+        held: english.revealed
+        // The same card may come again when it is the only one.
+        onAnswered: english.revealed = false
+    }
     FileView {
         id: note
         path: english.wanted ? english.file : ""
@@ -106,6 +115,7 @@ Scope {
             english.missing = false;
             english.entries = Logic.parse(text());
             english.read = true;
+            flashcards.refresh();
         }
         onLoadFailed: {
             if (!path)
@@ -143,15 +153,17 @@ Scope {
             if (english.missing)
                 note.reload();
             english.settle();
+            flashcards.check(Date.now());
         }
     }
     IpcHandler {
         target: "english"
         function next(): void { english.turn(1); }
         function previous(): void { english.turn(-1); }
+        function undo(): void { english.undo(); }
         function status(): string {
             return JSON.stringify({style: english.look, group: english.group, period: english.period, words: english.words.length,
-                word: english.word?.word ?? "", daily: english.daily.map(entry => entry.word), reviewed: english.reviewed, message: english.message});
+                word: english.word?.word ?? "", daily: english.daily.map(entry => entry.word), review: english.review?.counts ?? null, message: english.message});
         }
     }
 }

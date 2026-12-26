@@ -299,11 +299,15 @@ TestCase {
         property var word: words[0]
         property var daily: words
         property int open: 0
-        property int reviewed: 3
+        property var review: ({counts: {total: 9, seen: 4, learnt: 1, learning: 1, due: 2, new: 1, today: 3}, wake: null,
+            choices: [{rating: 1, minutes: 5, days: 0}, {rating: 2, minutes: 10, days: 0}, {rating: 3, minutes: 0, days: 2}, {rating: 4, minutes: 0, days: 91}]})
+        property string reviewError: ""
+        property real asked: 0
         property bool revealed: false
         property var calls: []
         function log(name) { calls = calls.concat([name]); }
-        function turn(steps) { log("turn " + steps); } function mark(known) { log("mark " + known); }
+        function turn(steps) { log("turn " + steps); } function mark(rating) { log("mark " + rating); }
+        function undo() { log("undo"); } function more() { log("more"); }
         function renew() { log("renew"); } function openFile() { log("file"); }
     }
     function test_english_styles() {
@@ -326,9 +330,23 @@ TestCase {
         verify(!findChild(widget, "english-meaning").visible);
         mouseClick(findChild(widget, "english-reveal"));
         verify(findChild(widget, "english-meaning").visible);
-        mouseClick(findChild(widget, "english-again"));
-        mouseClick(findChild(widget, "english-known"));
-        compare(english.calls.slice(4), ["mark false", "mark true"]);
+        const answers = [1, 2, 3, 4].map(rating => findChild(widget, "english-answer-" + rating));
+        compare(answers.map(answer => answer.detail), ["5 min", "10 min", "2d", "3 mo"]);
+        const last = answers[3].mapToItem(widget, answers[3].width, answers[3].height);
+        verify(answers[0].mapToItem(widget, 0, 0).x > 8 && last.x < widget.width - 8 && last.y < widget.height - 6);
+        answers.forEach(answer => mouseClick(answer));
+        compare(english.calls.slice(4), ["mark 1", "mark 2", "mark 3", "mark 4"]);
+        // Everything done, and then something wrong.
+        english.word = null;
+        compare(findChild(widget, "english-done").text, "All done");
+        verify(widget.visible && !findChild(widget, "english-word").visible && !answers[0].visible);
+        mouseClick(findChild(widget, "english-more"));
+        compare(english.calls.slice(8), ["more"]);
+        english.review = null;
+        english.reviewError = "Falta algo";
+        compare(findChild(widget, "english-done").text, "Falta algo");
+        verify(widget.visible && !findChild(widget, "english-more").visible);
+        english.word = english.words[0];
 
         english.look = "gap";
         english.revealed = false;

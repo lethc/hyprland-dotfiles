@@ -12,6 +12,8 @@ FILE_VIEW = '''property string path;property bool blockLoading;property bool pri
 signal loaded();signal loadFailed(var failure);signal saveFailed();signal fileChanged();
 function text(){return saved}function setText(v){saved=v}function reload(){++reloads}'''
 
+COLLECTOR = 'property string text;signal streamFinished();function give(t){text=t;streamFinished()}'
+
 TEST = r'''import QtQuick
 import QtTest
 import "services"
@@ -21,6 +23,8 @@ TestCase {
     property var service: null
     property var note: null
     property var storage: null
+    property var cards: null
+    readonly property var worker: Array.from(cards.data).find(item => item.command !== undefined)
     readonly property string notes: "## Single Words\na = 1, e.g. a\nb = 2, e.g. b\nc = 3, e.g. nothing\n## Phrasal Verbs\nto d up = 4, e.g. d up\n"
     Component { id: maker; EnglishState {} }
 
@@ -29,6 +33,7 @@ TestCase {
         const files = Array.from(service.data).filter(item => item.reloads !== undefined);
         storage = files.find(item => item.path.endsWith("english.json"));
         note = files.find(item => item !== storage);
+        cards = Array.from(service.data).find(item => item.reply !== undefined);
     }
     function cleanup() { service.destroy(); }
     function start(text) {
@@ -79,15 +84,89 @@ TestCase {
         const before = service.daily.map(e => e.id);
         service.renew();
         verify(!before.includes(service.daily[0].id));
-        service.options = {style: "review"};
-        const card = service.word.id;
+    }
+    // What the program was asked, without what is always there.
+    function asked() {
+        verify(worker.running);
+        const words = worker.command.slice(4), at = words.indexOf("--json");
+        compare(words.slice(at, at + 3), ["--json", "--list", "/home/me/Home/English Words.md"]);
+        return words.slice(0, at).concat(words.slice(at + 3)).join(" ");
+    }
+    function reply(id, more) {
+        const card = id ? {id: id, kind: "word", front: id + "!", back: "m", ipa: "", example: ""} : null;
+        worker.stdout.give(JSON.stringify(Object.assign({card: card, choices: [], counts: {new: 1}, wake: null}, more)));
+        worker.running = false;
+        worker.exited(0, 0);
+        wait(1);
+    }
+    function test_review() {
+        start();
+        verify(!worker.running);
+        service.options = {style: "review", group: "word"};
+        compare(asked(), "next --extra 0 --kind word");
+        compare(service.word, null);
+        reply("x");
+        compare([service.word.id, service.word.word, service.review.counts.new], ["x", "x!", 1]);
         service.turn(1);
-        compare(service.word.id, card);
+        verify(!worker.running);
         service.revealed = true;
-        service.mark(true);
-        verify(service.word.id !== card && !service.revealed);
-        compare(service.reviewed, 1);
-        verify(JSON.parse(storage.saved).marks[card].level === 1);
+        service.mark(3);
+        compare(asked(), "review x 3 --extra 0 --kind word");
+        // A second click does not answer the next card.
+        service.mark(3);
+        reply("y");
+        verify(!worker.running && !service.revealed);
+        compare(service.word.id, "y");
+        // The note changed while the program was working: it is asked again.
+        service.undo();
+        compare(asked(), "undo --extra 0 --kind word");
+        note.loaded();
+        reply("x");
+        compare(asked(), "next --extra 0 --kind word");
+        reply("x");
+        service.setNew(10);
+        compare(asked(), "set new 10 --extra 0 --kind word");
+        reply("");
+        compare(service.word, null);
+        service.more();
+        compare(asked(), "next --extra 5 --kind word");
+        reply("");
+    }
+    function test_review_looks_again_when_there_may_be_something() {
+        start();
+        service.options = {style: "review"};
+        const now = Date.now();
+        reply("", {wake: now + 90000});
+        cards.check(now + 60000);
+        verify(!worker.running);
+        cards.check(now + 91000);
+        compare(asked(), "next --extra 0");
+        reply("x");
+        // Something studied on the phone, but never under an answer in sight.
+        service.revealed = true;
+        cards.check(now + 6 * 60000);
+        verify(!worker.running);
+        service.revealed = false;
+        cards.check(now + 6 * 60000);
+        verify(worker.running);
+        reply("x");
+        service.wanted = false;
+        cards.check(now + 60 * 60000);
+        verify(!worker.running);
+    }
+    function test_review_says_what_is_wrong() {
+        start();
+        service.options = {style: "review"};
+        worker.stdout.give('{"missing":true}');
+        verify(service.reviewError.startsWith("The flashcards program is missing") && service.message === service.reviewError);
+        worker.stdout.give('{"error":"no"}');
+        compare(service.reviewError, "no");
+        worker.stdout.give("");
+        verify(service.reviewError.length > 0);
+        reply("x");
+        compare([service.reviewError, service.message], ["", ""]);
+        service.options = {};
+        compare(service.message, "");
     }
     function test_it_goes_on_after_a_restart() {
         storage.saved = JSON.stringify({trail: ["a", "b"], at: 1, since: Date.now()});
@@ -125,7 +204,7 @@ class EnglishStateTests(unittest.TestCase):
     @unittest.skipUnless(RUNNER.exists(), 'Qt Quick Test unavailable')
     def test_service(self):
         modules = {'Quickshell': {**MODULES['Quickshell'], '!Quickshell': 'function env(n){return n==="HOME"?"/home/me":""}'},
-                   'Quickshell/Io': {**MODULES['Quickshell/Io'], 'FileView': FILE_VIEW}}
+                   'Quickshell/Io': {**MODULES['Quickshell/Io'], 'FileView': FILE_VIEW, 'StdioCollector': COLLECTOR}}
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             for folder, types in modules.items():
@@ -141,7 +220,7 @@ class EnglishStateTests(unittest.TestCase):
                 (target / 'qmldir').write_text('\n'.join(lines) + '\n')
             for folder in ('core', 'services'):
                 (root / folder).mkdir()
-            for name in ('EnglishState.qml', 'English.js', 'TickTickAgenda.js'):
+            for name in ('EnglishState.qml', 'FlashcardsState.qml', 'English.js', 'TickTickAgenda.js'):
                 shutil.copyfile(ROOT / 'services' / name, root / 'services' / name)
             (root / 'core/Language.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject{function tr(es,en){return en}function execDetached(c){}}')
             (root / 'core/Paths.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject{property string englishState:"english.json"}')

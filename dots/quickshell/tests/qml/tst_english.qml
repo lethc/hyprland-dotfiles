@@ -79,23 +79,24 @@ TestCase {
         compare(English.settle(first, list.slice(1), "card", 60, t, "d", zero).trail, ["w0x", "w1x"]);
         compare(at(first, -500).since, t - 500 * 60000);
     }
-    function test_the_missed_ones_come_back_sooner() {
-        const list = words(3);
-        let s = English.settle(English.restore(null), list, "review", 60, t, "d", zero);
-        compare(s.card, "w0x");
-        s = English.mark(s, list, false, t, "d", zero);
-        compare([s.card, s.marks.w0x.level], ["w1x", 0]);
-        s = English.mark(s, list, true, t + 60000, "d", zero);
-        compare(s.card, "w2x");
-        // Two minutes later the missed one is due, before anything new.
-        s = English.mark(s, list, true, t + 130000, "d", zero);
-        compare(s.card, "w0x");
-        compare([English.reviewed(s, "d"), English.reviewed(s, "e")], [3, 0]);
-        s = English.mark(s, list, true, t + 140000, "d", zero);
-        s = English.mark(Object.assign({}, s, {card: "w0x"}), list, true, t + 86400000 * 2, "e", zero);
-        compare([s.marks.w0x.level, s.marks.w0x.due], [2, t + 86400000 * 5]);
-        compare(English.reviewed(s, "e"), 1);
-        compare(English.mark(English.restore(null), words(1), true, t, "d", zero).card, "");
+    function test_a_card_of_the_review() {
+        const entry = English.fromCard({id: "3f", kind: "phrasal", front: "to swap out", back: "cambiar", ipa: "/x/", example: "I swapped out it"});
+        compare([entry.id, entry.word, entry.meaning, entry.parts[1]], ["3f", "to swap out", "cambiar", "swapped out"]);
+        compare(English.fromCard({id: "1", kind: "word", front: "a", back: "b"}).example, "");
+        compare(English.fromCard(null), null);
+        compare([English.left({learning: 1, due: 2, new: 3, seen: 9}), English.left(null)], [6, 0]);
+        compare([1, 2, 3, 4].map(r => English.ratingLabel(r, es)), ["Otra vez", "Difícil", "Bien", "Fácil"]);
+        const wait = (minutes, days) => English.waitLabel({minutes: minutes, days: days}, es);
+        compare([wait(5, 0), wait(0, 2), wait(0, 59), wait(0, 91), wait(0, 365), wait(0, 550)], ["5 min", "2 d", "59 d", "3 meses", "1 año", "1,5 años"]);
+        const at = (day, hour) => new Date(2027, 2, day, hour).getTime(), wake = (from, to) => English.wakeLabel(to, from, es);
+        compare(wake(at(1, 9), at(1, 9) + 90000), "Vuelve en 2 min");
+        compare(wake(at(1, 9), at(1, 14)), "Vuelve en 5 h");
+        compare(wake(at(1, 9), at(2, 4)), "Vuelve mañana");
+        compare(wake(at(1, 9), at(4, 4)), "Vuelve en 3 días");
+        compare(wake(at(2, 1), at(2, 4)), "Vuelve en 3 h");
+        compare(wake(at(1, 9), null), "");
+        const state = English.restore(null);
+        compare(English.settle(state, words(3), "review", 60, t, "d", zero), state);
     }
     function test_the_words_of_the_day() {
         const list = words(7);
@@ -112,8 +113,8 @@ TestCase {
         compare(English.daily(English.restore(null), words(2), "1", false, zero).day.ids.length, 2);
     }
     function test_only_sound_state_is_used() {
-        const s = English.restore({trail: ["a", 3, "b"], at: 9, since: "x", marks: {a: {level: 1, due: 5}, b: {level: "1"}, c: null}, day: {ids: "x"}, done: 4});
-        compare([s.trail, s.at, s.since, Object.keys(s.marks), s.day.ids, s.done.count], [["a", "b"], 1, 0, ["a"], [], 0]);
+        const s = English.restore({trail: ["a", 3, "b"], at: 9, since: "x", marks: {a: {level: 1, due: 5}}, day: {ids: "x"}});
+        compare([s.trail, s.at, s.since, s.marks, s.day.ids], [["a", "b"], 1, 0, undefined, []]);
         compare(English.restore(JSON.parse(JSON.stringify(s))), s);
         compare(English.restore([]).trail, []);
     }

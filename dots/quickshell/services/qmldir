@@ -16,6 +16,7 @@ HyprlandStartup 1.0 HyprlandStartup.qml
 SnapState 1.0 SnapState.qml
 FocusState 1.0 FocusState.qml
 EnglishState 1.0 EnglishState.qml
+FlashcardsState 1.0 FlashcardsState.qml
 WorkspaceLayoutState 1.0 WorkspaceLayoutState.qml
 UpdatesState 1.0 UpdatesState.qml
 MenuState 1.0 MenuState.qml

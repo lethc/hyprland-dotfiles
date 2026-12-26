@@ -121,7 +121,8 @@ QtObject {
                 run: () => store.setWidgetSize(size)
             }))},
             separator(),
-            id === "english" ? {text: store.english.look === "list" ? Language.tr("Otras palabras", "Other words") : Language.tr("Otra palabra", "Another word"), icon: "refresh", run: () => store.english.renew()}
+            id === "english" && store.english.look === "review" ? {text: Language.tr("Deshacer la última respuesta", "Undo the last answer"), icon: "undo", run: () => store.english.undo()}
+                : id === "english" ? {text: store.english.look === "list" ? Language.tr("Otras palabras", "Other words") : Language.tr("Otra palabra", "Another word"), icon: "refresh", run: () => store.english.renew()}
                 : {text: Language.tr("Actualizar", "Refresh"), icon: "refresh", run: () => store.widgetRefreshRequested(id)},
             id === "english" ? {text: Language.tr("Abrir los apuntes", "Open the notes"), icon: "open_in_new", run: () => store.english.openFile()}
                 : {text: Language.tr("Abrir TickTick", "Open TickTick"), icon: "open_in_new", run: () => store.openTickTick()},

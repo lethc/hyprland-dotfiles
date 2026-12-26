@@ -367,14 +367,14 @@ qs ipc call focus toggle   # empezar, pausar o continuar; también skip, stop y 
 whippersnapper (/ˈwɪp.əˌsnæp.əʳ/) = mocoso, e.g. Listen to me, you young whippersnapper!
 ```
 
-- **Estilos** (`modules/desktop/english/`): *Tarjeta* (por defecto), *Repaso* (descubres el significado y dices si la sabías), *Compacta*, *Lista del día* (tres palabras; un clic abre cada una) y *Hueco* (el ejemplo sin la palabra; solo salen las que aparecen en su ejemplo).
+- **Estilos** (`modules/desktop/english/`): *Tarjeta* (por defecto), *Repaso* (descubres el significado y dices cuánto te costó), *Compacta*, *Lista del día* (tres palabras; un clic abre cada una) y *Hueco* (el ejemplo sin la palabra; solo salen las que aparecen en su ejemplo).
 - **Cambio**: cada hora, otra palabra al azar; ninguna se repite hasta que han salido todas. Las flechas y la rueda pasan a la siguiente o vuelven a la anterior.
-- **Repaso**: una fallada vuelve a los dos minutos y una acertada, a los 1, 3, 7, 16 y 35 días. El contador es de tarjetas al día, sobre 10.
+- **Repaso**: lo lleva el programa `flashcards` de FlashCardApp (`~/Projects/App-Productivity/FlashCardApp`), que se instala con su `install.sh`; `services/FlashcardsState.qml` solo le pregunta. Cada respuesta (*Otra vez*, *Difícil*, *Bien*, *Fácil*) indica cuándo volvería la palabra. Al terminar pone «Al día», con un botón para ver cinco más. Las palabras nuevas al día se cambian en las opciones, y clic derecho deshace la última respuesta. El progreso queda en `.flashcards`, junto a los apuntes.
 - **Opciones**: el estilo, solo palabras o solo phrasal verbs, cada cuánto cambia y el archivo, en Ajustes → Personalización → Escritorio → Inglés → **Opciones**; el estilo y el grupo, también con clic derecho.
-- Las reglas están en `services/English.js` y lo visto y repasado, en `state/english.json`.
+- Las reglas están en `services/English.js` y lo visto, en `state/english.json`.
 
 ```bash
-qs ipc call english next   # también previous y status
+qs ipc call english next   # también previous, undo (en Repaso) y status
 ```
 
 ### Cuentas regresivas de TickTick
