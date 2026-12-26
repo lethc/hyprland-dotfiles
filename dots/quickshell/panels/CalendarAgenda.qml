@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import "../core"
+import "../services/TickTickAgenda.js" as Agenda
 
 // One day's TickTick tasks inside the calendar, to complete, edit or delete. It
 // also lists the day's habits to check in, what was finished that day and,
@@ -27,12 +28,9 @@ Item {
         const parts = task.date.split("-").map(Number);
         return new Date(parts[0], parts[1] - 1, parts[2], 12).toLocaleDateString(agenda.locale, "d MMM");
     }
-    // A click adds one step towards the goal; on a reached goal it clears it.
     function check(habit) {
-        if (future)
-            return;
-        const value = habit.done ? 0 : habit.numeric ? Math.min(habit.goal, habit.value + habit.step) : habit.goal;
-        store.mutate("checkin", {habitId: habit.id, date: Qt.formatDate(day, "yyyy-MM-dd"), value: value, goal: habit.goal});
+        if (!future)
+            store.mutate("checkin", Agenda.checkin(habit, day));
     }
     function progress(habit) {
         const parts = [];

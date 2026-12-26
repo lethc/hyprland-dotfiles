@@ -377,7 +377,7 @@ def priority_field(payload: dict) -> int | None:
     return value
 
 
-def command_today(api: Api, local: str, now: datetime) -> dict:
+def command_today(api: Api, local: str, now: datetime, with_done: bool = False) -> dict:
     today = local_today(local, now)
     projects = [p for p in api.projects() if not p.get("closed") and p.get("kind", "TASK") != "NOTE"]
     names = {p["id"]: p.get("name") or "" for p in projects}
@@ -404,6 +404,15 @@ def command_today(api: Api, local: str, now: datetime) -> dict:
                     seen.add(task["id"])
                     scheduled.append(task)
     scheduled.sort(key=sort_key)
+    done = {}
+    if with_done:
+        here = zone(local, "UTC")
+        start = datetime.combine(today, time(), here)
+        try:
+            items = completed_between(api, start, datetime.combine(today + timedelta(days=1), time(), here))
+            done["done"] = finished(items, names, here)
+        except Failure:
+            pass  # Without it the panel keeps what it had.
     return {
         # "tasks" is today's work; "scheduled" feeds the calendar, future included.
         "tasks": [task for task in scheduled if task["date"] <= today.isoformat()],
@@ -414,6 +423,7 @@ def command_today(api: Api, local: str, now: datetime) -> dict:
         "timeZone": local,
         "fetchedAt": milliseconds(now),
         "partialError": "\n".join(errors),
+        **done,
     }
 
 
@@ -428,27 +438,16 @@ def completed_between(api: Api, start: datetime, end: datetime) -> list[dict]:
     return completed_between(api, start, middle) + completed_between(api, middle, end)
 
 
-def command_completed(api: Api, year: str, local: str) -> dict:
-    """What was finished in a calendar year, by the local day it was done."""
-    if not re.fullmatch(r"20\d\d", year):
-        raise Failure("Año no válido")
-    year = int(year)
-    here = zone(local, "UTC")
-    names = {p["id"]: p.get("name") or "" for p in api.projects()}
-    edges = [datetime(year, month, 1, tzinfo=here) for month in range(1, 13)]
-    edges.append(datetime(year + 1, 1, 1, tzinfo=here))
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        months = list(pool.map(lambda n: completed_between(api, edges[n], edges[n + 1]), range(12)))
+def finished(items: list[dict], names: dict, here) -> list[dict]:
+    """Shape completed tasks for QML, by the local moment they were done."""
     completed, seen = [], set()
-    for item in (task for month in months for task in month):
+    for item in items:
         moment = parse_stamp(item.get("completedTime"))
         key = (item.get("id"), item.get("completedTime"))
         if moment is None or key in seen:
             continue
         seen.add(key)
         moment = moment.astimezone(here)
-        if moment.year != year:
-            continue
         project = str(item.get("projectId") or "")
         priority = item.get("priority", 0)
         completed.append({
@@ -460,8 +459,22 @@ def command_completed(api: Api, year: str, local: str) -> dict:
             "date": moment.date().isoformat(),
             "time": moment.strftime("%H:%M"),
         })
-    completed.sort(key=lambda t: (t["date"], t["time"]))
-    return {"year": year, "completed": completed}
+    return sorted(completed, key=lambda t: (t["date"], t["time"]))
+
+
+def command_completed(api: Api, year: str, local: str) -> dict:
+    """What was finished in a calendar year, by the local day it was done."""
+    if not re.fullmatch(r"20\d\d", year):
+        raise Failure("Año no válido")
+    year = int(year)
+    here = zone(local, "UTC")
+    names = {p["id"]: p.get("name") or "" for p in api.projects()}
+    edges = [datetime(year, month, 1, tzinfo=here) for month in range(1, 13)]
+    edges.append(datetime(year + 1, 1, 1, tzinfo=here))
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        months = list(pool.map(lambda n: completed_between(api, edges[n], edges[n + 1]), range(12)))
+    completed = finished([task for month in months for task in month], names, here)
+    return {"year": year, "completed": [t for t in completed if t["date"].startswith(str(year))]}
 
 
 WEEKDAYS = ("SU", "MO", "TU", "WE", "TH", "FR", "SA")  # JavaScript's getDay order.
@@ -526,6 +539,8 @@ def command_habits(api: Api, year: str, local: str) -> dict:
         result.append({
             "id": habit["id"],
             "name": habit.get("name") or "",
+            "icon": habit.get("iconRes") or "",
+            "color": habit.get("color") or "",
             "numeric": numeric,
             "goal": number(habit.get("goal"), 1) or 1,
             "step": number(habit.get("step")) or 1,
@@ -800,7 +815,7 @@ def run(argv: list[str], api: Api | None = None, now: datetime | None = None, st
                     **command_countdowns(api, argv[1] if len(argv) > 1 else "", local, now)}
         api = api or Api(read_token())
         if argv[0] == "today":
-            result = command_today(api, local, now)
+            result = command_today(api, local, now, argv[1:] == ["done"])
         elif argv[0] == "completed":
             result = command_completed(api, argv[1] if len(argv) > 1 else "", local)
         elif argv[0] == "habits":

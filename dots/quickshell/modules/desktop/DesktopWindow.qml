@@ -15,7 +15,6 @@ PanelWindow {
     readonly property string output: screen?.name ?? ""
     // Nothing is known about the monitors for a moment at startup.
     readonly property bool hasIcons: store.monitorNames.length === 0 || store.iconScreens.includes(output)
-    readonly property bool hasCountdowns: store.countdownScreens.includes(output)
     property var menuRequest: null
 
     WlrLayershell.layer: WlrLayer.Bottom
@@ -52,8 +51,8 @@ PanelWindow {
     function pointerLeft() {
         if (!keyboardWanted)
             return;
-        if (surface.renamingName)
-            surface.forceActiveFocus();
+        if (surface.renamingName || surface.typing)
+            surface.takeFocus();
         releaseKeyboard();
     }
     Timer {
@@ -119,17 +118,17 @@ PanelWindow {
     DesktopSurface {
         id: surface
         anchors.fill: parent
-        onCountdownRestChanged: WidgetSpace.report(desktop.output, countdownRest, width)
-        onWidthChanged: WidgetSpace.report(desktop.output, countdownRest, width)
-        Component.onDestruction: WidgetSpace.report(desktop.output, null, 0)
+        onWidgetRestsChanged: WidgetSpace.report(desktop.output, widgetRests, width)
+        onWidthChanged: WidgetSpace.report(desktop.output, widgetRests, width)
+        Component.onDestruction: WidgetSpace.report(desktop.output, [], 0)
         store: desktop.store
         output: desktop.output
         showIcons: desktop.hasIcons
-        showCountdowns: desktop.hasCountdowns
+        widgets: desktop.store.widgetsOn(desktop.output)
         focus: true
         onMenuRequested: (kind, x, y, cell) => desktop.openMenu({kind: kind, x: x, y: y, cell: cell})
         onCollectionMenuRequested: (category, x, y) => desktop.openMenu({kind: "collection", x: x, y: y, category: category})
-        onCountdownMenuRequested: (x, y) => desktop.openMenu({kind: "countdowns", x: x, y: y})
+        onWidgetMenuRequested: (id, x, y) => desktop.openMenu({kind: "widget", x: x, y: y, widget: id})
         onInteracted: desktop.claimKeyboard()
 
         HoverHandler {
@@ -150,10 +149,10 @@ PanelWindow {
         screen: desktop.screen
         // Rebuilt while open so late clipboard and template replies update it.
         rows: !desktop.menuRequest || !opened ? [] : desktop.menuRequest.kind === "desktop" ? builder.desktopRows(desktop.menuRequest.cell)
-            : desktop.menuRequest.kind === "item" ? builder.itemRows() : desktop.menuRequest.kind === "countdowns" ? builder.countdownRows() : builder.collectionRows(desktop.menuRequest.category)
+            : desktop.menuRequest.kind === "item" ? builder.itemRows() : desktop.menuRequest.kind === "widget" ? builder.widgetRows(desktop.menuRequest.widget) : builder.collectionRows(desktop.menuRequest.category)
         onOpenedChanged: if (!opened) {
             desktop.menuRequest = null;
-            surface.forceActiveFocus();
+            surface.takeFocus();
             // Keyboard actions (F2 rename, Delete…) follow the menu; a menu
             // action that opened a window releases it again via activewindowv2.
             desktop.claimKeyboard();

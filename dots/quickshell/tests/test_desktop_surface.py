@@ -12,6 +12,7 @@ RUNNER = Path(os.environ.get('QMLTESTRUNNER', '/usr/lib/qt6/bin/qmltestrunner'))
 STORE = r'''import QtQuick
 import "services/DesktopLayout.js" as Layout
 import "services/Countdowns.js" as Countdowns
+import "services/DesktopWidgets.js" as Widgets
 QtObject {
     property var items: []
     property var calls: []
@@ -40,24 +41,38 @@ QtObject {
     function orderOn(output) { return order; }
     function ownsIcons(output) { return true; }
     function placesNewFiles(output) { return true; }
-    function countdownPositionOn(output) { return countdownPosition; }
     readonly property var settings: ({organized: organized, categories: categories, excluded: excluded})
     property var countdowns: []
-    readonly property var countdown: preferences.countdown || ({enabled: false})
-    readonly property bool countdownEnabled: countdown.enabled !== false
-    readonly property string countdownStyle: Countdowns.styleOf(countdown.style)
-    readonly property string countdownSize: Countdowns.sizeOf(countdown.size)
-    readonly property var countdownPosition: Countdowns.positionOf(countdown.position)
-    readonly property var countdownHidden: countdown.hidden || []
+    property var tasks: null
+    property var doneTasks: []
+    property var addingTasks: []
+    property string taskError: ""
+    property var habits: null
+    property bool hasHabits: false
+    readonly property string widgetSize: Countdowns.sizeOf(preferences.widgetSize)
+    readonly property string countdownStyle: Countdowns.styleOf(options("countdowns").style)
+    readonly property var countdownHidden: options("countdowns").hidden || []
     readonly property var visibleCountdowns: countdowns.filter(item => !countdownHidden.includes(item.id))
-    function setCountdown(patch) { update({countdown: Object.assign({}, countdown, patch)}); }
-    function setCountdownEnabled(v) { setCountdown({enabled: v}); }
-    function setCountdownStyle(v) { setCountdown({enabled: true, style: v}); }
-    function setCountdownSize(v) { setCountdown({size: v}); }
-    function setCountdownPosition(x, y) { setCountdown({position: [x, y]}); }
-    function setCountdownVisible(id, v) { setCountdown({hidden: countdownHidden.filter(o => o !== id).concat(v ? [] : [id])}); }
+    function options(id) { return preferences[Widgets.key(id)] || {}; }
+    function set(id, patch) { update({[Widgets.key(id)]: Object.assign({}, options(id), patch)}); }
+    function widgetEnabled(id) { return options(id).enabled !== false; }
+    function setWidgetEnabled(id, v) { set(id, {enabled: v}); }
+    function widgetPlaceOn(id, output) { return Countdowns.positionOf(options(id).position ?? options("countdowns").position); }
+    function widgetOrderOn(output) { return Widgets.orderOf(preferences.widgetOrder); }
+    function setWidgetPlaces(output, places, order) {
+        for (const id in places) set(id, {position: places[id]});
+        update({widgetOrder: order});
+    }
+    function setWidgetSize(v) { update({widgetSize: v}); }
+    function setCountdownStyle(v) { set("countdowns", {enabled: true, style: v}); }
+    function setCountdownVisible(id, v) { set("countdowns", {hidden: countdownHidden.filter(o => o !== id).concat(v ? [] : [id])}); }
     function openTickTick() { log("ticktick", []); }
-    signal countdownsRefreshRequested()
+    signal widgetRefreshRequested(string id)
+    signal calendarRequested()
+    signal taskCompleted(var task)
+    signal taskAdded(string title)
+    signal taskReturned(string title)
+    signal habitChecked(var habit)
     signal countdownSettingsRequested()
     signal settingsRequested()
     signal created(string name, bool rename, var cell)
@@ -90,8 +105,11 @@ TestCase {
     width: 1200
     height: 700
     MockStore { id: store }
-    DesktopSurface { id: desk; anchors.fill: parent; store: store; focus: true }
-    SignalSpy { id: countdownMenu; target: desk; signalName: "countdownMenuRequested" }
+    DesktopSurface { id: desk; anchors.fill: parent; store: store; focus: true; widgets: ["countdowns", "today", "habits"].filter(id => store.widgetEnabled(id)) }
+    SignalSpy { id: widgetMenu; target: desk; signalName: "widgetMenuRequested" }
+    SignalSpy { id: completed; target: store; signalName: "taskCompleted" }
+    SignalSpy { id: added; target: store; signalName: "taskAdded" }
+    SignalSpy { id: checked; target: store; signalName: "habitChecked" }
 
     function countdown(id, days) { return {id: id, name: id, color: "#92D0FF", icon: "", remark: "", date: "2027-01-01", days: days, repeats: false, progress: .5}; }
     function showCountdowns(patch) {
@@ -115,12 +133,12 @@ TestCase {
         }
         compare(new Set(Object.values(sizes)).size, 6);
         store.setCountdownStyle("card");
-        store.setCountdownSize("large");
+        store.setWidgetSize("large");
         wait(30);
         compare(widget.width, 230);
-        store.setCountdownEnabled(false);
+        store.setWidgetEnabled("countdowns", false);
         verify(!widget.visible);
-        store.setCountdownEnabled(true);
+        store.setWidgetEnabled("countdowns", true);
         store.countdowns = [];
         verify(!widget.visible);
     }
@@ -147,42 +165,170 @@ TestCase {
         mouseRelease(desk, 20, 20);
         verify(!widget.dragging);
         wait(30);
-        compare(store.countdownPosition, [0, 0]);
-        compare(widget.x, 16);
+        compare(store.widgetPlaceOn("countdowns"), [0, 0]);
+        tryCompare(widget, "x", 16);
+        tryCompare(widget, "y", 16);
         const rect = {x: widget.x, y: widget.y, w: widget.width, h: widget.height};
         for (const name in desk.cells) {
             const c = desk.cells[name];
             const x = 8 + c.col * desk.cellSize.w, y = 8 + c.row * desk.cellSize.h;
             verify(x >= rect.x + rect.w || y >= rect.y + rect.h, name);
         }
-        store.setCountdownEnabled(false);
+        store.setWidgetEnabled("countdowns", false);
         wait(30);
         compare(desk.cells["Carpeta"], {col: 0, row: 0});
     }
     function test_countdown_menus() {
         const widget = showCountdowns();
-        countdownMenu.clear();
+        widgetMenu.clear();
         mouseClick(widget, 40, 40, Qt.RightButton);
-        compare(countdownMenu.count, 1);
-        const rows = menus.countdownRows();
+        compare(widgetMenu.count, 1);
+        compare(widgetMenu.signalArguments[0][0], "countdowns");
+        const rows = menus.widgetRows("countdowns");
         const styles = rows[0].children;
         compare(styles.map(row => row.text), ["List", "Single card", "Mosaic", "Rings", "Timeline", "Plain number"]);
         verify(styles[0].checked);
         styles[3].run();
         compare(store.countdownStyle, "rings");
-        rows[1].children[0].run();
-        compare(store.countdownSize, "small");
-        for (let i = 0; i < 3; ++i) menus.countdownRows()[2].children[i].run();
+        rows[2].children[0].run();
+        compare(store.widgetSize, "small");
+        for (let i = 0; i < 3; ++i) menus.widgetRows("countdowns")[1].children[i].run();
         compare(store.visibleCountdowns.map(item => item.id), ["four"]);
         // The last one cannot be hidden from here.
-        verify(!menus.countdownRows()[2].children[3].enabled);
+        verify(!menus.widgetRows("countdowns")[1].children[3].enabled);
         rows[rows.length - 1].run();
-        verify(!store.countdownEnabled);
-        const entry = menus.desktopRows(null).find(row => row.text === "Countdowns");
-        verify(!entry.children[0].checked);
-        entry.children[2].run();
-        verify(store.countdownEnabled);
-        compare(store.countdownStyle, "list");
+        verify(!store.widgetEnabled("countdowns"));
+        const entries = menus.desktopRows(null).find(row => row.text === "Widgets").children;
+        compare(entries.map(row => row.text), ["Countdowns", "Today", "Habits"]);
+        verify(!entries[0].checked && entries[1].checked);
+        entries[0].run();
+        verify(store.widgetEnabled("countdowns"));
+        entries[2].run();
+        verify(!store.widgetEnabled("habits"));
+    }
+    function task(id, change) { return Object.assign({id: id, projectId: "p", title: id, priority: 0, allDay: true, time: "", date: "2026-12-25", overdue: false}, change); }
+    function habit(id, change) { return Object.assign({id: id, name: id, icon: "", color: "", numeric: false, goal: 1, step: 1, unit: "Count", value: 0, streak: 0, done: false}, change); }
+    function showAll() {
+        store.tasks = [task("late", {overdue: true, date: "2026-12-21"}), task("call", {allDay: false, time: "10:30", priority: 5}), task("shop")];
+        store.doneTasks = [task("mail")];
+        store.habits = [habit("water", {numeric: true, goal: 8, value: 5}), habit("read", {done: true, value: 1})];
+        store.hasHabits = true;
+        const widget = showCountdowns();
+        completed.clear(); added.clear(); checked.clear();
+        return [widget, findChild(desk, "desktop-today"), findChild(desk, "desktop-habits")];
+    }
+    function cleanup() {
+        desk.takeFocus();
+        const moved = desk.widgetRests.length > 0 || findChild(desk, "desktop-widgets").sliding;
+        store.tasks = null; store.doneTasks = []; store.addingTasks = []; store.taskError = "";
+        store.habits = null; store.hasHabits = false; store.countdowns = [];
+        // The icons go back to the cells the widgets leave.
+        if (moved) wait(420);
+    }
+    function test_widgets_stack_up_in_a_column() {
+        const [counts, today, habits] = showAll();
+        verify(counts.visible && today.visible && habits.visible);
+        compare(today.x, counts.x);
+        compare(today.y, counts.y + counts.height + 12);
+        compare(habits.y, today.y + today.height + 12);
+        compare(desk.widgetRests.length, 3);
+        store.setWidgetEnabled("countdowns", false);
+        tryCompare(today, "y", 16);
+        store.setWidgetEnabled("countdowns", true);
+        // Not read yet: not there.
+        store.tasks = null;
+        verify(!today.visible);
+    }
+    function test_dragging_changes_the_order() {
+        const [counts, today, habits] = showAll();
+        const heights = [counts.height, today.height];
+        mousePress(today, 80, 15);
+        for (let i = 1; i <= 8; ++i) mouseMove(desk, today.x + 80, 230 - i * 25);
+        verify(today.dragging);
+        // The countdowns already make room for it.
+        tryCompare(counts, "y", 16 + heights[1] + 12);
+        mouseRelease(desk, today.x + 80, 30);
+        compare(store.widgetOrderOn(""), ["today", "countdowns", "habits"]);
+        tryCompare(today, "y", 16);
+        compare(store.widgetPlaceOn("today"), [1, 0]);
+        // Alone on the other side; the rest stay.
+        mousePress(today, 80, 15);
+        for (let i = 1; i <= 8; ++i) mouseMove(desk, 700 - i * 80, 200);
+        mouseRelease(desk, 60, 200);
+        verify(!today.dragging);
+        tryVerify(() => today.x === 16 || today.x < 20);
+        tryCompare(counts, "y", 16);
+        compare(counts.x + counts.width, desk.width - 16);
+    }
+    function test_today_lists_completes_and_adds() {
+        const today = showAll()[1];
+        const count = findChild(today, "widget-count");
+        compare(count.text, "1 of 4");
+        compare(today.entries.map(entry => entry.task.title + ":" + entry.state), ["late:open", "call:open", "shop:open", "mail:done"]);
+        const rows = today.rowHeight, head = 38;
+        mouseClick(today, 25, head + rows * 1.5);
+        compare(completed.count, 1);
+        compare(completed.signalArguments[0][0].id, "call");
+        // The finished one and the text do nothing.
+        mouseClick(today, 25, head + rows * 3.5);
+        mouseClick(today, 100, head + rows * .5);
+        compare(completed.count, 1);
+        // Adding, with keys that are not for the icons.
+        const field = findChild(today, "today-add");
+        store.calls = [];
+        mouseClick(field);
+        verify(field.activeFocus && desk.typing);
+        mouseClick(desk, 500, 600);
+        verify(!desk.typing);
+        mouseClick(field);
+        keyClick("a"); keyClick("b"); keyClick(Qt.Key_F5); keyClick(Qt.Key_Delete); keyClick(Qt.Key_Down);
+        compare(store.calls.length, 0);
+        keyClick(Qt.Key_Return);
+        compare(added.count, 1);
+        compare(added.signalArguments[0][0], "ab");
+        compare(field.text, "");
+        keyClick(Qt.Key_Return);
+        compare(added.count, 1);
+        store.addingTasks = ["ab"];
+        compare(count.text, "1 of 5");
+        // TickTick refused it: the text comes back.
+        store.addingTasks = [];
+        store.activeOutput = desk.output;
+        store.taskReturned("ab");
+        compare(field.text, "ab");
+        keyClick(Qt.Key_Escape);
+        compare(field.text, "");
+        verify(!desk.typing);
+        store.tasks = [];
+        store.doneTasks = [];
+        verify(findChild(today, "today-empty").visible);
+    }
+    function test_long_lists_shorten_and_turn_with_the_wheel() {
+        const [counts, today, habits] = showAll();
+        store.tasks = Array.from({length: 12}, (_, i) => task("t" + i));
+        store.doneTasks = [];
+        store.habits = ["a", "b", "c", "d"].map(id => habit(id));
+        wait(30);
+        verify(today.rows < 7 && today.rows >= 1);
+        verify(habits.y + habits.height <= desk.height - 16);
+        const count = findChild(today, "widget-count");
+        compare(count.text, "0 of 12 · " + (12 - today.rows) + " more");
+        mouseWheel(today, 100, 60, 0, -240);
+        compare(today.start, 2);
+        for (let i = 0; i < 10; ++i) mouseWheel(today, 100, 60, 0, -240);
+        compare(today.start, 12 - today.rows);
+    }
+    function test_habits_show_progress_and_check_in() {
+        const habits = showAll()[2];
+        compare(findChild(habits, "widget-count").text, "1 of 2");
+        mouseClick(habits, habits.width - 30, 38 + habits.rowHeight / 2);
+        compare(checked.count, 1);
+        compare(checked.signalArguments[0][0].id, "water");
+        store.habits = [];
+        const empty = findChild(habits, "habits-empty");
+        verify(empty.visible && empty.text.startsWith("None"));
+        store.hasHabits = false;
+        verify(empty.text.startsWith("No habits yet"));
     }
 
     function item(name, kind, extra) {
@@ -308,7 +454,7 @@ TestCase {
         verify(store.organized);
         verify(!named(menus.desktopRows(null), "Group by type"));
         for (const rows of [menus.desktopRows(null), menus.collectionRows("pictures")])
-            named(rows, "Desktop icons…").run();
+            named(rows, "Desktop options…").run();
         compare(settingsAsked.count, before + 2);
         named(menus.collectionRows("pictures"), "Ungroup").run();
         verify(!store.organized);
@@ -337,7 +483,7 @@ class DesktopSurfaceTests(unittest.TestCase):
             for folder in ('core', 'widgets', 'services', 'modules'):
                 (root / folder).mkdir()
             shutil.copytree(ROOT / 'modules/desktop', root / 'modules/desktop')
-            for name in ('DesktopLayout.js', 'Countdowns.js'):
+            for name in ('DesktopLayout.js', 'Countdowns.js', 'DesktopWidgets.js'):
                 shutil.copyfile(ROOT / 'services' / name, root / 'services' / name)
             (root / 'core/qmldir').write_text('singleton Theme 1.0 Theme.qml\nsingleton Appearance 1.0 Appearance.qml\n'
                                               'singleton Language 1.0 Language.qml\nsingleton DesktopStyle 1.0 DesktopStyle.qml\n')
@@ -349,7 +495,7 @@ class DesktopSurfaceTests(unittest.TestCase):
             (root / 'core/Appearance.qml').write_text(
                 'pragma Singleton\nimport QtQuick\nQtObject {property bool light:false;property color hover:"#222";'
                 'property color pressed:"#333";property color hairline:"#444";property color divider:"#444";property color card:"#111";'
-                'property color control:"#222";property color panel:"#111";function menuFill(h,l){return l}function menuInk(h,l){return l}}\n')
+                'property color control:"#222";property color panel:"#111";property string uiFont:"";function menuFill(h,l){return l}function menuInk(h,l){return l}}\n')
             (root / 'core/Language.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject {property var locale:Qt.locale("en_GB");function tr(es,en){return en}}\n')
             (root / 'core/DesktopStyle.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject {property bool kali:false;property bool deepin:false}\n')
             (root / 'widgets/qmldir').write_text('SurfaceEdge 1.0 SurfaceEdge.qml\n')

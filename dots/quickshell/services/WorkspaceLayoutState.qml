@@ -32,7 +32,7 @@ Scope {
     ]
     // In the middle of the monitor the widget leaves no room beside it.
     readonly property string besideDetail: (WidgetSpace.spaces[barWindow.screen.name] || []).some(side => side > 0)
-        ? Language.tr("No tapa las cuentas regresivas", "Keeps the countdowns in view")
+        ? Language.tr("No tapa los widgets del escritorio", "Keeps the desktop widgets in view")
         : Language.tr("Coloca el widget a un lado para usarlo", "Move the widget to one side to use it")
     readonly property var selected: layouts.find(layout => layout.id === mode) || layouts[0]
 

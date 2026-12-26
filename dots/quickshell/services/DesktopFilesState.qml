@@ -8,6 +8,7 @@ import "../core"
 import "DesktopLayout.js" as Layout
 import "Countdowns.js" as Countdowns
 import "DesktopOutputs.js" as Outputs
+import "DesktopWidgets.js" as Widgets
 
 // One desktop-folder worker and one preferences file shared by every monitor.
 Scope {
@@ -30,8 +31,14 @@ Scope {
     signal pasted(var names, var cell)
     signal settingsRequested()
     signal wallpaperRequested()
-    signal countdownsRefreshRequested()
+    signal widgetRefreshRequested(string id)
     signal countdownSettingsRequested()
+    signal calendarRequested()
+    signal taskCompleted(var task)
+    signal taskAdded(string title)
+    // TickTick did not take it: the text goes back to its field.
+    signal taskReturned(string title)
+    signal habitChecked(var habit)
 
     // The whole desktop (icons and the right-click menu over the wallpaper).
     readonly property bool enabled: preferences.enabled !== false
@@ -59,8 +66,7 @@ Scope {
     readonly property var widgetMonitors: preferences.widgetMonitors && typeof preferences.widgetMonitors === "object" ? preferences.widgetMonitors : ({})
     readonly property string iconScreen: Outputs.main(widgetMonitor("icons"), monitorPreference, monitorNames)
     readonly property var iconScreens: Outputs.shown(widgetMonitor("icons"), monitorPreference, allMonitors, monitorNames)
-    readonly property string countdownScreen: Outputs.main(widgetMonitor("countdowns"), monitorPreference, monitorNames)
-    readonly property var countdownScreens: Outputs.shown(widgetMonitor("countdowns"), monitorPreference, allMonitors, monitorNames)
+    function widgetScreens(id) { return Outputs.shown(widgetMonitor(id), monitorPreference, allMonitors, monitorNames); }
     // The monitor of the last press on the desktop: new files appear there.
     property string activeOutput: ""
     function widgetMonitor(id) { return typeof widgetMonitors[id] === "string" ? widgetMonitors[id] : ""; }
@@ -73,7 +79,6 @@ Scope {
     readonly property var layouts: preferences.layouts && typeof preferences.layouts === "object" ? preferences.layouts : ({})
     function positionsOn(output) { return Outputs.own(layouts, output, "positions") ?? positions; }
     function orderOn(output) { return Outputs.own(layouts, output, "order") ?? order; }
-    function countdownPositionOn(output) { return Countdowns.positionOf(Outputs.own(layouts, output, "countdown") ?? countdown.position); }
     function ownsIcons(output) { return output === iconScreen || Outputs.own(layouts, output, "positions") !== undefined; }
     readonly property var settings: ({
             organized: organized,
@@ -81,14 +86,65 @@ Scope {
             excluded: excluded
         })
 
-    // TickTick's countdowns over the wallpaper, on the same monitor as the icons.
+    // --------------------------------------------------- TickTick's widgets
+    // Countdowns, today's tasks and habits over the wallpaper. Each one keeps
+    // its options under Widgets.key(id): {enabled, position, ...}.
+    function widgetOptions(id) {
+        const value = preferences[Widgets.key(id)];
+        return value && typeof value === "object" ? value : {};
+    }
+    function widgetEnabled(id) { return widgetOptions(id).enabled !== false; }
+    function setWidgetEnabled(id, value) { updateWidget(id, {enabled: !!value}); }
+    function updateWidget(id, patch) { update({[Widgets.key(id)]: Object.assign({}, widgetOptions(id), patch)}); }
+    // Whether some monitor needs its data.
+    function widgetWanted(id) { return preferencesReady && enabled && widgetEnabled(id); }
+    function widgetsOn(output) { return Widgets.IDS.filter(id => widgetEnabled(id) && widgetScreens(id).includes(output)); }
+    // One that was never moved goes with the countdowns, in their column.
+    function widgetPlaceOn(id, output) {
+        return Countdowns.positionOf(Outputs.own(layouts, output, Widgets.key(id)) ?? widgetOptions(id).position
+            ?? Outputs.own(layouts, output, "countdown") ?? countdown.position);
+    }
+    function widgetOrderOn(output) { return Widgets.orderOf(Outputs.own(layouts, output, "widgetOrder") ?? preferences.widgetOrder); }
+    // places: {id: [x, y]}. Each widget's main monitor writes the shared place.
+    function setWidgetPlaces(output, places, order) {
+        const patch = {}, own = {};
+        for (const id in places) {
+            const key = Widgets.key(id), place = Countdowns.positionOf(places[id]);
+            if (output === Outputs.main(widgetMonitor(id), monitorPreference, monitorNames) && Outputs.own(layouts, output, key) === undefined)
+                patch[key] = Object.assign({}, widgetOptions(id), {position: place});
+            else
+                own[key] = place;
+        }
+        const next = Widgets.orderOf(order);
+        if (next.join() !== widgetOrderOn(output).join()) {
+            if (output === Outputs.general(monitorPreference, monitorNames) && Outputs.own(layouts, output, "widgetOrder") === undefined)
+                patch.widgetOrder = next;
+            else
+                own.widgetOrder = next;
+        }
+        if (Object.keys(own).length)
+            patch.layouts = Outputs.withOwn(layouts, output, own);
+        update(patch);
+    }
+    // Shared by the three, so that a column has one width.
+    readonly property string widgetSize: Countdowns.sizeOf(preferences.widgetSize ?? countdown.size)
+    function setWidgetSize(value) { update({widgetSize: Countdowns.sizeOf(value)}); }
+    // Why a widget has nothing to show, for Settings: {id: text}.
+    property var widgetMessages: ({})
     property var countdowns: []
-    // Why there are none to show, for Settings.
-    property string countdownMessage: ""
-    readonly property var countdown: preferences.countdown && typeof preferences.countdown === "object" ? preferences.countdown : ({})
-    readonly property bool countdownEnabled: countdown.enabled !== false
+    // Today's open tasks (null until read), the finished ones and the titles of
+    // the ones being added.
+    property var tasks: null
+    property var doneTasks: []
+    property var addingTasks: []
+    property string taskError: ""
+    // Today's habits (null until read) and whether there are any at all.
+    property var habits: null
+    property bool hasHabits: false
+
+    readonly property var countdown: widgetOptions("countdowns")
+    readonly property bool countdownEnabled: widgetEnabled("countdowns")
     readonly property string countdownStyle: Countdowns.styleOf(countdown.style)
-    readonly property string countdownSize: Countdowns.sizeOf(countdown.size)
     readonly property var countdownHidden: Array.isArray(countdown.hidden) ? countdown.hidden : []
     readonly property var visibleCountdowns: countdowns.filter(item => !countdownHidden.includes(item.id))
 
@@ -111,20 +167,10 @@ Scope {
     }
     function setHideShortcut(value) { update({hideShortcut: !!value}); }
     function setLabelStyle(value) { update({labelStyle: ["pill", "macos", "classic"].includes(value) ? value : "classic"}); }
-    function updateCountdown(patch) { update({countdown: Object.assign({}, countdown, patch)}); }
-    function setCountdownEnabled(value) { updateCountdown({enabled: !!value}); }
     // Choosing a style also shows the widget.
-    function setCountdownStyle(value) { updateCountdown({enabled: true, style: Countdowns.styleOf(value)}); }
-    function setCountdownSize(value) { updateCountdown({size: Countdowns.sizeOf(value)}); }
-    function setCountdownPosition(x, y, output) {
-        const place = Countdowns.positionOf([x, y]);
-        if (output === countdownScreen && Outputs.own(layouts, output, "countdown") === undefined)
-            updateCountdown({position: place});
-        else
-            update({layouts: Outputs.withOwn(layouts, output, {countdown: place})});
-    }
+    function setCountdownStyle(value) { updateWidget("countdowns", {enabled: true, style: Countdowns.styleOf(value)}); }
     function setCountdownVisible(id, value) {
-        updateCountdown({hidden: countdownHidden.filter(other => other !== id).concat(value ? [] : [id])});
+        updateWidget("countdowns", {hidden: countdownHidden.filter(other => other !== id).concat(value ? [] : [id])});
     }
     // The monitor stays saved under "all": it keeps the shared places.
     function setMonitor(name) { update(name === Outputs.ALL ? {monitor: Outputs.general(monitorPreference, monitorNames), allMonitors: true} : {monitor: name, allMonitors: false}); }
@@ -409,22 +455,29 @@ Scope {
         function settings(): void { store.settingsRequested(); }
         function countdowns(style: string): string {
             if (style === "off" || style === "on")
-                store.setCountdownEnabled(style === "on");
+                store.setWidgetEnabled("countdowns", style === "on");
             else if (Countdowns.STYLES.includes(style))
                 store.setCountdownStyle(style);
-            return JSON.stringify({enabled: store.countdownEnabled, style: store.countdownStyle, size: store.countdownSize,
-                position: store.countdownPositionOn(store.countdownScreen), screens: store.countdownScreens, shown: store.visibleCountdowns.length, total: store.countdowns.length});
+            return JSON.stringify({enabled: store.countdownEnabled, style: store.countdownStyle, size: store.widgetSize,
+                position: store.widgetPlaceOn("countdowns", store.widgetScreens("countdowns")[0] || ""), screens: store.widgetScreens("countdowns"), shown: store.visibleCountdowns.length, total: store.countdowns.length});
         }
-        // widget: all, icons or countdowns; monitor: a name, "*" for all of them
+        // id: countdowns, today or habits; value: on, off or "" to only ask.
+        function widget(id: string, value: string): string {
+            if (Widgets.IDS.includes(id) && ["on", "off"].includes(value))
+                store.setWidgetEnabled(id, value === "on");
+            return JSON.stringify(Object.assign({}, ...Widgets.IDS.map(id => ({[id]: {enabled: store.widgetEnabled(id), screens: store.widgetScreens(id)}}))));
+        }
+        // widget: all, icons, countdowns, today or habits; monitor: a name, "*" for all of them
         // or "" for a widget to follow the general choice.
         function monitor(widget: string, name: string): string {
             if (name === "" || name === Outputs.ALL || store.monitorNames.includes(name)) {
                 if (widget === "all" && name)
                     store.setMonitor(name);
-                else if (["icons", "countdowns"].includes(widget))
+                else if (["icons"].concat(Widgets.IDS).includes(widget))
                     store.setWidgetMonitor(widget, name);
             }
-            return JSON.stringify({general: store.monitorChoice, icons: store.iconScreens, countdowns: store.countdownScreens});
+            return JSON.stringify({general: store.monitorChoice, icons: store.iconScreens,
+                countdowns: store.widgetScreens("countdowns"), today: store.widgetScreens("today"), habits: store.widgetScreens("habits")});
         }
         function status(): string {
             return JSON.stringify({enabled: store.enabled, ready: store.ready, directory: store.directory, items: store.items.length,

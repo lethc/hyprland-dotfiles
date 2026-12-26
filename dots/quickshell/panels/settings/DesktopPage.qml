@@ -2,11 +2,14 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "../../core"
 import "../../widgets"
+import "../../services/Countdowns.js" as Countdowns
+import "../../services/DesktopWidgets.js" as Widgets
 
 SettingsPage {
     id: page
     property var desktopFiles: null
     readonly property bool ready: !!desktopFiles && desktopFiles.preferencesReady
+    signal countdownOptionsRequested()
     SettingsGroup {
         title: Language.tr("Escritorio", "Desktop")
         SettingsRow {
@@ -20,6 +23,54 @@ SettingsPage {
                 checked: !page.desktopFiles || page.desktopFiles.enabled
                 onToggled: if (page.desktopFiles) page.desktopFiles.setEnabled(checked)
                 Accessible.name: Language.tr("Widget de escritorio", "Desktop widget")
+            }
+        }
+    }
+    SettingsGroup {
+        objectName: "desktop-widgets"
+        visible: page.ready && page.desktopFiles.enabled
+        title: Language.tr("Widgets de TickTick", "TickTick widgets")
+        detail: Language.tr("Los que están en el mismo lado se apilan solos; arrástralos para cambiar el orden o llevarlos a otro sitio", "The ones on the same side stack up by themselves; drag them to change the order or take them elsewhere")
+        Repeater {
+            model: page.ready ? Widgets.IDS : []
+            SettingsRow {
+                id: entry
+                required property string modelData
+                readonly property bool shown: page.desktopFiles.widgetEnabled(modelData)
+                divider: modelData !== Widgets.IDS[0]
+                title: Widgets.title(modelData, Language)
+                detail: shown && page.desktopFiles.widgetMessages[modelData] || {
+                    countdowns: Language.tr("Los días que faltan para cada fecha", "The days left until each date"),
+                    today: Language.tr("Las tareas de hoy y las atrasadas, para completarlas o añadir otra", "Today's and overdue tasks, to complete them or add another"),
+                    habits: Language.tr("El progreso y la racha de cada hábito, para marcarlo", "The progress and streak of each habit, to check it in")
+                }[modelData]
+                DesktopButton {
+                    objectName: "widget-options-" + entry.modelData
+                    visible: entry.modelData === "countdowns" && entry.shown
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Language.tr("Opciones", "Options")
+                    Accessible.name: Language.tr("Opciones de las cuentas regresivas", "Countdown options")
+                    onClicked: page.countdownOptionsRequested()
+                }
+                DesktopSwitch {
+                    objectName: "widget-switch-" + entry.modelData
+                    anchors.verticalCenter: parent.verticalCenter
+                    checked: entry.shown
+                    onToggled: {
+                        page.desktopFiles.setWidgetEnabled(entry.modelData, checked);
+                        checked = Qt.binding(() => entry.shown);
+                    }
+                    Accessible.name: entry.title
+                }
+            }
+        }
+        SettingsRow {
+            title: Language.tr("Tamaño de los widgets", "Widget size")
+            SettingsCombo {
+                objectName: "widget-size"
+                options: Countdowns.choices(Object.keys(Countdowns.SIZES), Countdowns.sizeLabel, Language)
+                value: page.desktopFiles?.widgetSize ?? "normal"
+                onPicked: v => page.desktopFiles.setWidgetSize(v)
             }
         }
     }
@@ -38,11 +89,16 @@ SettingsPage {
             widget: "icons"
             title: Language.tr("Iconos del escritorio", "Desktop icons")
         }
-        WidgetMonitorRow {
-            desktopFiles: page.desktopFiles
-            widget: "countdowns"
-            title: Language.tr("Cuentas regresivas", "Countdowns")
-            detail: page.desktopFiles?.countdownEnabled ? "" : Language.tr("Ahora está oculto", "Hidden at the moment")
+        Repeater {
+            model: page.ready ? Widgets.IDS : []
+            WidgetMonitorRow {
+                required property string modelData
+                divider: true
+                desktopFiles: page.desktopFiles
+                widget: modelData
+                title: Widgets.title(modelData, Language)
+                detail: page.desktopFiles.widgetEnabled(modelData) ? "" : Language.tr("Ahora está oculto", "Hidden at the moment")
+            }
         }
     }
     SettingsGroup {

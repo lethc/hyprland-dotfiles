@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "../../core"
 import "../../services/DesktopLayout.js" as Layout
+import "../../services/DesktopWidgets.js" as Widgets
 
 // Desktop icons over the wallpaper: selection, rubber band, dragging with a
 // stacked preview, inline rename, keyboard actions and organiser collections.
@@ -11,17 +12,20 @@ FocusScope {
 
     required property var store
     property bool showIcons: true
-    property bool showCountdowns: true
+    // The TickTick widgets of this monitor.
+    property var widgets: Widgets.IDS
     // The monitor's name: each one may keep its own places.
     property string output: ""
     readonly property var positions: store.positionsOn(output)
-    // Where the countdowns are, or null; windows can be kept beside them.
-    readonly property var countdownRest: countdowns.rest
+    // Where they are; windows can be kept beside them.
+    readonly property var widgetRests: Object.values(board.rests)
+    // Writing in one of them.
+    readonly property bool typing: board.typing
 
     // Menus are drawn by DesktopWindow. `cell` is where new files should land.
     signal menuRequested(string kind, real x, real y, var cell)
     signal collectionMenuRequested(string category, real x, real y)
-    signal countdownMenuRequested(real x, real y)
+    signal widgetMenuRequested(string id, real x, real y)
     // A left click ended on the desktop: the window may claim the keyboard.
     signal interacted()
 
@@ -36,7 +40,7 @@ FocusScope {
     readonly property var dims: Layout.grid(freeWidth, height, cellSize)
     // Hidden collections hide their files too; the grid keeps the rest.
     readonly property var loose: showIcons ? parts.loose : []
-    readonly property var blocked: Layout.cellsUnder(countdowns.rest, cellSize, dims)
+    readonly property var blocked: Object.assign({}, ...widgetRests.map(rect => Layout.cellsUnder(rect, cellSize, dims)))
     readonly property var arrangement: Layout.arrange(loose, positions, store.orderOn(output), store.autoArrange, dims, store.sort, blocked)
     readonly property var cells: arrangement.cells
     readonly property var occupant: {
@@ -123,7 +127,7 @@ FocusScope {
     // --------------------------------------------------------- tile gestures
     function iconPressed(tile, event) {
         store.activeOutput = output;
-        surface.forceActiveFocus();
+        surface.takeFocus();
         const name = tile.item.name;
         const p = tile.mapToItem(surface, event.x, event.y);
         if (renamingName && renamingName !== name)
@@ -259,10 +263,16 @@ FocusScope {
         pressTile = null;
     }
 
-    // A press on the countdown widget, which has its own drag and menu.
+    // The desktop is a focus scope: without this, a widget's text field would
+    // get the keyboard back.
+    function takeFocus() {
+        board.stopTyping();
+        surface.forceActiveFocus();
+    }
+    // A press on a widget, which has its own drag and menu.
     function widgetPressed() {
         store.activeOutput = output;
-        surface.forceActiveFocus();
+        surface.takeFocus();
         renamingName = "";
         clearSelection();
     }
@@ -270,7 +280,7 @@ FocusScope {
     // ------------------------------------------------- background gestures
     function backgroundPressed(source, event) {
         store.activeOutput = output;
-        surface.forceActiveFocus();
+        surface.takeFocus();
         renamingName = "";
         const p = source.mapToItem(surface, event.x, event.y);
         if (event.button === Qt.RightButton) {
@@ -325,11 +335,11 @@ FocusScope {
         const value = String(text).trim();
         if (value && value !== name)
             store.rename(name, value);
-        surface.forceActiveFocus();
+        surface.takeFocus();
     }
     function cancelRename() {
         renamingName = "";
-        surface.forceActiveFocus();
+        surface.takeFocus();
     }
 
     // --------------------------------------------------------- collections
@@ -372,6 +382,9 @@ FocusScope {
         if (best) selectOnly([best]);
     }
     Keys.onPressed: event => {
+        // The keys a widget's text field leaves are not for the icons.
+        if (typing)
+            return;
         const ctrl = event.modifiers & Qt.ControlModifier;
         const names = selectedNames();
         if (event.key === Qt.Key_Escape) {
@@ -542,18 +555,18 @@ FocusScope {
         }
     }
 
-    CountdownWidget {
-        id: countdowns
-        objectName: "desktop-countdowns"
+    WidgetBoard {
+        id: board
+        objectName: "desktop-widgets"
         store: surface.store
         controller: surface
-        allowed: surface.showCountdowns
         output: surface.output
+        allowed: surface.widgets
         // Beside the collections, which fill the right edge.
-        areaWidth: surface.freeWidth
-        areaHeight: surface.height
-        z: dragging ? 50 : 0
-        onMenuRequested: (x, y) => surface.countdownMenuRequested(x, y)
+        width: surface.freeWidth
+        height: surface.height
+        z: dragged ? 50 : 0
+        onMenuRequested: (id, x, y) => surface.widgetMenuRequested(id, x, y)
     }
 
     Rectangle {

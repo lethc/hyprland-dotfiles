@@ -54,9 +54,9 @@ TestCase {
         countdowns: [{id: "x", name: "X", color: "#92D0FF", icon: "", date: "2027-01-01", days: 7, progress: .5}]
     }
     DesktopSurface { id: a; width: 700; height: 500; output: "A"; store: store
-        showIcons: store.iconScreens.includes(output); showCountdowns: store.countdownScreens.includes(output) }
+        showIcons: store.iconScreens.includes(output); widgets: store.widgetsOn(output) }
     DesktopSurface { id: b; x: 700; width: 1000; height: 700; output: "B"; store: store
-        showIcons: store.iconScreens.includes(output); showCountdowns: store.countdownScreens.includes(output) }
+        showIcons: store.iconScreens.includes(output); widgets: store.widgetsOn(output) }
 
     function item(name) {
         return {name: name, label: name, dir: false, kind: "documents", icons: [], writable: true, link: false, broken: false,
@@ -69,7 +69,7 @@ TestCase {
         store.activeOutput = "";
         wait(30);
     }
-    function on() { return [store.iconScreens.join(), store.countdownScreens.join()]; }
+    function on() { return [store.iconScreens.join(), store.widgetScreens("countdowns").join()]; }
     function drag(surface, name, col, row) {
         const c = surface.cells[name], w = surface.cellSize.w, h = surface.cellSize.h;
         const x = 8 + c.col * w + w / 2, y = 8 + c.row * h + 30;
@@ -116,10 +116,12 @@ TestCase {
         compare(a.cells.two, {col: 0, row: 1});
         compare(store.positions.two, [5, 3]);
         // The countdown widget too.
-        store.setCountdownPosition(0, 1, "A");
-        compare(store.countdownPositionOn("A"), [0, 1]);
-        compare(store.countdownPositionOn("B"), [1, 0]);
-        store.setCountdownPosition(.5, .5, "B");
+        store.setWidgetPlaces("A", {countdowns: [0, 1]}, ["countdowns"]);
+        compare(store.widgetPlaceOn("countdowns", "A"), [0, 1]);
+        compare(store.widgetPlaceOn("countdowns", "B"), [1, 0]);
+        // One that was never moved goes with it.
+        compare(store.widgetPlaceOn("today", "A"), [0, 1]);
+        store.setWidgetPlaces("B", {countdowns: [.5, .5]}, ["countdowns"]);
         compare(store.countdown.position, [.5, .5]);
         // Renames, deletions and a new order reach every monitor.
         store.applyRename("one", "uno");
@@ -134,7 +136,31 @@ TestCase {
         compare(store.layouts, {A: {countdown: [0, 1]}});
         // Going back to one monitor keeps what was placed on it.
         store.setMonitor("A");
-        compare(store.countdownPositionOn("A"), [0, 1]);
+        compare(store.widgetPlaceOn("countdowns", "A"), [0, 1]);
+    }
+    function test_each_widget_has_its_switch_place_and_order() {
+        compare(store.widgetsOn("B"), ["countdowns", "today", "habits"]);
+        compare(store.widgetsOn("A"), []);
+        store.setWidgetMonitor("today", "A");
+        compare(store.widgetsOn("A"), ["today"]);
+        store.setWidgetEnabled("today", false);
+        compare(store.widgetsOn("A"), []);
+        verify(!store.widgetWanted("today") && store.widgetWanted("habits"));
+        store.setWidgetEnabled("today", true);
+        store.setWidgetMonitor("today", "");
+        store.setMonitor("*");
+        store.setWidgetPlaces("B", {today: [0, 0]}, ["today", "countdowns", "habits"]);
+        compare(store.preferences.today.position, [0, 0]);
+        compare(store.preferences.widgetOrder, ["today", "countdowns", "habits"]);
+        compare(store.widgetOrderOn("A"), ["today", "countdowns", "habits"]);
+        store.setWidgetPlaces("A", {habits: [.5, 1]}, ["habits", "today", "countdowns"]);
+        compare(store.layouts, {A: {habits: [.5, 1], widgetOrder: ["habits", "today", "countdowns"]}});
+        compare(store.widgetOrderOn("B")[0], "today");
+        // The size of the countdowns from before is everyone's.
+        store.preferences = {countdown: {size: "large"}};
+        compare(store.widgetSize, "large");
+        store.setWidgetSize("small");
+        compare(store.widgetSize, "small");
     }
     function test_new_files_belong_to_the_monitor_in_use() {
         store.setMonitor("*");
@@ -174,7 +200,7 @@ class DesktopMonitorTests(unittest.TestCase):
             for folder in ('core', 'widgets', 'services', 'modules'):
                 (root / folder).mkdir()
             shutil.copytree(ROOT / 'modules/desktop', root / 'modules/desktop')
-            for name in ('DesktopLayout.js', 'Countdowns.js', 'DesktopOutputs.js', 'DesktopFilesState.qml'):
+            for name in ('DesktopLayout.js', 'Countdowns.js', 'DesktopOutputs.js', 'DesktopWidgets.js', 'DesktopFilesState.qml'):
                 shutil.copyfile(ROOT / 'services' / name, root / 'services' / name)
             for name, body in SINGLETONS.items():
                 (root / 'core' / f'{name}.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject{' + body + '}')

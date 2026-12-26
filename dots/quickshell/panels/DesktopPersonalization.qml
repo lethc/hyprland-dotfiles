@@ -195,6 +195,23 @@ Item {
                 font.family: Appearance.uiFont
                 font.pixelSize: 16
             }
+            // A page inside another one shows it on the way.
+            AbstractButton {
+                id: parentCrumb
+                readonly property var info: page.searching || !page.pageInfo?.parent ? null : Catalog.page(page.section + "/" + page.pageInfo.parent)
+                objectName: "desktop-settings-crumb-parent"
+                visible: !!info
+                anchors.verticalCenter: parent.verticalCenter
+                text: info ? page.tr(info.title) : ""
+                onClicked: page.back()
+                contentItem: Text {
+                    text: parentCrumb.text + "  /"
+                    color: parentCrumb.hovered ? Theme.text : Theme.muted
+                    font.family: Appearance.uiFont
+                    font.pixelSize: 16
+                }
+                background: Item {}
+            }
             Text {
                 objectName: "desktop-settings-crumb-page"
                 visible: sectionCrumb.link
@@ -358,7 +375,7 @@ Item {
     }
     Component { id: themePage; ThemePage { onI3OptionsRequested: page.open("personalization/i3bar") } }
     Component { id: colorsPage; ColorsPage {} }
-    Component { id: desktopPage; DesktopPage { desktopFiles: page.desktopFiles } }
+    Component { id: desktopPage; DesktopPage { desktopFiles: page.desktopFiles; onCountdownOptionsRequested: page.open("personalization/countdowns") } }
     Component { id: countdownPage; CountdownPage { desktopFiles: page.desktopFiles } }
     Component { id: wallpaperPage; WallpaperPage {} }
     Component { id: dockPage; DockPage {} }

@@ -4,6 +4,7 @@ import Quickshell.Io
 import QtQuick
 import "../core"
 import "TickTickReminders.js" as Reminders
+import "TickTickAgenda.js" as Agenda
 
 // One TickTick model for every bar: today's tasks, a serialized edit queue and
 // the clock-driven reminder. Panels and chips only read state and call actions.
@@ -30,6 +31,18 @@ Scope {
     property string historyError: ""
     property string habitError: ""
     readonly property bool loadingHistory: historian.running || historyQueue.length > 0
+    // What was finished today and today's habits. Like the countdowns, they are
+    // only read ahead of time while something shows them (the desktop widgets).
+    property bool doneWanted: false
+    property var done: []
+    readonly property var doneToday: done.filter(task => task.date === localDay)
+    // New tasks for today on their way to TickTick.
+    readonly property var adding: (current ? [current] : []).concat(queue).filter(item => item.action === "create")
+        .map(item => JSON.parse(item.payload)).filter(task => !task.date || task.date === localDay).map(task => task.title)
+    property bool habitsWanted: false
+    readonly property int year: Number(localDay.slice(0, 4))
+    readonly property var habits: habitData[year] ? habitData[year].items : null
+    readonly property var habitsToday: Agenda.habitsOn(habits, Agenda.noon(localDay), Agenda.noon(localDay))
     property var projects: []
     // The countdowns with the days left, nearest first. They are only read
     // while something shows them (the desktop widget).
@@ -78,6 +91,8 @@ Scope {
     // A token was just accepted.
     signal reconnected
     signal saved(string action)
+    // TickTick did not take an edit.
+    signal rejected(string action, var payload)
 
     function minutesUntil(task) {
         return task ? Reminders.minutesUntil(task, now.getTime()) : 0;
@@ -144,10 +159,17 @@ Scope {
             return;
         }
         refreshPending = false;
-        fetcher.command = ["python3", Paths.script("ticktick.py"), "today"];
+        fetcher.command = ["python3", Paths.script("ticktick.py"), "today"].concat(doneWanted ? ["done"] : []);
         fetcher.running = true;
         refreshCountdowns();
+        refreshHabits();
     }
+    function refreshHabits() {
+        if (habitsWanted && !(historian.running && historian.kind === "habits" && historian.year === year))
+            enqueueYear("habits", year);
+    }
+    onHabitsWantedChanged: refreshHabits()
+    onDoneWantedChanged: if (doneWanted) refresh()
     // The saved copy answers at once, at startup, after midnight and without a
     // connection; TickTick's answer then replaces it.
     function refreshCountdowns() {
@@ -176,6 +198,11 @@ Scope {
         if (action === "update" && meta.sticky !== undefined)
             setSticky(payload.id, meta.sticky);
         queue = queue.concat([{action, payload: JSON.stringify(payload), meta}]);
+        if (action === "complete" && doneWanted) {
+            const task = tasks.find(t => t.id === payload.id);
+            if (task)
+                done = done.concat([Object.assign({}, task, {date: localDay, time: Qt.formatTime(now, "HH:mm")})]);
+        }
         if (action === "complete" || action === "delete") {
             tasks = tasks.filter(t => t.id !== payload.id);  // optimistic
             scheduled = scheduled.filter(t => t.id !== payload.id);
@@ -324,6 +351,7 @@ Scope {
         if (today && localDay !== today)
             refresh();
         refreshCountdowns();
+        refreshHabits();
     }
     Timer {
         id: hideTimer
@@ -350,9 +378,11 @@ Scope {
                     tick.needsToken = false;
                     tick.partialError = result.partialError || "";
                     // Keep optimistic removals while an edit is still pending.
-                    const pending = tick.queue.concat(tick.current ? [tick.current] : [])
-                        .filter(item => item.action === "complete" || item.action === "delete")
+                    const edits = tick.queue.concat(tick.current ? [tick.current] : []);
+                    const pending = edits.filter(item => item.action === "complete" || item.action === "delete")
                         .map(item => JSON.parse(item.payload).id);
+                    if (result.done)
+                        tick.done = result.done.concat(tick.done.filter(t => pending.includes(t.id) && !result.done.some(other => other.id === t.id)));
                     tick.tasks = result.tasks.filter(t => !pending.includes(t.id));
                     tick.scheduled = (result.scheduled || result.tasks).filter(t => !pending.includes(t.id));
                     tick.projects = result.projects;
@@ -413,8 +443,13 @@ Scope {
                     const entry = {[result.year]: {items: habits ? result.habits : result.completed, at: Date.now()}};
                     if (!result.ok)
                         error = result.error;
-                    else if (habits)
+                    else if (habits) {
                         tick.habitData = Object.assign({}, tick.habitData, entry);
+                        // Check-ins this answer may not have yet.
+                        for (const item of (tick.current ? [tick.current] : []).concat(tick.queue))
+                            if (item.action === "checkin")
+                                tick.applyCheckin(JSON.parse(item.payload));
+                    }
                     else
                         tick.history = Object.assign({}, tick.history, entry);
                 } catch (e) {
@@ -453,6 +488,7 @@ Scope {
                     tick.error = "";
                     // It may be another account: forget what the last one had.
                     tick.history = ({});
+                    tick.done = [];
                     tick.habitData = ({});
                     tick.historyError = "";
                     tick.habitError = "";
@@ -478,6 +514,7 @@ Scope {
                     const result = JSON.parse(text);
                     if (!result.ok) {
                         tick.error = result.error;
+                        tick.rejected(action, JSON.parse(tick.current?.payload || "{}"));
                         if (result.code === "no-token" || result.code === "unauthorized") {
                             tick.needsToken = true;
                             tick.connected = false;
@@ -487,6 +524,12 @@ Scope {
                         tick.error = "";
                         if (action === "create" && tick.current?.meta?.sticky && result.task?.id)
                             tick.setSticky(result.task.id, true);
+                        // The new task shows at once; the next read sorts it.
+                        if (action === "create" && result.task?.date) {
+                            tick.scheduled = tick.scheduled.concat([result.task]);
+                            if (result.task.date <= tick.localDay)
+                                tick.tasks = tick.tasks.concat([result.task]);
+                        }
                         tick.saved(action);
                         if (action === "complete")
                             tick.expireHistory();

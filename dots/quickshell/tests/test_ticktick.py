@@ -135,6 +135,28 @@ class CommandTests(unittest.TestCase):
         self.assertEqual([p["id"] for p in result["projects"]], ["p1"])
         self.assertEqual(result["today"], "2026-11-10")
 
+    def test_today_can_bring_what_was_finished(self):
+        class Day(FakeApi):
+            def request(self, method, path, body=None):
+                if path == "/task/completed":
+                    if self.broken:
+                        raise tt.Failure("x")
+                    self.asked = body
+                    return [{"id": "d", "projectId": "p1", "title": "Barrer", "priority": 5, "completedTime": "2026-11-10T15:00:00.000+0000"}]
+                return super().request(method, path, body)
+
+        api = Day(projects=[{"id": "p1", "name": "Casa"}], tasks={"p1": []})
+        api.broken = False
+        self.assertNotIn("done", run(["today"], api))
+        done, = run(["today", "done"], api)["done"]
+        self.assertEqual((done["id"], done["projectName"], done["priority"], done["date"]), ("d", "Casa", 5, "2026-11-10"))
+        self.assertLess(api.asked["startDate"], api.asked["endDate"])
+        # A failure there does not lose the tasks.
+        api.broken = True
+        result = run(["today", "done"], api)
+        self.assertTrue(result["ok"])
+        self.assertNotIn("done", result)
+
     def test_completed_year_is_grouped_by_local_day_and_splits_full_answers(self):
         queries = []
 
@@ -171,7 +193,7 @@ class CommandTests(unittest.TestCase):
             def request(self, method, path, body=None):
                 queries.append(path)
                 if path == "/habit":
-                    return [{"id": "h1", "name": "Leer", "type": "Boolean", "goal": 1.0, "status": 0,
+                    return [{"id": "h1", "name": "Leer", "iconRes": "habit_reading", "color": "#97E38B", "type": "Boolean", "goal": 1.0, "status": 0,
                              "repeatRule": "RRULE:FREQ=WEEKLY;BYDAY=MO,SU", "targetStartDate": 20260301,
                              "exDates": ["20260309"]},
                             {"id": "old", "name": "Archivado", "status": 1}]
@@ -183,6 +205,7 @@ class CommandTests(unittest.TestCase):
         self.assertTrue(result["ok"], result)
         habit, = result["habits"]
         self.assertEqual((habit["weekdays"], habit["start"], habit["skip"]), ([0, 1], "2026-03-01", ["2026-03-09"]))
+        self.assertEqual((habit["icon"], habit["color"]), ("habit_reading", "#97E38B"))
         self.assertTrue(habit["checkins"]["2026-03-02"]["done"])
         self.assertFalse(habit["checkins"]["2026-03-08"]["done"])  # Marked as failed.
         self.assertEqual(queries[1], "/habit/checkins?habitIds=h1&from=20250101&to=20261231")

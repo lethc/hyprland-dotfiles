@@ -73,6 +73,12 @@ function streak(habit, date, today) {
     return count;
 }
 
+// A check-in adds one step towards the goal; on a reached goal it clears it.
+function checkin(habit, date) {
+    const value = habit.done ? 0 : habit.numeric ? Math.min(habit.goal, habit.value + habit.step) : habit.goal;
+    return {habitId: habit.id, date: key(date), value: value, goal: habit.goal};
+}
+
 // The habits of one day: the ones due, and any other with a record on it.
 function habitsOn(habits, date, today) {
     const day = key(date);
@@ -81,7 +87,7 @@ function habitsOn(habits, date, today) {
         const entry = habit.checkins[day] || {value: 0, done: false};
         if (!entry.value && !entry.done && !due(habit, date))
             continue;
-        result.push({id: habit.id, name: habit.name, numeric: habit.numeric, goal: habit.goal,
+        result.push({id: habit.id, name: habit.name, icon: habit.icon, color: habit.color, numeric: habit.numeric, goal: habit.goal,
             step: habit.step, unit: habit.unit, total: habit.total, value: entry.value,
             done: entry.done, streak: streak(habit, date, today)});
     }

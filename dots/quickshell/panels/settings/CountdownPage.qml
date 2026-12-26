@@ -18,14 +18,14 @@ SettingsPage {
             objectName: "countdown-row"
             title: Language.tr("Widget de TickTick", "TickTick widget")
             detail: page.desktopOff ? Language.tr("Activa antes el widget de escritorio, en Escritorio", "Turn on the desktop widget first, in Desktop")
-                : page.desktopFiles?.countdownMessage || Language.tr("Tus cuentas regresivas sobre el fondo de pantalla, junto a los iconos", "Your countdowns over the wallpaper, next to the icons")
+                : page.desktopFiles?.widgetMessages.countdowns || Language.tr("Tus cuentas regresivas sobre el fondo de pantalla, junto a los iconos", "Your countdowns over the wallpaper, next to the icons")
             DesktopSwitch {
                 objectName: "countdown-switch"
                 anchors.verticalCenter: parent.verticalCenter
                 enabled: page.ready && !page.desktopOff
                 checked: page.shown
                 onToggled: {
-                    page.desktopFiles.setCountdownEnabled(checked);
+                    page.desktopFiles.setWidgetEnabled("countdowns", checked);
                     checked = Qt.binding(() => page.shown);
                 }
                 Accessible.name: Language.tr("Widget de TickTick", "TickTick widget")
@@ -35,23 +35,6 @@ SettingsPage {
             objectName: "countdown-styles"
             visible: page.shown
             desktopFiles: page.desktopFiles
-        }
-        SettingsRow {
-            visible: page.shown
-            title: Language.tr("Tamaño del widget", "Widget size")
-            SettingsCombo {
-                objectName: "countdown-size"
-                options: Countdowns.choices(Object.keys(Countdowns.SIZES), Countdowns.sizeLabel, Language)
-                value: page.desktopFiles?.countdownSize ?? "normal"
-                onPicked: v => page.desktopFiles.setCountdownSize(v)
-            }
-        }
-        WidgetMonitorRow {
-            visible: page.shown && names.length > 1
-            desktopFiles: page.desktopFiles
-            widget: "countdowns"
-            title: Language.tr("Monitor", "Monitor")
-            detail: Language.tr("El general se elige en Escritorio", "The general one is chosen in Desktop")
         }
     }
     SettingsGroup {

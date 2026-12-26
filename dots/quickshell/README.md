@@ -305,8 +305,8 @@ El estado existente se conserva en `state/launcher-state.json` y `state/notifica
 - **Selección**: clic, Ctrl+clic, Mayús+clic, recuadro arrastrando sobre el fondo y Ctrl+A. Doble clic o Intro abre con GIO; los `.desktop` se lanzan con `gio launch`.
 - **Mover**: mantén pulsado el botón izquierdo sobre un icono y arrastra; el cursor pasa a un puño. Un archivo se arrastra con su icono; varios muestran una pila de miniaturas con un contador en la esquina superior izquierda. Soltar sobre una carpeta mueve los archivos a ella; soltar en el escritorio los recoloca conservando la forma del grupo.
 - **Teclado**: Supr (papelera), F2 (renombrar en línea), Ctrl+C/X/V, Ctrl+Mayús+N (nueva carpeta), F5, flechas, Esc y Alt+O (ocultar/mostrar colecciones).
-- **Menú contextual** (clic derecho, en la capa superior para quedar sobre las ventanas): nueva carpeta, nuevo documento (texto vacío o plantillas de `~/Templates`), seleccionar todo, pegar, actualizar, agrupar por tipo, ordenar por (nombre, fecha de modificación, fecha de creación, tamaño, tipo), iconos del escritorio, terminal, carpeta Escritorio, ajustes de pantalla (`nwg-displays`) y cambiar fondo (abre el selector de fondos en arco, el mismo de `Ctrl + P`). Sobre un archivo: abrir, cortar, copiar, copiar ruta, renombrar, mostrar en el gestor de archivos y mover a la papelera.
-- **Iconos del escritorio…** abre Ajustes → Personalización → **Escritorio**, el único sitio con todas las opciones: activar el widget, tamaño (5 pasos), nombres, orden, organizar automáticamente, monitores y colecciones.
+- **Menú contextual** (clic derecho, en la capa superior para quedar sobre las ventanas): nueva carpeta, nuevo documento (texto vacío o plantillas de `~/Templates`), seleccionar todo, pegar, actualizar, agrupar por tipo, ordenar por (nombre, fecha de modificación, fecha de creación, tamaño, tipo), widgets, opciones del escritorio, terminal, carpeta Escritorio, ajustes de pantalla (`nwg-displays`) y cambiar fondo (abre el selector de fondos en arco, el mismo de `Ctrl + P`). Sobre un archivo: abrir, cortar, copiar, copiar ruta, renombrar, mostrar en el gestor de archivos y mover a la papelera.
+- **Opciones del escritorio…** abre Ajustes → Personalización → **Escritorio**, el único sitio con todas las opciones: activar el widget, tamaño (5 pasos), nombres, orden, organizar automáticamente, widgets de TickTick, monitores y colecciones. **Widgets**, en el mismo menú, muestra u oculta cada uno.
 - **Colecciones**: **Agrupar por tipo**, en el clic derecho o en Ajustes, reúne Documentos, Imágenes, Vídeos, Música, Carpetas, Aplicaciones y Otros (según las casillas que aparecen debajo del interruptor) en colecciones translúcidas a la derecha; una colección con más archivos de los que caben se desplaza con la rueda. Arrastrar un archivo fuera de su colección lo deja en el escritorio; **Devolver a su colección** o soltarlo de nuevo en ella lo reincorpora. El botón ⋯ de cada colección permite contraerla, ordenar, ocultar las colecciones o desagrupar.
 
 Las posiciones, el orden, los ajustes y el estado de las colecciones se guardan en `state/desktop.json` (ignorado por Git). `config/desktop.json` define el terminal, el gestor de archivos y la herramienta de pantallas. `scripts/desktop-files.py` vigila la carpeta con inotify y valida cada operación: solo actúa sobre elementos directos del Escritorio, no ejecuta su contenido, envía a la papelera con `gio trash` y usa `wl-copy`/`wl-paste` (`text/uri-list`) para copiar y pegar.
@@ -315,25 +315,41 @@ Ajustes → **Escritorio** tiene un interruptor para activar o desactivar todo e
 
 ### Monitores de los widgets
 
-Con más de un monitor, Ajustes → Escritorio → **Monitores** elige dónde se ven los widgets del escritorio: *Mostrar los widgets en* vale para todos (un monitor o **Todos los monitores**) y los iconos y las cuentas regresivas pueden tener el suyo (*Igual que el general*, todos o uno). Un widget enviado a un monitor desconectado sigue mientras tanto al general.
+Con más de un monitor, Ajustes → Escritorio → **Monitores** elige dónde se ven los widgets del escritorio: *Mostrar los widgets en* vale para todos (un monitor o **Todos los monitores**) y los iconos y cada widget de TickTick pueden tener el suyo (*Igual que el general*, todos o uno). Un widget enviado a un monitor desconectado sigue mientras tanto al general.
 
-Cada monitor recuerda sus sitios: el principal escribe los compartidos (`positions`, `order` y `countdown.position`) y los demás parten de ellos hasta que se mueve algo allí, que se guarda en `layouts`, por monitor. Con los iconos en varios monitores, un archivo nuevo aparece bajo el puntero en el monitor donde se creó. Las opciones son `monitor`, `allMonitors` y `widgetMonitors` en `state/desktop.json`; las reglas están en `services/DesktopOutputs.js`.
+Cada monitor recuerda sus sitios: el principal escribe los compartidos (`positions`, `order`, `widgetOrder` y la `position` de cada widget) y los demás parten de ellos hasta que se mueve algo allí, que se guarda en `layouts`, por monitor. Con los iconos en varios monitores, un archivo nuevo aparece bajo el puntero en el monitor donde se creó. Las opciones son `monitor`, `allMonitors` y `widgetMonitors` en `state/desktop.json`; las reglas están en `services/DesktopOutputs.js`.
 
 ```bash
 qs ipc call desktop monitor all '*'              # todos; también un nombre, como HDMI-A-1
-qs ipc call desktop monitor countdowns eDP-1     # solo ese widget (o icons); '' = igual que el general
+qs ipc call desktop monitor countdowns eDP-1     # solo ese widget (o icons, today, habits); '' = igual que el general
+```
+
+### Widgets de TickTick
+
+`modules/desktop/WidgetBoard.qml` coloca tres widgets sobre el fondo, cada uno en el monitor general o en el suyo: **Cuentas regresivas**, **Hoy** y **Hábitos**. Ajustes → Personalización → **Escritorio** → *Widgets de TickTick* tiene un interruptor para cada uno y el tamaño, común a los tres.
+
+- **Columna**: los que comparten lado se apilan solos, desde arriba a la derecha. Arrastrar uno cambia el orden (el recuadro indica dónde quedará y los demás le hacen sitio) o lo lleva a otra parte, donde se queda solo. Si la columna no cabe en el monitor, las listas largas enseñan menos filas; la rueda recorre el resto. Las reglas están en `services/DesktopWidgets.js`.
+- **Hoy** (`TodayWidget.qml`): las tareas atrasadas y las de hoy, con el color de su prioridad, y las que ya has terminado, tachadas. El círculo completa una tarea y la última línea añade otra para hoy (Intro la envía, Esc la descarta). Para elegir hora, lista o avisos, clic derecho → **Nueva tarea con detalles…**
+- **Hábitos** (`HabitsWidget.qml`): los que tocan hoy, con su progreso y los días seguidos. El botón suma un paso hacia el objetivo; en uno ya cumplido, lo borra. TickTick solo permite crearlos en su aplicación.
+- **Datos**: los mismos de la barra, cada 5 minutos. `ticktick.py today done` añade lo terminado hoy; los hábitos se piden solo mientras su widget está activo.
+- **Ratón**: doble clic abre TickTick y clic derecho abre el menú de cada widget: tamaño, actualizar, opciones y ocultar.
+
+Cada widget guarda `enabled` y `position` en su clave de `state/desktop.json` (`countdown`, `today` y `habits`); el orden está en `widgetOrder` y el tamaño en `widgetSize`.
+
+```bash
+qs ipc call desktop widget today off   # countdowns, today o habits; on, off o '' para consultar
 ```
 
 ### Cuentas regresivas de TickTick
 
-`modules/desktop/CountdownWidget.qml` muestra tus cuentas regresivas de TickTick sobre el fondo, en el monitor general de los widgets o en el suyo. Empieza arriba a la derecha con el estilo **Lista**.
+`modules/desktop/CountdownWidget.qml` muestra tus cuentas regresivas de TickTick. Empieza con el estilo **Lista**.
 
 - **Estilos** (`modules/desktop/countdowns/`): Lista, Tarjeta única, Mosaico, Anillos, Línea de tiempo y Número suelto. En Tarjeta única, Anillos y Número suelto la rueda del ratón cambia la cuenta principal. Los anillos se llenan desde la última repetición o, si la cuenta no se repite, desde el día en que se creó.
-- **Ratón**: arrastrar lo mueve (los iconos que quedarían debajo pasan a una celda libre y vuelven cuando se aparta), doble clic abre TickTick y clic derecho abre su menú: estilo, tamaño, cuentas visibles, actualizar, opciones y ocultar. El menú del escritorio tiene también **Cuentas regresivas**, que sirve para volver a mostrarlo.
-- **Ajustes → Personalización → Cuentas regresivas**: lo mismo, con una muestra de cada estilo.
+- **Clic derecho**: además de lo común, el estilo y las cuentas visibles. Los iconos que quedarían debajo de un widget pasan a una celda libre y vuelven cuando se aparta.
+- **Ajustes → Personalización → Escritorio → Cuentas regresivas → Opciones**: lo mismo, con una muestra de cada estilo.
 - **Datos**: `scripts/ticktick.py countdowns` lee `GET /countdown` cada 5 minutos y calcula la próxima fecha de las que se repiten; tras medianoche se recalcula. La última respuesta queda en `~/.cache/quickshell/ticktick/countdowns.json` (0600) para cuando no hay conexión. La API solo permite leerlas: se crean y editan en TickTick. Tampoco envía los dibujos, solo su nombre; `services/Countdowns.js` elige el icono más parecido.
 
-El estilo, el tamaño, la posición y las cuentas ocultas se guardan en `countdown`, dentro de `state/desktop.json`. La regla `order` de `quickshell-bar-fade` (`config/layer_rule.lua`) deja el degradado de la barra por debajo del widget y de los iconos.
+El estilo y las cuentas ocultas se guardan en `countdown`, dentro de `state/desktop.json`. La regla `order` de `quickshell-bar-fade` (`config/layer_rule.lua`) deja el degradado de la barra por debajo del widget y de los iconos.
 
 ```bash
 qs ipc call desktop countdowns list   # card, mosaic, rings, timeline, number, on, off; vacío: estado
@@ -344,7 +360,7 @@ python3 scripts/ticktick.py countdowns
 
 IPC: `qs ipc call desktop status`, `enable`, `disable`, `toggle`, `refresh`, `organize`, `ungroup`, `toggleCollections` y `settings`. Puedes asignar Alt+O u otra combinación global a `toggleCollections`; dentro del escritorio ya funciona sin atajo de Hyprland.
 
-Pruebas: `python -m unittest tests.test_desktop_files tests.test_desktop_layout tests.test_desktop_surface tests.test_desktop_personalization`.
+Pruebas: `python -m unittest tests.test_desktop_files tests.test_desktop_layout tests.test_desktop_surface tests.test_desktop_widgets tests.test_desktop_monitors tests.test_desktop_personalization`.
 
 ## Dock
 
@@ -747,7 +763,7 @@ con la edición de la barra, igual que el resto de módulos.
 
 **Flotante (cascada)** coloca las ventanas nuevas de forma escalonada; las zonas de Snap se eligen manualmente.
 
-**Flotante junto al widget** es igual, pero no tapa las cuentas regresivas del escritorio: descuenta la columna que ocupan,
+**Flotante junto al widget** es igual, pero no tapa los widgets de TickTick del escritorio: descuenta la columna que ocupan,
 a la izquierda o a la derecha según dónde estén, al abrir, centrar, maximizar y ajustar ventanas con Snap (también
 en su vista previa y en Snap Assist). Al elegirlo, las ventanas ajustadas se reparten el espacio que queda y las libres
 solo se mueven si tapan el widget; una que se suelte encima vuelve a su lado. Si el widget cambia de sitio, de

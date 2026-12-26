@@ -7,3 +7,8 @@ DesktopMenu 1.0 DesktopMenu.qml
 DesktopMenuView 1.0 DesktopMenuView.qml
 DesktopMenus 1.0 DesktopMenus.qml
 CountdownWidget 1.0 CountdownWidget.qml
+DesktopWidget 1.0 DesktopWidget.qml
+WidgetBoard 1.0 WidgetBoard.qml
+WidgetHeader 1.0 WidgetHeader.qml
+TodayWidget 1.0 TodayWidget.qml
+HabitsWidget 1.0 HabitsWidget.qml

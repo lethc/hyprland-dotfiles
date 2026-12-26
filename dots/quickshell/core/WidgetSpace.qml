@@ -17,19 +17,19 @@ Scope {
     readonly property var spaces: {
         const result = {};
         for (const output in rects)
-            result[output] = Logic.columns(rects[output].rect, rects[output].width);
+            result[output] = Logic.columns(rects[output].rects, rects[output].width);
         return result;
     }
     readonly property string code: Logic.lua(spaces)
     onCodeChanged: delay.restart()
 
-    // The countdown widget of a monitor, or null when it is not there.
-    function report(output, rect, width) {
+    // Where the widgets of a monitor are; none when it shows none.
+    function report(output, places, width) {
         if (!output)
             return;
         const next = Object.assign({}, rects);
-        if (rect)
-            next[output] = {rect: rect, width: width};
+        if (places.length)
+            next[output] = {rects: places, width: width};
         else
             delete next[output];
         rects = next;

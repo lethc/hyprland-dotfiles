@@ -22,7 +22,8 @@ function shown(choice, monitor, all, names) {
 }
 
 // --------------------------------------------------- places on each monitor
-// `layouts` is {monitor: {positions, order, countdown}}, only with what was
+// `layouts` is {monitor: {positions, order, countdown, today, habits,
+// widgetOrder}}, only with what was
 // moved on that monitor. The rest comes from the shared places.
 function own(layouts, output, field) {
     const entry = layouts && layouts[output];
