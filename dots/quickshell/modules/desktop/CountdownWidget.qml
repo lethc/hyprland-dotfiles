@@ -12,15 +12,17 @@ Item {
     required property real areaWidth
     required property real areaHeight
     readonly property var items: store.visibleCountdowns
-    // The widget lives on one monitor, like the icons.
+    // Whether this monitor shows it, and the monitor's name for its place.
     property bool allowed: true
+    property string output: ""
+    readonly property var place: store.countdownPositionOn(output)
     readonly property bool shown: allowed && store.countdownEnabled && items.length > 0
     property int turn: 0
     readonly property int current: Math.min(turn, Math.max(0, items.length - 1))
     property bool dragging: false
     property point dragged: Qt.point(0, 0)
-    readonly property real restX: Countdowns.place(store.countdownPosition[0], width, areaWidth)
-    readonly property real restY: Countdowns.place(store.countdownPosition[1], height, areaHeight)
+    readonly property real restX: Countdowns.place(place[0], width, areaWidth)
+    readonly property real restY: Countdowns.place(place[1], height, areaHeight)
     // Where it rests, for the icons to keep clear of; it does not follow a drag.
     readonly property var rest: shown ? {x: restX, y: restY, w: width, h: height} : null
 
@@ -51,7 +53,7 @@ Item {
         function finish(save) {
             if (widget.dragging && save)
                 widget.store.setCountdownPosition(Countdowns.shareOf(widget.x, widget.width, widget.areaWidth),
-                                                  Countdowns.shareOf(widget.y, widget.height, widget.areaHeight));
+                                                  Countdowns.shareOf(widget.y, widget.height, widget.areaHeight), widget.output);
             widget.dragging = false;
             held = false;
         }

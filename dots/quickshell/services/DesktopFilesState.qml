@@ -7,6 +7,7 @@ import QtQuick
 import "../core"
 import "DesktopLayout.js" as Layout
 import "Countdowns.js" as Countdowns
+import "DesktopOutputs.js" as Outputs
 
 // One desktop-folder worker and one preferences file shared by every monitor.
 Scope {
@@ -51,8 +52,29 @@ Scope {
     readonly property var excluded: Array.isArray(preferences.excluded) ? preferences.excluded : []
     readonly property string monitorPreference: typeof preferences.monitor === "string" ? preferences.monitor : ""
     readonly property var monitorNames: Hyprland.monitors.values.slice().sort((a, b) => a.id - b.id).map(m => m.name)
-    // Icons live on one monitor: the chosen one, else Hyprland's first monitor.
-    readonly property string iconScreen: monitorNames.includes(monitorPreference) ? monitorPreference : monitorNames[0] || ""
+    // The widgets are shown on one monitor (the chosen one, else Hyprland's
+    // first) or on all of them, and each widget may have a choice of its own.
+    readonly property bool allMonitors: preferences.allMonitors === true
+    readonly property string monitorChoice: allMonitors ? Outputs.ALL : Outputs.general(monitorPreference, monitorNames)
+    readonly property var widgetMonitors: preferences.widgetMonitors && typeof preferences.widgetMonitors === "object" ? preferences.widgetMonitors : ({})
+    readonly property string iconScreen: Outputs.main(widgetMonitor("icons"), monitorPreference, monitorNames)
+    readonly property var iconScreens: Outputs.shown(widgetMonitor("icons"), monitorPreference, allMonitors, monitorNames)
+    readonly property string countdownScreen: Outputs.main(widgetMonitor("countdowns"), monitorPreference, monitorNames)
+    readonly property var countdownScreens: Outputs.shown(widgetMonitor("countdowns"), monitorPreference, allMonitors, monitorNames)
+    // The monitor of the last press on the desktop: new files appear there.
+    property string activeOutput: ""
+    function widgetMonitor(id) { return typeof widgetMonitors[id] === "string" ? widgetMonitors[id] : ""; }
+    function placesNewFiles(output) {
+        return output === (iconScreens.includes(activeOutput) ? activeOutput : iconScreen);
+    }
+
+    // Every monitor remembers its own places once something is moved there;
+    // until then it shows the shared ones, which the main monitor writes.
+    readonly property var layouts: preferences.layouts && typeof preferences.layouts === "object" ? preferences.layouts : ({})
+    function positionsOn(output) { return Outputs.own(layouts, output, "positions") ?? positions; }
+    function orderOn(output) { return Outputs.own(layouts, output, "order") ?? order; }
+    function countdownPositionOn(output) { return Countdowns.positionOf(Outputs.own(layouts, output, "countdown") ?? countdown.position); }
+    function ownsIcons(output) { return output === iconScreen || Outputs.own(layouts, output, "positions") !== undefined; }
     readonly property var settings: ({
             organized: organized,
             categories: categories,
@@ -67,7 +89,6 @@ Scope {
     readonly property bool countdownEnabled: countdown.enabled !== false
     readonly property string countdownStyle: Countdowns.styleOf(countdown.style)
     readonly property string countdownSize: Countdowns.sizeOf(countdown.size)
-    readonly property var countdownPosition: Countdowns.positionOf(countdown.position)
     readonly property var countdownHidden: Array.isArray(countdown.hidden) ? countdown.hidden : []
     readonly property var visibleCountdowns: countdowns.filter(item => !countdownHidden.includes(item.id))
 
@@ -95,14 +116,33 @@ Scope {
     // Choosing a style also shows the widget.
     function setCountdownStyle(value) { updateCountdown({enabled: true, style: Countdowns.styleOf(value)}); }
     function setCountdownSize(value) { updateCountdown({size: Countdowns.sizeOf(value)}); }
-    function setCountdownPosition(x, y) { updateCountdown({position: Countdowns.positionOf([x, y])}); }
+    function setCountdownPosition(x, y, output) {
+        const place = Countdowns.positionOf([x, y]);
+        if (output === countdownScreen && Outputs.own(layouts, output, "countdown") === undefined)
+            updateCountdown({position: place});
+        else
+            update({layouts: Outputs.withOwn(layouts, output, {countdown: place})});
+    }
     function setCountdownVisible(id, value) {
         updateCountdown({hidden: countdownHidden.filter(other => other !== id).concat(value ? [] : [id])});
     }
-    function setMonitor(name) { update({monitor: name}); }
+    // The monitor stays saved under "all": it keeps the shared places.
+    function setMonitor(name) { update(name === Outputs.ALL ? {monitor: Outputs.general(monitorPreference, monitorNames), allMonitors: true} : {monitor: name, allMonitors: false}); }
+    function setWidgetMonitor(id, name) {
+        const next = Object.assign({}, widgetMonitors);
+        if (name)
+            next[id] = name;
+        else
+            delete next[id];
+        update({widgetMonitors: next});
+    }
     function setSort(value) {
         // A new sort order rearranges every icon, as on other desktops.
-        update({sort: value, positions: {}, order: []});
+        update({sort: value, positions: {}, order: [], layouts: Outputs.mapLayouts(layouts, entry => {
+            delete entry.positions;
+            delete entry.order;
+            return entry;
+        })});
     }
     function organize() { update({organized: true, excluded: [], collectionsHidden: false}); }
     function ungroup() { update({organized: false, excluded: [], collectionsHidden: false}); }
@@ -115,10 +155,12 @@ Scope {
         next[id] = !next[id];
         update({collapsed: next});
     }
-    function setLayout(positionsValue, orderValue, excludedValue) {
-        const patch = {};
-        if (positionsValue !== undefined) patch.positions = positionsValue;
-        if (orderValue !== undefined) patch.order = orderValue;
+    function setLayout(positionsValue, orderValue, excludedValue, output) {
+        const places = {};
+        if (positionsValue !== undefined) places.positions = positionsValue;
+        if (orderValue !== undefined) places.order = orderValue;
+        const shared = !output || output === iconScreen && Outputs.own(layouts, output, "positions") === undefined && Outputs.own(layouts, output, "order") === undefined;
+        const patch = shared || !Object.keys(places).length ? places : {layouts: Outputs.withOwn(layouts, output, places)};
         if (excludedValue !== undefined) patch.excluded = excludedValue;
         update(patch);
     }
@@ -208,14 +250,23 @@ Scope {
     // -------------------------------------------------------------- plumbing
     function applyRename(from, to) {
         const patch = {};
-        if (positions[from]) {
-            const next = Object.assign({}, positions);
+        const moved = source => {
+            const next = Object.assign({}, source);
             next[to] = next[from];
             delete next[from];
-            patch.positions = next;
-        }
+            return next;
+        };
+        const listed = names => names.map(name => name === from ? to : name);
+        if (positions[from])
+            patch.positions = moved(positions);
         if (order.includes(from))
-            patch.order = order.map(name => name === from ? to : name);
+            patch.order = listed(order);
+        if (Object.values(layouts).some(entry => entry.positions?.[from] || entry.order?.includes(from)))
+            patch.layouts = Outputs.mapLayouts(layouts, entry => {
+                if (entry.positions?.[from]) entry.positions = moved(entry.positions);
+                if (entry.order) entry.order = listed(entry.order);
+                return entry;
+            });
         if (excluded.includes(from))
             patch.excluded = excluded.map(name => name === from ? to : name);
         if (Object.keys(patch).length)
@@ -227,16 +278,25 @@ Scope {
             return;
         const present = {};
         for (const item of items) present[item.name] = true;
-        const nextPositions = {};
         let changed = false;
-        for (const name in positions) {
-            if (present[name]) nextPositions[name] = positions[name];
-            else changed = true;
-        }
+        const kept = source => {
+            const next = {};
+            for (const name in source) {
+                if (present[name]) next[name] = source[name];
+                else changed = true;
+            }
+            return next;
+        };
+        const nextPositions = kept(positions);
+        const nextLayouts = Outputs.mapLayouts(layouts, entry => {
+            if (entry.positions) entry.positions = kept(entry.positions);
+            if (entry.order) entry.order = entry.order.filter(name => present[name]);
+            return entry;
+        });
         const nextOrder = order.filter(name => present[name]);
         const nextExcluded = excluded.filter(name => present[name]);
         if (changed || nextOrder.length !== order.length || nextExcluded.length !== excluded.length)
-            update({positions: nextPositions, order: nextOrder, excluded: nextExcluded});
+            update({positions: nextPositions, order: nextOrder, excluded: nextExcluded, layouts: nextLayouts});
     }
 
     Timer {
@@ -353,12 +413,23 @@ Scope {
             else if (Countdowns.STYLES.includes(style))
                 store.setCountdownStyle(style);
             return JSON.stringify({enabled: store.countdownEnabled, style: store.countdownStyle, size: store.countdownSize,
-                position: store.countdownPosition, shown: store.visibleCountdowns.length, total: store.countdowns.length});
+                position: store.countdownPositionOn(store.countdownScreen), screens: store.countdownScreens, shown: store.visibleCountdowns.length, total: store.countdowns.length});
+        }
+        // widget: all, icons or countdowns; monitor: a name, "*" for all of them
+        // or "" for a widget to follow the general choice.
+        function monitor(widget: string, name: string): string {
+            if (name === "" || name === Outputs.ALL || store.monitorNames.includes(name)) {
+                if (widget === "all" && name)
+                    store.setMonitor(name);
+                else if (["icons", "countdowns"].includes(widget))
+                    store.setWidgetMonitor(widget, name);
+            }
+            return JSON.stringify({general: store.monitorChoice, icons: store.iconScreens, countdowns: store.countdownScreens});
         }
         function status(): string {
             return JSON.stringify({enabled: store.enabled, ready: store.ready, directory: store.directory, items: store.items.length,
                 organized: store.organized, hidden: store.collectionsHidden,
-                screen: store.iconScreen, error: store.error});
+                screen: store.iconScreen, screens: store.iconScreens, error: store.error});
         }
     }
 }

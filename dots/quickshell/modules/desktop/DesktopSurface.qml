@@ -11,6 +11,10 @@ FocusScope {
 
     required property var store
     property bool showIcons: true
+    property bool showCountdowns: true
+    // The monitor's name: each one may keep its own places.
+    property string output: ""
+    readonly property var positions: store.positionsOn(output)
 
     // Menus are drawn by DesktopWindow. `cell` is where new files should land.
     signal menuRequested(string kind, real x, real y, var cell)
@@ -31,7 +35,7 @@ FocusScope {
     // Hidden collections hide their files too; the grid keeps the rest.
     readonly property var loose: showIcons ? parts.loose : []
     readonly property var blocked: Layout.cellsUnder(countdowns.rest, cellSize, dims)
-    readonly property var arrangement: Layout.arrange(loose, store.positions, store.order, store.autoArrange, dims, store.sort, blocked)
+    readonly property var arrangement: Layout.arrange(loose, positions, store.orderOn(output), store.autoArrange, dims, store.sort, blocked)
     readonly property var cells: arrangement.cells
     readonly property var occupant: {
         const result = {};
@@ -116,6 +120,7 @@ FocusScope {
 
     // --------------------------------------------------------- tile gestures
     function iconPressed(tile, event) {
+        store.activeOutput = output;
         surface.forceActiveFocus();
         const name = tile.item.name;
         const p = tile.mapToItem(surface, event.x, event.y);
@@ -231,10 +236,10 @@ FocusScope {
             const current = Object.keys(cells).sort((a, b) => (cells[a].col * dims.rows + cells[a].row) - (cells[b].col * dims.rows + cells[b].row));
             for (const name of names)
                 if (!current.includes(name)) current.push(name);
-            store.setLayout(undefined, Layout.moveAuto(current, names, Layout.orderAt(target, dims, blocked)), excluded);
+            store.setLayout(undefined, Layout.moveAuto(current, names, Layout.orderAt(target, dims, blocked)), excluded, output);
         } else {
             const moved = Layout.moveFree(cells, names, anchorName, target, dims, blocked);
-            store.setLayout(Object.assign({}, store.positions, moved), undefined, excluded);
+            store.setLayout(Object.assign({}, positions, moved), undefined, excluded, output);
         }
     }
     function endDrag() {
@@ -254,6 +259,7 @@ FocusScope {
 
     // A press on the countdown widget, which has its own drag and menu.
     function widgetPressed() {
+        store.activeOutput = output;
         surface.forceActiveFocus();
         renamingName = "";
         clearSelection();
@@ -261,6 +267,7 @@ FocusScope {
 
     // ------------------------------------------------- background gestures
     function backgroundPressed(source, event) {
+        store.activeOutput = output;
         surface.forceActiveFocus();
         renamingName = "";
         const p = source.mapToItem(surface, event.x, event.y);
@@ -386,6 +393,9 @@ FocusScope {
     }
 
     // ------------------------------------------------- created and pasted
+    // With the icons on several monitors, only the one in use places and
+    // renames a new file; the others just show it.
+    readonly property bool takesNew: showIcons && store.placesNewFiles(output)
     function placeNew(names, cell, rename) {
         pending = {names: names, cell: cell, rename: rename};
         applyPending();
@@ -400,7 +410,7 @@ FocusScope {
         pending = null;
         if (request.cell && !store.autoArrange && ready.every(name => cells[name])) {
             const target = {col: request.cell[0], row: request.cell[1]};
-            store.setLayout(Object.assign({}, store.positions, Layout.moveFree(cells, ready, ready[0], target, dims, blocked)));
+            store.setLayout(Object.assign({}, positions, Layout.moveFree(cells, ready, ready[0], target, dims, blocked)), undefined, undefined, output);
         }
         selectOnly(ready);
         if (request.rename && ready.length === 1)
@@ -413,18 +423,18 @@ FocusScope {
         id: persistTimer
         interval: 600
         onTriggered: {
-            if (surface.pending || surface.dragging || surface.store.autoArrange)
+            if (surface.pending || surface.dragging || surface.store.autoArrange || !surface.store.ownsIcons(surface.output))
                 return;
             const missing = {};
             let any = false;
             for (const name in surface.cells) {
-                if (!surface.store.positions[name]) {
+                if (!surface.positions[name]) {
                     missing[name] = [surface.cells[name].col, surface.cells[name].row];
                     any = true;
                 }
             }
             if (any)
-                surface.store.setLayout(Object.assign({}, surface.store.positions, missing));
+                surface.store.setLayout(Object.assign({}, surface.positions, missing), undefined, undefined, surface.output);
         }
     }
 
@@ -442,8 +452,8 @@ FocusScope {
             if (changed) surface.selected = next;
             if (surface.renamingName && !surface.byName[surface.renamingName]) surface.renamingName = "";
         }
-        function onCreated(name, rename, cell) { if (surface.showIcons) surface.placeNew([name], cell, rename); }
-        function onPasted(names, cell) { if (surface.showIcons) surface.placeNew(names, cell, false); }
+        function onCreated(name, rename, cell) { if (surface.takesNew) surface.placeNew([name], cell, rename); }
+        function onPasted(names, cell) { if (surface.takesNew) surface.placeNew(names, cell, false); }
         function onRenamed(from, to) {
             if (surface.selected[from]) {
                 const next = Object.assign({}, surface.selected);
@@ -535,7 +545,8 @@ FocusScope {
         objectName: "desktop-countdowns"
         store: surface.store
         controller: surface
-        allowed: surface.showIcons
+        allowed: surface.showCountdowns
+        output: surface.output
         // Beside the collections, which fill the right edge.
         areaWidth: surface.freeWidth
         areaHeight: surface.height

@@ -12,7 +12,10 @@ PanelWindow {
     id: desktop
 
     required property var store
-    readonly property bool hasIcons: store.iconScreen === "" || store.iconScreen === screen.name
+    readonly property string output: screen?.name ?? ""
+    // Nothing is known about the monitors for a moment at startup.
+    readonly property bool hasIcons: store.monitorNames.length === 0 || store.iconScreens.includes(output)
+    readonly property bool hasCountdowns: store.countdownScreens.includes(output)
     property var menuRequest: null
 
     WlrLayershell.layer: WlrLayer.Bottom
@@ -117,7 +120,9 @@ PanelWindow {
         id: surface
         anchors.fill: parent
         store: desktop.store
+        output: desktop.output
         showIcons: desktop.hasIcons
+        showCountdowns: desktop.hasCountdowns
         focus: true
         onMenuRequested: (kind, x, y, cell) => desktop.openMenu({kind: kind, x: x, y: y, cell: cell})
         onCollectionMenuRequested: (category, x, y) => desktop.openMenu({kind: "collection", x: x, y: y, category: category})

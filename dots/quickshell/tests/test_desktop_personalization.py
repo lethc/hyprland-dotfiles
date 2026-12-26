@@ -86,7 +86,8 @@ import "services"
 TestCase {
  id:test;name:"Settings";when:windowShown;visible:true;width:940;height:680
  Rectangle{anchors.fill:parent;color:Theme.background}
- QtObject{id:desktopStore;property bool preferencesReady:true;property bool enabled:true;property int iconSizeIndex:1;property string sort:"name";property bool autoArrange:false;property var monitorNames:["eDP-1"];property string iconScreen:"eDP-1";property bool organized:false
+ QtObject{id:desktopStore;property bool preferencesReady:true;property bool enabled:true;property int iconSizeIndex:1;property string sort:"name";property bool autoArrange:false;property var monitorNames:["eDP-1"];property bool organized:false
+  property string monitorChoice:"eDP-1";property var widgetMonitors:({});function widgetMonitor(id){return widgetMonitors[id]??""}function setMonitor(n){monitorChoice=n}function setWidgetMonitor(id,n){widgetMonitors=Object.assign({},widgetMonitors,{[id]:n})}
   property var categories:({documents:true,pictures:true,apps:false});property bool hideShortcut:true;property string error:""
   property var countdowns:[{id:"w",name:"Weekend",color:"#92D0FF",icon:"",date:"2026-12-26",days:1,progress:.8},{id:"y",name:"New Year",color:"#F796A7",icon:"",date:"2027-01-01",days:7,progress:.9}]
   property bool countdownEnabled:true;property string countdownStyle:"list";property string countdownSize:"normal";property var countdownHidden:[];property string countdownMessage:"";readonly property var visibleCountdowns:countdowns.filter(c=>!countdownHidden.includes(c.id))
@@ -211,6 +212,19 @@ TestCase {
   const shortcut=findChild(hide,"desktop-hide-shortcut-switch");mouseClick(shortcut);verify(!desktopStore.hideShortcut);
   const error=findChild(desktop,"desktop-error");verify(!error.visible);desktopStore.error="x";verify(error.visible);desktopStore.error="";
   group.toggle();group.toggled();verify(!desktopStore.organized);verify(!kinds.visible);
+ }
+ function test_monitors_for_every_widget_or_one(){
+  let desktop=open("personalization/desktop");
+  verify(!findChild(desktop,"desktop-monitors").visible);
+  desktopStore.monitorNames=["eDP-1","HDMI-A-1"];settle();verify(findChild(desktop,"desktop-monitors").visible);
+  const general=findChild(desktop,"widget-monitor-all"),icons=findChild(desktop,"widget-monitor-icons"),counts=findChild(desktop,"widget-monitor-countdowns");
+  compare(general.options.map(o=>o.value),["*","eDP-1","HDMI-A-1"]);compare(general.value,"eDP-1");
+  compare(icons.options.map(o=>o.value),["","*","eDP-1","HDMI-A-1"]);compare(icons.value,"");
+  general.picked("*");compare(desktopStore.monitorChoice,"*");compare(general.displayText,"Todos los monitores");
+  icons.picked("HDMI-A-1");compare(icons.value,"HDMI-A-1");compare(counts.value,"");
+  const page2=open("personalization/countdowns");settle();const own=findChild(page2,"widget-monitor-countdowns");verify(own.visible);
+  own.picked("eDP-1");compare(desktopStore.widgetMonitors.countdowns,"eDP-1");
+  desktopStore.monitorNames=["eDP-1"];desktopStore.widgetMonitors={};desktopStore.monitorChoice="eDP-1";settle();verify(!own.visible);
  }
  function test_countdown_widget_options(){
   const desktop=open("personalization/countdowns");settle();
@@ -547,7 +561,8 @@ class SettingsWindowTests(unittest.TestCase):
             (widgets / 'qmldir').write_text('module Quickshell.Widgets\nClippingRectangle 1.0 ClippingRectangle.qml\n')
             shutil.copytree(ROOT / 'modules/desktop/countdowns', root / 'modules/desktop/countdowns')
             (root / 'services').mkdir()
-            shutil.copyfile(ROOT / 'services/Countdowns.js', root / 'services/Countdowns.js')
+            for name in ('Countdowns.js', 'DesktopOutputs.js'):
+                shutil.copyfile(ROOT / 'services' / name, root / 'services' / name)
             (root / 'services/I3StatusState.qml').write_text(I3_STUB)
             (root / 'services/qmldir').write_text('singleton I3StatusState 1.0 I3StatusState.qml\n')
             (root / 'tst_settings.qml').write_text(TEST)

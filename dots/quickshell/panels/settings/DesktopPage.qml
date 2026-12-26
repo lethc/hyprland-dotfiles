@@ -24,6 +24,28 @@ SettingsPage {
         }
     }
     SettingsGroup {
+        objectName: "desktop-monitors"
+        visible: page.ready && page.desktopFiles.enabled && page.desktopFiles.monitorNames.length > 1
+        title: Language.tr("Monitores", "Monitors")
+        detail: Language.tr("Cada monitor recuerda dónde colocas en él los iconos y los widgets", "Each monitor remembers where you place the icons and widgets on it")
+        WidgetMonitorRow {
+            desktopFiles: page.desktopFiles
+            title: Language.tr("Mostrar los widgets en", "Show the widgets on")
+            detail: Language.tr("Vale para todos los que no tengan un monitor propio", "Applies to all that have no monitor of their own")
+        }
+        WidgetMonitorRow {
+            desktopFiles: page.desktopFiles
+            widget: "icons"
+            title: Language.tr("Iconos del escritorio", "Desktop icons")
+        }
+        WidgetMonitorRow {
+            desktopFiles: page.desktopFiles
+            widget: "countdowns"
+            title: Language.tr("Cuentas regresivas", "Countdowns")
+            detail: page.desktopFiles?.countdownEnabled ? "" : Language.tr("Ahora está oculto", "Hidden at the moment")
+        }
+    }
+    SettingsGroup {
         visible: page.ready && page.desktopFiles.enabled
         title: Language.tr("Iconos", "Icons")
         SettingsRow {
@@ -68,16 +90,6 @@ SettingsPage {
                 anchors.verticalCenter: parent.verticalCenter
                 checked: !!page.desktopFiles?.autoArrange
                 onToggled: page.desktopFiles.setAutoArrange(checked)
-            }
-        }
-        SettingsRow {
-            visible: (page.desktopFiles?.monitorNames.length ?? 0) > 1
-            title: Language.tr("Pantalla de los iconos", "Icons display")
-            detail: Language.tr("También la del widget de cuentas regresivas", "Also the countdown widget's")
-            SettingsCombo {
-                options: (page.desktopFiles?.monitorNames ?? []).map(name => ({value: name, label: name}))
-                value: page.desktopFiles?.iconScreen ?? ""
-                onPicked: v => page.desktopFiles.setMonitor(v)
             }
         }
     }

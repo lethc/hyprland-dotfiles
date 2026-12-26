@@ -46,6 +46,13 @@ SettingsPage {
                 onPicked: v => page.desktopFiles.setCountdownSize(v)
             }
         }
+        WidgetMonitorRow {
+            visible: page.shown && names.length > 1
+            desktopFiles: page.desktopFiles
+            widget: "countdowns"
+            title: Language.tr("Monitor", "Monitor")
+            detail: Language.tr("El general se elige en Escritorio", "The general one is chosen in Desktop")
+        }
     }
     SettingsGroup {
         visible: page.shown && page.desktopFiles.countdowns.length > 0

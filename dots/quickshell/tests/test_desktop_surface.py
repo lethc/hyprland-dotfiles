@@ -35,6 +35,12 @@ QtObject {
     readonly property var excluded: preferences.excluded || []
     readonly property var monitorNames: ["DP-1"]
     readonly property string iconScreen: "DP-1"
+    property string activeOutput: ""
+    function positionsOn(output) { return positions; }
+    function orderOn(output) { return order; }
+    function ownsIcons(output) { return true; }
+    function placesNewFiles(output) { return true; }
+    function countdownPositionOn(output) { return countdownPosition; }
     readonly property var settings: ({organized: organized, categories: categories, excluded: excluded})
     property var countdowns: []
     readonly property var countdown: preferences.countdown || ({enabled: false})

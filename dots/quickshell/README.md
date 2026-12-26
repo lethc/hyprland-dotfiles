@@ -299,23 +299,34 @@ El estado existente se conserva en `state/launcher-state.json` y `state/notifica
 
 ## Escritorio
 
-`modules/desktop/` dibuja los archivos de la carpeta Escritorio (`xdg-user-dir DESKTOP`, normalmente `~/Desktop`) sobre el fondo de pantalla. Cada monitor tiene una superficie transparente en la capa `bottom` (por encima de `awww`, por debajo de las ventanas) con el espacio de nombres `quickshell-desktop`; respeta las zonas exclusivas de la barra y del dock fijo. Los iconos aparecen en un monitor (el primero de Hyprland o el elegido en los ajustes); el menú contextual funciona en todos.
+`modules/desktop/` dibuja los archivos de la carpeta Escritorio (`xdg-user-dir DESKTOP`, normalmente `~/Desktop`) sobre el fondo de pantalla. Cada monitor tiene una superficie transparente en la capa `bottom` (por encima de `awww`, por debajo de las ventanas) con el espacio de nombres `quickshell-desktop`; respeta las zonas exclusivas de la barra y del dock fijo. Los iconos y los widgets aparecen en el monitor elegido en los ajustes (o en el primero de Hyprland) o en todos; el menú contextual funciona en todos.
 
 - **Iconos**: las imágenes se muestran como miniaturas enmarcadas; vídeos y PDF usan la caché freedesktop o una miniatura generada con `ffmpeg`/`pdftoppm` en `~/.cache/quickshell/desktop-thumbs`. Los lanzadores `.desktop` muestran su nombre e icono. Los enlaces llevan un emblema azul y los archivos de solo lectura, un candado.
 - **Selección**: clic, Ctrl+clic, Mayús+clic, recuadro arrastrando sobre el fondo y Ctrl+A. Doble clic o Intro abre con GIO; los `.desktop` se lanzan con `gio launch`.
 - **Mover**: mantén pulsado el botón izquierdo sobre un icono y arrastra; el cursor pasa a un puño. Un archivo se arrastra con su icono; varios muestran una pila de miniaturas con un contador en la esquina superior izquierda. Soltar sobre una carpeta mueve los archivos a ella; soltar en el escritorio los recoloca conservando la forma del grupo.
 - **Teclado**: Supr (papelera), F2 (renombrar en línea), Ctrl+C/X/V, Ctrl+Mayús+N (nueva carpeta), F5, flechas, Esc y Alt+O (ocultar/mostrar colecciones).
 - **Menú contextual** (clic derecho, en la capa superior para quedar sobre las ventanas): nueva carpeta, nuevo documento (texto vacío o plantillas de `~/Templates`), seleccionar todo, pegar, actualizar, agrupar por tipo, ordenar por (nombre, fecha de modificación, fecha de creación, tamaño, tipo), iconos del escritorio, terminal, carpeta Escritorio, ajustes de pantalla (`nwg-displays`) y cambiar fondo (abre el selector de fondos en arco, el mismo de `Ctrl + P`). Sobre un archivo: abrir, cortar, copiar, copiar ruta, renombrar, mostrar en el gestor de archivos y mover a la papelera.
-- **Iconos del escritorio…** abre Ajustes → Personalización → **Escritorio**, el único sitio con todas las opciones: activar el widget, tamaño (5 pasos), nombres, orden, organizar automáticamente, monitor de los iconos y colecciones.
+- **Iconos del escritorio…** abre Ajustes → Personalización → **Escritorio**, el único sitio con todas las opciones: activar el widget, tamaño (5 pasos), nombres, orden, organizar automáticamente, monitores y colecciones.
 - **Colecciones**: **Agrupar por tipo**, en el clic derecho o en Ajustes, reúne Documentos, Imágenes, Vídeos, Música, Carpetas, Aplicaciones y Otros (según las casillas que aparecen debajo del interruptor) en colecciones translúcidas a la derecha; una colección con más archivos de los que caben se desplaza con la rueda. Arrastrar un archivo fuera de su colección lo deja en el escritorio; **Devolver a su colección** o soltarlo de nuevo en ella lo reincorpora. El botón ⋯ de cada colección permite contraerla, ordenar, ocultar las colecciones o desagrupar.
 
 Las posiciones, el orden, los ajustes y el estado de las colecciones se guardan en `state/desktop.json` (ignorado por Git). `config/desktop.json` define el terminal, el gestor de archivos y la herramienta de pantallas. `scripts/desktop-files.py` vigila la carpeta con inotify y valida cada operación: solo actúa sobre elementos directos del Escritorio, no ejecuta su contenido, envía a la papelera con `gio trash` y usa `wl-copy`/`wl-paste` (`text/uri-list`) para copiar y pegar.
 
 Ajustes → **Escritorio** tiene un interruptor para activar o desactivar todo el widget (iconos y menú contextual); la preferencia se guarda en `state/desktop.json`. `qs ipc call settings open desktop-widget` abre esa página.
 
+### Monitores de los widgets
+
+Con más de un monitor, Ajustes → Escritorio → **Monitores** elige dónde se ven los widgets del escritorio: *Mostrar los widgets en* vale para todos (un monitor o **Todos los monitores**) y los iconos y las cuentas regresivas pueden tener el suyo (*Igual que el general*, todos o uno). Un widget enviado a un monitor desconectado sigue mientras tanto al general.
+
+Cada monitor recuerda sus sitios: el principal escribe los compartidos (`positions`, `order` y `countdown.position`) y los demás parten de ellos hasta que se mueve algo allí, que se guarda en `layouts`, por monitor. Con los iconos en varios monitores, un archivo nuevo aparece bajo el puntero en el monitor donde se creó. Las opciones son `monitor`, `allMonitors` y `widgetMonitors` en `state/desktop.json`; las reglas están en `services/DesktopOutputs.js`.
+
+```bash
+qs ipc call desktop monitor all '*'              # todos; también un nombre, como HDMI-A-1
+qs ipc call desktop monitor countdowns eDP-1     # solo ese widget (o icons); '' = igual que el general
+```
+
 ### Cuentas regresivas de TickTick
 
-`modules/desktop/CountdownWidget.qml` muestra tus cuentas regresivas de TickTick sobre el fondo, en el mismo monitor que los iconos. Empieza arriba a la derecha con el estilo **Lista**.
+`modules/desktop/CountdownWidget.qml` muestra tus cuentas regresivas de TickTick sobre el fondo, en el monitor general de los widgets o en el suyo. Empieza arriba a la derecha con el estilo **Lista**.
 
 - **Estilos** (`modules/desktop/countdowns/`): Lista, Tarjeta única, Mosaico, Anillos, Línea de tiempo y Número suelto. En Tarjeta única, Anillos y Número suelto la rueda del ratón cambia la cuenta principal. Los anillos se llenan desde la última repetición o, si la cuenta no se repite, desde el día en que se creó.
 - **Ratón**: arrastrar lo mueve (los iconos que quedarían debajo pasan a una celda libre y vuelven cuando se aparta), doble clic abre TickTick y clic derecho abre su menú: estilo, tamaño, cuentas visibles, actualizar, opciones y ocultar. El menú del escritorio tiene también **Cuentas regresivas**, que sirve para volver a mostrarlo.
