@@ -313,6 +313,22 @@ Las posiciones, el orden, los ajustes y el estado de las colecciones se guardan 
 
 Ajustes → **Escritorio** tiene un interruptor para activar o desactivar todo el widget (iconos y menú contextual); la preferencia se guarda en `state/desktop.json`. `qs ipc call settings open desktop-widget` abre esa página.
 
+### Cuentas regresivas de TickTick
+
+`modules/desktop/CountdownWidget.qml` muestra tus cuentas regresivas de TickTick sobre el fondo, en el mismo monitor que los iconos. Empieza arriba a la derecha con el estilo **Lista**.
+
+- **Estilos** (`modules/desktop/countdowns/`): Lista, Tarjeta única, Mosaico, Anillos, Línea de tiempo y Número suelto. En Tarjeta única, Anillos y Número suelto la rueda del ratón cambia la cuenta principal. Los anillos se llenan desde la última repetición o, si la cuenta no se repite, desde el día en que se creó.
+- **Ratón**: arrastrar lo mueve (los iconos que quedarían debajo pasan a una celda libre y vuelven cuando se aparta), doble clic abre TickTick y clic derecho abre su menú: estilo, tamaño, cuentas visibles, actualizar, opciones y ocultar. El menú del escritorio tiene también **Cuentas regresivas**, que sirve para volver a mostrarlo.
+- **Ajustes → Personalización → Cuentas regresivas**: lo mismo, con una muestra de cada estilo.
+- **Datos**: `scripts/ticktick.py countdowns` lee `GET /countdown` cada 5 minutos y calcula la próxima fecha de las que se repiten; tras medianoche se recalcula. La última respuesta queda en `~/.cache/quickshell/ticktick/countdowns.json` (0600) para cuando no hay conexión. La API solo permite leerlas: se crean y editan en TickTick. Tampoco envía los dibujos, solo su nombre; `services/Countdowns.js` elige el icono más parecido.
+
+El estilo, el tamaño, la posición y las cuentas ocultas se guardan en `countdown`, dentro de `state/desktop.json`. La regla `order` de `quickshell-bar-fade` (`config/layer_rule.lua`) deja el degradado de la barra por debajo del widget y de los iconos.
+
+```bash
+qs ipc call desktop countdowns list   # card, mosaic, rings, timeline, number, on, off; vacío: estado
+python3 scripts/ticktick.py countdowns
+```
+
 **Nombres de los iconos.** Un nombre blanco sobre un wallpaper claro llega a 1,1:1 de contraste, así que Ajustes → Escritorio → *Nombres de los iconos* ofrece tres estilos (`labelStyle` en `state/desktop.json`): `pill` (Con píldora), `macos` (Con contorno) y `classic` (Clásico, la sombra suave de Deepin). Los dos primeros usan seminegrita, un halo oscuro pegado al trazo y, en `pill`, una placa oscura al 55 % tras cada línea (unos 4,5:1 incluso sobre blanco puro; sus rectángulos son opacos dentro de una capa que se atenúa entera, para que dos líneas que se solapan no dejen costura). Por defecto es `pill` en Skyline, cuyos paneles de cristal acompaña, y `classic` en los demás estilos. Los nombres dentro de una colección conservan la tinta del panel.
 
 IPC: `qs ipc call desktop status`, `enable`, `disable`, `toggle`, `refresh`, `organize`, `ungroup`, `toggleCollections` y `settings`. Puedes asignar Alt+O u otra combinación global a `toggleCollections`; dentro del escritorio ya funciona sin atajo de Hyprland.

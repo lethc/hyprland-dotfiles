@@ -73,6 +73,7 @@ SettingsPage {
         SettingsRow {
             visible: (page.desktopFiles?.monitorNames.length ?? 0) > 1
             title: Language.tr("Pantalla de los iconos", "Icons display")
+            detail: Language.tr("También la del widget de cuentas regresivas", "Also the countdown widget's")
             SettingsCombo {
                 options: (page.desktopFiles?.monitorNames ?? []).map(name => ({value: name, label: name}))
                 value: page.desktopFiles?.iconScreen ?? ""

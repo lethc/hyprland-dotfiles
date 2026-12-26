@@ -6,3 +6,4 @@ DesktopDragGhost 1.0 DesktopDragGhost.qml
 DesktopMenu 1.0 DesktopMenu.qml
 DesktopMenuView 1.0 DesktopMenuView.qml
 DesktopMenus 1.0 DesktopMenus.qml
+CountdownWidget 1.0 CountdownWidget.qml

@@ -109,4 +109,22 @@ TestCase {
         const narrow = Layout.collectionLayout(collections, 1600, 330, c, {});
         verify(narrow.rects.some(r => r.x < layout.rects[0].x));
     }
+
+    function test_icons_keep_clear_of_a_widget() {
+        const c = Layout.cell(1), dims = {cols: 4, rows: 3};
+        const under = Layout.cellsUnder({x: Layout.MARGIN + 5, y: Layout.MARGIN + 5, w: c.w, h: 20}, c, dims);
+        compare(Object.keys(under).sort(), ["0:0", "1:0"]);
+        compare(Layout.cellsUnder(null, c, dims), {});
+        const items = [item("a"), item("b"), item("c")];
+        const free = Layout.arrange(items, {a: [0, 0], b: [2, 2]}, [], false, dims, "name", under).cells;
+        compare(free.a, {col: 0, row: 1});
+        compare(free.b, {col: 2, row: 2});
+        // Without the widget the saved place is used again.
+        compare(Layout.arrange(items, {a: [0, 0]}, [], false, dims, "name").cells.a, {col: 0, row: 0});
+        const auto = Layout.arrange(items, {}, [], true, dims, "name", under).cells;
+        compare([auto.a, auto.b, auto.c], [{col: 0, row: 1}, {col: 0, row: 2}, {col: 1, row: 1}]);
+        compare(Layout.orderAt({col: 1, row: 1}, dims, under), 2);
+        // A drop on the widget lands beside it.
+        compare(Layout.moveFree({a: {col: 3, row: 2}}, ["a"], "a", {col: 0, row: 0}, dims, under).a, [0, 1]);
+    }
 }

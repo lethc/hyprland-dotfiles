@@ -118,6 +118,7 @@ ShellRoot {
     }
     TickTickState {
         id: tickTick
+        countdownsWanted: desktopFiles.preferencesReady && desktopFiles.enabled && desktopFiles.countdownEnabled
     }
     NotificationHub {
         id: notifications
@@ -125,6 +126,12 @@ ShellRoot {
     // ~/Desktop icons over the wallpaper; one worker for every monitor.
     DesktopFilesState {
         id: desktopFiles
+        countdowns: tickTick.countdowns
+        countdownMessage: tickTick.countdowns.length ? "" : tickTick.needsToken
+            ? Language.tr("Conecta TickTick desde el calendario de la barra", "Connect TickTick from the bar's calendar")
+            : tickTick.countdownError || (tickTick.countdownDay ? Language.tr("No tienes cuentas regresivas en TickTick", "You have no countdowns in TickTick") : "")
+        onCountdownSettingsRequested: shell.openSettings("settings:personalization/countdowns")
+        onCountdownsRefreshRequested: tickTick.refreshCountdowns()
         onWallpaperRequested: shell.toggleWallpaperPicker()
         onSettingsRequested: shell.openSettings("desktop-widget")
     }

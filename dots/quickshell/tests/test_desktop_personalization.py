@@ -88,6 +88,9 @@ TestCase {
  Rectangle{anchors.fill:parent;color:Theme.background}
  QtObject{id:desktopStore;property bool preferencesReady:true;property bool enabled:true;property int iconSizeIndex:1;property string sort:"name";property bool autoArrange:false;property var monitorNames:["eDP-1"];property string iconScreen:"eDP-1";property bool organized:false
   property var categories:({documents:true,pictures:true,apps:false});property bool hideShortcut:true;property string error:""
+  property var countdowns:[{id:"w",name:"Weekend",color:"#92D0FF",icon:"",date:"2026-12-26",days:1,progress:.8},{id:"y",name:"New Year",color:"#F796A7",icon:"",date:"2027-01-01",days:7,progress:.9}]
+  property bool countdownEnabled:true;property string countdownStyle:"list";property string countdownSize:"normal";property var countdownHidden:[];property string countdownMessage:"";readonly property var visibleCountdowns:countdowns.filter(c=>!countdownHidden.includes(c.id))
+  function setCountdownEnabled(v){countdownEnabled=v}function setCountdownStyle(v){countdownStyle=v}function setCountdownSize(v){countdownSize=v}function setCountdownVisible(id,v){countdownHidden=countdownHidden.filter(o=>o!==id).concat(v?[]:[id])}
   function organize(){organized=true}function ungroup(){organized=false}function setHideShortcut(v){hideShortcut=v}function setCategory(id,v){categories=Object.assign({},categories,{[id]:v})}
   function setEnabled(value){enabled=value}function setIconSize(v){iconSizeIndex=v}function setSort(v){sort=v}function setAutoArrange(v){autoArrange=v}}
  QtObject{id:universal;property bool preferencesReady:true;property var enabledSources:["apps","files","web"];property bool indexing:false;property int reindexed:0
@@ -208,6 +211,18 @@ TestCase {
   const shortcut=findChild(hide,"desktop-hide-shortcut-switch");mouseClick(shortcut);verify(!desktopStore.hideShortcut);
   const error=findChild(desktop,"desktop-error");verify(!error.visible);desktopStore.error="x";verify(error.visible);desktopStore.error="";
   group.toggle();group.toggled();verify(!desktopStore.organized);verify(!kinds.visible);
+ }
+ function test_countdown_widget_options(){
+  const desktop=open("personalization/countdowns");settle();
+  const styles=findChild(desktop,"countdown-styles");verify(styles.visible);verify(findChild(styles,"countdown-style-list").chosen);
+  for(const id of ["card","mosaic","rings","timeline","number","list"]){
+   const option=findChild(styles,"countdown-style-"+id);verify(option);option.clicked();compare(desktopStore.countdownStyle,id);verify(option.chosen);}
+  findChild(desktop,"countdown-size").picked("large");compare(desktopStore.countdownSize,"large");
+  const first=findChild(desktop,"countdown-visible-w");verify(first.checked);first.toggle();first.toggled();
+  compare(desktopStore.countdownHidden,["w"]);verify(!first.checked);first.toggle();first.toggled();compare(desktopStore.countdownHidden,[]);
+  const toggle=findChild(desktop,"countdown-switch");toggle.toggle();toggle.toggled();verify(!desktopStore.countdownEnabled);verify(!styles.visible);
+  toggle.toggle();toggle.toggled();verify(styles.visible);
+  desktopStore.enabled=false;verify(!toggle.enabled);verify(!toggle.checked);verify(!styles.visible);desktopStore.enabled=true;verify(toggle.checked);
  }
  function test_hyprland_rows_set_and_restore(){
   const effects=open("windows/effects");
@@ -342,7 +357,7 @@ TestCase {
   input.clear();
  }
  function test_every_page_renders_in_light_dark_and_narrow(){
-  for(const path of ["system/account","system/display","system/language","system/datetime","personalization/theme","personalization/colors","personalization/dock","personalization/desktop","personalization/wallpaper","windows/effects","windows/layout","devices/keyboard","devices/mouse","devices/gestures","search/sources"]){
+  for(const path of ["system/account","system/display","system/language","system/datetime","personalization/theme","personalization/colors","personalization/dock","personalization/desktop","personalization/countdowns","personalization/wallpaper","windows/effects","windows/layout","devices/keyboard","devices/mouse","devices/gestures","search/sources"]){
    const item=open(path);verify(item,path);verify(item.contentItem.children.length>0,path);
   }
   for(const mode of ["light","dark"]){Theme.mode=mode;waitForPolish(page);verify(grabImage(page).width===940);}
@@ -530,7 +545,9 @@ class SettingsWindowTests(unittest.TestCase):
             widgets.mkdir(parents=True)
             (widgets / 'ClippingRectangle.qml').write_text('import QtQuick\nRectangle{clip:true}')
             (widgets / 'qmldir').write_text('module Quickshell.Widgets\nClippingRectangle 1.0 ClippingRectangle.qml\n')
+            shutil.copytree(ROOT / 'modules/desktop/countdowns', root / 'modules/desktop/countdowns')
             (root / 'services').mkdir()
+            shutil.copyfile(ROOT / 'services/Countdowns.js', root / 'services/Countdowns.js')
             (root / 'services/I3StatusState.qml').write_text(I3_STUB)
             (root / 'services/qmldir').write_text('singleton I3StatusState 1.0 I3StatusState.qml\n')
             (root / 'tst_settings.qml').write_text(TEST)

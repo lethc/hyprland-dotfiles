@@ -121,18 +121,23 @@ function nearestFree(occupied, dims, target) {
 }
 
 // Returns {cells: {name: {col,row}}, positions: {name: [col,row]}} for every item.
-function arrange(items, positions, order, autoArrange, dims, sort) {
+// `blocked` holds the cells something else covers (the countdown widget): an
+// icon saved there moves to a free cell and returns when the cell is free.
+function arrange(items, positions, order, autoArrange, dims, sort, blocked) {
     const cells = {};
     const next = {};
     if (autoArrange) {
         const list = ordered(items, order, sort);
+        const used = Object.assign({}, blocked || {});
         for (let i = 0; i < list.length; ++i) {
-            cells[list[i].name] = sequential(i, dims);
+            const p = nextFree(used, dims, 0);
+            used[key(p.col, p.row)] = list[i].name;
+            cells[list[i].name] = p;
             next[list[i].name] = [cells[list[i].name].col, cells[list[i].name].row];
         }
         return {cells: cells, positions: next};
     }
-    const occupied = {};
+    const occupied = Object.assign({}, blocked || {});
     const pending = [];
     for (const item of ordered(items, order, sort)) {
         const saved = positions ? positions[item.name] : null;
@@ -151,10 +156,10 @@ function arrange(items, positions, order, autoArrange, dims, sort) {
 }
 
 // Free placement: keep the dragged group's shape relative to `anchor`.
-function moveFree(cells, names, anchor, target, dims) {
+function moveFree(cells, names, anchor, target, dims, blocked) {
     const moving = {};
     for (const name of names) moving[name] = true;
-    const occupied = {};
+    const occupied = Object.assign({}, blocked || {});
     for (const name in cells) if (!moving[name]) occupied[key(cells[name].col, cells[name].row)] = name;
     const origin = cells[anchor] || null;
     const result = {};
@@ -177,6 +182,27 @@ function moveFree(cells, names, anchor, target, dims) {
         result[name] = [p.col, p.row];
     }
     return result;
+}
+
+// The grid cells under a rectangle, as {key: true}.
+function cellsUnder(rect, c, dims) {
+    const result = {};
+    if (!rect) return result;
+    for (let col = 0; col < dims.cols; ++col)
+        for (let row = 0; row < dims.rows; ++row)
+            if (intersects(rect, cellRect(col, row, c))) result[key(col, row)] = true;
+    return result;
+}
+
+// The place of a cell in the auto-arranged order, which skips blocked cells.
+function orderAt(target, dims, blocked) {
+    const index = target.col * dims.rows + target.row;
+    let skipped = 0;
+    for (let i = 0; i < index; ++i) {
+        const p = sequential(i, dims);
+        if (blocked && blocked[key(p.col, p.row)]) ++skipped;
+    }
+    return index - skipped;
 }
 
 // Auto-arrange: move the dragged names to the drop index in the visible order.

@@ -1,7 +1,9 @@
 import importlib.util
 import json
-from datetime import datetime, timezone
+import os
+from datetime import date, datetime, timezone
 from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -186,6 +188,64 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(queries[1], "/habit/checkins?habitIds=h1&from=20250101&to=20261231")
         self.assertEqual(tt.habit_schedule("RRULE:FREQ=WEEKLY;TT_TIMES=3")["timesPerWeek"], 3)
         self.assertEqual(tt.habit_schedule("RRULE:FREQ=DAILY;INTERVAL=2")["interval"], 2)
+
+    def test_countdowns_count_to_the_next_occurrence(self):
+        def item(name, day, **extra):
+            return {"id": name, "name": name, "date": day, "color": "#92D0FF", "status": 0,
+                    "createdTime": "2025-12-06T12:00:00.000+0000", **extra}
+
+        def span(rule, start, today, yearly=False):
+            target, previous = tt.countdown_span(tt.repeat_rule(rule, yearly), date.fromisoformat(start), date.fromisoformat(today))
+            return target.isoformat(), previous and previous.isoformat()
+
+        self.assertEqual(span("RRULE:FREQ=WEEKLY;INTERVAL=1;BYDAY=SA", "2025-07-12", "2026-12-25"), ("2026-12-26", "2026-12-19"))
+        self.assertEqual(span("RRULE:FREQ=WEEKLY;INTERVAL=1;BYDAY=SA", "2025-07-12", "2026-12-26"), ("2026-12-26", "2026-12-19"))
+        self.assertEqual(span("RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO", "2026-01-05", "2026-01-06"), ("2026-01-19", "2026-01-05"))
+        self.assertEqual(span("RRULE:FREQ=YEARLY;INTERVAL=1;BYMONTH=1;BYMONTHDAY=1", "2025-01-01", "2026-12-25"), ("2027-01-01", "2026-01-01"))
+        self.assertEqual(span("RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=4TH", "2020-11-26", "2026-01-01"), ("2026-11-26", "2025-11-27"))
+        self.assertEqual(span("RRULE:FREQ=YEARLY", "2024-02-29", "2026-01-01"), ("2026-02-28", "2025-02-28"))
+        self.assertEqual(span("RRULE:FREQ=MONTHLY;BYMONTHDAY=-1", "2026-01-31", "2026-02-05"), ("2026-02-28", "2026-01-31"))
+        self.assertEqual(span("RRULE:FREQ=MONTHLY;BYDAY=-1FR", "2026-01-30", "2026-02-05"), ("2026-02-27", "2026-01-30"))
+        self.assertEqual(span("RRULE:FREQ=DAILY;INTERVAL=10", "2026-01-01", "2026-01-15"), ("2026-01-21", "2026-01-11"))
+        self.assertEqual(span("RRULE:FREQ=DAILY;UNTIL=20260110", "2026-01-01", "2026-02-01"), ("2026-01-10", None))
+        # Before its first day, and a day kept every year without a rule.
+        self.assertEqual(span("RRULE:FREQ=WEEKLY;BYDAY=SA", "2026-03-07", "2026-01-01"), ("2026-03-07", None))
+        self.assertEqual(span("", "2020-05-05", "2026-06-01", True), ("2027-05-05", "2026-05-05"))
+        self.assertEqual(span("", "2020-05-05", "2026-06-01"), ("2020-05-05", None))
+
+        items = tt.countdown_items([
+            item("far", 20261225), item("past", 20251226), item("week", 20260110, color="red"), item("today", 20260105),
+            item("archived", 20260110, status=1), item("undated", None), item("just", 20260104)], "UTC", date(2026, 1, 5))
+        self.assertEqual([(c["name"], c["days"]) for c in items],
+                         [("today", 0), ("week", 5), ("far", 354), ("just", -1), ("past", -10)])
+        self.assertEqual((items[1]["color"], items[2]["color"]), ("", "#92D0FF"))
+        self.assertAlmostEqual(items[1]["progress"], 30 / 35, places=3)  # Since the day it was created.
+        self.assertEqual((items[0]["progress"], items[3]["progress"]), (1, 1))
+
+    def test_countdowns_keep_a_private_copy_for_offline_use(self):
+        class Answer:
+            def request(self, method, path, body=None):
+                assert (method, path) == ("GET", "/countdown")
+                return [{"id": "c1", "name": "Viaje", "date": 20300101}]
+
+        class Broken:
+            def __init__(self, code=""):
+                self.code = code
+
+            def request(self, *_):
+                raise tt.Failure("No se pudo contactar con TickTick", self.code)
+
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {"XDG_CACHE_HOME": directory}):
+            self.assertFalse(run(["countdowns"], Broken())["ok"])  # Nothing saved yet.
+            self.assertEqual(run(["countdowns", "cached"], None)["countdowns"], [])
+            self.assertEqual(run(["countdowns"], Answer())["countdowns"][0]["name"], "Viaje")
+            self.assertEqual(tt.countdown_cache().stat().st_mode & 0o777, 0o600)
+            offline = run(["countdowns"], Broken())
+            self.assertEqual((offline["ok"], offline["countdowns"][0]["name"]), (True, "Viaje"))
+            self.assertIn("contactar", offline["offline"])
+            self.assertEqual(run(["countdowns", "cached"], None)["countdowns"][0]["name"], "Viaje")
+            # A rejected token asks for a new one instead of hiding behind the copy.
+            self.assertEqual(run(["countdowns"], Broken("unauthorized"))["code"], "unauthorized")
 
     def test_check_in_posts_the_day_and_refuses_the_future(self):
         posts = []

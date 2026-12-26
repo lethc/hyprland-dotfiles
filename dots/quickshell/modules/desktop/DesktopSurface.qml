@@ -15,6 +15,7 @@ FocusScope {
     // Menus are drawn by DesktopWindow. `cell` is where new files should land.
     signal menuRequested(string kind, real x, real y, var cell)
     signal collectionMenuRequested(string category, real x, real y)
+    signal countdownMenuRequested(real x, real y)
     // A left click ended on the desktop: the window may claim the keyboard.
     signal interacted()
 
@@ -29,7 +30,8 @@ FocusScope {
     readonly property var dims: Layout.grid(freeWidth, height, cellSize)
     // Hidden collections hide their files too; the grid keeps the rest.
     readonly property var loose: showIcons ? parts.loose : []
-    readonly property var arrangement: Layout.arrange(loose, store.positions, store.order, store.autoArrange, dims, store.sort)
+    readonly property var blocked: Layout.cellsUnder(countdowns.rest, cellSize, dims)
+    readonly property var arrangement: Layout.arrange(loose, store.positions, store.order, store.autoArrange, dims, store.sort, blocked)
     readonly property var cells: arrangement.cells
     readonly property var occupant: {
         const result = {};
@@ -229,9 +231,9 @@ FocusScope {
             const current = Object.keys(cells).sort((a, b) => (cells[a].col * dims.rows + cells[a].row) - (cells[b].col * dims.rows + cells[b].row));
             for (const name of names)
                 if (!current.includes(name)) current.push(name);
-            store.setLayout(undefined, Layout.moveAuto(current, names, target.col * dims.rows + target.row), excluded);
+            store.setLayout(undefined, Layout.moveAuto(current, names, Layout.orderAt(target, dims, blocked)), excluded);
         } else {
-            const moved = Layout.moveFree(cells, names, anchorName, target, dims);
+            const moved = Layout.moveFree(cells, names, anchorName, target, dims, blocked);
             store.setLayout(Object.assign({}, store.positions, moved), undefined, excluded);
         }
     }
@@ -248,6 +250,13 @@ FocusScope {
         if (dragging)
             endDrag();
         pressTile = null;
+    }
+
+    // A press on the countdown widget, which has its own drag and menu.
+    function widgetPressed() {
+        surface.forceActiveFocus();
+        renamingName = "";
+        clearSelection();
     }
 
     // ------------------------------------------------- background gestures
@@ -391,7 +400,7 @@ FocusScope {
         pending = null;
         if (request.cell && !store.autoArrange && ready.every(name => cells[name])) {
             const target = {col: request.cell[0], row: request.cell[1]};
-            store.setLayout(Object.assign({}, store.positions, Layout.moveFree(cells, ready, ready[0], target, dims)));
+            store.setLayout(Object.assign({}, store.positions, Layout.moveFree(cells, ready, ready[0], target, dims, blocked)));
         }
         selectOnly(ready);
         if (request.rename && ready.length === 1)
@@ -519,6 +528,19 @@ FocusScope {
             dropTarget: surface.dragging && surface.dropCollection === name
             Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
         }
+    }
+
+    CountdownWidget {
+        id: countdowns
+        objectName: "desktop-countdowns"
+        store: surface.store
+        controller: surface
+        allowed: surface.showIcons
+        // Beside the collections, which fill the right edge.
+        areaWidth: surface.freeWidth
+        areaHeight: surface.height
+        z: dragging ? 50 : 0
+        onMenuRequested: (x, y) => surface.countdownMenuRequested(x, y)
     }
 
     Rectangle {

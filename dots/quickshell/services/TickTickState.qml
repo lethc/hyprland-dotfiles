@@ -31,6 +31,13 @@ Scope {
     property string habitError: ""
     readonly property bool loadingHistory: historian.running || historyQueue.length > 0
     property var projects: []
+    // The countdowns with the days left, nearest first. They are only read
+    // while something shows them (the desktop widget).
+    property bool countdownsWanted: false
+    property var countdowns: []
+    property string countdownDay: ""
+    property string countdownError: ""
+    property bool countdownsAgain: false
     property string today: ""
     property string error: ""
     property string partialError: ""
@@ -139,7 +146,26 @@ Scope {
         refreshPending = false;
         fetcher.command = ["python3", Paths.script("ticktick.py"), "today"];
         fetcher.running = true;
+        refreshCountdowns();
     }
+    // The saved copy answers at once, at startup, after midnight and without a
+    // connection; TickTick's answer then replaces it.
+    function refreshCountdowns() {
+        if (!countdownsWanted)
+            return;
+        if (counter.running) {
+            countdownsAgain = true;
+            return;
+        }
+        countdownsAgain = false;
+        readCountdowns(countdownDay !== localDay);
+    }
+    function readCountdowns(cached) {
+        counter.cached = cached;
+        counter.command = ["python3", Paths.script("ticktick.py"), "countdowns"].concat(cached ? ["cached"] : []);
+        counter.running = true;
+    }
+    onCountdownsWantedChanged: refreshCountdowns()
     // action: create | update | complete | delete | checkin. Payload is passed as one
     // literal argv value, never through a shell.
     // meta.sticky (optional) sets the constant-reminder preference.
@@ -294,7 +320,11 @@ Scope {
     }
     // A new day changes what "today" means; refetch right after midnight.
     property string localDay: Qt.formatDate(now, "yyyy-MM-dd")
-    onLocalDayChanged: if (today && localDay !== today) refresh()
+    onLocalDayChanged: {
+        if (today && localDay !== today)
+            refresh();
+        refreshCountdowns();
+    }
     Timer {
         id: hideTimer
         interval: tick.reminderSeconds * 1000
@@ -338,6 +368,36 @@ Scope {
                 tick.error = Language.tr("No se pudo ejecutar el adaptador de TickTick", "Could not run the TickTick adapter");
             if (tick.refreshPending)
                 Qt.callLater(tick.refresh);
+        }
+    }
+    Process {
+        id: counter
+        property bool cached: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const result = JSON.parse(text);
+                    if (!result.ok) {
+                        tick.countdownError = result.error;
+                        return;
+                    }
+                    // An empty copy only means that nothing was saved yet.
+                    if (counter.cached && !result.countdowns.length)
+                        return;
+                    tick.countdowns = result.countdowns;
+                    tick.countdownDay = result.today;
+                    if (!counter.cached)
+                        tick.countdownError = result.offline;
+                } catch (e) {
+                    tick.countdownError = Language.tr("No se pudieron leer las cuentas regresivas de TickTick", "Could not read the TickTick countdowns");
+                }
+            }
+        }
+        onExited: {
+            if (counter.cached)
+                Qt.callLater(tick.readCountdowns, false);
+            else if (tick.countdownsAgain)
+                Qt.callLater(tick.refreshCountdowns);
         }
     }
     Process {

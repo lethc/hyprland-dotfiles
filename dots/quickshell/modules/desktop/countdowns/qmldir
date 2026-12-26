@@ -1,0 +1,11 @@
+CountdownCard 1.0 CountdownCard.qml
+CountdownIcon 1.0 CountdownIcon.qml
+CountdownLabel 1.0 CountdownLabel.qml
+CountdownList 1.0 CountdownList.qml
+CountdownMosaic 1.0 CountdownMosaic.qml
+CountdownNumber 1.0 CountdownNumber.qml
+CountdownPanel 1.0 CountdownPanel.qml
+CountdownRing 1.0 CountdownRing.qml
+CountdownRings 1.0 CountdownRings.qml
+CountdownTimeline 1.0 CountdownTimeline.qml
+CountdownView 1.0 CountdownView.qml

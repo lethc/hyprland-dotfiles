@@ -2,9 +2,11 @@ pragma ComponentBehavior: Bound
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import Quickshell.Wayland
 import QtQuick
 import "../core"
 import "DesktopLayout.js" as Layout
+import "Countdowns.js" as Countdowns
 
 // One desktop-folder worker and one preferences file shared by every monitor.
 Scope {
@@ -27,6 +29,8 @@ Scope {
     signal pasted(var names, var cell)
     signal settingsRequested()
     signal wallpaperRequested()
+    signal countdownsRefreshRequested()
+    signal countdownSettingsRequested()
 
     // The whole desktop (icons and the right-click menu over the wallpaper).
     readonly property bool enabled: preferences.enabled !== false
@@ -55,6 +59,18 @@ Scope {
             excluded: excluded
         })
 
+    // TickTick's countdowns over the wallpaper, on the same monitor as the icons.
+    property var countdowns: []
+    // Why there are none to show, for Settings.
+    property string countdownMessage: ""
+    readonly property var countdown: preferences.countdown && typeof preferences.countdown === "object" ? preferences.countdown : ({})
+    readonly property bool countdownEnabled: countdown.enabled !== false
+    readonly property string countdownStyle: Countdowns.styleOf(countdown.style)
+    readonly property string countdownSize: Countdowns.sizeOf(countdown.size)
+    readonly property var countdownPosition: Countdowns.positionOf(countdown.position)
+    readonly property var countdownHidden: Array.isArray(countdown.hidden) ? countdown.hidden : []
+    readonly property var visibleCountdowns: countdowns.filter(item => !countdownHidden.includes(item.id))
+
     // ------------------------------------------------------------ preferences
     function update(patch) {
         if (!preferencesReady)
@@ -74,6 +90,15 @@ Scope {
     }
     function setHideShortcut(value) { update({hideShortcut: !!value}); }
     function setLabelStyle(value) { update({labelStyle: ["pill", "macos", "classic"].includes(value) ? value : "classic"}); }
+    function updateCountdown(patch) { update({countdown: Object.assign({}, countdown, patch)}); }
+    function setCountdownEnabled(value) { updateCountdown({enabled: !!value}); }
+    // Choosing a style also shows the widget.
+    function setCountdownStyle(value) { updateCountdown({enabled: true, style: Countdowns.styleOf(value)}); }
+    function setCountdownSize(value) { updateCountdown({size: Countdowns.sizeOf(value)}); }
+    function setCountdownPosition(x, y) { updateCountdown({position: Countdowns.positionOf([x, y])}); }
+    function setCountdownVisible(id, value) {
+        updateCountdown({hidden: countdownHidden.filter(other => other !== id).concat(value ? [] : [id])});
+    }
     function setMonitor(name) { update({monitor: name}); }
     function setSort(value) {
         // A new sort order rearranges every icon, as on other desktops.
@@ -127,6 +152,19 @@ Scope {
     function refresh() { write({action: "refresh"}); }
     function probeClipboard() { write({action: "clipboard"}); write({action: "templates"}); }
     function openFolder() { if (directory) Language.execDetached(["gio", "open", directory]); }
+    // After a menu the desktop holds the keyboard for a moment, and Hyprland
+    // ignores a window asking for the focus meanwhile: wait and then give it.
+    function openTickTick() { tickTickTimer.restart(); }
+    Timer {
+        id: tickTickTimer
+        interval: 160
+        onTriggered: {
+            if (ToplevelManager.toplevels.values.some(entry => String(entry.appId).toLowerCase() === "ticktick"))
+                Language.execDetached(["hyprctl", "eval", 'hl.dispatch(hl.dsp.focus({ window = "class:^(?i:ticktick)$" }))']);
+            else
+                Language.execDetached(["gtk-launch", "ticktick"]);
+        }
+    }
     // The universal search owns wallpaper browsing; shell.qml routes this.
     function changeWallpaper() { wallpaperRequested(); }
 
@@ -309,6 +347,14 @@ Scope {
         function ungroup(): void { store.ungroup(); }
         function toggleCollections(): void { store.toggleCollections(); }
         function settings(): void { store.settingsRequested(); }
+        function countdowns(style: string): string {
+            if (style === "off" || style === "on")
+                store.setCountdownEnabled(style === "on");
+            else if (Countdowns.STYLES.includes(style))
+                store.setCountdownStyle(style);
+            return JSON.stringify({enabled: store.countdownEnabled, style: store.countdownStyle, size: store.countdownSize,
+                position: store.countdownPosition, shown: store.visibleCountdowns.length, total: store.countdowns.length});
+        }
         function status(): string {
             return JSON.stringify({enabled: store.enabled, ready: store.ready, directory: store.directory, items: store.items.length,
                 organized: store.organized, hidden: store.collectionsHidden,

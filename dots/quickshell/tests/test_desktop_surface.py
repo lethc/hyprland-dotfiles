@@ -11,6 +11,7 @@ RUNNER = Path(os.environ.get('QMLTESTRUNNER', '/usr/lib/qt6/bin/qmltestrunner'))
 
 STORE = r'''import QtQuick
 import "services/DesktopLayout.js" as Layout
+import "services/Countdowns.js" as Countdowns
 QtObject {
     property var items: []
     property var calls: []
@@ -35,6 +36,23 @@ QtObject {
     readonly property var monitorNames: ["DP-1"]
     readonly property string iconScreen: "DP-1"
     readonly property var settings: ({organized: organized, categories: categories, excluded: excluded})
+    property var countdowns: []
+    readonly property var countdown: preferences.countdown || ({enabled: false})
+    readonly property bool countdownEnabled: countdown.enabled !== false
+    readonly property string countdownStyle: Countdowns.styleOf(countdown.style)
+    readonly property string countdownSize: Countdowns.sizeOf(countdown.size)
+    readonly property var countdownPosition: Countdowns.positionOf(countdown.position)
+    readonly property var countdownHidden: countdown.hidden || []
+    readonly property var visibleCountdowns: countdowns.filter(item => !countdownHidden.includes(item.id))
+    function setCountdown(patch) { update({countdown: Object.assign({}, countdown, patch)}); }
+    function setCountdownEnabled(v) { setCountdown({enabled: v}); }
+    function setCountdownStyle(v) { setCountdown({enabled: true, style: v}); }
+    function setCountdownSize(v) { setCountdown({size: v}); }
+    function setCountdownPosition(x, y) { setCountdown({position: [x, y]}); }
+    function setCountdownVisible(id, v) { setCountdown({hidden: countdownHidden.filter(o => o !== id).concat(v ? [] : [id])}); }
+    function openTickTick() { log("ticktick", []); }
+    signal countdownsRefreshRequested()
+    signal countdownSettingsRequested()
     signal settingsRequested()
     signal created(string name, bool rename, var cell)
     signal renamed(string from, string to)
@@ -67,6 +85,99 @@ TestCase {
     height: 700
     MockStore { id: store }
     DesktopSurface { id: desk; anchors.fill: parent; store: store; focus: true }
+    SignalSpy { id: countdownMenu; target: desk; signalName: "countdownMenuRequested" }
+
+    function countdown(id, days) { return {id: id, name: id, color: "#92D0FF", icon: "", remark: "", date: "2027-01-01", days: days, repeats: false, progress: .5}; }
+    function showCountdowns(patch) {
+        store.countdowns = [countdown("one", 1), countdown("two", 7), countdown("three", 66), countdown("four", 2930)];
+        store.preferences = {positions: {}, countdown: patch || {}};
+        wait(30);
+        return findChild(desk, "desktop-countdowns");
+    }
+    function test_countdown_widget_shows_every_style() {
+        const widget = showCountdowns();
+        compare(store.countdownStyle, "list");
+        const sizes = {};
+        for (const style of ["list", "card", "mosaic", "rings", "timeline", "number"]) {
+            store.setCountdownStyle(style);
+            wait(30);
+            verify(widget.visible && widget.width > 100 && widget.height > 80, style);
+            sizes[style] = widget.width + "x" + widget.height;
+            // In its corner, whatever its size.
+            compare(widget.x + widget.width, desk.width - 16, style);
+            compare(widget.y, 16, style);
+        }
+        compare(new Set(Object.values(sizes)).size, 6);
+        store.setCountdownStyle("card");
+        store.setCountdownSize("large");
+        wait(30);
+        compare(widget.width, 230);
+        store.setCountdownEnabled(false);
+        verify(!widget.visible);
+        store.setCountdownEnabled(true);
+        store.countdowns = [];
+        verify(!widget.visible);
+    }
+    function test_countdown_widget_turns_with_the_wheel() {
+        const widget = showCountdowns({style: "card"});
+        const number = findChild(widget, "countdown-number");
+        compare(number.text, "1");
+        mouseWheel(widget, 50, 50, 0, -120);
+        compare(number.text, "7");
+        mouseWheel(widget, 50, 50, 0, 240);
+        compare(number.text, "2930");
+        store.setCountdownVisible("four", false);
+        compare(number.text, "66");
+        mouseDoubleClickSequence(widget, 50, 50);
+        compare(last().name, "ticktick");
+    }
+    function test_countdown_widget_moves_and_icons_keep_clear() {
+        const widget = showCountdowns();
+        const before = JSON.stringify(store.positions);
+        mousePress(widget, 20, 20);
+        for (let i = 1; i <= 12; ++i) mouseMove(widget, 20 - 100, 20);
+        verify(widget.dragging);
+        mouseMove(desk, 20, 20);
+        mouseRelease(desk, 20, 20);
+        verify(!widget.dragging);
+        wait(30);
+        compare(store.countdownPosition, [0, 0]);
+        compare(widget.x, 16);
+        const rect = {x: widget.x, y: widget.y, w: widget.width, h: widget.height};
+        for (const name in desk.cells) {
+            const c = desk.cells[name];
+            const x = 8 + c.col * desk.cellSize.w, y = 8 + c.row * desk.cellSize.h;
+            verify(x >= rect.x + rect.w || y >= rect.y + rect.h, name);
+        }
+        store.setCountdownEnabled(false);
+        wait(30);
+        compare(desk.cells["Carpeta"], {col: 0, row: 0});
+    }
+    function test_countdown_menus() {
+        const widget = showCountdowns();
+        countdownMenu.clear();
+        mouseClick(widget, 40, 40, Qt.RightButton);
+        compare(countdownMenu.count, 1);
+        const rows = menus.countdownRows();
+        const styles = rows[0].children;
+        compare(styles.map(row => row.text), ["List", "Single card", "Mosaic", "Rings", "Timeline", "Plain number"]);
+        verify(styles[0].checked);
+        styles[3].run();
+        compare(store.countdownStyle, "rings");
+        rows[1].children[0].run();
+        compare(store.countdownSize, "small");
+        for (let i = 0; i < 3; ++i) menus.countdownRows()[2].children[i].run();
+        compare(store.visibleCountdowns.map(item => item.id), ["four"]);
+        // The last one cannot be hidden from here.
+        verify(!menus.countdownRows()[2].children[3].enabled);
+        rows[rows.length - 1].run();
+        verify(!store.countdownEnabled);
+        const entry = menus.desktopRows(null).find(row => row.text === "Countdowns");
+        verify(!entry.children[0].checked);
+        entry.children[2].run();
+        verify(store.countdownEnabled);
+        compare(store.countdownStyle, "list");
+    }
 
     function item(name, kind, extra) {
         return Object.assign({name: name, label: name, dir: kind === "folders", kind: kind, icons: [], writable: true,
@@ -220,7 +331,8 @@ class DesktopSurfaceTests(unittest.TestCase):
             for folder in ('core', 'widgets', 'services', 'modules'):
                 (root / folder).mkdir()
             shutil.copytree(ROOT / 'modules/desktop', root / 'modules/desktop')
-            shutil.copyfile(ROOT / 'services/DesktopLayout.js', root / 'services/DesktopLayout.js')
+            for name in ('DesktopLayout.js', 'Countdowns.js'):
+                shutil.copyfile(ROOT / 'services' / name, root / 'services' / name)
             (root / 'core/qmldir').write_text('singleton Theme 1.0 Theme.qml\nsingleton Appearance 1.0 Appearance.qml\n'
                                               'singleton Language 1.0 Language.qml\nsingleton DesktopStyle 1.0 DesktopStyle.qml\n')
             (root / 'core/Theme.qml').write_text(
@@ -232,7 +344,7 @@ class DesktopSurfaceTests(unittest.TestCase):
                 'pragma Singleton\nimport QtQuick\nQtObject {property bool light:false;property color hover:"#222";'
                 'property color pressed:"#333";property color hairline:"#444";property color divider:"#444";property color card:"#111";'
                 'property color control:"#222";property color panel:"#111";function menuFill(h,l){return l}function menuInk(h,l){return l}}\n')
-            (root / 'core/Language.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject {function tr(es,en){return en}}\n')
+            (root / 'core/Language.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject {property var locale:Qt.locale("en_GB");function tr(es,en){return en}}\n')
             (root / 'core/DesktopStyle.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject {property bool kali:false;property bool deepin:false}\n')
             (root / 'widgets/qmldir').write_text('SurfaceEdge 1.0 SurfaceEdge.qml\n')
             (root / 'widgets/SurfaceEdge.qml').write_text('import QtQuick\nItem {property real radius;property real strength}\n')

@@ -121,6 +121,7 @@ PanelWindow {
         focus: true
         onMenuRequested: (kind, x, y, cell) => desktop.openMenu({kind: kind, x: x, y: y, cell: cell})
         onCollectionMenuRequested: (category, x, y) => desktop.openMenu({kind: "collection", x: x, y: y, category: category})
+        onCountdownMenuRequested: (x, y) => desktop.openMenu({kind: "countdowns", x: x, y: y})
         onInteracted: desktop.claimKeyboard()
 
         HoverHandler {
@@ -141,7 +142,7 @@ PanelWindow {
         screen: desktop.screen
         // Rebuilt while open so late clipboard and template replies update it.
         rows: !desktop.menuRequest || !opened ? [] : desktop.menuRequest.kind === "desktop" ? builder.desktopRows(desktop.menuRequest.cell)
-            : desktop.menuRequest.kind === "item" ? builder.itemRows() : builder.collectionRows(desktop.menuRequest.category)
+            : desktop.menuRequest.kind === "item" ? builder.itemRows() : desktop.menuRequest.kind === "countdowns" ? builder.countdownRows() : builder.collectionRows(desktop.menuRequest.category)
         onOpenedChanged: if (!opened) {
             desktop.menuRequest = null;
             surface.forceActiveFocus();

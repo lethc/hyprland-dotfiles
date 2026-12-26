@@ -6,6 +6,7 @@ Usage:
     ticktick.py completed YYYY
     ticktick.py habits YYYY
     ticktick.py checkin JSON    {"habitId", "date", "value", "goal"}
+    ticktick.py countdowns [cached]    every countdown with the days left, nearest first
     ticktick.py create   '{"title": "...", "projectId": "...", "date": "YYYY-MM-DD", "time": "HH:MM"}'
     ticktick.py update   '{"id": "...", "projectId": "...", "title": "...", "date": "...", "time": ""}'
     ticktick.py complete '{"id": "...", "projectId": "..."}'
@@ -538,6 +539,168 @@ def command_habits(api: Api, year: str, local: str) -> dict:
     return {"year": year, "habits": result}
 
 
+# ----------------------------------------------------------------- countdowns
+def countdown_cache() -> Path:
+    base = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
+    return base / "quickshell/ticktick/countdowns.json"
+
+
+def read_countdown_cache() -> list | None:
+    try:
+        value = json.loads(countdown_cache().read_text())
+    except (OSError, ValueError):
+        return None
+    return value if isinstance(value, list) else None
+
+
+def write_countdown_cache(value: list) -> None:
+    """Keeps the last answer, so the desktop still counts without a connection."""
+    path = countdown_cache()
+    temporary = path.with_name(f".{path.name}.{os.getpid()}")
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as target:
+            json.dump(value, target, ensure_ascii=False)
+        temporary.replace(path)
+    except OSError:
+        pass  # Only the offline copy is lost.
+
+
+def repeat_rule(flag, yearly: bool) -> dict:
+    """An RRULE as {"FREQ": ..., "INTERVAL": int, ...}; {} when it does not repeat."""
+    text = str(flag or "").upper()
+    if not text.startswith("RRULE:"):
+        # TickTick marks a day kept every year without a rule of its own.
+        return {"FREQ": "YEARLY", "INTERVAL": 1} if yearly and not text else {}
+    rule: dict = dict(p.split("=", 1) for p in text.removeprefix("RRULE:").split(";") if "=" in p)
+    if rule.get("FREQ") not in ("DAILY", "WEEKLY", "MONTHLY", "YEARLY"):
+        return {}
+    rule["INTERVAL"] = max(1, int(number(rule.get("INTERVAL"), 1)))
+    return rule
+
+
+def month_days(rule: dict, day: date, fallback: int) -> set[int]:
+    """The days of `day`'s month that a MONTHLY or YEARLY rule names."""
+    last = ((day.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)).day
+    named = set()
+    for token in filter(None, rule.get("BYDAY", "").split(",")):
+        match = re.fullmatch(r"([+-]?\d)?(SU|MO|TU|WE|TH|FR|SA)", token)
+        if not match:
+            continue
+        first = day.replace(day=1)
+        offset = (WEEKDAYS.index(match[2]) - first.isoweekday()) % 7
+        same = list(range(1 + offset, last + 1, 7))
+        order = int(match[1] or 0)
+        named.update(same if not order else same[order - 1:order] if order > 0 else same[order:][:1])
+    if named:
+        return named
+    wanted = [int(d) for d in rule.get("BYMONTHDAY", "").split(",") if re.fullmatch(r"-?\d{1,2}", d)] or [fallback]
+    if rule["FREQ"] == "YEARLY":  # February 29th falls on the 28th in other years.
+        return {min(d, last) if d > 0 else last + 1 + d for d in wanted}
+    return {d if d > 0 else last + 1 + d for d in wanted}
+
+
+def occurs(rule: dict, start: date, day: date) -> bool:
+    freq, every = rule["FREQ"], rule["INTERVAL"]
+    if freq == "DAILY":
+        return (day - start).days % every == 0
+    if freq == "WEEKLY":
+        days = {WEEKDAYS.index(d) for d in rule.get("BYDAY", "").split(",") if d in WEEKDAYS} or {start.isoweekday() % 7}
+        monday = lambda d: d - timedelta(days=d.weekday())
+        return day.isoweekday() % 7 in days and (monday(day) - monday(start)).days // 7 % every == 0
+    if freq == "MONTHLY":
+        months = (day.year - start.year) * 12 + day.month - start.month
+        return months % every == 0 and day.day in month_days(rule, day, start.day)
+    months = {int(m) for m in rule.get("BYMONTH", "").split(",") if m.isdigit()} or {start.month}
+    return (day.year - start.year) % every == 0 and day.month in months and day.day in month_days(rule, day, start.day)
+
+
+def countdown_span(rule: dict, start: date, today: date) -> tuple[date, date | None]:
+    """The day being counted to and the occurrence before it."""
+    if not rule:
+        return start, None
+    until = stamp_day(rule.get("UNTIL"))
+    end = date.fromisoformat(until) if until else date.max
+    # Long enough for a February 29th or an every-few-years rule.
+    reach = 366 * (8 if rule["FREQ"] != "YEARLY" else max(8, 2 * rule["INTERVAL"]))
+    first = max(start, today)
+    target = None
+    for offset in range(reach):
+        day = first + timedelta(days=offset)
+        if day > end:
+            break
+        if occurs(rule, start, day):
+            target = day
+            break
+    previous = None
+    day = (target or min(first, end)) - timedelta(days=1 if target else 0)
+    for _ in range(reach):
+        if day < start:
+            break
+        if occurs(rule, start, day):
+            previous = day
+            break
+        day -= timedelta(days=1)
+    if target:
+        return target, previous
+    return previous or start, None  # The rule is over: count from its last day.
+
+
+def countdown_items(value: list, local: str, today: date) -> list[dict]:
+    here = zone(local, "UTC")
+    items = []
+    for entry in value:
+        if not isinstance(entry, dict) or not ID.match(str(entry.get("id", ""))) or entry.get("status"):
+            continue
+        first = stamp_day(entry.get("date"))
+        if not first:
+            continue
+        rule = repeat_rule(entry.get("repeatFlag"), entry.get("ignoreYear") is True)
+        target, previous = countdown_span(rule, date.fromisoformat(first), today)
+        created = parse_stamp(entry.get("createdTime"))
+        start = previous or (created.astimezone(here).date() if created else today)
+        days, span = (target - today).days, (target - start).days
+        color = str(entry.get("color") or "")
+        items.append({
+            "id": entry["id"],
+            "name": str(entry.get("name") or ""),
+            "color": color if re.fullmatch(r"#[0-9A-Fa-f]{6}", color) else "",
+            "icon": str(entry.get("iconRes") or ""),
+            "remark": str(entry.get("remark") or ""),
+            "date": target.isoformat(),
+            "days": days,  # Negative once the day has passed.
+            "repeats": bool(rule),
+            "progress": 1 if days <= 0 else round(min(1, max(0, (today - start).days / span)), 4) if span > 0 else 0,
+            "order": entry.get("sortOrder") if isinstance(entry.get("sortOrder"), (int, float)) else 0,
+        })
+    # Nearest first; the ones already past go last, the latest first.
+    items.sort(key=lambda c: (c["days"] < 0, abs(c["days"]), c["order"]))
+    for item in items:
+        del item["order"]
+    return items
+
+
+def command_countdowns(api: Api | None, mode: str, local: str, now: datetime) -> dict:
+    today = local_today(local, now)
+    offline = ""
+    if mode == "cached":
+        value = read_countdown_cache() or []
+    else:
+        try:
+            value = (api or Api(read_token())).request("GET", "/countdown")
+            if value is None:
+                value = []
+            if not isinstance(value, list):
+                raise Failure("No se pudieron leer las cuentas regresivas de TickTick")
+            write_countdown_cache(value)
+        except Failure as error:
+            value = None if error.code else read_countdown_cache()
+            if value is None:
+                raise
+            offline = str(error)
+    return {"today": today.isoformat(), "offline": offline, "countdowns": countdown_items(value, local, today)}
+
+
 def command_checkin(api: Api, payload: dict, local: str, now: datetime) -> dict:
     habit = require_id(payload.get("habitId"), "hábito")
     try:
@@ -625,13 +788,16 @@ COMMANDS = {"create": command_create, "update": command_update,
 
 
 def run(argv: list[str], api: Api | None = None, now: datetime | None = None, stdin=None) -> dict:
-    if not argv or argv[0] not in ("today", "completed", "habits", "connect", *COMMANDS):
+    if not argv or argv[0] not in ("today", "completed", "habits", "countdowns", "connect", *COMMANDS):
         raise SystemExit(__doc__)
     local = local_zone_name()
     now = now or datetime.now(timezone.utc)
     try:
         if argv[0] == "connect":
             return {"version": 1, "ok": True, "error": "", **command_connect(stdin or sys.stdin)}
+        if argv[0] == "countdowns":
+            return {"version": 1, "ok": True, "error": "",
+                    **command_countdowns(api, argv[1] if len(argv) > 1 else "", local, now)}
         api = api or Api(read_token())
         if argv[0] == "today":
             result = command_today(api, local, now)

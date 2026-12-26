@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import "../../core"
+import "../../services/Countdowns.js" as Countdowns
 
 // Menu rows for the desktop, its files and collections.
 QtObject {
@@ -51,6 +52,13 @@ QtObject {
         }
         rows.push({text: Language.tr("Ordenar por", "Sort by"), icon: "sort", children: sortMenu()});
         rows.push({text: Language.tr("Iconos del escritorio…", "Desktop icons…"), icon: "tune", run: () => store.settingsRequested()});
+        rows.push({text: Language.tr("Cuentas regresivas", "Countdowns"), icon: "hourglass_top", children: [
+            {text: Language.tr("Mostrar", "Show"), checked: store.countdownEnabled, run: () => store.setCountdownEnabled(!store.countdownEnabled)},
+            separator()
+        ].concat(styleMenu(), [
+            separator(),
+            {text: Language.tr("Opciones del widget…", "Widget options…"), run: () => store.countdownSettingsRequested()}
+        ])});
         rows.push(separator());
         rows.push({text: Language.tr("Abrir en el terminal", "Open in terminal"), icon: "terminal", run: () => store.openTerminal("")});
         rows.push({text: Language.tr("Abrir la carpeta Escritorio", "Open Desktop folder"), icon: "folder_open", run: () => store.openFolder()});
@@ -58,6 +66,36 @@ QtObject {
         rows.push({text: Language.tr("Ajustes de pantalla", "Display settings"), icon: "monitor", run: () => store.displaySettings()});
         rows.push({text: Language.tr("Cambiar fondo de pantalla", "Change wallpaper"), icon: "wallpaper", run: () => store.changeWallpaper()});
         return rows;
+    }
+
+    function styleMenu() {
+        return Countdowns.STYLES.map(id => ({
+            text: Countdowns.styleLabel(id, Language),
+            checked: store.countdownEnabled && store.countdownStyle === id,
+            run: () => store.setCountdownStyle(id)
+        }));
+    }
+    function countdownRows() {
+        return [
+            {text: Language.tr("Estilo", "Style"), icon: "style", children: styleMenu()},
+            {text: Language.tr("Tamaño", "Size"), icon: "format_size", children: Object.keys(Countdowns.SIZES).map(id => ({
+                text: Countdowns.sizeLabel(id, Language),
+                checked: store.countdownSize === id,
+                run: () => store.setCountdownSize(id)
+            }))},
+            {text: Language.tr("Cuentas visibles", "Visible countdowns"), icon: "checklist", children: store.countdowns.map(item => {
+                const visible = !store.countdownHidden.includes(item.id);
+                // The last one stays: without any there is no widget to click on.
+                return {text: item.name, checked: visible, enabled: !visible || store.visibleCountdowns.length > 1,
+                        run: () => store.setCountdownVisible(item.id, !visible)};
+            })},
+            separator(),
+            {text: Language.tr("Actualizar", "Refresh"), icon: "refresh", run: () => store.countdownsRefreshRequested()},
+            {text: Language.tr("Abrir TickTick", "Open TickTick"), icon: "open_in_new", run: () => store.openTickTick()},
+            separator(),
+            {text: Language.tr("Opciones del widget…", "Widget options…"), icon: "tune", run: () => store.countdownSettingsRequested()},
+            {text: Language.tr("Ocultar", "Hide"), icon: "visibility_off", run: () => store.setCountdownEnabled(false)}
+        ];
     }
 
     function itemRows() {
