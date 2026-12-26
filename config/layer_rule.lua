@@ -60,9 +60,12 @@ hl.layer_rule({
 -- The strips of the bar's fade (under the bar and beside the rounded corners of a
 -- full-screen window) are a gradient on the bare wallpaper: blurring any part of
 -- them would show as a band where the gradient is still above the general cutoff.
+-- The higher order draws them before the desktop, which shares their layer: the
+-- icons and the countdown widget are over the fade instead of darkened by it.
 hl.layer_rule({
     match = { namespace = "^quickshell-bar-fade$" },
     blur = false,
+    order = 1,
 })
 
 -- The rings of the clicks in a screen recording: a transparent surface over the whole screen.
