@@ -9,7 +9,7 @@ SettingsPage {
     id: page
     property var desktopFiles: null
     readonly property bool ready: !!desktopFiles && desktopFiles.preferencesReady
-    signal countdownOptionsRequested()
+    signal widgetOptionsRequested(string id)
     SettingsGroup {
         title: Language.tr("Escritorio", "Desktop")
         SettingsRow {
@@ -30,7 +30,7 @@ SettingsPage {
         objectName: "desktop-widgets"
         visible: page.ready && page.desktopFiles.enabled
         title: Language.tr("Widgets de TickTick", "TickTick widgets")
-        detail: Language.tr("Los que están en el mismo lado se apilan solos; arrástralos para cambiar el orden o llevarlos a otro sitio", "The ones on the same side stack up by themselves; drag them to change the order or take them elsewhere")
+        detail: Language.tr("Los que están en el mismo lado se apilan solos, y los que no caben pasan a otra columna; arrástralos para cambiar el orden o llevarlos a otro sitio", "The ones on the same side stack up by themselves, and those that do not fit go to another column; drag them to change the order or take them elsewhere")
         Repeater {
             model: page.ready ? Widgets.IDS : []
             SettingsRow {
@@ -39,18 +39,14 @@ SettingsPage {
                 readonly property bool shown: page.desktopFiles.widgetEnabled(modelData)
                 divider: modelData !== Widgets.IDS[0]
                 title: Widgets.title(modelData, Language)
-                detail: shown && page.desktopFiles.widgetMessages[modelData] || {
-                    countdowns: Language.tr("Los días que faltan para cada fecha", "The days left until each date"),
-                    today: Language.tr("Las tareas de hoy y las atrasadas, para completarlas o añadir otra", "Today's and overdue tasks, to complete them or add another"),
-                    habits: Language.tr("El progreso y la racha de cada hábito, para marcarlo", "The progress and streak of each habit, to check it in")
-                }[modelData]
+                detail: shown && page.desktopFiles.widgetMessages[modelData] || Widgets.detail(modelData, Language)
                 DesktopButton {
                     objectName: "widget-options-" + entry.modelData
-                    visible: entry.modelData === "countdowns" && entry.shown
+                    visible: Widgets.PAGES.includes(entry.modelData) && entry.shown
                     anchors.verticalCenter: parent.verticalCenter
                     text: Language.tr("Opciones", "Options")
-                    Accessible.name: Language.tr("Opciones de las cuentas regresivas", "Countdown options")
-                    onClicked: page.countdownOptionsRequested()
+                    Accessible.name: Language.tr("Opciones: ", "Options: ") + entry.title
+                    onClicked: page.widgetOptionsRequested(entry.modelData)
                 }
                 DesktopSwitch {
                     objectName: "widget-switch-" + entry.modelData
@@ -96,8 +92,8 @@ SettingsPage {
                 divider: true
                 desktopFiles: page.desktopFiles
                 widget: modelData
+                visible: page.desktopFiles.widgetEnabled(modelData)
                 title: Widgets.title(modelData, Language)
-                detail: page.desktopFiles.widgetEnabled(modelData) ? "" : Language.tr("Ahora está oculto", "Hidden at the moment")
             }
         }
     }

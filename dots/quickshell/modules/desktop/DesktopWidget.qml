@@ -17,6 +17,8 @@ Item {
     // says how many fit. The others have a fixed height.
     property real rowHeight: 0
     property int wantedRows: 0
+    // With fewer rows than this it goes to another column.
+    property int leastRows: 1
     property real naturalHeight: height
     readonly property int rows: board.rows[widgetId] ?? wantedRows
     readonly property bool dragging: board.dragged === widgetId

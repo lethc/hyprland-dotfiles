@@ -42,6 +42,7 @@ TEST = r'''import QtQuick
 import QtTest
 import "services"
 import "modules/desktop"
+import "services/DesktopWidgets.js" as Widgets
 TestCase {
     id: test
     name: "DesktopMonitors"
@@ -139,7 +140,7 @@ TestCase {
         compare(store.widgetPlaceOn("countdowns", "A"), [0, 1]);
     }
     function test_each_widget_has_its_switch_place_and_order() {
-        compare(store.widgetsOn("B"), ["countdowns", "today", "habits"]);
+        compare(store.widgetsOn("B"), Widgets.IDS);
         compare(store.widgetsOn("A"), []);
         store.setWidgetMonitor("today", "A");
         compare(store.widgetsOn("A"), ["today"]);
@@ -151,10 +152,12 @@ TestCase {
         store.setMonitor("*");
         store.setWidgetPlaces("B", {today: [0, 0]}, ["today", "countdowns", "habits"]);
         compare(store.preferences.today.position, [0, 0]);
-        compare(store.preferences.widgetOrder, ["today", "countdowns", "habits"]);
-        compare(store.widgetOrderOn("A"), ["today", "countdowns", "habits"]);
+        compare(store.preferences.widgetOrder.slice(0, 3), ["today", "countdowns", "habits"]);
+        compare(store.widgetOrderOn("A"), store.preferences.widgetOrder);
         store.setWidgetPlaces("A", {habits: [.5, 1]}, ["habits", "today", "countdowns"]);
-        compare(store.layouts, {A: {habits: [.5, 1], widgetOrder: ["habits", "today", "countdowns"]}});
+        compare(store.layouts.A.habits, [.5, 1]);
+        compare(store.layouts.A.widgetOrder.slice(0, 3), ["habits", "today", "countdowns"]);
+        compare(store.layouts.A.widgetOrder.length, Widgets.IDS.length);
         compare(store.widgetOrderOn("B")[0], "today");
         // The size of the countdowns from before is everyone's.
         store.preferences = {countdown: {size: "large"}};
@@ -200,7 +203,7 @@ class DesktopMonitorTests(unittest.TestCase):
             for folder in ('core', 'widgets', 'services', 'modules'):
                 (root / folder).mkdir()
             shutil.copytree(ROOT / 'modules/desktop', root / 'modules/desktop')
-            for name in ('DesktopLayout.js', 'Countdowns.js', 'DesktopOutputs.js', 'DesktopWidgets.js', 'DesktopFilesState.qml'):
+            for name in ('DesktopLayout.js', 'Countdowns.js', 'DesktopOutputs.js', 'DesktopWidgets.js', 'DesktopAgenda.js', 'TickTickAgenda.js', 'FocusTimer.js', 'DesktopFilesState.qml'):
                 shutil.copyfile(ROOT / 'services' / name, root / 'services' / name)
             for name, body in SINGLETONS.items():
                 (root / 'core' / f'{name}.qml').write_text('pragma Singleton\nimport QtQuick\nQtObject{' + body + '}')

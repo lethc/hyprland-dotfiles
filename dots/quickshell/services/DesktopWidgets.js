@@ -3,7 +3,9 @@
 // The TickTick widgets of the desktop: which ones there are, how the ones that
 // share a side stack up, and the wording of the tasks and habits they show.
 
-var IDS = ["countdowns", "today", "habits"];
+var IDS = ["countdowns", "now", "today", "habits", "week", "progress", "focus"];
+// The ones with a page of their own in Settings.
+var PAGES = ["countdowns", "focus"];
 var GAP = 12;
 // A widget dropped this close to its place in the column goes to it.
 var NEAR = 36;
@@ -12,11 +14,26 @@ function key(id) { return id === "countdowns" ? "countdown" : id; }
 function title(id, language) {
     return {
         countdowns: language.tr("Cuentas regresivas", "Countdowns"),
+        now: language.tr("Ahora", "Now"),
         today: language.tr("Hoy", "Today"),
-        habits: language.tr("Hábitos", "Habits")
+        habits: language.tr("Hábitos", "Habits"),
+        week: language.tr("Semana", "Week"),
+        progress: language.tr("Progreso", "Progress"),
+        focus: language.tr("Enfoque", "Focus")
     }[id] || id;
 }
-function icon(id) { return {countdowns: "hourglass_top", today: "today", habits: "track_changes"}[id] || "widgets"; }
+// What each one shows, for Settings.
+function detail(id, language) {
+    return {
+        countdowns: language.tr("Los días que faltan para cada fecha", "The days left until each date"),
+        now: language.tr("La tarea con hora que toca y cuánto falta para la siguiente", "The timed task under way and how long until the next one"),
+        today: language.tr("Las tareas de hoy y las atrasadas, para completarlas o añadir otra", "Today's and overdue tasks, to complete them or add another"),
+        habits: language.tr("El progreso y la racha de cada hábito, para marcarlo", "The progress and streak of each habit, to check it in"),
+        week: language.tr("Qué días vienen cargados y lo próximo", "Which days are busy and what comes next"),
+        progress: language.tr("Cuántas tareas terminaste cada día", "How many tasks you finished each day"),
+        focus: language.tr("Un temporizador de sesiones y descansos, ligado a una tarea", "A timer of sessions and rests, linked to a task")
+    }[id] || "";
+}
 function orderOf(value) {
     const known = Array.isArray(value) ? value.filter((id, index) => IDS.indexOf(id) >= 0 && value.indexOf(id) === index) : [];
     return known.concat(IDS.filter(id => known.indexOf(id) < 0));
@@ -37,11 +54,44 @@ function columns(list, areaW) {
     });
     return groups;
 }
+// The height a widget needs at least: a list can do with `least` rows.
+function leastHeight(entry) {
+    return entry.h - (entry.rowHeight > 0 ? Math.max(0, entry.rows - (entry.least || 1)) * entry.rowHeight : 0);
+}
+// The columns, with the widgets that do not fit in one moved to another beside
+// it, towards the middle of the monitor. `slack` forgives rounded heights.
+function spread(list, areaW, areaH, slack) {
+    const room = areaH - 2 * Countdowns.MARGIN + (slack || 0);
+    const groups = columns(list, areaW);
+    const split = group => {
+        let used = 0;
+        const cut = group.findIndex((box, index) => {
+            used += leastHeight(box.entry) + (index ? GAP : 0);
+            return index > 0 && used > room;
+        });
+        if (cut < 0) return false;
+        const kept = group.slice(0, cut), out = group.slice(cut);
+        const left = Math.min(...kept.map(box => box.left)), right = Math.max(...kept.map(box => box.right));
+        const back = left + right >= areaW, width = Math.max(...out.map(box => box.entry.w));
+        if (back ? left - GAP - width < 0 : right + GAP + width > areaW) return false;
+        for (const box of out) {
+            box.left = back ? left - GAP - box.entry.w : right + GAP;
+            box.right = box.left + box.entry.w;
+        }
+        group.length = cut;
+        const beside = groups.find(other => other !== group && other.some(a => out.some(b => a.left < b.right && b.left < a.right)));
+        if (beside) beside.push(...out);
+        else groups.push(out);
+        return true;
+    };
+    for (let pass = 0; pass < 2 * list.length && groups.some(split); ++pass);
+    return groups;
+}
 // Each widget goes where it was placed, or below the one above it; the ones
 // that would leave the bottom push the column up.
 function stack(list, areaW, areaH) {
     const result = {};
-    for (const group of columns(list, areaW)) {
+    for (const group of spread(list, areaW, areaH, 2)) {
         let top = 0;
         for (const box of group) {
             const y = Math.max(top, Countdowns.place(box.entry.place[1], box.entry.h, areaH));
@@ -61,15 +111,17 @@ function stack(list, areaW, areaH) {
     return result;
 }
 // How many rows each list shows so that its column fits. `h` is the height with
-// all its `rows`; a widget without `rowHeight` keeps its size.
+// all its `rows` and `least` how many it needs before it goes to another
+// column; a widget without `rowHeight` keeps its size.
 function fit(list, areaW, areaH) {
     const result = {};
-    for (const group of columns(list, areaW)) {
+    for (const group of spread(list, areaW, areaH)) {
         const lists = group.map(box => box.entry).filter(entry => entry.rowHeight > 0);
         for (const entry of lists) result[entry.id] = entry.rows;
         let over = group.reduce((sum, box) => sum + box.entry.h, (group.length - 1) * GAP) - (areaH - 2 * Countdowns.MARGIN);
         while (over > 0) {
-            const longest = lists.reduce((best, entry) => result[entry.id] > (best ? result[best.id] : 1) ? entry : best, null);
+            const longer = least => lists.reduce((best, entry) => result[entry.id] > (best ? result[best.id] : least(entry)) ? entry : best, null);
+            const longest = longer(entry => entry.least || 1) || longer(() => 1);
             if (!longest) break;
             --result[longest.id];
             over -= longest.rowHeight;
@@ -99,22 +151,25 @@ function drop(list, id, x, y, areaW, areaH) {
         next.splice(index, 0, Object.assign({}, moved, {place: [place[0], share]}));
         return {order: next.map(entry => entry.id), place: [place[0], share], spots: stack(next, areaW, areaH)};
     };
+    // Its column, with the ones of it that went to another beside it.
+    const side = entry => Countdowns.place(entry.place[0], entry.w, areaW);
     const left = Countdowns.place(place[0], moved.w, areaW);
-    const column = others.filter(entry => left < rects[entry.id].x + rects[entry.id].w && rects[entry.id].x < left + moved.w);
+    const column = others.filter(entry => left < side(entry) + entry.w && side(entry) < left + moved.w);
     if (!column.length)
         return landed(list.indexOf(moved), place[1]);
     let best = null, distance = Infinity, slot = 0;
     for (let i = 0; i <= column.length; ++i) {
         const index = i < column.length ? others.indexOf(column[i]) : others.indexOf(column[i - 1]) + 1;
         const option = landed(index, column[Math.max(0, i - 1)].place[1]);
-        const away = Math.abs(option.spots[id].y - y);
+        const spot = option.spots[id];
+        const away = Math.abs(spot.y - y) + (Math.abs(spot.x - x) < moved.w / 2 ? 0 : moved.w);
         if (away < distance) {
             best = option;
             distance = away;
             slot = index;
         }
     }
-    const covers = column.some(entry => y < rects[entry.id].y + rects[entry.id].h && rects[entry.id].y < y + moved.h);
+    const covers = column.some(entry => rects[entry.id].x < x + moved.w && x < rects[entry.id].x + rects[entry.id].w && y < rects[entry.id].y + rects[entry.id].h && rects[entry.id].y < y + moved.h);
     return covers || distance <= NEAR ? best : landed(slot, place[1]);
 }
 

@@ -2,10 +2,12 @@
 """TickTick adapter for the Quickshell task panel and the bar reminder.
 
 Usage:
-    ticktick.py today
+    ticktick.py today [done DAYS]    with what was finished in the last days, today included
     ticktick.py completed YYYY
     ticktick.py habits YYYY
     ticktick.py checkin JSON    {"habitId", "date", "value", "goal"}
+    ticktick.py focus    the focus time of today
+    ticktick.py focused JSON    {"start", "end" (milliseconds), "pause" (seconds), "taskId"}
     ticktick.py countdowns [cached]    every countdown with the days left, nearest first
     ticktick.py create   '{"title": "...", "projectId": "...", "date": "YYYY-MM-DD", "time": "HH:MM"}'
     ticktick.py update   '{"id": "...", "projectId": "...", "title": "...", "date": "...", "time": ""}'
@@ -36,6 +38,7 @@ import re
 import subprocess
 import sys
 import urllib.error
+import urllib.parse
 import urllib.request
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -377,7 +380,7 @@ def priority_field(payload: dict) -> int | None:
     return value
 
 
-def command_today(api: Api, local: str, now: datetime, with_done: bool = False) -> dict:
+def command_today(api: Api, local: str, now: datetime, done_days: int = 0) -> dict:
     today = local_today(local, now)
     projects = [p for p in api.projects() if not p.get("closed") and p.get("kind", "TASK") != "NOTE"]
     names = {p["id"]: p.get("name") or "" for p in projects}
@@ -405,9 +408,9 @@ def command_today(api: Api, local: str, now: datetime, with_done: bool = False) 
                     scheduled.append(task)
     scheduled.sort(key=sort_key)
     done = {}
-    if with_done:
+    if done_days:
         here = zone(local, "UTC")
-        start = datetime.combine(today, time(), here)
+        start = datetime.combine(today - timedelta(days=done_days - 1), time(), here)
         try:
             items = completed_between(api, start, datetime.combine(today + timedelta(days=1), time(), here))
             done["done"] = finished(items, names, here)
@@ -552,6 +555,51 @@ def command_habits(api: Api, year: str, local: str) -> dict:
             **habit_schedule(habit.get("repeatRule")),
         })
     return {"year": year, "habits": result}
+
+
+# ---------------------------------------------------------------------- focus
+POMODORO, TIMING = 0, 1
+
+
+def focus_stamp(moment: datetime) -> str:
+    return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S+0000")  # Without milliseconds here.
+
+
+def focuses(api: Api, kind: int, start: datetime, end: datetime) -> list[dict]:
+    query = urllib.parse.urlencode({"from": focus_stamp(start), "to": focus_stamp(end), "type": kind})
+    value = api.request("GET", "/focus?" + query)
+    return [f for f in value if isinstance(f, dict)] if isinstance(value, list) else []
+
+
+def command_focus(api: Api, local: str, now: datetime) -> dict:
+    """Today's focus time, from this timer or from TickTick's."""
+    here = zone(local, "UTC")
+    today = local_today(local, now)
+    start = datetime.combine(today, time(), here)
+    items = [f for kind in (POMODORO, TIMING) for f in focuses(api, kind, start, start + timedelta(days=1))]
+    return {"today": today.isoformat(), "seconds": int(sum(max(0, number(f.get("duration"))) for f in items)), "sessions": len(items)}
+
+
+def command_focused(api: Api, payload: dict, local: str, now: datetime) -> dict:
+    """Record a finished session once, even if an earlier answer was lost."""
+    start, end, pause = (payload.get(key, 0) for key in ("start", "end", "pause"))
+    if not all(isinstance(value, (int, float)) for value in (start, end, pause)):
+        raise Failure("Sesión de enfoque no válida")
+    pause = int(pause)
+    seconds = int((end - start) / 1000) - pause
+    if start <= 0 or pause < 0 or not 0 < seconds <= 86400 or end > milliseconds(now) + 60000:
+        raise Failure("Sesión de enfoque no válida")
+    here = zone(local, "UTC")
+    begin, finish = (datetime.fromtimestamp(int(value / 1000), here) for value in (start, end))
+    for other in focuses(api, POMODORO, begin - timedelta(minutes=1), finish + timedelta(minutes=1)):
+        if parse_stamp(other.get("startTime")) == begin:
+            return {"focusId": other.get("id") or ""}
+    body = {"type": POMODORO, "startTime": focus_stamp(begin), "endTime": focus_stamp(finish),
+            "duration": seconds, "pauseDuration": pause}
+    if payload.get("taskId"):
+        body["taskId"] = require_id(payload["taskId"])
+    created = api.request("POST", "/focus", body)
+    return {"focusId": (created.get("id") or "") if isinstance(created, dict) else ""}
 
 
 # ----------------------------------------------------------------- countdowns
@@ -799,11 +847,16 @@ def command_delete(api: Api, payload: dict, *_):
 
 COMMANDS = {"create": command_create, "update": command_update,
             "complete": command_complete, "delete": command_delete,
-            "checkin": command_checkin}
+            "checkin": command_checkin, "focused": command_focused}
+
+
+def done_days(options: list[str]) -> int:
+    """`done N`: how many days of finished tasks `today` brings."""
+    return int(options[1]) if len(options) == 2 and options[0] == "done" and re.fullmatch(r"[1-9]|[12]\d|30", options[1]) else 0
 
 
 def run(argv: list[str], api: Api | None = None, now: datetime | None = None, stdin=None) -> dict:
-    if not argv or argv[0] not in ("today", "completed", "habits", "countdowns", "connect", *COMMANDS):
+    if not argv or argv[0] not in ("today", "completed", "habits", "countdowns", "focus", "connect", *COMMANDS):
         raise SystemExit(__doc__)
     local = local_zone_name()
     now = now or datetime.now(timezone.utc)
@@ -815,7 +868,9 @@ def run(argv: list[str], api: Api | None = None, now: datetime | None = None, st
                     **command_countdowns(api, argv[1] if len(argv) > 1 else "", local, now)}
         api = api or Api(read_token())
         if argv[0] == "today":
-            result = command_today(api, local, now, argv[1:] == ["done"])
+            result = command_today(api, local, now, done_days(argv[1:]))
+        elif argv[0] == "focus":
+            result = command_focus(api, local, now)
         elif argv[0] == "completed":
             result = command_completed(api, argv[1] if len(argv) > 1 else "", local)
         elif argv[0] == "habits":

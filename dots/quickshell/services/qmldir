@@ -14,6 +14,7 @@ DockStackState 1.0 DockStackState.qml
 GlobalMenuState 1.0 GlobalMenuState.qml
 HyprlandStartup 1.0 HyprlandStartup.qml
 SnapState 1.0 SnapState.qml
+FocusState 1.0 FocusState.qml
 WorkspaceLayoutState 1.0 WorkspaceLayoutState.qml
 UpdatesState 1.0 UpdatesState.qml
 MenuState 1.0 MenuState.qml

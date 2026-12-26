@@ -25,6 +25,7 @@ DesktopWidget {
     ready: store.tasks !== null
     rowHeight: 32 * unit
     wantedRows: Math.max(1, Math.min(7, total))
+    leastRows: 3
     naturalHeight: Math.round(chrome + wantedRows * rowHeight)
     width: Math.round(284 * unit)
     height: Math.round(chrome + rows * rowHeight)
@@ -89,6 +90,10 @@ DesktopWidget {
                 width: list.width
                 height: widget.rowHeight
                 opacity: modelData.state === "adding" ? .5 : 1
+                HoverHandler {
+                    id: over
+                    enabled: row.modelData.state === "open"
+                }
                 Rectangle {
                     id: circle
                     x: 16 * widget.unit
@@ -130,8 +135,21 @@ DesktopWidget {
                     font.pixelSize: 13 * widget.unit
                     font.strikeout: row.finished
                 }
+                // Starts a focus session with this task, instead of its time.
+                WidgetButton {
+                    objectName: "today-focus"
+                    visible: over.hovered && widget.store.widgetEnabled("focus") && !!widget.store.focus
+                    anchors.right: parent.right
+                    anchors.rightMargin: 12 * widget.unit
+                    anchors.verticalCenter: parent.verticalCenter
+                    unit: widget.unit
+                    symbol: "play_arrow"
+                    label: Language.tr("Enfocarse en esta tarea", "Focus on this task")
+                    onClicked: widget.store.focus.begin(row.task)
+                }
                 CountdownLabel {
                     id: when
+                    opacity: over.hovered && widget.store.widgetEnabled("focus") && !!widget.store.focus ? 0 : 1
                     anchors.right: parent.right
                     anchors.rightMargin: 16 * widget.unit
                     anchors.verticalCenter: parent.verticalCenter

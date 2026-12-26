@@ -321,23 +321,41 @@ Cada monitor recuerda sus sitios: el principal escribe los compartidos (`positio
 
 ```bash
 qs ipc call desktop monitor all '*'              # todos; también un nombre, como HDMI-A-1
-qs ipc call desktop monitor countdowns eDP-1     # solo ese widget (o icons, today, habits); '' = igual que el general
+qs ipc call desktop monitor countdowns eDP-1     # solo ese widget (o icons, today, week…); '' = igual que el general
 ```
 
 ### Widgets de TickTick
 
-`modules/desktop/WidgetBoard.qml` coloca tres widgets sobre el fondo, cada uno en el monitor general o en el suyo: **Cuentas regresivas**, **Hoy** y **Hábitos**. Ajustes → Personalización → **Escritorio** → *Widgets de TickTick* tiene un interruptor para cada uno y el tamaño, común a los tres.
+`modules/desktop/WidgetBoard.qml` coloca siete widgets sobre el fondo, cada uno en el monitor general o en el suyo: **Cuentas regresivas**, **Ahora**, **Hoy**, **Hábitos**, **Semana**, **Progreso** y **Enfoque**. Ajustes → Personalización → **Escritorio** → *Widgets de TickTick* tiene un interruptor para cada uno y el tamaño, común a todos.
 
-- **Columna**: los que comparten lado se apilan solos, desde arriba a la derecha. Arrastrar uno cambia el orden (el recuadro indica dónde quedará y los demás le hacen sitio) o lo lleva a otra parte, donde se queda solo. Si la columna no cabe en el monitor, las listas largas enseñan menos filas; la rueda recorre el resto. Las reglas están en `services/DesktopWidgets.js`.
+- **Columna**: los que comparten lado se apilan solos, desde arriba a la derecha. Arrastrar uno cambia el orden (el recuadro indica dónde quedará y los demás le hacen sitio) o lo lleva a otra parte, donde se queda solo. Si la columna no cabe en el monitor, las listas largas enseñan menos filas (la rueda recorre el resto) y los widgets que aun así no caben pasan a otra columna, hacia el centro. **Flotante junto al widget** reserva la segunda columna solo si entre las dos no pasan del 40 % del ancho; en un portátil la tapan las ventanas. Las reglas están en `services/DesktopWidgets.js`.
 - **Hoy** (`TodayWidget.qml`): las tareas atrasadas y las de hoy, con el color de su prioridad, y las que ya has terminado, tachadas. El círculo completa una tarea y la última línea añade otra para hoy (Intro la envía, Esc la descarta). Para elegir hora, lista o avisos, clic derecho → **Nueva tarea con detalles…**
 - **Hábitos** (`HabitsWidget.qml`): los que tocan hoy, con su progreso y los días seguidos. El botón suma un paso hacia el objetivo; en uno ya cumplido, lo borra. TickTick solo permite crearlos en su aplicación.
-- **Datos**: los mismos de la barra, cada 5 minutos. `ticktick.py today done` añade lo terminado hoy; los hábitos se piden solo mientras su widget está activo.
+- **Ahora** (`NowWidget.qml`): la tarea con hora que está en curso o cuánto falta para la siguiente, y lo que viene después. La barra se llena durante la última hora o a lo largo de la tarea.
+- **Semana** (`WeekWidget.qml`): un punto por tarea pendiente en cada día (rojo si se pasó) y las próximas. Un clic en un día muestra sus tareas y la rueda cambia de semana. De las tareas que se repiten, TickTick solo envía la próxima.
+- **Progreso** (`ProgressWidget.qml`): las tareas terminadas cada día de los últimos siete.
+- **Enfoque** (`FocusWidget.qml`): un temporizador de sesiones y descansos, descrito abajo.
+- **Datos**: los mismos de la barra, cada 5 minutos. `ticktick.py today done N` añade lo terminado en los últimos N días (7 con Progreso, 1 solo con Hoy); los hábitos se piden solo mientras su widget está activo. Las reglas de Ahora, Semana y Progreso están en `services/DesktopAgenda.js`.
 - **Ratón**: doble clic abre TickTick y clic derecho abre el menú de cada widget: tamaño, actualizar, opciones y ocultar.
 
-Cada widget guarda `enabled` y `position` en su clave de `state/desktop.json` (`countdown`, `today` y `habits`); el orden está en `widgetOrder` y el tamaño en `widgetSize`.
+Cada widget guarda `enabled` y `position` en su clave de `state/desktop.json` (`countdown` y, para los demás, su nombre: `now`, `today`, `habits`, `week`, `progress` y `focus`); el orden está en `widgetOrder` y el tamaño en `widgetSize`.
 
 ```bash
-qs ipc call desktop widget today off   # countdowns, today o habits; on, off o '' para consultar
+qs ipc call desktop widget today off   # countdowns, now, today, habits, week, progress o focus; on, off o '' para consultar
+```
+
+#### Enfoque
+
+`services/FocusState.qml` lleva un solo temporizador para todos los monitores; las reglas están en `services/FocusTimer.js`. Cada sesión (25 min) da paso sola a un descanso (5 min, o 15 tras la cuarta) y una notificación avisa de cada cambio; la siguiente sesión empieza cuando tú quieras, también desde la notificación.
+
+- **Tarea**: un clic en su nombre, o el clic derecho, permite elegir entre las de hoy. En **Hoy**, el botón ▶ que aparece al pasar por una tarea empieza una sesión con ella.
+- **Botones**: empezar o pausar, saltar a la fase siguiente y terminar. El tiempo en pausa no cuenta.
+- **Ajustes → Personalización → Escritorio → Enfoque → Opciones**: las duraciones, cuántas sesiones hay hasta el descanso largo y si se guardan en TickTick.
+- **TickTick**: las sesiones de 5 minutos o más se envían con `POST /focus` y salen en sus estadísticas. Una que falla se reintenta cada 5 minutos, hasta cinco veces, sin duplicarla. *Hoy* suma también las hechas con el temporizador de TickTick.
+- El estado está en `state/focus.json`, así que el temporizador sigue tras reiniciar la barra.
+
+```bash
+qs ipc call focus toggle   # empezar, pausar o continuar; también skip, stop y status
 ```
 
 ### Cuentas regresivas de TickTick
@@ -360,7 +378,7 @@ python3 scripts/ticktick.py countdowns
 
 IPC: `qs ipc call desktop status`, `enable`, `disable`, `toggle`, `refresh`, `organize`, `ungroup`, `toggleCollections` y `settings`. Puedes asignar Alt+O u otra combinación global a `toggleCollections`; dentro del escritorio ya funciona sin atajo de Hyprland.
 
-Pruebas: `python -m unittest tests.test_desktop_files tests.test_desktop_layout tests.test_desktop_surface tests.test_desktop_widgets tests.test_desktop_monitors tests.test_desktop_personalization`.
+Pruebas: `python -m unittest tests.test_desktop_files tests.test_desktop_layout tests.test_desktop_surface tests.test_desktop_widgets tests.test_desktop_agenda tests.test_focus_timer tests.test_focus_state tests.test_desktop_monitors tests.test_desktop_personalization`.
 
 ## Dock
 

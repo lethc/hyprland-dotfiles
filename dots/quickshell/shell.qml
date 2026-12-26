@@ -11,6 +11,7 @@ import "modules/desktop"
 import "modules/notifications"
 import "services"
 import "services/TickTickAgenda.js" as Agenda
+import "services/DesktopWidgets.js" as Widgets
 import "panels"
 
 ShellRoot {
@@ -120,12 +121,17 @@ ShellRoot {
     TickTickState {
         id: tickTick
         countdownsWanted: desktopFiles.widgetWanted("countdowns")
-        doneWanted: desktopFiles.widgetWanted("today")
+        doneDays: desktopFiles.widgetWanted("progress") ? 7 : desktopFiles.widgetWanted("today") ? 1 : 0
         habitsWanted: desktopFiles.widgetWanted("habits")
         onRejected: (action, payload) => {
             if (action === "create")
                 desktopFiles.taskReturned(payload.title || "");
         }
+    }
+    FocusState {
+        id: focusState
+        options: desktopFiles.widgetOptions("focus")
+        wanted: desktopFiles.widgetWanted("focus")
     }
     NotificationHub {
         id: notifications
@@ -136,16 +142,26 @@ ShellRoot {
         countdowns: tickTick.countdowns
         tasks: tickTick.today ? tickTick.tasks : null
         doneTasks: tickTick.doneToday
+        recentTasks: tickTick.doneRead ? tickTick.done : null
+        scheduledTasks: tickTick.today ? tickTick.scheduled : null
+        today: tickTick.localDay
+        minute: Math.floor(tickTick.now.getTime() / 60000) * 60000
+        focus: focusState
         addingTasks: tickTick.adding
         taskError: tickTick.error
         habits: tickTick.habits ? tickTick.habitsToday : null
         hasHabits: (tickTick.habits?.length ?? 0) > 0
         widgetMessages: {
             const connect = tickTick.needsToken ? Language.tr("Conecta TickTick desde el calendario de la barra", "Connect TickTick from the bar's calendar") : "";
+            const unread = connect || (tickTick.today ? "" : tickTick.error);
             return {
+                now: unread,
+                week: unread,
+                progress: connect || (tickTick.doneRead ? "" : tickTick.error),
+                focus: focusState.saves && focusState.error || "",
                 countdowns: tickTick.countdowns.length ? "" : connect || tickTick.countdownError
                     || (tickTick.countdownDay ? Language.tr("No tienes cuentas regresivas en TickTick", "You have no countdowns in TickTick") : ""),
-                today: connect || (tickTick.today ? "" : tickTick.error),
+                today: unread,
                 habits: desktopFiles.hasHabits ? "" : connect || tickTick.habitError
                     || (tickTick.habits ? Language.tr("Aún no tienes hábitos: créalos en TickTick", "You have no habits yet: create them in TickTick") : "")
             };
@@ -154,8 +170,9 @@ ShellRoot {
         onTaskAdded: title => tickTick.mutate("create", {title: title})
         onHabitChecked: habit => tickTick.mutate("checkin", Agenda.checkin(habit, tickTick.now))
         onCalendarRequested: tickTick.createRequested()
-        onCountdownSettingsRequested: shell.openSettings("settings:personalization/countdowns")
-        onWidgetRefreshRequested: id => id === "countdowns" ? tickTick.refreshCountdowns() : id === "habits" ? tickTick.refreshHabits() : tickTick.refresh()
+        onWidgetOptionsRequested: id => shell.openSettings(Widgets.PAGES.includes(id) ? "settings:personalization/" + id : "desktop-widget")
+        onWidgetRefreshRequested: id => id === "countdowns" ? tickTick.refreshCountdowns() : id === "habits" ? tickTick.refreshHabits()
+            : id === "focus" ? focusState.refresh() : tickTick.refresh()
         onWallpaperRequested: shell.toggleWallpaperPicker()
         onSettingsRequested: shell.openSettings("desktop-widget")
     }

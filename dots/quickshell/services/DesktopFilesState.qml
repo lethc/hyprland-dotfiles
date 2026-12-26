@@ -32,7 +32,8 @@ Scope {
     signal settingsRequested()
     signal wallpaperRequested()
     signal widgetRefreshRequested(string id)
-    signal countdownSettingsRequested()
+    // The options of a widget, in Settings.
+    signal widgetOptionsRequested(string id)
     signal calendarRequested()
     signal taskCompleted(var task)
     signal taskAdded(string title)
@@ -87,7 +88,7 @@ Scope {
         })
 
     // --------------------------------------------------- TickTick's widgets
-    // Countdowns, today's tasks and habits over the wallpaper. Each one keeps
+    // The widgets over the wallpaper (Widgets.IDS). Each one keeps
     // its options under Widgets.key(id): {enabled, position, ...}.
     function widgetOptions(id) {
         const value = preferences[Widgets.key(id)];
@@ -126,7 +127,7 @@ Scope {
             patch.layouts = Outputs.withOwn(layouts, output, own);
         update(patch);
     }
-    // Shared by the three, so that a column has one width.
+    // Shared by all of them, so that a column has one width.
     readonly property string widgetSize: Countdowns.sizeOf(preferences.widgetSize ?? countdown.size)
     function setWidgetSize(value) { update({widgetSize: Countdowns.sizeOf(value)}); }
     // Why a widget has nothing to show, for Settings: {id: text}.
@@ -136,6 +137,14 @@ Scope {
     // the ones being added.
     property var tasks: null
     property var doneTasks: []
+    // The finished ones of the last seven days (null until read), every open
+    // task with a date, the current day and the time to the minute.
+    property var recentTasks: null
+    property var scheduledTasks: null
+    property string today: ""
+    property real minute: 0
+    // The focus timer (FocusState).
+    property var focus: null
     property var addingTasks: []
     property string taskError: ""
     // Today's habits (null until read) and whether there are any at all.
@@ -461,13 +470,13 @@ Scope {
             return JSON.stringify({enabled: store.countdownEnabled, style: store.countdownStyle, size: store.widgetSize,
                 position: store.widgetPlaceOn("countdowns", store.widgetScreens("countdowns")[0] || ""), screens: store.widgetScreens("countdowns"), shown: store.visibleCountdowns.length, total: store.countdowns.length});
         }
-        // id: countdowns, today or habits; value: on, off or "" to only ask.
+        // id: one of Widgets.IDS; value: on, off or "" to only ask.
         function widget(id: string, value: string): string {
             if (Widgets.IDS.includes(id) && ["on", "off"].includes(value))
                 store.setWidgetEnabled(id, value === "on");
             return JSON.stringify(Object.assign({}, ...Widgets.IDS.map(id => ({[id]: {enabled: store.widgetEnabled(id), screens: store.widgetScreens(id)}}))));
         }
-        // widget: all, icons, countdowns, today or habits; monitor: a name, "*" for all of them
+        // widget: all, icons or one of Widgets.IDS; monitor: a name, "*" for all of them
         // or "" for a widget to follow the general choice.
         function monitor(widget: string, name: string): string {
             if (name === "" || name === Outputs.ALL || store.monitorNames.includes(name)) {
@@ -476,8 +485,8 @@ Scope {
                 else if (["icons"].concat(Widgets.IDS).includes(widget))
                     store.setWidgetMonitor(widget, name);
             }
-            return JSON.stringify({general: store.monitorChoice, icons: store.iconScreens,
-                countdowns: store.widgetScreens("countdowns"), today: store.widgetScreens("today"), habits: store.widgetScreens("habits")});
+            return JSON.stringify(Object.assign({general: store.monitorChoice, icons: store.iconScreens},
+                ...Widgets.IDS.map(id => ({[id]: store.widgetScreens(id)}))));
         }
         function status(): string {
             return JSON.stringify({enabled: store.enabled, ready: store.ready, directory: store.directory, items: store.items.length,

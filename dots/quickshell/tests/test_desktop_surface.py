@@ -47,6 +47,11 @@ QtObject {
     property var doneTasks: []
     property var addingTasks: []
     property string taskError: ""
+    property var recentTasks: null
+    property var scheduledTasks: null
+    property string today: "2026-12-25"
+    property real minute: new Date(2026, 11, 25, 15, 25).getTime()
+    property var focus: null
     property var habits: null
     property bool hasHabits: false
     readonly property string widgetSize: Countdowns.sizeOf(preferences.widgetSize)
@@ -73,7 +78,7 @@ QtObject {
     signal taskAdded(string title)
     signal taskReturned(string title)
     signal habitChecked(var habit)
-    signal countdownSettingsRequested()
+    signal widgetOptionsRequested(string id)
     signal settingsRequested()
     signal created(string name, bool rename, var cell)
     signal renamed(string from, string to)
@@ -97,6 +102,7 @@ QtObject {
 TEST = r'''import QtQuick
 import QtTest
 import "modules/desktop"
+import "services/DesktopWidgets.js" as Widgets
 TestCase {
     id: test
     name: "DesktopSurface"
@@ -105,7 +111,7 @@ TestCase {
     width: 1200
     height: 700
     MockStore { id: store }
-    DesktopSurface { id: desk; anchors.fill: parent; store: store; focus: true; widgets: ["countdowns", "today", "habits"].filter(id => store.widgetEnabled(id)) }
+    DesktopSurface { id: desk; anchors.fill: parent; store: store; focus: true; widgets: Widgets.IDS.filter(id => store.widgetEnabled(id)) }
     SignalSpy { id: widgetMenu; target: desk; signalName: "widgetMenuRequested" }
     SignalSpy { id: completed; target: store; signalName: "taskCompleted" }
     SignalSpy { id: added; target: store; signalName: "taskAdded" }
@@ -199,11 +205,11 @@ TestCase {
         rows[rows.length - 1].run();
         verify(!store.widgetEnabled("countdowns"));
         const entries = menus.desktopRows(null).find(row => row.text === "Widgets").children;
-        compare(entries.map(row => row.text), ["Countdowns", "Today", "Habits"]);
+        compare(entries.map(row => row.text), ["Countdowns", "Now", "Today", "Habits", "Week", "Progress", "Focus"]);
         verify(!entries[0].checked && entries[1].checked);
         entries[0].run();
         verify(store.widgetEnabled("countdowns"));
-        entries[2].run();
+        entries[3].run();
         verify(!store.widgetEnabled("habits"));
     }
     function task(id, change) { return Object.assign({id: id, projectId: "p", title: id, priority: 0, allDay: true, time: "", date: "2026-12-25", overdue: false}, change); }
@@ -221,9 +227,101 @@ TestCase {
         desk.takeFocus();
         const moved = desk.widgetRests.length > 0 || findChild(desk, "desktop-widgets").sliding;
         store.tasks = null; store.doneTasks = []; store.addingTasks = []; store.taskError = "";
-        store.habits = null; store.hasHabits = false; store.countdowns = [];
+        store.habits = null; store.hasHabits = false; store.scheduledTasks = null; store.recentTasks = null; store.focus = null; store.countdowns = [];
         // The icons go back to the cells the widgets leave.
         if (moved) wait(420);
+    }
+    QtObject {
+        id: timer
+        property var timer: ({round: 2})
+        property var lengths: ({rounds: 4})
+        property string phase: "idle"
+        property bool active: phase !== "idle"
+        property bool paused: false
+        property var task: null
+        property string digits: "25:00"
+        property real share: 1
+        property int seconds: 3000
+        property var calls: []
+        function log(name) { calls = calls.concat([name]); }
+        function toggle() { log("toggle"); } function skip() { log("skip"); } function stop() { log("stop"); }
+        function begin(task) { log("begin " + task.id); } function choose(task) { log("choose " + (task ? task.id : "none")); }
+    }
+    function test_now_week_and_progress() {
+        store.scheduledTasks = [task("bank", {allDay: false, time: "16:00", until: "16:30", startsAt: new Date(2026, 11, 25, 16).getTime(), projectName: "Home"}),
+            task("dinner", {date: "2026-12-26", endDate: "2026-12-26"}), task("rent", {date: "2027-01-02", endDate: "2027-01-02"})];
+        store.recentTasks = [task("x"), task("y"), task("z", {date: "2026-12-22"})];
+        wait(30);
+        const now = findChild(desk, "desktop-now"), week = findChild(desk, "desktop-week"), progress = findChild(desk, "desktop-progress");
+        verify(now.visible && week.visible && progress.visible);
+        compare(findChild(now, "now-headline").text, "In 35 min");
+        compare(findChild(now, "now-after").text, "dinner");
+        const tall = now.height;
+        store.minute += 3600000 * 3;
+        tryVerify(() => now.height < tall);
+        store.minute -= 3600000 * 3;
+        // en_GB weeks start on Monday, so today is the fifth.
+        compare(findChild(week, "widget-count").text, "2 tasks");
+        compare(week.entries.map(e => e.task.id), ["bank", "dinner", "rent"]);
+        const y = 60, x = n => 10 + (week.width - 20) / 7 * (n + .5);
+        mouseClick(week, x(5), y);
+        compare(week.entries.map(e => e.task.id), ["dinner"]);
+        mouseClick(week, x(6), y);
+        verify(findChild(week, "week-empty").visible);
+        mouseClick(week, x(6), y);
+        compare(week.entries.length, 3);
+        mouseWheel(week, 100, 15, 0, -120);
+        compare(week.offset, 1);
+        compare(findChild(week, "widget-count").text, "1 task");
+        mouseWheel(week, 100, 15, 0, 120);
+        compare(findChild(progress, "widget-count").text, "2 today · 3 in 7 days");
+        const bars = findChildren(progress, "progress-bar");
+        compare(bars.length, 7);
+        verify(bars[6].height > bars[3].height && bars[3].height > bars[0].height);
+    }
+    function findChildren(item, name) {
+        let found = [];
+        for (const child of item.children) {
+            if (child.objectName === name) found.push(child);
+            found = found.concat(findChildren(child, name));
+        }
+        return found;
+    }
+    function test_focus_buttons_and_task() {
+        timer.calls = [];
+        store.focus = timer;
+        store.tasks = [task("a"), task("b")];
+        wait(30);
+        const focus = findChild(desk, "desktop-focus"), today = findChild(desk, "desktop-today");
+        verify(focus.visible);
+        compare(findChild(focus, "focus-digits").text, "25:00");
+        compare(findChild(focus, "focus-round").text, "Session 2 of 4");
+        compare(findChild(focus, "focus-total").text, "Today 50 min");
+        verify(!findChild(focus, "focus-skip").visible);
+        mouseClick(findChild(focus, "focus-toggle"));
+        timer.phase = "work";
+        wait(30);
+        mouseClick(findChild(focus, "focus-skip"));
+        mouseClick(findChild(focus, "focus-stop"));
+        compare(timer.calls, ["toggle", "skip", "stop"]);
+        // The name opens the menu, which has today's tasks.
+        widgetMenu.clear();
+        mouseClick(findChild(focus, "focus-task"));
+        compare(widgetMenu.signalArguments[0][0], "focus");
+        const rows = menus.widgetRows("focus");
+        compare(rows.slice(0, 3).map(row => row.text), ["Pause", "Stop", "Task"]);
+        compare(rows[2].children.map(row => row.text), ["None", "a", "b"]);
+        rows[2].children[2].run();
+        // And a task of Today has its button while the pointer is on it.
+        mouseMove(today, 100, 38 + today.rowHeight / 2);
+        const button = findChild(today, "today-focus");
+        tryVerify(() => button.visible);
+        mouseClick(button);
+        compare(timer.calls.slice(3), ["choose b", "begin a"]);
+        compare(completed.count, 0);
+        store.setWidgetEnabled("focus", false);
+        verify(!button.visible && !focus.visible);
+        timer.phase = "idle";
     }
     function test_widgets_stack_up_in_a_column() {
         const [counts, today, habits] = showAll();
@@ -248,7 +346,7 @@ TestCase {
         // The countdowns already make room for it.
         tryCompare(counts, "y", 16 + heights[1] + 12);
         mouseRelease(desk, today.x + 80, 30);
-        compare(store.widgetOrderOn(""), ["today", "countdowns", "habits"]);
+        compare(store.widgetOrderOn("").filter(id => desk.widgets.includes(id) && ["today", "countdowns", "habits"].includes(id)), ["today", "countdowns", "habits"]);
         tryCompare(today, "y", 16);
         compare(store.widgetPlaceOn("today"), [1, 0]);
         // Alone on the other side; the rest stay.
@@ -309,8 +407,8 @@ TestCase {
         store.doneTasks = [];
         store.habits = ["a", "b", "c", "d"].map(id => habit(id));
         wait(30);
-        verify(today.rows < 7 && today.rows >= 1);
-        verify(habits.y + habits.height <= desk.height - 16);
+        verify(today.rows < 7 && today.rows >= 3);
+        for (const rect of desk.widgetRests) verify(rect.y + rect.h <= desk.height - 15);
         const count = findChild(today, "widget-count");
         compare(count.text, "0 of 12 · " + (12 - today.rows) + " more");
         mouseWheel(today, 100, 60, 0, -240);
@@ -483,7 +581,7 @@ class DesktopSurfaceTests(unittest.TestCase):
             for folder in ('core', 'widgets', 'services', 'modules'):
                 (root / folder).mkdir()
             shutil.copytree(ROOT / 'modules/desktop', root / 'modules/desktop')
-            for name in ('DesktopLayout.js', 'Countdowns.js', 'DesktopWidgets.js'):
+            for name in ('DesktopLayout.js', 'Countdowns.js', 'DesktopWidgets.js', 'DesktopAgenda.js', 'TickTickAgenda.js', 'FocusTimer.js'):
                 shutil.copyfile(ROOT / 'services' / name, root / 'services' / name)
             (root / 'core/qmldir').write_text('singleton Theme 1.0 Theme.qml\nsingleton Appearance 1.0 Appearance.qml\n'
                                               'singleton Language 1.0 Language.qml\nsingleton DesktopStyle 1.0 DesktopStyle.qml\n')

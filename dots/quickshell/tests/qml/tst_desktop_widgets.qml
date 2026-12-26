@@ -10,8 +10,9 @@ TestCase {
         return Object.assign({id: id, place: [1, 0], w: 284, h: 100}, change);
     }
     function test_order_keeps_every_widget_once() {
-        compare(Widgets.orderOf(undefined), ["countdowns", "today", "habits"]);
-        compare(Widgets.orderOf(["habits", "x", "habits"]), ["habits", "countdowns", "today"]);
+        compare(Widgets.orderOf(undefined), Widgets.IDS);
+        compare(Widgets.orderOf(["habits", "x", "habits"]), ["habits"].concat(Widgets.IDS.filter(id => id !== "habits")));
+        for (const id of Widgets.IDS) verify(Widgets.title(id, es) !== id && Widgets.detail(id, es) !== "", id);
     }
     function test_the_ones_on_a_side_stack_up() {
         let r = Widgets.stack([widget("a"), widget("b", {h: 200}), widget("c", {place: [0, 0]})], 1366, 744);
@@ -24,9 +25,31 @@ TestCase {
         // One that is lower down keeps its gap.
         r = Widgets.stack([widget("a"), widget("b", {place: [1, .5]})], 1366, 744);
         compare(r.b.y, 322);
-        // Taller than the monitor: from the top.
-        r = Widgets.stack([widget("a", {h: 500}), widget("b", {h: 500})], 1366, 744);
+    }
+    function test_the_ones_that_do_not_fit_go_to_another_column() {
+        const places = list => {
+            const r = Widgets.stack(list, 1366, 744);
+            return list.map(e => [r[e.id].x, r[e.id].y]);
+        };
+        compare(places([widget("a", {h: 500}), widget("b", {h: 500}), widget("c")]), [[1066, 16], [770, 16], [770, 528]]);
+        // From the left, to the right.
+        compare(places([widget("a", {h: 500, place: [0, 0]}), widget("b", {h: 500, place: [0, 0]})]), [[16, 16], [312, 16]]);
+        // Below what is already there.
+        compare(places([widget("a", {h: 500}), widget("b", {h: 500}), widget("c", {place: [.72, 0]})])[1], [770, 128]);
+        // And without room for another column, from the top of the monitor.
+        const r = Widgets.stack([widget("a", {h: 500}), widget("b", {h: 500})], 400, 744);
         compare([r.a.y, r.b.y], [0, 512]);
+        // A list goes when it would show fewer rows than it needs.
+        const list = least => [widget("a", {h: 500}), widget("b", {h: 80 + 5 * 32, rowHeight: 32, rows: 5, least: least})];
+        compare(Widgets.fit(list(3), 1366, 744), {b: 3});
+        compare(Widgets.fit(list(4), 1366, 744), {b: 5});
+    }
+    function test_dropping_on_the_second_column() {
+        const list = [widget("a", {h: 400}), widget("b", {h: 200}), widget("c", {h: 300}), widget("d", {h: 200})];
+        const landed = Widgets.drop(list, "b", 740, 250, 1366, 744);
+        compare(landed.order, ["a", "c", "d", "b"]);
+        compare(landed.place, [1, 0]);
+        compare([landed.spots.d.x, landed.spots.d.y, landed.spots.b.x, landed.spots.b.y], [770, 16, 770, 228]);
     }
     function test_lists_shorten_until_the_column_fits() {
         const list = (id, rows, change) => widget(id, Object.assign({h: 80 + rows * 32, rowHeight: 32, rows: rows}, change));

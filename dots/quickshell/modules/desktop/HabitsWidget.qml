@@ -23,6 +23,7 @@ DesktopWidget {
     ready: store.habits !== null
     rowHeight: 44 * unit
     wantedRows: Math.max(1, Math.min(5, total))
+    leastRows: 2
     naturalHeight: Math.round(chrome + wantedRows * rowHeight)
     width: Math.round(284 * unit)
     height: Math.round(chrome + rows * rowHeight)

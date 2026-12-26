@@ -339,6 +339,7 @@ Item {
                         colors: colorsPage,
                         desktop: desktopPage,
                         countdowns: countdownPage,
+                        focus: focusPage,
                         wallpaper: wallpaperPage,
                         dock: dockPage,
                         effects: effectsPage,
@@ -375,8 +376,9 @@ Item {
     }
     Component { id: themePage; ThemePage { onI3OptionsRequested: page.open("personalization/i3bar") } }
     Component { id: colorsPage; ColorsPage {} }
-    Component { id: desktopPage; DesktopPage { desktopFiles: page.desktopFiles; onCountdownOptionsRequested: page.open("personalization/countdowns") } }
+    Component { id: desktopPage; DesktopPage { desktopFiles: page.desktopFiles; onWidgetOptionsRequested: id => page.open("personalization/" + id) } }
     Component { id: countdownPage; CountdownPage { desktopFiles: page.desktopFiles } }
+    Component { id: focusPage; FocusPage { desktopFiles: page.desktopFiles } }
     Component { id: wallpaperPage; WallpaperPage {} }
     Component { id: dockPage; DockPage {} }
     Component { id: gesturesPage; GesturesPage {} }

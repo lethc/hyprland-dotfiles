@@ -148,12 +148,15 @@ class CommandTests(unittest.TestCase):
         api = Day(projects=[{"id": "p1", "name": "Casa"}], tasks={"p1": []})
         api.broken = False
         self.assertNotIn("done", run(["today"], api))
-        done, = run(["today", "done"], api)["done"]
+        self.assertNotIn("done", run(["today", "done", "99"], api))
+        done, = run(["today", "done", "1"], api)["done"]
         self.assertEqual((done["id"], done["projectName"], done["priority"], done["date"]), ("d", "Casa", 5, "2026-11-10"))
-        self.assertLess(api.asked["startDate"], api.asked["endDate"])
+        day = tt.parse_stamp(api.asked["startDate"])
+        run(["today", "done", "7"], api)
+        self.assertEqual((day - tt.parse_stamp(api.asked["startDate"])).days, 6)
         # A failure there does not lose the tasks.
         api.broken = True
-        result = run(["today", "done"], api)
+        result = run(["today", "done", "1"], api)
         self.assertTrue(result["ok"])
         self.assertNotIn("done", result)
 
@@ -211,6 +214,35 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(queries[1], "/habit/checkins?habitIds=h1&from=20250101&to=20261231")
         self.assertEqual(tt.habit_schedule("RRULE:FREQ=WEEKLY;TT_TIMES=3")["timesPerWeek"], 3)
         self.assertEqual(tt.habit_schedule("RRULE:FREQ=DAILY;INTERVAL=2")["interval"], 2)
+
+    def test_focus_sessions_are_added_up_and_recorded_once(self):
+        calls = []
+
+        class Focus:
+            stored = []
+
+            def request(self, method, path, body=None):
+                calls.append((method, path, body))
+                if method == "POST":
+                    self.stored.append({"id": "f1", **body})
+                    return self.stored[-1]
+                return [{"duration": 1500}, {"duration": 600}] if "type=0" in path and not self.stored else self.stored if "type=0" in path else []
+
+        api = Focus()
+        result = run(["focus"], api)
+        self.assertEqual((result["seconds"], result["sessions"], result["today"]), (2100, 2, "2026-11-10"))
+        self.assertIn("%2B0000", calls[0][1])  # The + of the zone must not become a space.
+        end = tt.milliseconds(NOW) - 60000
+        session = {"start": end - 35 * 60000, "end": end, "pause": 600, "taskId": "t1"}
+        self.assertEqual(run(["focused", json.dumps(session)], api)["focusId"], "f1")
+        body = calls[-1][2]
+        self.assertEqual((body["type"], body["duration"], body["pauseDuration"], body["taskId"]), (0, 1500, 600, "t1"))
+        self.assertRegex(body["startTime"], r"^2026-11-\d\dT\d\d:\d\d:\d\d\+0000$")
+        # Sent again after an answer that got lost: it is already there.
+        self.assertEqual(run(["focused", json.dumps(session)], api)["focusId"], "f1")
+        self.assertEqual(len(api.stored), 1)
+        for wrong in ({"end": session["start"]}, {"pause": -1}, {"end": end + 86400000}, {"start": "x"}, {"pause": 3000}):
+            self.assertFalse(run(["focused", json.dumps({**session, **wrong})], api)["ok"], wrong)
 
     def test_countdowns_count_to_the_next_occurrence(self):
         def item(name, day, **extra):

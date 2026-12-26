@@ -86,8 +86,22 @@ QtObject {
             })}
         ];
     }
+    function focusRows() {
+        const focus = store.focus, chosen = focus.task?.id ?? "";
+        const rows = [
+            {text: !focus.active ? Language.tr("Empezar", "Start") : focus.paused ? Language.tr("Continuar", "Resume") : Language.tr("Pausar", "Pause"),
+             icon: focus.active && !focus.paused ? "pause" : "play_arrow", run: () => focus.toggle()},
+            {text: Language.tr("Tarea", "Task"), icon: "task_alt", children: [
+                {text: Language.tr("Ninguna", "None"), checked: !chosen, run: () => focus.choose(null)}
+            ].concat((store.tasks || []).slice(0, 12).map(task => ({text: task.title, checked: task.id === chosen, run: () => focus.choose(task)})))}
+        ];
+        if (focus.active)
+            rows.splice(1, 0, {text: Language.tr("Terminar", "Stop"), icon: "stop", run: () => focus.stop()});
+        return rows;
+    }
     function widgetRows(id) {
         const own = id === "countdowns" ? countdownRows()
+            : id === "focus" ? focusRows()
             : id === "today" ? [{text: Language.tr("Nueva tarea con detalles…", "New task with details…"), icon: "add_task", run: () => store.calendarRequested()}] : [];
         return own.concat([
             {text: Language.tr("Tamaño de los widgets", "Widget size"), icon: "format_size", children: Object.keys(Countdowns.SIZES).map(size => ({
@@ -99,7 +113,7 @@ QtObject {
             {text: Language.tr("Actualizar", "Refresh"), icon: "refresh", run: () => store.widgetRefreshRequested(id)},
             {text: Language.tr("Abrir TickTick", "Open TickTick"), icon: "open_in_new", run: () => store.openTickTick()},
             separator(),
-            {text: Language.tr("Opciones del widget…", "Widget options…"), icon: "tune", run: () => id === "countdowns" ? store.countdownSettingsRequested() : store.settingsRequested()},
+            {text: Language.tr("Opciones del widget…", "Widget options…"), icon: "tune", run: () => store.widgetOptionsRequested(id)},
             {text: Language.tr("Ocultar", "Hide"), icon: "visibility_off", run: () => store.setWidgetEnabled(id, false)}
         ]);
     }

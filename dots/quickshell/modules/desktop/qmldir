@@ -12,3 +12,8 @@ WidgetBoard 1.0 WidgetBoard.qml
 WidgetHeader 1.0 WidgetHeader.qml
 TodayWidget 1.0 TodayWidget.qml
 HabitsWidget 1.0 HabitsWidget.qml
+WidgetButton 1.0 WidgetButton.qml
+NowWidget 1.0 NowWidget.qml
+WeekWidget 1.0 WeekWidget.qml
+ProgressWidget 1.0 ProgressWidget.qml
+FocusWidget 1.0 FocusWidget.qml
