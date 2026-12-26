@@ -9,10 +9,10 @@ TestCase {
         compare(Space.columns({x: 24, y: 700, w: 292, h: 200}, 1920), [316, 0]);
         compare(Space.columns({x: 1050.5, y: 20, w: 291.5, h: 200}, 1366), [0, 316]);
         // In the middle, or too wide for the monitor, it takes none.
-        compare(Space.columns({x: 814, y: 20, w: 292, h: 200}, 1920), null);
-        compare(Space.columns({x: 24, y: 20, w: 600, h: 200}, 1366), null);
+        compare(Space.columns({x: 814, y: 20, w: 292, h: 200}, 1920), [0, 0]);
+        compare(Space.columns({x: 24, y: 20, w: 600, h: 200}, 1366), [0, 0]);
         for (const none of [[null, 1920], [{x: 0, y: 0, w: 0, h: 0}, 1920], [{x: 0, y: 0, w: 10, h: 10}, 0]])
-            compare(Space.columns(none[0], none[1]), null);
+            compare(Space.columns(none[0], none[1]), [0, 0]);
     }
     function test_what_hyprland_gets_and_returns() {
         compare(Space.lua({}), "{}");

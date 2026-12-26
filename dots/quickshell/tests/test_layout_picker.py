@@ -57,11 +57,17 @@ class LayoutPickerTests(unittest.TestCase):
         with patch.object(picker, 'state_root', return_value=Path(self.temp.name)), \
              patch.object(picker.backend, 'query', return_value=[monitor]), \
              patch.object(picker, 'current_mode', return_value=('auto', 'dwindle')), \
+             patch.object(picker.backend, 'has_widget', return_value=True), \
              patch.object(picker.menu, 'choose', return_value=None) as choose, \
              patch.object(picker.backend, 'apply') as apply, \
              patch.object(picker, 'save_history') as save:
             self.assertEqual(picker.main(), 0)
             self.assertEqual(choose.call_args.args[0][0], 'Flotante junto al widget')
+            # Only offered on a monitor that shows the widget.
+            with patch.object(picker.backend, 'has_widget', return_value=False):
+                self.assertEqual(picker.main(), 0)
+            self.assertEqual(choose.call_args.args[0][0], 'Dwindle')
+            self.assertNotIn('Flotante junto al widget', choose.call_args.args[0])
             apply.assert_not_called()
             save.assert_not_called()
 
@@ -70,6 +76,7 @@ class LayoutPickerTests(unittest.TestCase):
         with patch.object(picker, 'state_root', return_value=Path(self.temp.name)), \
              patch.object(picker.backend, 'query', return_value=[monitor]), \
              patch.object(picker, 'current_mode', return_value=('auto', 'dwindle')), \
+             patch.object(picker.backend, 'has_widget', return_value=True), \
              patch.object(picker.menu, 'choose', return_value='0'), \
              patch.object(picker.backend, 'apply', side_effect=ValueError('Workspace changed')), \
              patch.object(picker, 'save_history') as save:

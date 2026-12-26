@@ -437,7 +437,7 @@ Item {
                             {value: "scrolling", label: Language.tr("Scrolling · columnas", "Scrolling · columns")},
                             {value: "master", label: Language.tr("Master · principal y pila", "Master · main and stack")},
                             {value: "monocle", label: Language.tr("Monocle · una ventana", "Monocle · one window")}
-                        ]
+                        ].filter(option => option.value !== "beside" || HyprSettings.defaultLayout === "beside" || Object.keys(WidgetSpace.spaces).length > 0)
                         value: HyprSettings.defaultLayout
                         onPicked: v => HyprSettings.setDefaultLayout(v)
                     }

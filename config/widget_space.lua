@@ -34,7 +34,10 @@ function M.refit(change, workspace, forget)
 	end
 end
 
--- spaces: { [monitor name] = { left, right } }. Returns the layouts chosen, as "name\tmode" lines.
+-- Whether a monitor shows a widget, even one that takes no side. Only there is the layout offered.
+function M.on(name) return M.spaces[name] ~= nil end
+
+-- spaces: { [monitor name] = { left, right } }, for the monitors that show a widget. Returns the layouts chosen, as "name\tmode" lines.
 function M.update(spaces)
 	M.refit(function() M.spaces = spaces end, nil, not known)
 	known = true

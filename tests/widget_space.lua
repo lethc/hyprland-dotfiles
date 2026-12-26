@@ -75,7 +75,9 @@ g.toggle_maximized(away); assert(native == 1)
 g.set_snap_flush(true); is(full, 0, 24, 1611, 1056); g.set_snap_flush(false); is(full, 9, 33, 1602, 1038)
 -- The widget moves to the left, to the middle and back.
 space.update({ A = { 400, 0 } }); is(full, 409, 33, 1502, 1038); assert(clear.at.x == 409)
-space.update({}); is(full, 9, 33, 1902, 1038)
+assert(space.on('A') and not space.on('B'))
+space.update({ A = { 0, 0 } }); assert(space.on('A')); is(full, 9, 33, 1902, 1038)
+space.update({}); assert(not space.on('A')); is(full, 9, 33, 1902, 1038)
 assert(space.update({ A = { 0, 300 } }) == 'beside 1'); is(full, 9, 33, 1602, 1038)
 -- A window dropped over the widget goes back beside it; one of another layout stays.
 local bridge = { rebase_drag = function() end }

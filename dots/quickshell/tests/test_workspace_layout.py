@@ -51,9 +51,13 @@ class WorkspaceLayoutTests(unittest.TestCase):
                 'clients': []}
         with patch.object(layout, 'query', side_effect=data.__getitem__):
             self.assertEqual(layout.status(request)['mode'], 'auto')
-            self.execute.return_value = 'beside\n'
+            answers = {'workspace_layout': 'beside\n', 'widget_space': 'true\n'}
+            self.execute.side_effect = lambda command, **_: next(v for k, v in answers.items() if k in command[-1])
             self.assertEqual(layout.status(request)['mode'], 'beside')
-            self.assertNotIn(named['name'], self.execute.call_args.args[0][-1])
+            self.assertNotIn(named['name'], ''.join(call.args[0][-1] for call in self.execute.call_args_list[-2:]))
+            # Without a widget on that monitor it is the plain floating layout.
+            answers['widget_space'] = 'false\n'
+            self.assertEqual(layout.status(request)['mode'], 'auto')
 
     def test_compositor_error_is_reported(self):
         self.execute.return_value='error: stale workspace'

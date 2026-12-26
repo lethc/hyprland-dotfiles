@@ -1,16 +1,17 @@
 .pragma library
 
 // The room a widget takes from the left and the right edge of a desktop `width` wide: up to its far
-// side, from the edge it is nearer to. In the middle it would leave no useful room on either side.
+// side, from the edge it is nearer to. In the middle it would leave no useful room on either side:
+// it takes none.
 const MOST = 0.4;
 
 function columns(rect, width) {
     if (!rect || !(width > 0) || !(rect.w > 0))
-        return null;
+        return [0, 0];
     const left = Math.ceil(rect.x + rect.w), right = Math.ceil(width - rect.x);
     const least = Math.min(left, right);
     if (least <= 0 || least > width * MOST)
-        return null;
+        return [0, 0];
     return left < right ? [left, 0] : [0, right];
 }
 function lua(spaces) {

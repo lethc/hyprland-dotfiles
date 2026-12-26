@@ -13,14 +13,11 @@ Scope {
 
     property var rects: ({})
     property var modes: ({})
-    // monitor -> [left, right] in pixels, only the ones with a widget by one side.
+    // monitor -> [left, right] in pixels, only the ones that show a widget; [0, 0] in the middle.
     readonly property var spaces: {
         const result = {};
-        for (const output in rects) {
-            const columns = Logic.columns(rects[output].rect, rects[output].width);
-            if (columns)
-                result[output] = columns;
-        }
+        for (const output in rects)
+            result[output] = Logic.columns(rects[output].rect, rects[output].width);
         return result;
     }
     readonly property string code: Logic.lua(spaces)
@@ -39,6 +36,15 @@ Scope {
     }
     function modeOf(name) {
         return modes[name] || HyprSettings.effectiveLayout;
+    }
+    // Whether a monitor shows a widget. The "beside" layout is only offered there; without one it is
+    // the plain floating layout, and it is called that.
+    function on(output) {
+        return output in spaces;
+    }
+    function shownMode(output, workspace) {
+        const mode = modeOf(workspace);
+        return mode === "beside" && !on(output) ? "auto" : mode;
     }
     // What the windows of a workspace leave free at each side.
     function insets(output, workspace) {

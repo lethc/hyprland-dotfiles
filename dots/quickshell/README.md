@@ -751,7 +751,7 @@ con la edición de la barra, igual que el resto de módulos.
 a la izquierda o a la derecha según dónde estén, al abrir, centrar, maximizar y ajustar ventanas con Snap (también
 en su vista previa y en Snap Assist). Al elegirlo, las ventanas ajustadas se reparten el espacio que queda y las libres
 solo se mueven si tapan el widget; una que se suelte encima vuelve a su lado. Si el widget cambia de sitio, de
-tamaño o de monitor, las ventanas lo siguen. Con el widget en el centro (o si ocuparía más del 40 % del ancho) no se
+tamaño o de monitor, las ventanas lo siguen. Solo se ofrece en los monitores que muestran el widget (Ajustes → Escritorio → Monitores); en los demás, un workspace que lo tuviera elegido es *Flotante (cascada)*. Con el widget en el centro (o si ocuparía más del 40 % del ancho) no se
 descuenta nada y el menú lo dice. La pantalla completa sí lo tapa. `core/WidgetSpace.qml` mide la columna y la envía a
 `config/widget_space.lua`; `window_geometry.area` la resta solo en los workspaces con este layout.
 

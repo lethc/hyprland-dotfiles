@@ -115,6 +115,8 @@ def main():
     history = read_history(path)
     current, native = current_mode(request, history)
     choices = ordered_modes(history, current)
+    if current != 'beside' and not backend.has_widget(request['monitor']):
+        choices.remove('beside')
     en = english()
     labels = {'auto': 'Floating (cascade)' if en else 'Flotante (cascada)',
               'beside': 'Floating beside the widget' if en else 'Flotante junto al widget',

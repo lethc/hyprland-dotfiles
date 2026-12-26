@@ -21,7 +21,8 @@ Scope {
     readonly property string workspaceAddress: workspace?.address || ""
     readonly property string contextKey: keyOf(workspace, workspaceName)
     readonly property string mode: modeOf(workspace)
-    readonly property var layouts: [
+    readonly property var layouts: allLayouts.filter(layout => layout.id !== "beside" || WidgetSpace.on(barWindow.screen.name))
+    readonly property var allLayouts: [
         {id: "auto", name: Language.tr("Flotante (cascada)", "Floating (cascade)"), shortName: Language.tr("Libre", "Free"), icon: "filter_none", detail: Language.tr("Ventanas escalonadas y Snap manual", "Cascaded windows and manual Snap")},
         {id: "beside", name: Language.tr("Flotante junto al widget", "Floating beside the widget"), shortName: Language.tr("Con widget", "Beside"), icon: "right_panel_open", detail: besideDetail},
         {id: "dwindle", name: "Dwindle", shortName: "Dwindle", icon: "view_quilt", detail: "Mosaico con divisiones sucesivas"},
@@ -29,10 +30,10 @@ Scope {
         {id: "master", name: "Master", shortName: "Master", icon: "view_sidebar", detail: "Ventana principal y secundarias"},
         {id: "monocle", name: "Monocle", shortName: "Monocle", icon: "crop_square", detail: "Una ventana visible cada vez"}
     ]
-    // Why there is no room to leave, when there is none.
-    readonly property string besideDetail: WidgetSpace.spaces[barWindow.screen.name] ? Language.tr("No tapa las cuentas regresivas", "Keeps the countdowns in view")
-        : WidgetSpace.rects[barWindow.screen.name] ? Language.tr("Coloca el widget a un lado para usarlo", "Move the widget to one side to use it")
-        : Language.tr("Aquí no hay cuentas regresivas a la vista", "There are no countdowns shown here")
+    // In the middle of the monitor the widget leaves no room beside it.
+    readonly property string besideDetail: (WidgetSpace.spaces[barWindow.screen.name] || []).some(side => side > 0)
+        ? Language.tr("No tapa las cuentas regresivas", "Keeps the countdowns in view")
+        : Language.tr("Coloca el widget a un lado para usarlo", "Move the widget to one side to use it")
     readonly property var selected: layouts.find(layout => layout.id === mode) || layouts[0]
 
     function keyOf(space, name) {
@@ -44,7 +45,7 @@ Scope {
             const client = window.lastIpcObject;
             return client?.mapped && client.floating === false;
         }) ?? false;
-        return tiled ? space.lastIpcObject?.tiledLayout || "dwindle" : WidgetSpace.modeOf(space?.name ?? workspaceName);
+        return tiled ? space.lastIpcObject?.tiledLayout || "dwindle" : WidgetSpace.shownMode(barWindow.screen.name, space?.name ?? workspaceName);
     }
     // The layout of any workspace of this screen, by its name.
     function layoutOf(name) {

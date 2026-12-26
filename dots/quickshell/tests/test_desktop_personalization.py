@@ -59,6 +59,7 @@ STUBS = {
     'DockConfig': '''property bool ready:true;property bool enabled:true;property string position:"bottom";property string monitor:"all";property bool autoHide:true
  property int iconSize:48;property bool magnificationEnabled:false;property real magnification:1;property int recentLimit:5;property string error:""
  function update(p){for(const k in p)this[k]=p[k]}function setPosition(v){position=v}function setAutoHide(v){autoHide=v}function setMagnificationEnabled(v){magnificationEnabled=v}''',
+    'WidgetSpace': 'property var spaces:({})',
     'HyprSettings': '''property var schema:SCHEMA
  property var saved:({options:{},monitors:{}});property bool ready:true;property bool loaded:true;property bool gestureBusy:false;property string error:""
  property var monitors:[{name:"eDP-1",description:"Panel A",width:1366,height:768,refreshRate:60,x:0,y:0,scale:1,transform:0,modes:["1366x768@60.00","1366x768@40.01","1280x720@60.00"]},
@@ -246,7 +247,10 @@ TestCase {
   compare(HyprSettings.calls[1],["decoration.blur.enabled","reset"]);verify(blur.checked);verify(!reset.visible);
   verify(findChild(effects,"hypr-slider-decoration.rounding").visible);verify(!findChild(effects,"hypr-switch-decoration.rounding").visible);
   const layout=open("windows/layout");const choice=findChild(layout,"default-workspace-layout");verify(choice.visible);
-  compare(choice.value,"auto");choice.picked("dwindle");compare(HyprSettings.defaultLayout,"dwindle");
+  compare(choice.value,"auto");
+  // The layout beside the widget is only for who has one on the desktop.
+  verify(!choice.options.some(o=>o.value==="beside"));WidgetSpace.spaces={"A":[0,300]};verify(choice.options.some(o=>o.value==="beside"));WidgetSpace.spaces={};
+  choice.picked("dwindle");compare(HyprSettings.defaultLayout,"dwindle");
   // Full-screen corners: rounded as they always were, square only on request and only edge to edge.
   const flush=findChild(layout,"snap-flush"),corners=findChild(layout,"snap-full-corners");verify(flush.visible&&corners.visible);
   verify(!flush.checked);verify(!corners.checked);verify(!corners.enabled);
