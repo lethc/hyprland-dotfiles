@@ -745,8 +745,17 @@ Puedes cruzar el pequeño margen hasta el menú sin que se cierre; al alejarte
 se oculta. No toma el foco del teclado ni cambia de monitor. Se puede mover
 con la edición de la barra, igual que el resto de módulos.
 
-**Flotante (cascada)** coloca las ventanas nuevas de forma escalonada; las zonas de Snap se eligen manualmente. Los otros
-cuatro usan los layouts nativos de Hyprland y pasan a mosaico únicamente las
+**Flotante (cascada)** coloca las ventanas nuevas de forma escalonada; las zonas de Snap se eligen manualmente.
+
+**Flotante junto al widget** es igual, pero no tapa las cuentas regresivas del escritorio: descuenta la columna que ocupan,
+a la izquierda o a la derecha según dónde estén, al abrir, centrar, maximizar y ajustar ventanas con Snap (también
+en su vista previa y en Snap Assist). Al elegirlo, las ventanas ajustadas se reparten el espacio que queda y las libres
+solo se mueven si tapan el widget; una que se suelte encima vuelve a su lado. Si el widget cambia de sitio, de
+tamaño o de monitor, las ventanas lo siguen. Con el widget en el centro (o si ocuparía más del 40 % del ancho) no se
+descuenta nada y el menú lo dice. La pantalla completa sí lo tapa. `core/WidgetSpace.qml` mide la columna y la envía a
+`config/widget_space.lua`; `window_geometry.area` la resta solo en los workspaces con este layout.
+
+Los otros cuatro usan los layouts nativos de Hyprland y pasan a mosaico únicamente las
 ventanas principales del espacio visible en ese monitor. Las ventanas nuevas
 siguen la elección; los diálogos, visores, ventanas fijadas y reglas
 particulares quedan protegidos. Las elecciones duran hasta recargar Hyprland.

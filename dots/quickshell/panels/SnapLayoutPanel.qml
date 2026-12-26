@@ -13,7 +13,7 @@ PanelWindow {
     required property string outputName
     readonly property var monitor: Hyprland.monitorFor(screen)
     readonly property var picker: Logic.picker(width, state.layouts.length || 1)
-    readonly property var area: Logic.area(monitor?.lastIpcObject, AppearanceSettings.snapFlush)
+    readonly property var area: Logic.area(monitor?.lastIpcObject, AppearanceSettings.snapFlush, state.monitorName === outputName ? state.insets : [0, 0])
     readonly property var zone: state.selection ? state.layouts[state.selection.layout]?.zones[state.selection.zone] : null
     readonly property var preview: zone ? Logic.zoneBox(zone, area.width, area.height, AppearanceSettings.snapFlush ? 0 : 12) : null
     property var lastPreview: null

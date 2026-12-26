@@ -42,8 +42,8 @@ local function learn()
 	end
 end
 
-local function area_text(monitor)
-	local area = geometry.area(monitor)
+local function area_text(window)
+	local area = geometry.window_area(window)
 	return ("%d %d %d %d"):format(area.x, area.y, area.width, area.height)
 end
 
@@ -76,7 +76,7 @@ local function look()
 			waiting[id] = nil
 		else
 			entry.fullscreen = nil
-			local area = area_text(window.monitor)
+			local area = area_text(window)
 			if entry.area ~= area and (not entry.set or geometry.same_frame(window, entry.set)) then
 				memory[id] = memory[id] or {}
 				entry.area, entry.set = area, nil

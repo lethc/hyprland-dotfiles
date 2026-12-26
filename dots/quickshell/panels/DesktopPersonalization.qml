@@ -432,6 +432,7 @@ Item {
                         enabled: HyprSettings.stateReady
                         options: [
                             {value: "auto", label: Language.tr("Flotante (cascada)", "Floating (cascade)")},
+                            {value: "beside", label: Language.tr("Flotante junto al widget", "Floating beside the widget")},
                             {value: "dwindle", label: Language.tr("Dwindle · mosaico", "Dwindle · tiling")},
                             {value: "scrolling", label: Language.tr("Scrolling · columnas", "Scrolling · columns")},
                             {value: "master", label: Language.tr("Master · principal y pila", "Master · main and stack")},

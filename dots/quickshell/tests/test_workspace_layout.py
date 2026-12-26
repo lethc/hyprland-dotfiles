@@ -51,6 +51,9 @@ class WorkspaceLayoutTests(unittest.TestCase):
                 'clients': []}
         with patch.object(layout, 'query', side_effect=data.__getitem__):
             self.assertEqual(layout.status(request)['mode'], 'auto')
+            self.execute.return_value = 'beside\n'
+            self.assertEqual(layout.status(request)['mode'], 'beside')
+            self.assertNotIn(named['name'], self.execute.call_args.args[0][-1])
 
     def test_compositor_error_is_reported(self):
         self.execute.return_value='error: stale workspace'

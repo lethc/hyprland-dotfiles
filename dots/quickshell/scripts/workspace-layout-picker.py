@@ -55,10 +55,12 @@ def current_mode(request, history):
     observed = backend.status(request)
     contexts = history.get('contexts', {})
     saved = contexts.get(context_key(request), {}) if isinstance(contexts, dict) else {}
+    if observed['mode'] == 'beside':
+        return observed['mode'], observed['nativeMode']
     # Explicit native layouts also remain selected on empty workspaces. Ignore
     # this cache if the compositor session/native layout changed meanwhile.
     if (not observed['hasTiled'] and isinstance(saved, dict)
-            and saved.get('mode') in backend.MODES and saved.get('native') == observed['nativeMode']):
+            and saved.get('mode') in backend.MODES and saved['mode'] != 'beside' and saved.get('native') == observed['nativeMode']):
         return saved['mode'], observed['nativeMode']
     return observed['mode'], observed['nativeMode']
 
@@ -77,7 +79,7 @@ def save_history(path, request, chosen, previous, native):
         contexts = dict(contexts) if isinstance(contexts, dict) else {}
         key = context_key(request)
         contexts.pop(key, None)
-        contexts[key] = {'mode': chosen, 'native': native if chosen == 'auto' else chosen}
+        contexts[key] = {'mode': chosen, 'native': native if chosen in ('auto', 'beside') else chosen}
         data['contexts'] = dict(list(contexts.items())[-128:])
         pending = None
         try:
@@ -115,6 +117,7 @@ def main():
     choices = ordered_modes(history, current)
     en = english()
     labels = {'auto': 'Floating (cascade)' if en else 'Flotante (cascada)',
+              'beside': 'Floating beside the widget' if en else 'Flotante junto al widget',
               'dwindle': 'Dwindle', 'master': 'Master', 'scrolling': 'Scrolling', 'monocle': 'Monocle'}
     lines = [labels[m] + ((' · current' if en else ' · actual') if m == current else '') for m in choices]
     # Anchor the prompt to the same output whose workspace was captured above.

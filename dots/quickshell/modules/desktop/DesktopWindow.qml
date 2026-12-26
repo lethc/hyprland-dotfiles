@@ -119,6 +119,9 @@ PanelWindow {
     DesktopSurface {
         id: surface
         anchors.fill: parent
+        onCountdownRestChanged: WidgetSpace.report(desktop.output, countdownRest, width)
+        onWidthChanged: WidgetSpace.report(desktop.output, countdownRest, width)
+        Component.onDestruction: WidgetSpace.report(desktop.output, null, 0)
         store: desktop.store
         output: desktop.output
         showIcons: desktop.hasIcons

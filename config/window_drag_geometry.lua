@@ -73,7 +73,7 @@ function tracker.attach(g,ops)
                 for _,tag in ipairs(w.tags or {}) do
                     if tag:gsub('%*$','')=='geometry-snap-flush' then flush=true end
                 end
-                local r,a=ops.frame(w),g.area(w.monitor,flush)
+                local r,a=ops.frame(w),g.area(w.monitor,flush,w.workspace)
                 local horizontal=math.abs(r.x-a.x)<=3 or math.abs(r.x+r.width-a.x-a.width)<=3
                 local vertical=math.abs(r.y-a.y)<=3 or math.abs(r.y+r.height-a.y-a.height)<=3
                 -- A normal 80% frame may reach a corner in a cascade; it
@@ -88,7 +88,7 @@ function tracker.attach(g,ops)
     end
     local function reflow(source)
         local windows,obstacles={},{}
-        local monitor
+        local monitor,workspace
         for _,w in ipairs(hl.get_windows({mapped=true})) do
             if ops.live(w) and w.monitor.id==source.monitor and w.workspace.name==source.workspace and not w.hidden then
                 if g.is_fullscreen(w) then return end
@@ -97,7 +97,7 @@ function tracker.attach(g,ops)
                     local r=placed[w.address]
                     -- A manual resize or a different identity is never claimed.
                     if not identity(w,r) or not size_matches(w,r.rect) then return end
-                    windows[#windows+1]=w;monitor=w.monitor
+                    windows[#windows+1]=w;monitor=w.monitor;workspace=w.workspace
                 end
             end
         end
@@ -109,7 +109,7 @@ function tracker.attach(g,ops)
         end)
         local flush=g.snap_flush_enabled and g.snap_flush_enabled()
         local gap=flush and 0 or 12
-        local area=g.area(monitor,flush)
+        local area=g.area(monitor,flush,workspace)
         local free=placement.free(area,obstacles,gap)
         if not free[1] then return end
         local cells=placement.grid(free[1],#windows,gap)
@@ -121,7 +121,7 @@ function tracker.attach(g,ops)
         end
     end
     local function free_size(w)
-        local a=g.area(w.monitor)
+        local a=g.area(w.monitor,false,w.workspace)
         return math.min(math.floor(a.monitor_width*g.ratio),a.width),math.min(math.floor(a.monitor_height*g.ratio),a.height)
     end
     -- The final placement: the free size, clamped to the monitor, with the pointer's grab point kept.
@@ -144,7 +144,7 @@ function tracker.attach(g,ops)
     end
     -- One frame of the morph: a size between the two, placed so the pointer keeps its fraction of it.
     local function morph(w,run,bridge,width,height)
-        local a,bar=g.area(w.monitor),g.hyprbar_height(w)
+        local a,bar=g.area(w.monitor,false,w.workspace),g.hyprbar_height(w)
         local selector='address:'..w.address
         local cw=math.max(1,math.floor(math.min(width,a.width)))
         local ch=math.max(1,math.floor(math.min(height,a.height)-bar))
@@ -190,6 +190,11 @@ function tracker.attach(g,ops)
             if identity(live_window,ended) and eligible(live_window) then complete_animation(live_window,ended.bridge) end
         end
         stop_animation();gesture=nil
+        -- A window that was already free is left where it is dropped, unless it covers a widget.
+        if ended.moved and not ended.detached and not ended.cancelled then
+            local dropped=hl.get_window('address:'..ended.address)
+            if identity(dropped,ended) and eligible(dropped) and g.beside_widget(dropped) then g.fit_area(dropped) end
+        end
         if not ended.detached or ended.cancelled then return end
         local w=hl.get_window('address:'..ended.address)
         if not ended.restored or not identity(w,ended) or not eligible(w) or not g.is_detached(w)
@@ -214,6 +219,7 @@ function tracker.attach(g,ops)
             gesture.grab_y=math.max(0,math.min(1,(state.y-current.y)/current.height))
             gesture.start_x=state.x;gesture.start_y=state.y
         end
+        if state.moved then gesture.moved=true end
         if gesture.skip or gesture.cancelled then return end
         if not state.moved or (not gesture.detached and (state.x-gesture.start_x)^2+(state.y-gesture.start_y)^2<64) then return end
         if not gesture.detached then

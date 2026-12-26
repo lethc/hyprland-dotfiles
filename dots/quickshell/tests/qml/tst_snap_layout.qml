@@ -55,6 +55,13 @@ TestCase {
         compare(a,{x:19,y:33,width:672,height:1178});
         const flush=Logic.area({width:1920,height:1080,scale:1.5,transform:1,reserved:[10,24,20,60]},true);
         compare(flush,{x:10,y:24,width:690,height:1196});
+        // Beside a desktop widget: always a margin next to it, and fewer zones where they would not fit.
+        const plain={width:1920,height:1080,scale:1,transform:0,reserved:[0,24,0,0]};
+        compare(Logic.area(plain,false,[0,300]),{x:9,y:33,width:1602,height:1038});
+        compare(Logic.area(plain,true,[0,300]),{x:0,y:24,width:1611,height:1056});
+        compare(Logic.area(plain,true,[300,0]),{x:309,y:24,width:1611,height:1056});
+        compare(Logic.options(layouts,Object.assign({},plain,{width:1366,height:768})).length,2);
+        compare(Logic.options(layouts,Object.assign({},plain,{width:1366,height:768}),[0,500]).length,0);
         const left=Logic.zoneBox([0,0,.5,1],a.width,a.height,12);
         const right=Logic.zoneBox([.5,0,.5,1],a.width,a.height,12);
         compare(right.x-left.width,12);

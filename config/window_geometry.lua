@@ -1,6 +1,7 @@
 -- Shared opening geometry, Super+F and Super+Ctrl+C recovery shortcut.
 local geometry = { ratio = 0.8 }
 local placement = require("config.window_placement")
+local widget_space = require("config.widget_space")
 local gap, margin = 12, 8
 local hyprbar_rules = {}
 local pending = {}
@@ -9,6 +10,8 @@ local opening_sequence = 0
 local maximized_frames = {}
 local snap_flush = false
 local snap_cells = {}
+-- The width of the area each window was last placed in.
+local placed_width = {}
 local flush_tag = "geometry-snap-flush"
 -- Edge-to-edge cells lose their border; square corners are a second tag, only when Settings asks
 -- for them (snap_corners below).
@@ -109,20 +112,30 @@ function geometry.hyprbar_height(window)
 	return hidden and 0 or math.max(0, hl.get_config("plugin:hyprbars:bar_height") or 0)
 end
 
--- Coordinates describe the complete usable frame, including external title bars.
-function geometry.area(monitor, flush)
+-- Coordinates describe the complete usable frame, including external title bars. With a `workspace`
+-- whose layout is "beside", without the columns of the desktop widgets (see widget_space.lua).
+function geometry.area(monitor, flush, workspace)
     local width, height = monitor.width / monitor.scale, monitor.height / monitor.scale
     if monitor.transform % 2 == 1 then width, height = height, width end
     local reserved = monitor.reserved
     local border = math.max(0, hl.get_config("general:border_size") or 1)
     local inset = flush and 0 or margin + border
+    local left, right = 0, 0
+    if workspace then left, right = widget_space.insets(monitor, workspace) end
+    -- Next to a widget there is always a margin, even for edge-to-edge cells.
+    local left_inset = left > 0 and left + margin + border or inset
+    local right_inset = right > 0 and right + margin + border or inset
     return {
-        x = monitor.x + reserved.left + inset,
+        x = monitor.x + reserved.left + left_inset,
         y = monitor.y + reserved.top + inset,
-        width = math.max(1, math.floor(width - reserved.left - reserved.right - 2*inset)),
+        width = math.max(1, math.floor(width - reserved.left - reserved.right - left_inset - right_inset)),
         height = math.max(1, math.floor(height - reserved.top - reserved.bottom - 2*inset)),
-        monitor_width = width, monitor_height = height,
+        monitor_width = width - left - right, monitor_height = height,
     }
+end
+-- The area of a window's workspace. A pinned one is on all of them: the whole monitor.
+function geometry.window_area(window, flush)
+    return geometry.area(window.monitor, flush, not window.pinned and window.workspace or nil)
 end
 
 local function live(window)
@@ -149,7 +162,8 @@ local function place(window, rect, settle, arranged, snapped)
     prepare(window)
     local selector = "address:" .. window.address
     local bar = geometry.hyprbar_height(window)
-    local area = geometry.area(window.monitor, snapped and snap_flush)
+    local area = geometry.window_area(window, snapped and snap_flush)
+    placed_width[window.address] = {stable_id=window.stable_id,width=area.monitor_width}
     local width = math.max(1,math.floor(math.min(rect.width,area.width)))
     local height = math.max(1,math.floor(math.min(rect.height,area.height)-bar))
     hl.dispatch(hl.dsp.window.resize({window=selector,x=width,y=height}))
@@ -176,7 +190,7 @@ local function place(window, rect, settle, arranged, snapped)
             if not live(current) or current.pid ~= record.pid or current.stable_id ~= record.stable_id
                 or current.monitor.id ~= record.monitor or current.workspace.name ~= record.workspace
                 or not current.floating or current.fullscreen ~= 0 or geometry.uses_native_layout(current.workspace) then return end
-            local bounds = geometry.area(current.monitor, snapped and snap_flush)
+            local bounds = geometry.window_area(current, snapped and snap_flush)
             local titlebar = geometry.hyprbar_height(current)
             if current.size.x > width or current.size.y > height
                 or current.at.x < bounds.x or current.at.y-titlebar < bounds.y
@@ -195,7 +209,7 @@ end
 
 function geometry.center(window)
     if not live(window) then return end
-    local area = geometry.area(window.monitor)
+    local area = geometry.window_area(window)
     local width = math.min(math.floor(area.monitor_width*geometry.ratio),area.width)
     local height = math.min(math.floor(area.monitor_height*geometry.ratio),area.height)
     place(window,{x=area.x+math.floor((area.width-width)/2),y=area.y+math.floor((area.height-height)/2),width=width,height=height},nil,false)
@@ -306,7 +320,7 @@ end
 
 function geometry.place_auxiliary(window, parent)
     if not live(window) or geometry.is_fullscreen(window) then return end
-    local area = geometry.area(window.monitor)
+    local area = geometry.window_area(window)
     local requested = frame(window)
     local width = math.max(1,math.min(requested.width,math.floor(area.width*geometry.ratio)))
     local height = math.max(1,math.min(requested.height,math.floor(area.height*geometry.ratio)))
@@ -317,7 +331,8 @@ end
 
 -- Explicit native choices disable floating auto-placement for this workspace.
 function geometry.uses_native_layout(workspace)
-    return require("config.window_actions").workspace_layout(workspace) ~= "auto"
+    local mode = require("config.window_actions").workspace_layout(workspace)
+    return mode ~= "auto" and mode ~= "beside"
 end
 function geometry.can_manage(window, include_hidden)
     return live(window) and (include_hidden or (not window.hidden and window.accepts_input ~= false)) and not window.pinned
@@ -354,7 +369,7 @@ function geometry.cascade(window)
     for _,other in ipairs(candidates) do
         if last and other.address==last.address then anchor=other;break end
     end
-    local area=geometry.area(window.monitor)
+    local area=geometry.window_area(window)
     local rect=placement.cascade(area,obstacles,area.monitor_width*geometry.ratio,
         area.monitor_height*geometry.ratio,anchor and frame(anchor))
     place(window,rect,nil,false)
@@ -388,7 +403,7 @@ function geometry.remember_existing()
 end
 
 function geometry.on_close(window)
-    if window then snap_cells[window.address]=nil end
+    if window then snap_cells[window.address]=nil;placed_width[window.address]=nil end
     if not window then return end
     maximized_frames[window.stable_id] = nil
     local address = window.address
@@ -505,7 +520,7 @@ function geometry.snap(window, monitor, x, y, width, height, raise)
     snap_cells[window.address] = {pid=window.pid,stable_id=window.stable_id,monitor=monitor.id,workspace=window.workspace.name,zone={x,y,width,height}}
     cell_tag(window,{x,y,width,height})
     flush_style(window,snap_flush)
-    local area = geometry.area(monitor,snap_flush)
+    local area = geometry.window_area(window,snap_flush)
     local gap = snap_flush and 0 or gap
     local left = x > 0 and gap/2 or 0
     local top = y > 0 and gap/2 or 0
@@ -582,7 +597,7 @@ end
 -- Client-only maximised state updates CSD restore icons without native tiling.
 function geometry.maximize(window, requested)
     if not live(window) or geometry.is_fullscreen(window) then return end
-    local area, rect = geometry.area(window.monitor,snap_flush), frame(window)
+    local area, rect = geometry.window_area(window,snap_flush), frame(window)
     local complete = window.floating and math.abs(rect.x-area.x)<=2 and math.abs(rect.y-area.y)<=2
         and math.abs(rect.width-area.width)<=2 and math.abs(rect.height-area.height)<=2
     local saved = maximized_frames[window.stable_id]
@@ -675,7 +690,7 @@ function geometry.refit(window, move, memory)
     if not live(window) or not window.floating or geometry.is_fullscreen(window) then return end
     local monitor,from=window.monitor,move.from
     move.rect=move.rect or geometry.window_frame(window,true)
-    local source,target=geometry.area(from),geometry.area(monitor)
+    local source,target=geometry.area(from,false,not window.pinned and window.workspace or nil),geometry.window_area(window)
     local maximized=maximized_frames[window.stable_id]
     if maximized and maximized.pid==window.pid then
         -- Where it goes when it stops being maximised.
@@ -712,6 +727,61 @@ function geometry.refit(window, move, memory)
     local arranged=false
     if auxiliary or window.pinned or geometry.is_arranged(window) then arranged=nil end
     place(window,rect,true,arranged)
+end
+
+local function inside(rect, area)
+    return rect.x>=area.x-2 and rect.y>=area.y-2 and rect.x+rect.width<=area.x+area.width+2
+        and rect.y+rect.height<=area.y+area.height+2
+end
+
+-- Whether its workspace leaves it more or less room than where it was placed.
+function geometry.outgrown(window)
+    if not live(window) then return false end
+    local record = placed_width[window.address]
+    local area = geometry.window_area(window)
+    local before = record and record.stable_id == window.stable_id and record.width or geometry.area(window.monitor).monitor_width
+    return before ~= area.monitor_width
+end
+
+-- Fit a floating window after the area of its workspace changed from `before`, if known: Snap cells
+-- are resolved again, windows arranged side by side keep their share and free ones only move, or
+-- shrink, when they would cover a widget.
+function geometry.fit_area(window, before)
+    if not live(window) or not window.floating or window.pinned or geometry.is_fullscreen(window)
+        or geometry.has_explicit_placement(window) then return end
+    local zone
+    for _,tag in ipairs(window.tags or {}) do zone=tag_zone(tag) or zone end
+    if zone then
+        local client=tonumber(window.fullscreen_client) or 0
+        geometry.snap(window,window.monitor,zone[1],zone[2],zone[3],zone[4],false)
+        if client==1 then hl.dispatch(hl.dsp.window.fullscreen_state({window="address:"..window.address,internal=0,client=1})) end
+        return
+    end
+    local area,rect=geometry.window_area(window),frame(window)
+    local arranged=geometry.is_arranged(window)
+    if arranged and before then
+        place(window,translate(rect,before,area),true)
+    elseif geometry.beside_widget(window) and not inside(rect,area) then
+        local kept=nil
+        if not arranged and not geometry.auxiliary(window) then kept=false end
+        place(window,rect,true,kept)
+    end
+end
+
+-- Whether a widget takes part of the monitor from this window.
+function geometry.beside_widget(window)
+    local left,right=0,0
+    if not window.pinned then left,right=widget_space.insets(window.monitor,window.workspace) end
+    return left+right>0
+end
+
+-- The whole area, without covering the widgets: Hyprland's own maximised state would.
+function geometry.toggle_maximized(window)
+    if live(window) and window.floating and geometry.beside_widget(window) and window.fullscreen==0 then
+        geometry.maximize(window)
+    else
+        hl.dispatch(hl.dsp.window.fullscreen({mode="maximized",action="toggle"}))
+    end
 end
 
 function geometry.cancel_pending(window)

@@ -1,8 +1,8 @@
 .pragma library
 
 // Keep backend indices stable: the picker may hide or reorder definitions.
-function options(layouts, monitor) {
-    const usable = area(monitor);
+function options(layouts, monitor, insets) {
+    const usable = area(monitor, false, insets);
     const selected = [];
     const full = [];
     layouts.forEach((layout, sourceIndex) => {
@@ -65,11 +65,13 @@ function sameDrag(a,b) {
     return !!a && !!b && a.address===b.address && a.expectedPid===b.expectedPid
         && a.stableId===b.stableId && a.monitor===b.monitor;
 }
-function area(m, flush = false) {
+// insets: what a desktop widget takes from the left and the right, as in config/window_geometry.lua.
+function area(m, flush = false, insets = [0, 0]) {
     if (!m) return {x:0,y:0,width:1,height:1};
     let w=m.width/m.scale, h=m.height/m.scale;
     if (m.transform%2) {const value=w;w=h;h=value;}
     const r=m.reserved || [0,0,0,0];
     const inset = flush ? 0 : 9;
-    return {x:r[0]+inset,y:r[1]+inset,width:w-r[0]-r[2]-2*inset,height:h-r[1]-r[3]-2*inset};
+    const left = insets[0] > 0 ? insets[0] + 9 : inset, right = insets[1] > 0 ? insets[1] + 9 : inset;
+    return {x:r[0]+left,y:r[1]+inset,width:w-r[0]-r[2]-left-right,height:h-r[1]-r[3]-2*inset};
 }

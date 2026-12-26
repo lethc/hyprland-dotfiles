@@ -11,7 +11,7 @@ function hl.timer(f,o)timers[#timers+1]={f=f,o=o};return {} end
 function hl.exec_scheduled_prop_refresh_immediately()end
 for _,name in ipairs({'fullscreen_state','float','resize','move','set_prop','alter_zorder','tag'})do hl.dsp.window[name]=function(a)return {name=name,args=a}end end
 function hl.dispatch(op)
- ops[#ops+1]=op;local a=op.args;local w=hl.get_window(a.window);assert(w)
+ if op.event then return end;ops[#ops+1]=op;local a=op.args;local w=hl.get_window(a.window);assert(w)
  if op.name=='float'then w.floating=a.action=='enable';if w.floating then w.hidden=false;w.accepts_input=true end
  elseif op.name=='resize'then w.size={x=a.x,y=a.y}
  elseif op.name=='move'then w.at={x=a.x,y=a.y}
@@ -23,6 +23,7 @@ function hl.dispatch(op)
   w.tags=tags
  end
 end
+function hl.dsp.event(data)return {event=data}end
 function hl.workspace_rule(spec)
  ws.tiled_layout=spec.layout
  return {set_enabled=function(self,enabled)if enabled then ws.tiled_layout=spec.layout end end}

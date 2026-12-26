@@ -72,7 +72,7 @@ bind(
 	windows,
 	ctrl .. " + F",
 	"Alternar maximizada",
-	hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })
+	function() geometry.toggle_maximized(hl.get_active_window()) end
 )
 bind(windows, super .. " + M", "Snap Completa: ocupar el área útil como ventana flotante", function()
 	local window = hl.get_active_window()

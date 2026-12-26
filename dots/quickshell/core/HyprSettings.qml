@@ -26,8 +26,8 @@ Scope {
     property int revertSeconds: 0
 
     // Layout for workspaces without an explicit choice ("auto" = floating
-    // cascade); read by config/window_actions.lua.
-    readonly property var workspaceLayoutIds: ["auto", "dwindle", "scrolling", "master", "monocle"]
+    // cascade, "beside" = the same next to the desktop widgets); read by config/window_actions.lua.
+    readonly property var workspaceLayoutIds: ["auto", "beside", "dwindle", "scrolling", "master", "monocle"]
     readonly property string defaultLayout: workspaceLayoutIds.includes(saved.workspaceLayout) ? saved.workspaceLayout : "auto"
     // What workspaces really use: the i3 style tiles instead of floating
     // (see effective_layout in config/user_settings.lua).

@@ -173,8 +173,9 @@ function M.monitor(spec, state)
     return merged
 end
 
--- The layout of workspaces nobody chose one for ("auto" is floating cascade).
-M.LAYOUTS = { auto = true, dwindle = true, scrolling = true, master = true, monocle = true }
+-- The layout of workspaces nobody chose one for ("auto" is floating cascade; "beside" is
+-- the same one next to the desktop widgets, see widget_space.lua).
+M.LAYOUTS = { auto = true, beside = true, dwindle = true, scrolling = true, master = true, monocle = true }
 -- The i3 desktop style tiles: there "auto" means dwindle, so the first
 -- window of an empty workspace fills the screen as in i3.
 function M.effective_layout(layout)
@@ -206,7 +207,7 @@ function M.apply()
     local options = M.options(read_json(M.schema_path), M.state())
     -- A native default layout is also Hyprland's layout for those workspaces.
     local default = M.default_layout()
-    if default ~= "auto" then
+    if default ~= "auto" and default ~= "beside" then
         options.general = options.general or {}
         options.general.layout = default
     end

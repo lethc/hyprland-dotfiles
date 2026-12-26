@@ -98,6 +98,19 @@ function actions.workspace_layout(workspace)
     return workspace and layout_modes[workspace.name] or default_layout
 end
 
+function actions.uses_native(workspace)
+    local mode = actions.workspace_layout(workspace)
+    return mode ~= "auto" and mode ~= "beside"
+end
+
+-- The layouts chosen so far, a "mode name" line for each workspace.
+function actions.chosen()
+    local lines = {}
+    for name, mode in pairs(layout_modes) do lines[#lines + 1] = mode .. " " .. name end
+    table.sort(lines)
+    return table.concat(lines, "\n")
+end
+
 function actions.default_layout()
     return default_layout
 end
@@ -106,8 +119,8 @@ end
 function actions.set_default_layout(mode)
     assert(require("config.user_settings").LAYOUTS[mode], "Layout no disponible")
     mode = require("config.user_settings").effective_layout(mode)
-    default_layout = mode
-    if mode ~= "auto" then
+    require("config.widget_space").refit(function() default_layout = mode end)
+    if mode ~= "auto" and mode ~= "beside" then
         hl.config({ general = { layout = mode } })
     end
 end
@@ -122,11 +135,12 @@ local function border_size(window, geometry)
 end
 
 function actions.set_layout(workspace, mode)
-    local allowed={auto=true,dwindle=true,scrolling=true,master=true,monocle=true}
-    assert(allowed[mode], "Layout no disponible")
+    assert(require("config.user_settings").LAYOUTS[mode], "Layout no disponible")
     if not workspace or workspace.name=="special:quickshell-dock" or not workspace.monitor then return end
     local geometry=require("config.window_geometry")
     local monitor=workspace.monitor.id
+    local widget_space=require("config.widget_space")
+    local floating={auto=true,beside=true}
     local previous=actions.workspace_layout(workspace)
     local snapshots={}
     local all_floating=true
@@ -138,17 +152,25 @@ function actions.set_layout(workspace, mode)
             local bar=w.floating and geometry.hyprbar_height(w) or 0
             local border=border_size(w,geometry)
             snapshots[#snapshots+1]={address=w.address,pid=w.pid,stable_id=w.stable_id,
-                x=w.at.x-border,y=w.at.y-bar-border,width=w.size.x+2*border,height=w.size.y+bar+2*border}
+                floating=w.floating,x=w.at.x-border,y=w.at.y-bar-border,width=w.size.x+2*border,height=w.size.y+bar+2*border}
         end
     end
     local plan
     local dwindle=require("config.dwindle_geometry")
-    if all_floating and previous=="auto" and mode=="dwindle" then
-        plan=dwindle.plan(snapshots,geometry.area(workspace.monitor,true))
+    if all_floating and floating[previous] and mode=="dwindle" then
+        plan=dwindle.plan(snapshots,geometry.area(workspace.monitor,true,workspace))
     end
     local focused=hl.get_active_window and hl.get_active_window()
+    -- Quickshell keeps the bar's layout and the Snap picker up to date with it.
+    hl.dispatch(hl.dsp.event("workspace-layout,"..mode.." "..workspace.name))
+    -- From one floating layout to the other the windows stay floating: only their room changes.
+    if all_floating and floating[previous] and floating[mode] and previous~=mode then
+        widget_space.refit(function() layout_modes[workspace.name]=mode end,workspace)
+        return
+    end
+    local whole=geometry.area(workspace.monitor)
     layout_modes[workspace.name]=mode
-    if mode~="auto" then apply_native_layout(workspace,mode) end
+    if not floating[mode] then apply_native_layout(workspace,mode) end
     local function convert(saved)
         local address="address:"..saved.address
         local w=hl.get_window(address)
@@ -158,13 +180,18 @@ function actions.set_layout(workspace, mode)
             geometry.cancel_pending(w)
             geometry.on_snap(w)
             hl.dispatch(hl.dsp.window.fullscreen_state({window=address,internal=0,client=0}))
-            if mode=="auto" then geometry.release_snap(w) end
-            hl.dispatch(hl.dsp.window.float({window=address,action=mode=="auto" and "enable" or "disable"}))
-            if mode=="auto" then
+            if floating[mode] then geometry.release_snap(w) end
+            hl.dispatch(hl.dsp.window.float({window=address,action=floating[mode] and "enable" or "disable"}))
+            if floating[mode] then
                 hl.exec_scheduled_prop_refresh_immediately()
                 local bar,border=geometry.hyprbar_height(w),border_size(w,geometry)
                 hl.dispatch(hl.dsp.window.resize({window=address,x=math.max(1,saved.width-2*border),y=math.max(1,saved.height-bar-2*border)}))
                 hl.dispatch(hl.dsp.window.move({window=address,x=saved.x+border,y=saved.y+bar+border,relative=false}))
+                -- Tiled windows filled the monitor: keep their shares in the room beside the widget.
+                if geometry.beside_widget(w) and not saved.floating then
+                    geometry.on_placed(w,true)
+                    geometry.fit_area(w,whole)
+                end
                 if geometry.on_placed then geometry.on_placed(w,false) end
             end
         end

@@ -23,6 +23,7 @@ hl.on("window.close", geometry.on_close)
 hl.on("config.reloaded", geometry.remember_existing)
 -- And again when its workspace changes monitor.
 require("config.window_fit").setup()
+require("config.widget_space").setup()
 
 -- Scope the wrapper to this file, including future hl.window_rule calls. The
 -- broad float/modal defaults above are not app-specific placement overrides.

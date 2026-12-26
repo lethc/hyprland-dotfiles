@@ -41,9 +41,12 @@ Scope {
         placeWindow(automaticPlacement.window);
     }
     property point cursor: Qt.point(0, 0)
-    readonly property var layouts: Logic.options(definitions.layouts, monitorData)
+    readonly property var layouts: Logic.options(definitions.layouts, monitorData, insets)
     readonly property var monitor: Hyprland.monitors.values.find(m => m.name === monitorName)
     readonly property var monitorData: monitor?.lastIpcObject
+    // The workspace a window would be dropped on, and what a desktop widget takes from it.
+    readonly property string workspaceName: monitorData?.specialWorkspace?.name || monitor?.activeWorkspace?.name || ""
+    readonly property var insets: WidgetSpace.insets(monitorName, assist?.workspace || workspaceName)
 
     Timer {
         id: styleDelay

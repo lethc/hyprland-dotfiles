@@ -8,7 +8,6 @@ import "../core"
 Scope {
     id: state
     required property var barWindow
-    property var choices: ({})
     property var request: null
     property string error: ""
     readonly property bool busy: worker.running
@@ -24,11 +23,16 @@ Scope {
     readonly property string mode: modeOf(workspace)
     readonly property var layouts: [
         {id: "auto", name: Language.tr("Flotante (cascada)", "Floating (cascade)"), shortName: Language.tr("Libre", "Free"), icon: "filter_none", detail: Language.tr("Ventanas escalonadas y Snap manual", "Cascaded windows and manual Snap")},
+        {id: "beside", name: Language.tr("Flotante junto al widget", "Floating beside the widget"), shortName: Language.tr("Con widget", "Beside"), icon: "right_panel_open", detail: besideDetail},
         {id: "dwindle", name: "Dwindle", shortName: "Dwindle", icon: "view_quilt", detail: "Mosaico con divisiones sucesivas"},
         {id: "scrolling", name: "Scrolling", shortName: "Scroll", icon: "view_carousel", detail: "Columnas con desplazamiento"},
         {id: "master", name: "Master", shortName: "Master", icon: "view_sidebar", detail: "Ventana principal y secundarias"},
         {id: "monocle", name: "Monocle", shortName: "Monocle", icon: "crop_square", detail: "Una ventana visible cada vez"}
     ]
+    // Why there is no room to leave, when there is none.
+    readonly property string besideDetail: WidgetSpace.spaces[barWindow.screen.name] ? Language.tr("No tapa las cuentas regresivas", "Keeps the countdowns in view")
+        : WidgetSpace.rects[barWindow.screen.name] ? Language.tr("Coloca el widget a un lado para usarlo", "Move the widget to one side to use it")
+        : Language.tr("Aquí no hay cuentas regresivas a la vista", "There are no countdowns shown here")
     readonly property var selected: layouts.find(layout => layout.id === mode) || layouts[0]
 
     function keyOf(space, name) {
@@ -40,7 +44,7 @@ Scope {
             const client = window.lastIpcObject;
             return client?.mapped && client.floating === false;
         }) ?? false;
-        return tiled ? space.lastIpcObject?.tiledLayout || "dwindle" : choices[keyOf(space, space?.name ?? workspaceName)] || HyprSettings.effectiveLayout;
+        return tiled ? space.lastIpcObject?.tiledLayout || "dwindle" : WidgetSpace.modeOf(space?.name ?? workspaceName);
     }
     // The layout of any workspace of this screen, by its name.
     function layoutOf(name) {
@@ -71,7 +75,7 @@ Scope {
                 try {
                     const result = JSON.parse(text);
                     if (result.ok) {
-                        state.choices = Object.assign({}, state.choices, {[state.request.key]: result.mode});
+                        WidgetSpace.modes = Object.assign({}, WidgetSpace.modes, {[state.request.workspace]: result.mode});
                         state.refresh();
                     } else if (state.request.key === state.contextKey) {
                         state.error = result.error || Language.t("No se pudo cambiar el layout.");
@@ -81,13 +85,6 @@ Scope {
                         state.error = Language.t("No se pudo cambiar el layout.");
                 }
             }
-        }
-    }
-    Connections {
-        target: Hyprland
-        function onRawEvent(event) {
-            if (event.name === "configreloaded")
-                state.choices = ({});
         }
     }
 }

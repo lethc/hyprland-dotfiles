@@ -11,6 +11,7 @@ singleton ControlCenter 1.0 ControlCenter.qml
 singleton DesktopStyle 1.0 DesktopStyle.qml
 singleton Applications 1.0 Applications.qml
 singleton HyprSettings 1.0 HyprSettings.qml
+singleton WidgetSpace 1.0 WidgetSpace.qml
 singleton PresentationMode 1.0 PresentationMode.qml
 singleton DesktopProfiles 1.0 DesktopProfiles.qml
 singleton SecretInput 1.0 SecretInput.qml

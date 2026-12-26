@@ -15,6 +15,8 @@ FocusScope {
     // The monitor's name: each one may keep its own places.
     property string output: ""
     readonly property var positions: store.positionsOn(output)
+    // Where the countdowns are, or null; windows can be kept beside them.
+    readonly property var countdownRest: countdowns.rest
 
     // Menus are drawn by DesktopWindow. `cell` is where new files should land.
     signal menuRequested(string kind, real x, real y, var cell)

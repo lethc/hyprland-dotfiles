@@ -3,7 +3,7 @@ import json
 import subprocess
 import sys
 
-MODES = ('auto', 'dwindle', 'scrolling', 'master', 'monocle')
+MODES = ('auto', 'beside', 'dwindle', 'scrolling', 'master', 'monocle')
 
 def query(name):
     return json.loads(subprocess.check_output(['hyprctl', '-j', name], text=True, timeout=5))
@@ -11,6 +11,12 @@ def query(name):
 def lua_string(text):
     # Encode arbitrary workspace names as UTF-8 Lua byte escapes, never code.
     return '"' + ''.join('\\%03d' % byte for byte in text.encode('utf-8')) + '"'
+
+def floating_mode(name):
+    """Which of the two floating layouts a workspace without tiled windows has."""
+    code = ('return require("config.window_actions").workspace_layout({name=' + lua_string(name) + '})')
+    answer = subprocess.check_output(['hyprctl', 'repl', code], text=True, timeout=5).strip()
+    return 'beside' if answer == 'beside' else 'auto'
 
 def workspace_matcher(request):
     name = request.get('workspace')
@@ -39,7 +45,7 @@ def status(request):
     has_tiled = any(w.get('mapped') and w.get('floating') is False and w.get('workspace', {}).get('name') == name
                     and w.get('monitor') == monitor['id'] for w in query('clients'))
     native = workspace.get('tiledLayout', 'dwindle')
-    return {'ok': True, 'mode': native if has_tiled else 'auto', 'nativeMode': native, 'hasTiled': has_tiled,
+    return {'ok': True, 'mode': native if has_tiled else floating_mode(name), 'nativeMode': native, 'hasTiled': has_tiled,
             'monitor': monitor_name, 'workspace': name, 'workspaceId': workspace.get('id')}
 
 def apply(request):

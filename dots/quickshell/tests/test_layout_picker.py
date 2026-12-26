@@ -30,10 +30,10 @@ class LayoutPickerTests(unittest.TestCase):
 
     def test_current_is_last_and_unknown_or_corrupt_history_is_ignored(self):
         self.assertEqual(picker.ordered_modes({'recent': ['gone', 'master', 'master']}, 'dwindle'),
-                         ['master', 'auto', 'scrolling', 'monocle', 'dwindle'])
+                         ['master', 'auto', 'beside', 'scrolling', 'monocle', 'dwindle'])
         self.path.write_text('invalid')
         self.assertEqual(picker.read_history(self.path), {})
-        self.assertEqual(len(picker.ordered_modes({'recent': False}, 'auto')), 5)
+        self.assertEqual(len(picker.ordered_modes({'recent': False}, 'auto')), 6)
 
     def test_empty_workspace_cache_is_scoped_to_session_and_monitor(self):
         picker.save_history(self.path, self.request, 'master', 'auto', 'dwindle')
@@ -45,6 +45,13 @@ class LayoutPickerTests(unittest.TestCase):
             with patch.dict(os.environ, {'HYPRLAND_INSTANCE_SIGNATURE': 'another-session'}):
                 self.assertEqual(picker.current_mode(self.request, history)[0], 'auto')
 
+    def test_the_layout_beside_the_widget_is_read_from_hyprland(self):
+        picker.save_history(self.path, self.request, 'beside', 'auto', 'dwindle')
+        history = picker.read_history(self.path)
+        for mode in ('auto', 'beside'):
+            with patch.object(picker.backend, 'status', return_value={'hasTiled': False, 'mode': mode, 'nativeMode': 'dwindle'}):
+                self.assertEqual(picker.current_mode(self.request, history)[0], mode)
+
     def test_cancel_does_not_dispatch_or_save(self):
         monitor = {'name': 'eDP-1', 'focused': True, 'activeWorkspace': {'name': 'Extra', 'id': -12}}
         with patch.object(picker, 'state_root', return_value=Path(self.temp.name)), \
@@ -54,7 +61,7 @@ class LayoutPickerTests(unittest.TestCase):
              patch.object(picker.backend, 'apply') as apply, \
              patch.object(picker, 'save_history') as save:
             self.assertEqual(picker.main(), 0)
-            self.assertEqual(choose.call_args.args[0][0], 'Dwindle')
+            self.assertEqual(choose.call_args.args[0][0], 'Flotante junto al widget')
             apply.assert_not_called()
             save.assert_not_called()
 

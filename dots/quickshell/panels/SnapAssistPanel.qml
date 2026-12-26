@@ -14,7 +14,7 @@ PanelWindow {
     required property var state
     required property string outputName
     readonly property var context: state.assist
-    readonly property var availableArea: Snap.area(state.monitorData, AppearanceSettings.snapFlush)
+    readonly property var availableArea: Snap.area(state.monitorData, AppearanceSettings.snapFlush, state.insets)
     property int highlighted: 0
     property bool revealed: false
     WlrLayershell.namespace: "quickshell-snap-assist"
