@@ -749,6 +749,8 @@ fi
 # English widget of Quickshell.
 # Built with the Rust installed above, into ~/.local/bin. The words and the progress (~/Home/.flashcards) come with
 # the vault, from Syncthing or MEGA. Run it again to update: it only moves forward, never over local work.
+# ImageMagick covers the labels of the cards with a picture.
+sudo pacman -S --needed --noconfirm imagemagick
 install_flashcards() {
 	local project="${HOME}/Projects/App-Productivity/FlashCardApp"
 	if [ -d "${project}/.git" ]; then
