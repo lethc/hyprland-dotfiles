@@ -24,8 +24,7 @@ TestCase {
         compare([list[0].ipa, list[0].meaning, list[0].example], ["/ˈwɒb.əl.i/", "tambaleante / inestable", "This table is a bit wobbly."]);
         compare([list[1].ipa, list[1].meaning, list[1].example], ["", "cerca", ""]);
         compare(English.parse(""), []);
-        compare(English.pool(list, "phrasal", "card").length, 2);
-        compare(English.pool(list, "word", "gap").map(e => e.word), ["wobbly", "undaunted"]);
+        compare([English.pool(list, "phrasal").length, English.pool(list, "all").length], [2, 5]);
     }
     function test_the_word_in_its_example_data() {
         return [
@@ -47,6 +46,8 @@ TestCase {
         compare(English.brief("impávido (not intimidated or discouraged by difficulty)", 36), "impávido");
         compare(English.brief("uno muy muy largo / y otro muy muy largo", 36), "uno muy muy largo");
         compare(English.PERIODS.map(m => English.periodLabel(m, es)), ["Cada 15 min", "Cada 30 min", "Cada hora", "Cada 3 horas", "Cada día", "Solo a mano"]);
+        // The styles that the card took in.
+        compare(["review", "gap"].map(English.styleOf), ["card", "card"]);
         compare([English.styleOf("x"), English.groupOf(null), English.periodOf(7), English.periodOf(0)], ["card", "all", 60, 0]);
     }
     function test_no_word_comes_back_until_all_have_appeared() {
@@ -95,8 +96,30 @@ TestCase {
         compare(wake(at(1, 9), at(4, 4)), "Vuelve en 3 días");
         compare(wake(at(2, 1), at(2, 4)), "Vuelve en 3 h");
         compare(wake(at(1, 9), null), "");
-        const state = English.restore(null);
-        compare(English.settle(state, words(3), "review", 60, t, "d", zero), state);
+    }
+    function test_the_face_of_the_card_data() {
+        // mode, chosen, gapable, browsable
+        return [
+            {tag: "new", of: ["read", "", true, true], face: "read", tab: "card"},
+            {tag: "new, back from the question", of: ["read", "card", true, true], face: "read", tab: "card"},
+            {tag: "new, but known", of: ["read", "recall", true, false], face: "recall", tab: "recall"},
+            {tag: "new, as a gap", of: ["read", "gap", true, false], face: "gap", tab: "gap"},
+            {tag: "question", of: ["recall", "", true, true], face: "recall", tab: "recall"},
+            {tag: "question, as a gap", of: ["recall", "gap", true, true], face: "gap", tab: "gap"},
+            {tag: "gap", of: ["gap", "", true, true], face: "gap", tab: "gap"},
+            {tag: "gap without the word in the example", of: ["gap", "", false, true], face: "recall", tab: "recall"},
+            {tag: "gap, but the question", of: ["gap", "recall", true, true], face: "recall", tab: "recall"},
+            {tag: "looking through while there is something", of: ["recall", "card", true, true], face: "browse", tab: "card"},
+            {tag: "nothing to look through", of: ["recall", "card", true, false], face: "recall", tab: "recall"},
+            {tag: "gap, with nothing to look through", of: ["gap", "card", true, false], face: "gap", tab: "gap"},
+            {tag: "nothing pending", of: ["", "", false, true], face: "browse", tab: "card"},
+            {tag: "nothing pending, asked for the review", of: ["", "recall", false, true], face: "done", tab: "recall"},
+            {tag: "nothing at all", of: ["", "", false, false], face: "done", tab: "recall"}
+        ];
+    }
+    function test_the_face_of_the_card(row) {
+        compare(English.face(...row.of), row.face);
+        compare(English.tabOf(row.face), row.tab);
     }
     function test_the_words_of_the_day() {
         const list = words(7);

@@ -297,6 +297,10 @@ TestCase {
         property string group: "all"
         property var words: English.parse("## Words\nwobbly (/w/) = tambaleante, e.g. A bit wobbly.\nhint (/h/) = pista, e.g. Give me a hint.\nswamp = pantano, e.g. In that swamp.")
         property var word: words[0]
+        property string face: "browse"
+        property bool alone: false
+        property var known: words
+        property bool gapable: true
         property var daily: words
         property int open: 0
         property var review: ({counts: {total: 9, seen: 4, learnt: 1, learning: 1, due: 2, new: 1, today: 3}, wake: null,
@@ -308,52 +312,82 @@ TestCase {
         function log(name) { calls = calls.concat([name]); }
         function turn(steps) { log("turn " + steps); } function mark(rating) { log("mark " + rating); }
         function undo() { log("undo"); } function more() { log("more"); }
+        function markRead() { log("read"); } function choose(what) { log("choose " + what); }
         function renew() { log("renew"); } function openFile() { log("file"); }
     }
     function test_english_styles() {
         english.calls = [];
         store.english = english;
         wait(30);
-        const widget = findChild(desk, "desktop-english");
+        const widget = findChild(desk, "desktop-english"), part = name => findChild(widget, "english-" + name);
+        const inside = item => {
+            const from = item.mapToItem(widget, 0, 0), to = item.mapToItem(widget, item.width, item.height);
+            return from.x > 7 && from.y > 4 && to.x < widget.width - 7 && to.y < widget.height - 6;
+        };
         verify(widget.visible);
-        compare(findChild(widget, "english-word").text, "wobbly");
-        compare(findChild(widget, "english-ipa").text, "/w/");
-        compare(findChild(widget, "english-meaning").text, "tambaleante");
-        mouseClick(findChild(widget, "english-next"));
-        mouseClick(findChild(widget, "english-previous"));
+        const height = widget.height;
+        // Looking through the known ones, with something pending.
+        compare([part("word").text, part("ipa").text, part("meaning").text], ["wobbly", "/w/", "tambaleante"]);
+        verify(!part("read").visible && !part("reveal").visible && !part("wake").visible);
+        mouseClick(part("next"));
+        mouseClick(part("previous"));
         mouseWheel(widget, 100, 60, 0, -120);
         mouseDoubleClickSequence(widget, 100, 140);
-        compare(english.calls, ["turn 1", "turn -1", "turn 1", "file"]);
+        compare(part("back").caption, "Go on with 4");
+        mouseClick(part("back"));
+        for (const id of ["card", "recall", "gap"]) {
+            verify(inside(part("tab-" + id)));
+            mouseClick(part("tab-" + id));
+        }
+        compare(english.calls, ["turn 1", "turn -1", "turn 1", "file", "choose ", "choose card", "choose recall", "choose gap"]);
+        verify(menus.widgetRows("english").some(row => row.text === "Another word"));
+        verify(menus.widgetRows("english").some(row => row.text === "Undo the last answer"));
 
-        english.look = "review";
-        wait(30);
-        verify(!findChild(widget, "english-meaning").visible);
-        mouseClick(findChild(widget, "english-reveal"));
-        verify(findChild(widget, "english-meaning").visible);
-        const answers = [1, 2, 3, 4].map(rating => findChild(widget, "english-answer-" + rating));
+        english.calls = [];
+        english.face = "read";
+        compare(part("title").text, "New word");
+        verify(part("tab-card").primary && part("meaning").visible && !part("next").visible && inside(part("read")));
+        mouseClick(part("read"));
+        verify(!menus.widgetRows("english").some(row => row.text === "Another word"));
+
+        english.face = "recall";
+        verify(part("tab-recall").primary && part("title").text === "4 left");
+        verify(part("word").visible && !part("meaning").visible && !part("read").visible);
+        mouseClick(part("reveal"));
+        verify(part("meaning").visible && !part("reveal").visible);
+        const answers = [1, 2, 3, 4].map(rating => part("answer-" + rating));
         compare(answers.map(answer => answer.detail), ["5 min", "10 min", "2d", "3 mo"]);
-        const last = answers[3].mapToItem(widget, answers[3].width, answers[3].height);
-        verify(answers[0].mapToItem(widget, 0, 0).x > 8 && last.x < widget.width - 8 && last.y < widget.height - 6);
+        verify(answers.every(inside));
         answers.forEach(answer => mouseClick(answer));
-        compare(english.calls.slice(4), ["mark 1", "mark 2", "mark 3", "mark 4"]);
-        // Everything done, and then something wrong.
-        english.word = null;
-        compare(findChild(widget, "english-done").text, "All done");
-        verify(widget.visible && !findChild(widget, "english-word").visible && !answers[0].visible);
-        mouseClick(findChild(widget, "english-more"));
-        compare(english.calls.slice(8), ["more"]);
-        english.review = null;
-        english.reviewError = "Falta algo";
-        compare(findChild(widget, "english-done").text, "Falta algo");
-        verify(widget.visible && !findChild(widget, "english-more").visible);
-        english.word = english.words[0];
+        compare(english.calls, ["read", "mark 1", "mark 2", "mark 3", "mark 4"]);
 
-        english.look = "gap";
         english.revealed = false;
-        wait(30);
-        verify(findChild(widget, "english-sentence").text.includes("______"));
-        mouseClick(findChild(widget, "english-reveal"));
-        verify(findChild(widget, "english-sentence").text.includes("wobbly") && findChild(widget, "english-word").visible);
+        english.face = "gap";
+        verify(part("tab-gap").primary && !part("word").visible && part("meaning").visible);
+        verify(part("sentence").text.includes("______") && !part("answer").visible);
+        mouseClick(part("reveal"));
+        verify(part("sentence").text.includes("wobbly") && part("answer").visible && answers[0].visible);
+
+        // Everything done, and then something wrong.
+        english.calls = [];
+        english.word = null;
+        english.face = "done";
+        english.gapable = false;
+        english.review = Object.assign({}, english.review, {counts: {total: 9, seen: 4, learnt: 1, learning: 0, due: 0, new: 0, today: 3}});
+        compare([part("title").text, part("done").text], ["All done", "All done"]);
+        verify(widget.visible && !part("word").visible && !answers[0].visible && !part("sentence").visible && !part("tab-gap").enabled);
+        mouseClick(part("tab-gap"));
+        mouseClick(part("more"));
+        compare(english.calls, ["more"]);
+        english.review = null;
+        english.alone = true;
+        english.reviewError = "Falta algo";
+        compare(part("done").text, "Falta algo");
+        verify(widget.visible && !part("more").visible);
+        english.word = english.words[0];
+        english.face = "browse";
+        verify(part("word").visible && !part("back").visible && !part("wake").visible);
+        compare(widget.height, height);
 
         english.look = "list";
         wait(30);
@@ -374,10 +408,10 @@ TestCase {
         wait(30);
         verify(widget.height < 90);
         const menu = menus.widgetRows("english");
-        compare(menu.slice(0, 2).map(row => row.children.length), [5, 3]);
-        verify(menu[0].children[2].checked);
-        menu[0].children[1].run();
-        compare(store.patches, {english: {style: "review"}});
+        compare(menu.slice(0, 2).map(row => row.children.length), [3, 3]);
+        verify(menu[0].children[1].checked);
+        menu[0].children[2].run();
+        compare(store.patches, {english: {style: "list"}});
         menu.find(row => row.text === "Another word").run();
         menu.find(row => row.text === "Open the notes").run();
         compare(english.calls.slice(-2), ["renew", "file"]);

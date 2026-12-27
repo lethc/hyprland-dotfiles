@@ -25,20 +25,32 @@ Scope {
     // The note was read, or tried to.
     property bool read: false
     property bool missing: false
-    readonly property var words: Logic.pool(entries, group, look)
+    readonly property var words: Logic.pool(entries, group)
     readonly property string message: !read ? "" : missing ? Language.tr("No se encuentra ", "Cannot find ") + shownFile
-        : look === "review" && flashcards.error ? flashcards.error
         : words.length ? "" : Language.tr("No hay filas «palabra = significado, e.g. ejemplo» que mostrar en ", "No rows “word = meaning, e.g. example” to show in ") + shownFile
 
     property var memory: Logic.restore(null)
     property bool ready: false
     property string today: Agenda.key(new Date())
-    readonly property var word: look === "review" ? flashcards.word : Logic.find(words, memory.trail[memory.at])
+    // The card goes with the reviews. Without the program it only shows words,
+    // as the compact one.
+    readonly property bool alone: look === "card" && !!flashcards.error
+    readonly property bool random: look === "compact" || alone
+    readonly property var known: alone ? words : (review?.browse ?? []).map(Logic.fromCard)
+    readonly property bool gapable: !!flashcards.word?.parts[1]
+    // What the user wants to see instead of what is due, for a while.
+    property string chosen: ""
+    property real chosenAt: 0
+    readonly property string face: look !== "card" ? "" : Logic.face(alone ? "" : review?.mode ?? (flashcards.word ? "recall" : ""), chosen, gapable, known.length > 0)
+    property string browsed: ""
+    property real browsedAt: 0
+    readonly property var word: random && face !== "done" ? Logic.find(words, memory.trail[memory.at])
+        : face === "browse" ? Logic.find(known, browsed) ?? known[0] ?? null : face === "done" ? null : flashcards.word
     readonly property var daily: look === "list" ? memory.day.ids.map(id => Logic.find(words, id)).filter(entry => entry) : []
     // The last reply of the review: the counts and the possible answers.
     readonly property var review: flashcards.reply
     readonly property real asked: flashcards.asked
-    readonly property string reviewError: missing ? message : flashcards.error
+    readonly property string reviewError: flashcards.error
     // The meaning of the review, or the missing word, is in sight.
     property bool revealed: false
     // The open one of the day's list.
@@ -46,8 +58,11 @@ Scope {
     readonly property string current: word?.id ?? ""
 
     onCurrentChanged: revealed = false
+    onFaceChanged: revealed = false
+    onRandomChanged: settle()
     onLookChanged: {
         revealed = false;
+        chosen = "";
         open = 0;
         settle();
     }
@@ -62,34 +77,62 @@ Scope {
         storage.setText(JSON.stringify(state, null, 2));
     }
     function settle() {
-        if (!ready || !wanted)
+        if (!ready || !wanted || look !== "list" && !random)
             return;
         today = Agenda.key(new Date());
         store(Logic.settle(memory, words, look, period, Date.now(), today, Math.random));
     }
-    // Another word: of the trail, of the day's list, or the whole list.
+    // "card", "recall" or "gap"; "" goes back to what is due.
+    function choose(what) {
+        // A new word is already shown as a card: the next ones follow their way.
+        chosen = what === "card" && review?.mode === "read" ? "" : what;
+        chosenAt = Date.now();
+    }
+    function browse(steps) {
+        const at = Math.max(0, known.findIndex(entry => entry.id === browsed)), size = known.length;
+        browsed = known[((at + steps) % size + size) % size].id;
+        browsedAt = chosenAt = Date.now();
+    }
+    // Another word: of the known ones, of the trail or of the day's list. What
+    // is being asked only leaves with an answer.
     function turn(steps) {
+        if (face === "browse" && !alone)
+            return browse(steps);
         if (!ready || !words.length)
             return;
         if (look === "list")
             open = ((open + steps) % daily.length + daily.length) % daily.length;
-        else if (look !== "review")
+        else if (random)
             store(Logic.turn(memory, words, steps, Date.now(), Math.random));
     }
     function renew() {
-        if (!ready || !words.length)
-            return;
-        if (look === "list") {
+        if (look === "list" && ready && words.length) {
             open = 0;
             store(Logic.daily(memory, words, today, true, Math.random));
         } else {
             turn(1);
         }
     }
+    function markRead() { flashcards.markRead(); }
     function mark(rating) { flashcards.mark(rating); }
     function undo() { flashcards.undo(); }
     function more() { flashcards.more(); }
     function setNew(count) { flashcards.setNew(count); }
+    // What time brings: a word that has been in sight long enough, and the end
+    // of what the user chose, so that the reviews are not forgotten behind it.
+    function tick(now) {
+        if (chosen && (now - chosenAt >= 10 * 60000 || now < chosenAt))
+            chosen = "";
+        if (face === "browse" && !alone && period && (now - browsedAt >= period * 60000 || now < browsedAt)) {
+            const since = chosenAt;
+            if (browsedAt)
+                browse(1);
+            browsedAt = now;
+            chosenAt = since;
+        }
+        settle();
+        flashcards.check(now);
+    }
     function openFile() {
         // A note inside an Obsidian vault opens there, whatever handles .md.
         Language.execDetached(["sh", "-c", 'd=$(dirname "$1"); while [ "$d" != / ] && [ "$d" != . ]; do [ -d "$d/.obsidian" ] && exec xdg-open "obsidian://open?path=$2"; d=$(dirname "$d"); done; exec xdg-open "$1"',
@@ -98,12 +141,18 @@ Scope {
 
     FlashcardsState {
         id: flashcards
-        wanted: english.wanted && english.look === "review"
+        property string last: ""
+        wanted: english.wanted && english.look === "card"
         file: english.file
         group: english.group
         held: english.revealed
         // The same card may come again when it is the only one.
-        onAnswered: english.revealed = false
+        onAnswered: {
+            english.revealed = false;
+            if (english.chosen !== "card" && last !== (word?.id ?? ""))
+                english.chosen = "";
+            last = word?.id ?? "";
+        }
     }
     FileView {
         id: note
@@ -114,8 +163,10 @@ Scope {
         onLoaded: {
             english.missing = false;
             english.entries = Logic.parse(text());
+            // The first time they are asked for anyway.
+            if (english.read)
+                flashcards.refresh();
             english.read = true;
-            flashcards.refresh();
         }
         onLoadFailed: {
             if (!path)
@@ -152,8 +203,7 @@ Scope {
             // A note that was not there may be back.
             if (english.missing)
                 note.reload();
-            english.settle();
-            flashcards.check(Date.now());
+            english.tick(Date.now());
         }
     }
     IpcHandler {
@@ -162,7 +212,7 @@ Scope {
         function previous(): void { english.turn(-1); }
         function undo(): void { english.undo(); }
         function status(): string {
-            return JSON.stringify({style: english.look, group: english.group, period: english.period, words: english.words.length,
+            return JSON.stringify({style: english.look, face: english.face, group: english.group, period: english.period, words: english.words.length,
                 word: english.word?.word ?? "", daily: english.daily.map(entry => entry.word), review: english.review?.counts ?? null, message: english.message});
         }
     }

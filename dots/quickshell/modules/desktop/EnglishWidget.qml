@@ -7,8 +7,8 @@ DesktopWidget {
 
     widgetId: "english"
     readonly property var english: board.store.english
-    ready: !!english && (english.look === "review" ? !!english.review || !!english.reviewError
-        : english.words.length > 0 && (english.look === "list" ? english.daily.length > 0 : !!english.word))
+    ready: !!english && (english.look === "card" && !english.alone ? english.review?.counts?.total > 0
+        : english.words.length > 0 && (english.look === "list" ? english.daily.length > 0 : !!english.word || english.face === "done"))
     width: view.implicitWidth
     height: view.implicitHeight
     opens: () => english.openFile()

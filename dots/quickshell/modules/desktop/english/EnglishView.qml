@@ -17,11 +17,9 @@ Item {
     }
     Loader {
         id: loader
-        sourceComponent: ({review: review, compact: compact, list: list, gap: gap})[view.look] || card
+        sourceComponent: ({compact: compact, list: list})[view.look] || card
     }
     Component { id: card; EnglishCard { english: view.english; unit: view.unit } }
-    Component { id: review; EnglishReview { english: view.english; unit: view.unit } }
     Component { id: compact; EnglishCompact { english: view.english; unit: view.unit } }
     Component { id: list; EnglishList { english: view.english; unit: view.unit } }
-    Component { id: gap; EnglishGap { english: view.english; unit: view.unit } }
 }

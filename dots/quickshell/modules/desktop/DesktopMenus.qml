@@ -114,16 +114,20 @@ QtObject {
             : id === "focus" ? focusRows()
             : id === "english" ? englishRows()
             : id === "today" ? [{text: Language.tr("Nueva tarea con detalles…", "New task with details…"), icon: "add_task", run: () => store.calendarRequested()}] : [];
+        // The card asks, and what is asked only leaves with an answer.
+        const english = id === "english" ? store.english : null;
+        const word = !english ? [{text: Language.tr("Actualizar", "Refresh"), icon: "refresh", run: () => store.widgetRefreshRequested(id)}]
+            : [].concat(english.look === "card" && english.face !== "browse" ? []
+                    : {text: english.look === "list" ? Language.tr("Otras palabras", "Other words") : Language.tr("Otra palabra", "Another word"), icon: "refresh", run: () => english.renew()},
+                english.look === "card" && english.review?.counts?.today > 0 ? {text: Language.tr("Deshacer la última respuesta", "Undo the last answer"), icon: "undo", run: () => english.undo()} : []);
         return own.concat([
             {text: Language.tr("Tamaño de los widgets", "Widget size"), icon: "format_size", children: Object.keys(Countdowns.SIZES).map(size => ({
                 text: Countdowns.sizeLabel(size, Language),
                 checked: store.widgetSize === size,
                 run: () => store.setWidgetSize(size)
             }))},
-            separator(),
-            id === "english" && store.english.look === "review" ? {text: Language.tr("Deshacer la última respuesta", "Undo the last answer"), icon: "undo", run: () => store.english.undo()}
-                : id === "english" ? {text: store.english.look === "list" ? Language.tr("Otras palabras", "Other words") : Language.tr("Otra palabra", "Another word"), icon: "refresh", run: () => store.english.renew()}
-                : {text: Language.tr("Actualizar", "Refresh"), icon: "refresh", run: () => store.widgetRefreshRequested(id)},
+            separator()
+        ], word, [
             id === "english" ? {text: Language.tr("Abrir los apuntes", "Open the notes"), icon: "open_in_new", run: () => store.english.openFile()}
                 : {text: Language.tr("Abrir TickTick", "Open TickTick"), icon: "open_in_new", run: () => store.openTickTick()},
             separator(),

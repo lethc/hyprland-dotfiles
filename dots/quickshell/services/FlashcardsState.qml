@@ -53,6 +53,11 @@ Scope {
         if (!busy && word)
             run(["review", word.id, String(rating)]);
     }
+    // A new word was read: it is asked a while later.
+    function markRead() {
+        if (!busy && word)
+            run(["read", word.id]);
+    }
     function undo() {
         if (!busy)
             run(["undo"]);
@@ -86,6 +91,9 @@ Scope {
             reply = result;
             error = "";
             answered();
+        } else if (reply && result?.error && worker.command[4] !== "next") {
+            // Only that order failed, such as undoing nothing: what is in sight stays.
+            again = true;
         } else {
             error = result?.missing ? Language.tr("Falta el programa flashcards: instálalo desde FlashCardApp", "The flashcards program is missing: install it from FlashCardApp")
                 : result?.error || Language.tr("El programa flashcards no ha respondido", "The flashcards program did not answer");

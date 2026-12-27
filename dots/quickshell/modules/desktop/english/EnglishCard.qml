@@ -1,72 +1,107 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import "../../../core"
 import "../../../services/English.js" as Logic
 import ".."
 import "../countdowns"
 
-// Everything about a word at a glance.
+// A word at the moment it is in: new, whole and to be read; later its meaning is
+// asked; once known, the word itself, from its example. With nothing pending,
+// the ones already known. Logic.face says which; the size is always the same.
 CountdownPanel {
     id: card
     property var english: null
     readonly property var word: english?.word ?? null
+    readonly property var review: english?.review ?? null
+    readonly property var counts: review?.counts ?? null
+    readonly property string face: english?.face ?? "browse"
+    readonly property bool alone: english?.alone ?? false
+    readonly property bool whole: !!word && (face === "read" || face === "browse")
+    readonly property bool recall: !!word && face === "recall"
+    readonly property bool gap: !!word && face === "gap"
+    readonly property bool asking: recall || gap
+    readonly property bool revealed: asking && (english?.revealed ?? false)
+    readonly property bool done: face === "done"
+    readonly property string error: english?.reviewError ?? ""
+    readonly property int pending: Logic.left(counts)
+    readonly property string kind: word ? Logic.kindLabel(word.kind, Language) : ""
     readonly property real pad: 16 * unit
     width: Math.round(284 * unit)
-    height: Math.round(164 * unit)
+    height: Math.round(196 * unit)
 
     CountdownLabel {
+        objectName: "english-title"
         x: card.pad
         y: 11 * card.unit
-        text: card.word ? Logic.kindLabel(card.word.kind, Language) : ""
+        width: tabs.x - x
+        text: card.face === "read" ? card.word?.kind === "phrasal" ? Language.tr("Phrasal verb nuevo", "New phrasal verb") : Language.tr("Palabra nueva", "New word")
+            : card.alone ? card.kind
+            : card.asking ? Language.tr(card.pending === 1 ? "Queda 1" : "Quedan " + card.pending, card.pending + " left")
+            : card.pending ? card.kind : Language.tr("Al día", "All done")
         color: Theme.muted
         font.pixelSize: 11 * card.unit
     }
+    // The program chooses the view; here the user does.
     Row {
+        id: tabs
         anchors.right: parent.right
         anchors.rightMargin: 9 * card.unit
         y: 5 * card.unit
-        WidgetButton {
-            objectName: "english-previous"
-            unit: card.unit
-            symbol: "chevron_left"
-            label: Language.tr("Palabra anterior", "Previous word")
-            onClicked: card.english.turn(-1)
-        }
-        WidgetButton {
-            objectName: "english-next"
-            unit: card.unit
-            symbol: "chevron_right"
-            label: Language.tr("Otra palabra", "Another word")
-            onClicked: card.english.turn(1)
+        Repeater {
+            model: ["card", "recall", "gap"]
+            WidgetButton {
+                required property string modelData
+                readonly property bool usable: modelData === "card" ? card.whole || card.review?.mode === "read" || (card.english?.known?.length ?? 0) > 0
+                    : modelData === "recall" || !card.alone && (card.english?.gapable ?? false)
+                objectName: "english-tab-" + modelData
+                unit: card.unit
+                symbol: ({card: "style", recall: "help", gap: "space_bar"})[modelData]
+                label: ({card: Language.tr("Tarjeta", "Card"), recall: Language.tr("Repaso", "Review"), gap: Language.tr("Hueco", "Fill the gap")})[modelData]
+                primary: Logic.tabOf(card.face) === modelData
+                enabled: usable
+                opacity: usable ? 1 : .35
+                onClicked: card.english.choose(modelData)
+            }
         }
     }
+
+    // The word and what goes with it: to the left to be read, and in the middle
+    // when it is a question.
     CountdownLabel {
         objectName: "english-word"
+        visible: card.whole || card.recall
         x: card.pad
-        y: 29 * card.unit
+        y: (card.whole || card.revealed ? 36 : 62) * card.unit
         width: parent.width - 2 * x
+        horizontalAlignment: card.recall ? Text.AlignHCenter : Text.AlignLeft
         text: card.word?.word ?? ""
         font.pixelSize: 22 * card.unit
         font.weight: Font.Medium
     }
     CountdownLabel {
         objectName: "english-ipa"
+        visible: card.whole || card.recall
         x: card.pad
-        y: 58 * card.unit
+        y: (card.whole || card.revealed ? 65 : 91) * card.unit
         width: parent.width - 2 * x
+        horizontalAlignment: card.recall ? Text.AlignHCenter : Text.AlignLeft
         text: card.word?.ipa ?? ""
         color: Theme.accent
         font.pixelSize: 13 * card.unit
     }
     CountdownLabel {
         objectName: "english-meaning"
+        visible: card.whole || card.gap || card.revealed
         x: card.pad
-        y: 83 * card.unit
+        y: (card.gap ? 86 : 88) * card.unit
         width: parent.width - 2 * x
+        horizontalAlignment: card.recall ? Text.AlignHCenter : Text.AlignLeft
         text: Logic.brief(card.word?.meaning ?? "", 36)
-        font.pixelSize: 14 * card.unit
+        color: card.gap ? Theme.muted : Theme.text
+        font.pixelSize: (card.gap ? 13 : 14) * card.unit
     }
     Rectangle {
-        visible: !!card.word?.example
+        visible: card.whole && !!card.word?.example
         x: card.pad
         y: example.y + 1 * card.unit
         width: 2 * card.unit
@@ -75,10 +110,174 @@ CountdownPanel {
     }
     EnglishExample {
         id: example
-        x: card.pad + 11 * card.unit
-        y: 110 * card.unit
+        visible: card.whole || card.recall && card.revealed
+        x: card.pad + (card.whole ? 11 * card.unit : 0)
+        y: 112 * card.unit
         width: parent.width - x - card.pad
+        horizontalAlignment: card.recall ? Text.AlignHCenter : Text.AlignLeft
         entry: card.word
-        font.pixelSize: 13 * card.unit
+        font.pixelSize: (card.recall ? 12 : 13) * card.unit
+    }
+
+    // The gap: the example, the meaning, and at last the word.
+    EnglishExample {
+        objectName: "english-sentence"
+        visible: card.gap
+        x: card.pad
+        y: 40 * card.unit
+        width: parent.width - 2 * x
+        entry: card.word
+        blank: !card.revealed
+        color: Theme.text
+        font.pixelSize: 15 * card.unit
+    }
+    CountdownLabel {
+        id: answer
+        objectName: "english-answer"
+        visible: card.gap && card.revealed
+        x: card.pad
+        y: 114 * card.unit
+        width: Math.min(implicitWidth, 150 * card.unit)
+        text: card.word?.word ?? ""
+        font.pixelSize: 15 * card.unit
+        font.weight: Font.Medium
+    }
+    CountdownLabel {
+        visible: answer.visible
+        x: answer.x + answer.width + 7 * card.unit
+        anchors.baseline: answer.baseline
+        width: parent.width - x - card.pad
+        text: card.word?.ipa ?? ""
+        color: Theme.accent
+        font.pixelSize: 12 * card.unit
+    }
+
+    // -------------------------------------------------------------- buttons
+    WidgetButton {
+        objectName: "english-read"
+        visible: card.face === "read" && !!card.word
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 157 * card.unit
+        unit: card.unit
+        primary: true
+        caption: Language.tr("Leída", "Read")
+        label: Language.tr("Leída: preguntármela en unos minutos", "Read: ask me in a few minutes")
+        onClicked: card.english.markRead()
+    }
+    WidgetButton {
+        objectName: "english-reveal"
+        visible: card.asking && !card.revealed
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 157 * card.unit
+        unit: card.unit
+        caption: card.gap ? Language.tr("Descubrir", "Reveal") : Language.tr("Ver significado", "Show meaning")
+        onClicked: card.english.revealed = true
+    }
+    Row {
+        visible: card.revealed
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 149 * card.unit
+        spacing: 6 * card.unit
+        Repeater {
+            model: card.review?.choices ?? []
+            WidgetButton {
+                required property var modelData
+                objectName: "english-answer-" + modelData.rating
+                width: 60 * card.unit
+                unit: card.unit
+                primary: modelData.rating === 3
+                caption: Logic.ratingLabel(modelData.rating, Language)
+                detail: Logic.waitLabel(modelData, Language)
+                label: caption + ", " + detail
+                onClicked: card.english.mark(modelData.rating)
+            }
+        }
+    }
+    WidgetButton {
+        objectName: "english-previous"
+        visible: card.face === "browse" && !!card.word
+        x: 9 * card.unit
+        y: 157 * card.unit
+        unit: card.unit
+        symbol: "chevron_left"
+        label: Language.tr("Palabra anterior", "Previous word")
+        onClicked: card.english.turn(-1)
+    }
+    WidgetButton {
+        objectName: "english-next"
+        visible: card.face === "browse" && !!card.word
+        anchors.right: parent.right
+        anchors.rightMargin: 9 * card.unit
+        y: 157 * card.unit
+        unit: card.unit
+        symbol: "chevron_right"
+        label: Language.tr("Otra palabra", "Another word")
+        onClicked: card.english.turn(1)
+    }
+    WidgetButton {
+        objectName: "english-back"
+        visible: card.face === "browse" && !card.alone && card.pending > 0
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 157 * card.unit
+        unit: card.unit
+        caption: Language.tr("Seguir con " + card.pending, "Go on with " + card.pending)
+        onClicked: card.english.choose("")
+    }
+    CountdownLabel {
+        objectName: "english-wake"
+        visible: card.face === "browse" && !card.alone && !card.pending
+        x: 40 * card.unit
+        y: 163 * card.unit
+        width: parent.width - 2 * x
+        horizontalAlignment: Text.AlignHCenter
+        text: Logic.wakeLabel(card.review?.wake, card.english?.asked ?? 0, Language)
+        color: Theme.muted
+        font.pixelSize: 12 * card.unit
+    }
+
+    // ------------------- nothing left for now, or why nothing can be asked
+    Text {
+        visible: card.done
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 44 * card.unit
+        text: card.error ? "error" : "task_alt"
+        color: card.error ? Theme.muted : Theme.accent
+        font.family: "Material Symbols Rounded"
+        font.pixelSize: 34 * card.unit
+    }
+    Text {
+        objectName: "english-done"
+        visible: card.done
+        x: card.pad
+        y: 84 * card.unit
+        width: parent.width - 2 * x
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.Wrap
+        maximumLineCount: card.error ? 4 : 1
+        elide: Text.ElideRight
+        text: card.error || Logic.wakeLabel(card.review?.wake, card.english?.asked ?? 0, Language) || Language.tr("Al día", "All done")
+        color: Theme.text
+        font.family: Appearance.uiFont
+        font.pixelSize: (card.error ? 12 : 15) * card.unit
+    }
+    CountdownLabel {
+        visible: card.done && !card.error && !!card.counts
+        x: card.pad
+        y: 108 * card.unit
+        width: parent.width - 2 * x
+        horizontalAlignment: Text.AlignHCenter
+        text: card.counts ? Language.tr(card.counts.seen + " de " + card.counts.total + " vistas · " + card.counts.learnt + " aprendidas",
+            card.counts.seen + " of " + card.counts.total + " seen · " + card.counts.learnt + " learnt") : ""
+        color: Theme.muted
+        font.pixelSize: 12 * card.unit
+    }
+    WidgetButton {
+        objectName: "english-more"
+        visible: card.done && !card.error && !!card.counts && card.counts.seen < card.counts.total
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: 157 * card.unit
+        unit: card.unit
+        caption: Language.tr("5 palabras más", "5 more words")
+        onClicked: card.english.more()
     }
 }

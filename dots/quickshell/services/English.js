@@ -2,7 +2,8 @@
 // The vocabulary widget of the desktop: how the notes are read and which word
 // comes next. Everything here is pure; EnglishState keeps the state.
 
-var STYLES = ["card", "review", "compact", "list", "gap"];
+// The card is also the review and the gap: see `face`.
+var STYLES = ["card", "compact", "list"];
 var GROUPS = ["all", "word", "phrasal"];
 // Minutes each word stays; 0 leaves it until it is changed by hand.
 var PERIODS = [15, 30, 60, 180, 1440, 0];
@@ -17,10 +18,8 @@ function periodOf(value) { return PERIODS.indexOf(value) >= 0 ? value : 60; }
 function styleLabel(id, language) {
     return {
         card: language.tr("Tarjeta", "Card"),
-        review: language.tr("Repaso", "Review"),
         compact: language.tr("Compacta", "Compact"),
-        list: language.tr("Lista del día", "List of the day"),
-        gap: language.tr("Hueco", "Fill the gap")
+        list: language.tr("Lista del día", "List of the day")
     }[id] || id;
 }
 function groupLabel(id, language) {
@@ -95,10 +94,7 @@ function sentence(entry, color, hidden) {
     const p = entry.parts;
     return markup(p[0]) + (p[1] ? hidden ? "______" : '<font color="' + color + '">' + markup(p[1]) + "</font>" : "") + markup(p[2]);
 }
-// The ones a style can use.
-function pool(entries, group, style) {
-    return entries.filter(entry => (group === "all" || entry.kind === group) && (style !== "gap" || entry.parts[1] !== ""));
-}
+function pool(entries, group) { return entries.filter(entry => group === "all" || entry.kind === group); }
 function find(list, id) { return list.find(entry => entry.id === id) || null; }
 
 // -------------------------------------------------------------------- review
@@ -109,6 +105,22 @@ function fromCard(card) {
     entry.parts = parts(entry);
     return entry;
 }
+// What the card shows. `mode` is how the program wants the pending word ("read"
+// the first time, "recall", "gap", or "" with nothing pending), and `chosen`
+// what the user asked for instead: "card", "recall", "gap" or "".
+//   read    a new word, whole
+//   recall  the word, to remember its meaning
+//   gap     its example without it, to remember the word
+//   browse  the words already known, one by one
+//   done    nothing pending
+function face(mode, chosen, gapable, browsable) {
+    if (chosen === "card" && browsable && mode !== "read") return "browse";
+    if (!mode) return browsable && chosen !== "recall" ? "browse" : "done";
+    if (gapable && (chosen === "gap" || mode === "gap" && chosen !== "recall")) return "gap";
+    return mode === "read" && chosen !== "recall" ? "read" : "recall";
+}
+// The button of each face.
+function tabOf(face) { return {read: "card", browse: "card", gap: "gap"}[face] || "recall"; }
 function left(counts) { return counts ? counts.learning + counts.due + counts.new : 0; }
 function ratingLabel(rating, language) {
     return [language.tr("Otra vez", "Again"), language.tr("Difícil", "Hard"), language.tr("Bien", "Good"), language.tr("Fácil", "Easy")][rating - 1] || "";
@@ -192,7 +204,6 @@ function daily(state, list, today, renew, random) {
 // another one when its time is over.
 function settle(state, list, style, period, now, today, random) {
     if (!list.length) return state;
-    if (style === "review") return state;  // FlashcardsState
     if (style === "list")
         return daily(state, list, today, false, random);
     if (!find(list, state.trail[state.at]))

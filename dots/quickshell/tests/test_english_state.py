@@ -53,6 +53,7 @@ TestCase {
         compare(service.message, "");
     }
     function test_a_word_and_the_next() {
+        service.options = {style: "compact"};
         start();
         compare(service.words.length, 4);
         const first = service.word.id;
@@ -71,10 +72,10 @@ TestCase {
         compare(note.saved, "## Words\nz = 9");
     }
     function test_styles_and_groups() {
+        service.options = {style: "compact", group: "word"};
         start();
-        service.options = {style: "gap", group: "word"};
-        compare(service.words.map(e => e.id), ["a", "b"]);
-        verify(["a", "b"].includes(service.word.id));
+        compare(service.words.map(e => e.id), ["a", "b", "c"]);
+        verify(["a", "b", "c"].includes(service.word.id));
         service.options = {style: "list"};
         compare(service.daily.length, 3);
         service.turn(-1);
@@ -100,11 +101,14 @@ TestCase {
         wait(1);
     }
     function test_review() {
+        service.options = {style: "compact", group: "word"};
         start();
         verify(!worker.running);
-        service.options = {style: "review", group: "word"};
+        service.options = {style: "card", group: "word"};
         compare(asked(), "next --extra 0 --kind word");
         compare(service.word, null);
+        // The words of the trail are for the other styles.
+        const trail = storage.saved;
         reply("x");
         compare([service.word.id, service.word.word, service.review.counts.new], ["x", "x!", 1]);
         service.turn(1);
@@ -131,10 +135,81 @@ TestCase {
         service.more();
         compare(asked(), "next --extra 5 --kind word");
         reply("");
+        compare(storage.saved, trail);
+    }
+    readonly property var known: ["p", "q", "r"].map(id => ({id: id, kind: "word", front: id, back: "m"}))
+    function test_a_word_from_the_first_time_to_the_gap() {
+        start();
+        reply("x", {mode: "read", card: {id: "x", kind: "word", front: "hint", back: "m", example: "Give me a hint."}});
+        compare([service.face, service.word.word], ["read", "hint"]);
+        // It only leaves when it is read.
+        service.turn(1);
+        compare(service.word.word, "hint");
+        service.choose("recall");
+        compare(service.face, "recall");
+        service.revealed = true;
+        service.choose("card");
+        compare([service.face, service.revealed], ["read", false]);
+        service.markRead();
+        compare(asked(), "read x --extra 0");
+        service.markRead();
+        reply("y", {mode: "gap", browse: known, card: {id: "y", kind: "word", front: "hue", back: "m", example: "An orange hue."}});
+        compare([service.face, service.word.word], ["gap", "hue"]);
+        service.choose("recall");
+        compare(service.face, "recall");
+        service.mark(3);
+        // What was chosen was for that word.
+        reply("z", {mode: "gap", card: {id: "z", kind: "word", front: "hint", back: "m", example: "Give me a hint."}});
+        compare([service.face, service.chosen], ["gap", ""]);
+        service.mark(3);
+        reply("w", {mode: "gap"});
+        compare(service.face, "recall");
+    }
+    function test_looking_through_the_known_ones() {
+        start();
+        const now = Date.now();
+        reply("x", {mode: "recall", browse: known, wake: null});
+        service.choose("card");
+        compare([service.face, service.word.word], ["browse", "p"]);
+        service.turn(1);
+        service.turn(1);
+        compare(service.word.word, "r");
+        service.renew();
+        compare(service.word.word, "p");
+        service.turn(-1);
+        compare(service.word.word, "r");
+        // The review is not forgotten behind it.
+        service.tick(now + 60000);
+        compare(service.face, "browse");
+        service.tick(now + 11 * 60000);
+        compare([service.face, service.word.id], ["recall", "x"]);
+        reply("x", {mode: "recall", browse: known});
+        service.mark(3);
+        reply("", {browse: known, wake: now + 1e9});
+        compare([service.face, service.word.word], ["browse", "r"]);
+        // They change by themselves only when it is time.
+        service.tick(Date.now() + 1000);
+        compare(service.word.word, "r");
+        service.tick(Date.now() + 62 * 60000);
+        compare(service.word.word, "p");
+        service.choose("recall");
+        compare([service.face, service.word], ["done", null]);
+    }
+    function test_an_order_that_fails_does_not_take_the_card_away() {
+        start();
+        reply("x", {mode: "recall"});
+        service.undo();
+        worker.stdout.give('{"error":"nothing to undo"}');
+        worker.running = false;
+        worker.exited(0, 0);
+        wait(1);
+        compare([service.face, service.reviewError], ["recall", ""]);
+        compare(asked(), "next --extra 0");
+        reply("x", {mode: "recall"});
+        verify(!worker.running);
     }
     function test_review_looks_again_when_there_may_be_something() {
         start();
-        service.options = {style: "review"};
         const now = Date.now();
         reply("", {wake: now + 90000});
         cards.check(now + 60000);
@@ -154,21 +229,28 @@ TestCase {
         cards.check(now + 60 * 60000);
         verify(!worker.running);
     }
-    function test_review_says_what_is_wrong() {
+    function test_without_the_program_there_are_still_words() {
         start();
-        service.options = {style: "review"};
+        compare(service.word, null);
         worker.stdout.give('{"missing":true}');
-        verify(service.reviewError.startsWith("The flashcards program is missing") && service.message === service.reviewError);
+        verify(service.alone && service.reviewError.startsWith("The flashcards program is missing"));
+        compare([service.face, service.message], ["browse", ""]);
+        const first = service.word.id;
+        service.turn(1);
+        verify(service.word.id !== first);
+        service.turn(-1);
+        compare(service.word.id, first);
+        service.choose("recall");
+        compare([service.face, service.word], ["done", null]);
         worker.stdout.give('{"error":"no"}');
         compare(service.reviewError, "no");
         worker.stdout.give("");
         verify(service.reviewError.length > 0);
-        reply("x");
-        compare([service.reviewError, service.message], ["", ""]);
-        service.options = {};
-        compare(service.message, "");
+        reply("x", {mode: "recall"});
+        compare([service.reviewError, service.alone, service.face], ["", false, "recall"]);
     }
     function test_it_goes_on_after_a_restart() {
+        service.options = {style: "compact"};
         storage.saved = JSON.stringify({trail: ["a", "b"], at: 1, since: Date.now()});
         storage.loaded();
         service.wanted = true;
@@ -182,6 +264,7 @@ TestCase {
         compare(service.word.id, "a");
     }
     function test_nothing_to_show_says_why() {
+        service.options = {style: "compact"};
         storage.loadFailed(2);
         service.wanted = true;
         note.loadFailed(2);

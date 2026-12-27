@@ -53,10 +53,12 @@ SettingsPage {
             }
         }
         SettingsRow {
-            visible: page.english?.look === "review" && !!page.english.review
+            visible: page.english?.look === "card" && !!(page.english.review || page.english.reviewError)
             title: Language.tr("Palabras nuevas al día", "New words a day")
-            detail: Language.tr("Las que ya has visto vuelven solas, justo antes de que las olvides", "The ones already seen come back by themselves, just before you forget them")
+            // Without the program the card only shows words, and here is why.
+            detail: page.english?.reviewError || Language.tr("Las que ya has visto vuelven solas, justo antes de que las olvides", "The ones already seen come back by themselves, just before you forget them")
             SettingsCombo {
+                visible: !page.english?.reviewError
                 objectName: "english-new"
                 options: {
                     const own = page.english?.review?.settings?.new ?? 5;
@@ -68,10 +70,11 @@ SettingsPage {
             }
         }
         SettingsRow {
-            // The review goes at the user's pace, and the list lasts a day.
-            visible: !["review", "list"].includes(page.english?.look ?? "")
+            // The list lasts a day.
+            visible: page.english?.look !== "list"
             title: Language.tr("Cambiar de palabra", "Change the word")
-            detail: Language.tr("Ninguna se repite hasta que han salido todas", "None comes back until all have appeared")
+            detail: page.english?.look === "card" && !page.english.reviewError ? Language.tr("Al hojear las que ya conoces; lo que se pregunta espera a tu respuesta", "While looking through the ones you know; what is asked waits for your answer")
+                : Language.tr("Ninguna se repite hasta que han salido todas", "None comes back until all have appeared")
             SettingsCombo {
                 objectName: "english-period"
                 options: page.choices(Logic.PERIODS, Logic.periodLabel)
