@@ -21,5 +21,9 @@ DesktopWidget {
         look: widget.english?.look ?? ""
         english: widget.english
         unit: widget.unit
+        onChoosing: item => {
+            const p = item.mapToItem(widget.board, 0, item.height + 2 * widget.unit);
+            widget.board.menuRequested("english-lists", p.x, p.y);
+        }
     }
 }

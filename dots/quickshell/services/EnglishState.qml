@@ -6,8 +6,8 @@ import "English.js" as Logic
 import "TickTickAgenda.js" as Agenda
 
 // The words of the vocabulary widget, one state for every monitor. They come
-// from a note of the user, which is only read; what was seen and reviewed is
-// kept apart.
+// from a note of the user, one for each language, which is only read; what was
+// seen and reviewed is kept apart.
 Scope {
     id: english
 
@@ -15,13 +15,23 @@ Scope {
     property var options: ({})
     property bool wanted: false
     readonly property string look: Logic.styleOf(options.style)
-    readonly property string group: Logic.groupOf(options.group)
+    // Only some languages have phrasal verbs.
+    readonly property bool mixed: entries.some(entry => entry.kind === "phrasal")
+    readonly property string group: !read || mixed ? Logic.groupOf(options.group) : "all"
     readonly property int period: Logic.periodOf(options.period)
     readonly property string home: Quickshell.env("HOME") || ""
     readonly property string file: (typeof options.file === "string" && options.file || "~/Home/English Words.md").replace(/^~(?=\/)/, home)
-    readonly property string shownFile: file.startsWith(home + "/") ? "~" + file.slice(home.length) : file
+    readonly property string shownFile: shorten(file)
+    // The notes to choose from, {name, file, chosen, left}, when there are several.
+    readonly property var lists: flashcards.lists.length < 2 ? [] : flashcards.lists.map(list => {
+        const chosen = list.path === file;
+        return {name: list.name, file: shorten(list.path), chosen: chosen, left: Logic.left(chosen && review && look === "card" ? review.counts : list.counts)};
+    })
+    readonly property string list: lists.find(list => list.chosen)?.name ?? ""
 
     property var entries: []
+    // The note they are from.
+    property string source: ""
     // The note was read, or tried to.
     property bool read: false
     property bool missing: false
@@ -29,7 +39,10 @@ Scope {
     readonly property string message: !read ? "" : missing ? Language.tr("No se encuentra ", "Cannot find ") + shownFile
         : words.length ? "" : Language.tr("No hay filas «palabra = significado, e.g. ejemplo» que mostrar en ", "No rows “word = meaning, e.g. example” to show in ") + shownFile
 
-    property var memory: Logic.restore(null)
+    // By note, to go on where each one was left.
+    property var memories: ({})
+    readonly property var blank: Logic.restore(null)
+    readonly property var memory: memories[source] ?? blank
     property bool ready: false
     property string today: Agenda.key(new Date())
     // The card goes with the reviews. Without the program it only shows words,
@@ -67,6 +80,11 @@ Scope {
         open = 0;
         settle();
     }
+    onFileChanged: {
+        chosen = browsed = "";
+        revealed = false;
+        open = 0;
+    }
     onWordsChanged: settle()
     onPeriodChanged: settle()
     onWantedChanged: settle()
@@ -74,9 +92,10 @@ Scope {
     function store(state) {
         if (state === memory)
             return;
-        memory = state;
-        storage.setText(JSON.stringify(state, null, 2));
+        memories = Object.assign({}, memories, {[source]: state});
+        storage.setText(JSON.stringify({notes: memories}, null, 2));
     }
+    function shorten(path) { return path.startsWith(home + "/") ? "~" + path.slice(home.length) : path; }
     function settle() {
         if (!ready || !wanted || look !== "list" && !random)
             return;
@@ -145,7 +164,7 @@ Scope {
     FlashcardsState {
         id: flashcards
         property string last: ""
-        wanted: english.wanted && english.look === "card"
+        wanted: english.wanted
         file: english.file
         group: english.group
         held: english.revealed
@@ -165,6 +184,7 @@ Scope {
         onFileChanged: reload()
         onLoaded: {
             english.missing = false;
+            english.source = english.file;
             english.entries = Logic.parse(text());
             // The first time they are asked for anyway.
             if (english.read)
@@ -175,6 +195,7 @@ Scope {
             if (!path)
                 return;
             english.missing = true;
+            english.source = english.file;
             english.entries = [];
             english.read = true;
         }
@@ -188,7 +209,7 @@ Scope {
             if (english.ready)
                 return;
             try {
-                english.memory = Logic.restore(JSON.parse(text()));
+                english.memories = Logic.restoreNotes(JSON.parse(text()), english.file);
             } catch (e) {}
             english.ready = true;
             english.settle();
@@ -215,7 +236,7 @@ Scope {
         function previous(): void { english.turn(-1); }
         function undo(): void { english.undo(); }
         function status(): string {
-            return JSON.stringify({style: english.look, face: english.face, group: english.group, period: english.period, words: english.words.length,
+            return JSON.stringify({list: english.list, lists: english.lists, style: english.look, face: english.face, group: english.group, period: english.period, words: english.words.length,
                 word: english.word?.word ?? "", daily: english.daily.map(entry => entry.word), review: english.review?.counts ?? null, message: english.message});
         }
     }

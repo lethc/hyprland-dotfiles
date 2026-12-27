@@ -24,6 +24,8 @@ TestCase {
         compare([list[0].ipa, list[0].meaning, list[0].example], ["/ˈwɒb.əl.i/", "tambaleante / inestable", "This table is a bit wobbly."]);
         compare([list[1].ipa, list[1].meaning, list[1].example], ["", "cerca", ""]);
         compare(English.parse(""), []);
+        compare(English.parse("# palabras\na = no\n## Palabras nuevas\nargüir (/aɾˈɡwiɾ/) = alegar, e.g. Va a argüir.\n### Español de Argentina\nb = no").map(e => [e.word, e.ipa, e.parts[1]]),
+            [["argüir", "/aɾˈɡwiɾ/", "argüir"]]);
         compare([English.pool(list, "phrasal").length, English.pool(list, "all").length], [2, 5]);
     }
     function test_the_word_in_its_example_data() {
@@ -34,6 +36,7 @@ TestCase {
             {tag: "phrasal", word: "to swap out", example: "I swapped out it", parts: ["I ", "swapped out", " it"]},
             {tag: "split", word: "to swap out", example: "Swap the battery out now", parts: ["", "Swap the battery out", " now"]},
             {tag: "dots", word: "a.k.a", example: "Parker, a.k.a. Spider", parts: ["Parker, ", "a.k.a", ". Spider"]},
+            {tag: "accents", word: "ser", example: "Será o ser", parts: ["Será o ", "ser", ""]},
             {tag: "absent", word: "aphorism", example: "Do not fix it", parts: ["Do not fix it", "", ""]}
         ];
     }
@@ -45,6 +48,7 @@ TestCase {
         compare(English.brief("pista / indirecta", 36), "pista / indirecta");
         compare(English.brief("impávido (not intimidated or discouraged by difficulty)", 36), "impávido");
         compare(English.brief("uno muy muy largo / y otro muy muy largo", 36), "uno muy muy largo");
+        verify(!English.long("impávido (not intimidated or discouraged by difficulty)") && English.long("comportamiento exagerado y afectado para llamar la atención"));
         compare(English.PERIODS.map(m => English.periodLabel(m, es)), ["Cada 15 min", "Cada 30 min", "Cada hora", "Cada 3 horas", "Cada día", "Solo a mano"]);
         // The styles that the card took in.
         compare(["review", "gap"].map(English.styleOf), ["card", "card"]);

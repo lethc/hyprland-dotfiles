@@ -20,7 +20,7 @@ function title(id, language) {
         week: language.tr("Semana", "Week"),
         progress: language.tr("Progreso", "Progress"),
         focus: language.tr("Enfoque", "Focus"),
-        english: language.tr("Inglés", "English")
+        english: language.tr("Vocabulario", "Vocabulary")
     }[id] || id;
 }
 // What each one shows, for Settings.
@@ -33,7 +33,7 @@ function detail(id, language) {
         week: language.tr("Qué días vienen cargados y lo próximo", "Which days are busy and what comes next"),
         progress: language.tr("Cuántas tareas terminaste cada día", "How many tasks you finished each day"),
         focus: language.tr("Un temporizador de sesiones y descansos, ligado a una tarea", "A timer of sessions and rests, linked to a task"),
-        english: language.tr("Palabras y phrasal verbs de tus apuntes, con su pronunciación y un ejemplo", "Words and phrasal verbs from your notes, with their pronunciation and an example")
+        english: language.tr("Las palabras de tus apuntes en cada idioma, con su pronunciación y un ejemplo", "The words from your notes in each language, with their pronunciation and an example")
     }[id] || "";
 }
 function orderOf(value) {

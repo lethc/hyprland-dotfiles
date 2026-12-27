@@ -18,11 +18,11 @@ SettingsPage {
     function set(patch) { desktopFiles.updateWidget("english", patch); }
 
     SettingsGroup {
-        title: Language.tr("Inglés", "English")
+        title: Language.tr("Vocabulario", "Vocabulary")
         SettingsRow {
-            title: Language.tr("Widget de inglés", "English widget")
+            title: Language.tr("Widget de vocabulario", "Vocabulary widget")
             detail: page.desktopOff ? Language.tr("Activa antes el widget de escritorio, en Escritorio", "Turn on the desktop widget first, in Desktop")
-                : Language.tr("Palabras y phrasal verbs de tus apuntes, sobre el fondo de pantalla", "Words and phrasal verbs from your notes, over the wallpaper")
+                : Language.tr("Las palabras de tus apuntes en cada idioma, sobre el fondo de pantalla", "The words from your notes in each language, over the wallpaper")
             DesktopSwitch {
                 objectName: "english-switch"
                 anchors.verticalCenter: parent.verticalCenter
@@ -32,7 +32,7 @@ SettingsPage {
                     page.desktopFiles.setWidgetEnabled("english", checked);
                     checked = Qt.binding(() => page.shown);
                 }
-                Accessible.name: Language.tr("Widget de inglés", "English widget")
+                Accessible.name: Language.tr("Widget de vocabulario", "Vocabulary widget")
             }
         }
         EnglishStyles {
@@ -44,6 +44,7 @@ SettingsPage {
         visible: page.shown
         title: Language.tr("Palabras", "Words")
         SettingsRow {
+            visible: page.english?.mixed ?? false
             title: Language.tr("Qué mostrar", "What to show")
             SettingsCombo {
                 objectName: "english-group"
@@ -86,7 +87,7 @@ SettingsPage {
     SettingsGroup {
         visible: page.shown
         title: Language.tr("Apuntes", "Notes")
-        detail: Language.tr("Una fila por palabra, bajo «## Single Words» o «## Phrasal Verbs»: word (/ipa/) = significado, e.g. ejemplo", "One row per word, under “## Single Words” or “## Phrasal Verbs”: word (/ipa/) = meaning, e.g. example")
+        detail: Language.tr("Una fila por palabra, bajo «## Palabras», «## Single Words» o «## Phrasal Verbs»: palabra (/ipa/) = significado, e.g. ejemplo", "One row per word, under “## Words” or “## Phrasal Verbs”: word (/ipa/) = meaning, e.g. example")
         SettingsRow {
             title: Language.tr("Archivo", "File")
             detail: page.english?.message || Language.tr((page.english?.words.length ?? 0) + " para mostrar; los cambios se ven al guardarlo", (page.english?.words.length ?? 0) + " to show; changes appear when it is saved")

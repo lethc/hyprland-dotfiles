@@ -100,16 +100,23 @@ QtObject {
             rows.splice(1, 0, {text: Language.tr("Terminar", "Stop"), icon: "stop", run: () => focus.stop()});
         return rows;
     }
+    // The languages, each with what it has to review.
+    function englishLists() {
+        return (store.english?.lists ?? []).map(list => ({text: list.name, checked: list.chosen, shortcut: list.left ? String(list.left) : "",
+            run: () => store.updateWidget("english", {file: list.file})}));
+    }
     function englishRows() {
         const english = store.english;
         const choices = (list, label, value, key) => list.map(id => ({text: label(id, Language), checked: value === id,
             run: () => store.updateWidget("english", {[key]: id})}));
-        return [
+        const lists = englishLists();
+        return [].concat(lists.length > 1 ? {text: Language.tr("Idioma", "Language"), icon: "translate", children: lists} : [],
             {text: Language.tr("Estilo", "Style"), icon: "style", children: choices(English.STYLES, English.styleLabel, english.look, "style")},
-            {text: Language.tr("Qué mostrar", "What to show"), icon: "checklist", children: choices(English.GROUPS, English.groupLabel, english.group, "group")}
-        ];
+            english.mixed ? {text: Language.tr("Qué mostrar", "What to show"), icon: "checklist", children: choices(English.GROUPS, English.groupLabel, english.group, "group")} : []);
     }
     function widgetRows(id) {
+        if (id === "english-lists")
+            return englishLists();
         const own = id === "countdowns" ? countdownRows()
             : id === "focus" ? focusRows()
             : id === "english" ? englishRows()

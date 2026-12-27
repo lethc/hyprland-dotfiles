@@ -209,7 +209,7 @@ TestCase {
         rows[rows.length - 1].run();
         verify(!store.widgetEnabled("countdowns"));
         const entries = menus.desktopRows(null).find(row => row.text === "Widgets").children;
-        compare(entries.map(row => row.text), ["Countdowns", "Now", "Today", "Habits", "Week", "Progress", "Focus", "English"]);
+        compare(entries.map(row => row.text), ["Countdowns", "Now", "Today", "Habits", "Week", "Progress", "Focus", "Vocabulary"]);
         verify(!entries[0].checked && entries[1].checked);
         entries[0].run();
         verify(store.widgetEnabled("countdowns"));
@@ -295,6 +295,9 @@ TestCase {
         id: english
         property string look: "card"
         property string group: "all"
+        property bool mixed: true
+        property var lists: []
+        readonly property string list: lists.find(l => l.chosen)?.name ?? ""
         property var words: English.parse("## Words\nwobbly (/w/) = tambaleante, e.g. A bit wobbly.\nhint (/h/) = pista, e.g. Give me a hint.\nswamp = pantano, e.g. In that swamp.")
         property var word: words[0]
         property string face: "browse"
@@ -421,6 +424,70 @@ TestCase {
         verify(!menu.some(row => row.text === "Open TickTick"));
         english.words = [];
         verify(!widget.visible);
+    }
+    function test_choosing_the_language() {
+        const words = English.parse("## Palabras\npusilánime (/pu.siˈla.ni.me/) = adj. Dicho de una persona: Falta de ánimo y valor para tomar decisiones o afrontar situaciones comprometidas, e.g. Fue tan pusilánime que no se atrevió a defender a su amigo.\nescampar (/es.kamˈpaɾ/) = dejar de llover, e.g. Va a escampar.");
+        const before = {words: english.words, word: english.word, review: english.review, face: english.face, look: english.look, alone: english.alone, reviewError: english.reviewError};
+        english.words = words;
+        english.word = words[0];
+        english.alone = false;
+        english.reviewError = "";
+        english.review = {counts: {total: 9, seen: 4, learnt: 1, learning: 0, due: 0, new: 3, today: 0}, wake: null, choices: [{rating: 3, minutes: 0, days: 2}]};
+        english.face = "browse";
+        english.look = "card";
+        store.english = english;
+        wait(30);
+        const widget = findChild(desk, "desktop-english"), part = name => findChild(widget, "english-" + name);
+        // With only one there is nothing to choose.
+        verify(widget.visible && !part("picker").visible);
+        compare(part("title").x, 16);
+        verify(!menus.widgetRows("english").some(row => row.text === "Language"));
+        english.lists = [{name: "Inglés", file: "~/En.md", chosen: false, left: 5}, {name: "Español", file: "~/Es.md", chosen: true, left: 3}];
+        wait(30);
+        const clear = () => {
+            const title = part("title"), picker = part("picker"), end = title.x + Math.min(title.width, title.implicitWidth);
+            return picker.visible && title.x > picker.x + picker.width && title.implicitWidth <= title.width + 1 && end < widget.width - 80;
+        };
+        verify(clear() && part("others").visible);
+        compare(part("picker").Accessible.name, "Language: Español");
+        // A long definition is whole, and nothing goes over the buttons.
+        const meaning = part("meaning");
+        for (const [face, shown] of [["browse", false], ["recall", true], ["gap", false], ["gap", true]]) {
+            english.face = face;
+            english.revealed = shown;
+            wait(30);
+            verify(clear(), face);
+            const sentence = part("sentence");
+            verify(face !== "gap" || sentence.y + sentence.contentHeight <= meaning.y + 1, "sentence " + sentence.contentHeight);
+            verify(!meaning.truncated || face === "gap", face);
+            verify(meaning.y + meaning.contentHeight < (face === "gap" ? 113 : 147), face + " " + meaning.contentHeight);
+        }
+        english.revealed = false;
+        let asked = null;
+        const heard = (id, x, y) => asked = [id, x, y];
+        desk.widgetMenuRequested.connect(heard);
+        for (const [look, name] of [["card", "picker"], ["list", "picker"], ["compact", "lists"]]) {
+            english.look = look;
+            wait(30);
+            asked = null;
+            const item = part(name), p = item.mapToItem(desk, 0, item.height);
+            mouseClick(item);
+            compare(asked[0], "english-lists", look);
+            verify(Math.abs(asked[1] - p.x) < 2 && asked[2] >= p.y && asked[2] < p.y + 6, look);
+        }
+        desk.widgetMenuRequested.disconnect(heard);
+        store.patches = {};
+        const rows = menus.widgetRows("english-lists");
+        compare(rows.map(row => [row.text, row.checked, row.shortcut]), [["Inglés", false, "5"], ["Español", true, "3"]]);
+        rows[0].run();
+        compare(store.patches, {english: {file: "~/En.md"}});
+        english.mixed = false;
+        const menu = menus.widgetRows("english");
+        compare([menu[0].text, menu[0].children.length], ["Language", 2]);
+        verify(!menu.some(row => row.text === "What to show"));
+        english.mixed = true;
+        english.lists = [];
+        Object.assign(english, before);
     }
     function test_focus_buttons_and_task() {
         timer.calls = [];

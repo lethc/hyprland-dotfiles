@@ -46,7 +46,7 @@ function parse(text) {
     for (const raw of String(text || "").split(/\r?\n/)) {
         const line = raw.trim();
         if (/^#/.test(line)) {
-            kind = /phrasal/i.test(line) ? "phrasal" : /\bwords?\b/i.test(line) && /^##/.test(line) ? "word" : "";
+            kind = !/^##/.test(line) ? "" : /phrasal/i.test(line) ? "phrasal" : /\b(words?|palabras?|vocabulary|vocabulario)\b/i.test(line) ? "word" : "";
             continue;
         }
         const row = kind && /^(.+?)(?:\s*\(\/([^\/]+)\/\))?\s*=\s*(.*)$/.exec(line);
@@ -66,10 +66,11 @@ function parse(text) {
 function escaped(text) { return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 // The example around the word: [before, word, after]; the word is "" when the
 // example does not have it. "to swap out" is found in "I swapped out".
+var LETTER = "A-Za-z\\u00C0-\\u024F";
 function parts(entry) {
     const words = entry.word.replace(/^to\s+/i, "").replace(/\s*(\.\.\.|…)$/, "").split(/\s+/);
-    const whole = body => new RegExp("(^|[^A-Za-z])(" + body + ")(?![A-Za-z])", "i");
-    const stem = escaped(words[0].replace(/[ey]$/i, "")) + "[a-z]{0,4}", rest = words.slice(1).map(escaped);
+    const whole = body => new RegExp("(^|[^" + LETTER + "])(" + body + ")(?![" + LETTER + "])", "i");
+    const stem = escaped(words[0].replace(/[ey]$/i, "")) + "[" + LETTER + "]{0,4}", rest = words.slice(1).map(escaped);
     const tries = [words.map(escaped).join("\\s+"), [stem].concat(rest).join("\\s+")];
     // The verb and its particle may have something in between.
     if (rest.length) tries.push(stem + "\\s+(?:\\S+\\s+){1,3}?" + rest.join("\\s+"));
@@ -88,6 +89,8 @@ function brief(meaning, most) {
     const plain = meaning.replace(/\s*\([^)]*\)/g, "").trim() || meaning;
     return plain.length <= most ? plain : plain.split(" / ")[0];
 }
+// A definition, that not even so fits in a line and is shown whole.
+function long(meaning) { return brief(meaning, 36).length > 40; }
 function markup(text) { return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 function sentence(entry, color, hidden) {
     if (!entry) return "";
@@ -157,6 +160,14 @@ function restore(data) {
         since: d.since > 0 ? d.since : 0,
         day: {date: typeof day.date === "string" ? day.date : "", ids: strings(day.ids), past: strings(day.past)}
     };
+}
+// Each note has its own words, so also its own state: {note: state}. Before
+// there was only one, of the note in use.
+function restoreNotes(data, note) {
+    const notes = data && typeof data === "object" ? data.notes : null, all = {};
+    if (!notes || typeof notes !== "object") return {[note]: restore(data)};
+    for (const key in notes) all[key] = restore(notes[key]);
+    return all;
 }
 function any(list, random) { return list[Math.min(list.length - 1, Math.floor(random() * list.length))]; }
 function change(state, patch) { return Object.assign({}, state, patch); }

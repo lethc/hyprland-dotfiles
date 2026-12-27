@@ -57,7 +57,7 @@ TestCase {
         start();
         compare(service.words.length, 4);
         const first = service.word.id;
-        compare(JSON.parse(storage.saved).trail, [first]);
+        compare(JSON.parse(storage.saved).notes["/home/me/Home/English Words.md"].trail, [first]);
         service.revealed = true;
         service.turn(1);
         verify(service.word.id !== first && !service.revealed);
@@ -95,7 +95,7 @@ TestCase {
     }
     function reply(id, more) {
         const card = id ? {id: id, kind: "word", front: id + "!", back: "m", ipa: "", example: ""} : null;
-        worker.stdout.give(JSON.stringify(Object.assign({card: card, choices: [], counts: {new: 1}, wake: null}, more)));
+        worker.stdout.give(JSON.stringify(Object.assign({card: card, choices: [], counts: {learning: 0, due: 0, new: 1}, wake: null}, more)));
         worker.running = false;
         worker.exited(0, 0);
         wait(1);
@@ -103,9 +103,12 @@ TestCase {
     function test_review() {
         service.options = {style: "compact", group: "word"};
         start();
-        verify(!worker.running);
-        service.options = {style: "card", group: "word"};
+        // The other styles only want to know which languages there are.
         compare(asked(), "next --extra 0 --kind word");
+        reply("o");
+        compare(service.face, "");
+        service.options = {style: "card", group: "word"};
+        cards.reply = null;
         compare(service.word, null);
         // The words of the trail are for the other styles.
         const trail = storage.saved;
@@ -207,6 +210,58 @@ TestCase {
         compare(service.word.word, "p");
         service.choose("recall");
         compare([service.face, service.word], ["done", null]);
+    }
+    readonly property var both: [["English", "/home/me/Home/English Words.md", 2], ["Español", "/home/me/Home/Es.md", 5]]
+        .map(row => ({name: row[0], path: row[1], counts: {learning: 0, due: 0, new: row[2]}}))
+    function test_from_one_language_to_another() {
+        service.options = {group: "word"};
+        start();
+        reply("x", {mode: "recall", lists: both.slice(0, 1)});
+        compare([service.lists.length, service.list], [0, ""]);
+        cards.refresh();
+        reply("x", {mode: "recall", lists: both, browse: known});
+        // What is left of the one in use is what its card says.
+        compare([service.list, service.lists.map(l => l.left)], ["English", [1, 5]]);
+        service.choose("card");
+        service.turn(1);
+        service.options = {group: "word", file: service.lists[1].file};
+        compare([service.list, note.path, service.chosen], ["Español", "/home/me/Home/Es.md", ""]);
+        // The card in sight waits for the other, and cannot be answered.
+        compare(service.word.id, "x");
+        compare(worker.command.slice(4, 8), ["next", "--json", "--list", "/home/me/Home/Es.md"]);
+        service.mark(3);
+        note.saved = "## Palabras nuevas\nescampar = dejar de llover, e.g. Va a escampar.";
+        note.loaded();
+        compare([service.group, service.mixed, service.words.length], ["all", false, 1]);
+        reply("e", {mode: "read", lists: both});
+        compare([service.word.id, service.face], ["e", "read"]);
+        // An answer for a note that is no longer the chosen one is not shown.
+        cards.refresh();
+        service.options = {};
+        reply("late");
+        compare(service.word.id, "e");
+        verify(worker.running);
+        compare(worker.command[7], "/home/me/Home/English Words.md");
+        worker.stdout.give('{"error":"no"}');
+        verify(service.alone);
+        compare(service.review, null);
+    }
+    function test_each_language_goes_on_where_it_was() {
+        service.options = {style: "list"};
+        start();
+        const english = service.daily.map(e => e.id);
+        service.open = 1;
+        service.options = {style: "list", file: "~/Es.md"};
+        note.saved = "## Palabras\np = 1\nq = 2\nr = 3\ns = 4";
+        note.loaded();
+        const other = service.daily.map(e => e.id);
+        compare([other.length, service.open], [3, 0]);
+        verify(!other.includes(english[0]));
+        service.options = {style: "list"};
+        note.saved = notes;
+        note.loaded();
+        compare(service.daily.map(e => e.id), english);
+        compare(Object.keys(JSON.parse(storage.saved).notes), ["/home/me/Home/English Words.md", "/home/me/Es.md"]);
     }
     function test_an_order_that_fails_does_not_take_the_card_away() {
         start();

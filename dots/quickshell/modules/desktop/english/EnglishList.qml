@@ -12,6 +12,7 @@ CountdownPanel {
     readonly property var words: english?.daily ?? []
     readonly property int open: Math.min(english?.open ?? 0, Math.max(0, words.length - 1))
     readonly property real pad: 16 * unit
+    signal choosing(var item)
     width: Math.round(284 * unit)
     height: Math.round((48 + 56 + 27 * Math.max(1, words.length)) * unit)
 
@@ -24,8 +25,18 @@ CountdownPanel {
         id: header
         width: parent.width
         unit: list.unit
-        title: Language.tr("Inglés", "English")
+        title: picker.visible ? "" : Language.tr("Vocabulario", "Vocabulary")
         count: Language.tr(list.words.length + " para hoy", list.words.length + " for today")
+    }
+    EnglishPicker {
+        id: picker
+        x: list.pad - 7 * list.unit
+        anchors.verticalCenter: header.verticalCenter
+        anchors.verticalCenterOffset: 2 * list.unit
+        unit: list.unit
+        size: 15
+        english: list.english
+        onClicked: list.choosing(picker)
     }
     Column {
         id: rows
@@ -38,6 +49,9 @@ CountdownPanel {
                 required property var modelData
                 required property int index
                 readonly property bool opened: index === list.open
+                // Open, a definition takes the place of the example, and the
+                // pronunciation goes beside the word.
+                readonly property bool long: opened && Logic.long(modelData.meaning)
                 objectName: "english-row"
                 width: list.width
                 height: (opened ? 83 : 27) * list.unit
@@ -58,19 +72,22 @@ CountdownPanel {
                     anchors.rightMargin: list.pad
                     anchors.baseline: name.baseline
                     width: Math.min(implicitWidth, row.width - name.x - name.width - list.pad - 8 * list.unit)
-                    text: Logic.brief(row.modelData.meaning, 18)
-                    color: row.opened ? Theme.text : Theme.muted
+                    text: row.long ? row.modelData.ipa : Logic.brief(row.modelData.meaning, 18)
+                    color: row.long ? Theme.accent : row.opened ? Theme.text : Theme.muted
                     font.pixelSize: 12 * list.unit
                 }
                 CountdownLabel {
                     x: list.pad
                     y: 25 * list.unit
                     width: parent.width - 2 * x
-                    text: row.modelData.ipa
-                    color: Theme.accent
+                    text: row.long ? row.modelData.meaning : row.modelData.ipa
+                    wrapMode: row.long ? Text.Wrap : Text.NoWrap
+                    maximumLineCount: row.long ? 3 : 1
+                    color: row.long ? Theme.text : Theme.accent
                     font.pixelSize: 12 * list.unit
                 }
                 EnglishExample {
+                    visible: !row.long
                     x: list.pad
                     y: 43 * list.unit
                     width: parent.width - 2 * x

@@ -16,6 +16,10 @@ Scope {
     // The answer of the card in sight is shown: it must not change meanwhile.
     property bool held: false
     property var reply: null
+    // The note it is about: while another one is asked for, it stays in sight.
+    property string source: ""
+    // Every word list of the notes, with its counts.
+    property var lists: []
     property string error: ""
     readonly property bool busy: worker.running
     readonly property var word: Logic.fromCard(reply?.card ?? null)
@@ -28,7 +32,6 @@ Scope {
     onWantedChanged: refresh()
     onGroupChanged: refresh()
     onFileChanged: {
-        reply = null;
         extra = 0;
         refresh();
     }
@@ -83,18 +86,26 @@ Scope {
         }
     }
     function read(text) {
+        const about = worker.command[worker.command.indexOf("--list") + 1];
+        // Another note was chosen meanwhile, and it is asked for next.
+        if (about !== file)
+            return;
         let result = null;
         try {
             result = JSON.parse(text);
         } catch (e) {}
         if (result?.counts) {
             reply = result;
+            source = about;
+            lists = result.lists ?? [];
             error = "";
             answered();
         } else if (reply && result?.error && worker.command[4] !== "next") {
             // Only that order failed, such as undoing nothing: what is in sight stays.
             again = true;
         } else {
+            if (source !== file)
+                reply = null;
             error = result?.missing ? Language.tr("Falta el programa flashcards: instálalo desde FlashCardApp", "The flashcards program is missing: install it from FlashCardApp")
                 : result?.error || Language.tr("El programa flashcards no ha respondido", "The flashcards program did not answer");
         }

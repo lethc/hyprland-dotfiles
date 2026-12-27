@@ -11,6 +11,8 @@ Item {
     property real unit: 1
     implicitWidth: loader.width
     implicitHeight: loader.height
+    // The language is to be changed; the menu goes under `item`.
+    signal choosing(var item)
     function tap(x, y) {
         if (loader.item?.tap)
             loader.item.tap(x, y);
@@ -19,7 +21,7 @@ Item {
         id: loader
         sourceComponent: ({compact: compact, list: list})[view.look] || card
     }
-    Component { id: card; EnglishCard { english: view.english; unit: view.unit } }
-    Component { id: compact; EnglishCompact { english: view.english; unit: view.unit } }
-    Component { id: list; EnglishList { english: view.english; unit: view.unit } }
+    Component { id: card; EnglishCard { english: view.english; unit: view.unit; onChoosing: item => view.choosing(item) } }
+    Component { id: compact; EnglishCompact { english: view.english; unit: view.unit; onChoosing: item => view.choosing(item) } }
+    Component { id: list; EnglishList { english: view.english; unit: view.unit; onChoosing: item => view.choosing(item) } }
 }

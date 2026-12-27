@@ -26,12 +26,26 @@ CountdownPanel {
     readonly property int pending: Logic.left(counts)
     readonly property string kind: word ? Logic.kindLabel(word.kind, Language) : ""
     readonly property real pad: 16 * unit
+    // A definition takes several lines, and the example what is left.
+    readonly property bool long: Logic.long(word?.meaning ?? "")
+    readonly property bool tight: long && (whole || revealed)
+    readonly property real exampleY: tight ? meaning.y + meaning.contentHeight + 5 * unit : 112 * unit
+    readonly property real exampleRoom: (revealed ? 147 : 155) * unit - exampleY
+    signal choosing(var item)
     width: Math.round(284 * unit)
     height: Math.round(196 * unit)
 
+    EnglishPicker {
+        id: picker
+        x: card.pad - 7 * card.unit
+        y: 6 * card.unit
+        unit: card.unit
+        english: card.english
+        onClicked: card.choosing(picker)
+    }
     CountdownLabel {
         objectName: "english-title"
-        x: card.pad
+        x: picker.visible ? picker.x + picker.width + 5 * card.unit : card.pad
         y: 11 * card.unit
         width: tabs.x - x
         text: card.face === "read" ? card.word?.kind === "phrasal" ? Language.tr("Phrasal verb nuevo", "New phrasal verb") : Language.tr("Palabra nueva", "New word")
@@ -71,7 +85,7 @@ CountdownPanel {
         objectName: "english-word"
         visible: card.whole || card.recall
         x: card.pad
-        y: (card.whole || card.revealed ? 36 : 62) * card.unit
+        y: (card.tight ? 32 : card.whole || card.revealed ? 36 : 62) * card.unit
         width: parent.width - 2 * x
         horizontalAlignment: card.recall ? Text.AlignHCenter : Text.AlignLeft
         text: card.word?.word ?? ""
@@ -82,7 +96,7 @@ CountdownPanel {
         objectName: "english-ipa"
         visible: card.whole || card.recall
         x: card.pad
-        y: (card.whole || card.revealed ? 65 : 91) * card.unit
+        y: (card.tight ? 59 : card.whole || card.revealed ? 65 : 91) * card.unit
         width: parent.width - 2 * x
         horizontalAlignment: card.recall ? Text.AlignHCenter : Text.AlignLeft
         text: card.word?.ipa ?? ""
@@ -90,18 +104,21 @@ CountdownPanel {
         font.pixelSize: 13 * card.unit
     }
     CountdownLabel {
+        id: meaning
         objectName: "english-meaning"
         visible: card.whole || card.gap || card.revealed
         x: card.pad
-        y: (card.gap ? 86 : 88) * card.unit
+        y: (card.gap ? card.long ? 76 : 86 : card.long ? 79 : 88) * card.unit
         width: parent.width - 2 * x
         horizontalAlignment: card.recall ? Text.AlignHCenter : Text.AlignLeft
-        text: Logic.brief(card.word?.meaning ?? "", 36)
+        text: card.long ? card.word.meaning : Logic.brief(card.word?.meaning ?? "", 36)
+        wrapMode: card.long ? Text.Wrap : Text.NoWrap
+        maximumLineCount: !card.long ? 1 : card.gap ? 2 : 3
         color: card.gap ? Theme.muted : Theme.text
-        font.pixelSize: (card.gap ? 13 : 14) * card.unit
+        font.pixelSize: (card.long ? 12 : card.gap ? 13 : 14) * card.unit
     }
     Rectangle {
-        visible: card.whole && !!card.word?.example
+        visible: card.whole && example.visible && !!card.word?.example
         x: card.pad
         y: example.y + 1 * card.unit
         width: 2 * card.unit
@@ -110,13 +127,14 @@ CountdownPanel {
     }
     EnglishExample {
         id: example
-        visible: card.whole || card.recall && card.revealed
+        visible: (card.whole || card.recall && card.revealed) && card.exampleRoom > font.pixelSize * 1.2
         x: card.pad + (card.whole ? 11 * card.unit : 0)
-        y: 112 * card.unit
+        y: card.exampleY
         width: parent.width - x - card.pad
         horizontalAlignment: card.recall ? Text.AlignHCenter : Text.AlignLeft
         entry: card.word
-        font.pixelSize: (card.recall ? 12 : 13) * card.unit
+        font.pixelSize: (card.recall || card.tight ? 12 : 13) * card.unit
+        maximumLineCount: card.exampleRoom > font.pixelSize * 2.5 ? 2 : 1
     }
 
     // The gap: the example, the meaning, and at last the word.
@@ -124,7 +142,7 @@ CountdownPanel {
         objectName: "english-sentence"
         visible: card.gap
         x: card.pad
-        y: 40 * card.unit
+        y: (card.long ? 35 : 40) * card.unit
         width: parent.width - 2 * x
         entry: card.word
         blank: !card.revealed
