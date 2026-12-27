@@ -9,6 +9,8 @@ Text {
     property var entry: null
     property bool blank: false
     property bool entire: false
+    // A paragraph before it.
+    property string lead: ""
     readonly property var parts: entry?.parts ?? []
     readonly property var shown: {
         const measure = text => metrics.advanceWidth(text), size = metrics.font.pixelSize, most = maximumLineCount;
@@ -19,7 +21,7 @@ Text {
         return Logic.excerpt(parts, text => Logic.lines(text, width, measure) <= most);
     }
     readonly property bool cut: shown.join("") !== parts.join("") || truncated
-    text: Logic.sentence({parts: shown}, String(Theme.accent), blank)
+    text: (lead ? "<b>" + Logic.markup(lead) + "</b>" + (parts.join("") ? "<br><br>" : "") : "") + Logic.sentence({parts: shown}, String(Theme.accent), blank)
     textFormat: Text.StyledText
     color: Theme.muted
     font.family: Appearance.uiFont

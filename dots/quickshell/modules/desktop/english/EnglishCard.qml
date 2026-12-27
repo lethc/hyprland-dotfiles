@@ -27,20 +27,20 @@ CountdownPanel {
     readonly property string kind: word ? Logic.kindLabel(word.kind, Language) : ""
     readonly property real pad: 16 * unit
     // A definition takes several lines, and the example what is left.
-    readonly property bool long: Logic.long(word?.meaning ?? "")
+    readonly property bool long: meaning.long
     readonly property bool tight: long && (whole || revealed)
     readonly property real exampleY: tight ? meaning.y + meaning.contentHeight + 5 * unit : 112 * unit
     readonly property real exampleRoom: (revealed ? 147 : 155) * unit - exampleY
-    // An example that does not fit is cut, and a click shows it whole in place of
-    // the rest until the next one.
-    readonly property var excerpt: example.visible ? example : sentence.visible ? sentence : null
-    readonly property bool cut: excerpt?.cut ?? false
+    // A meaning or an example that does not fit is cut, and a click shows both
+    // whole in place of the rest until the next one.
+    readonly property var texts: [meaning, example, sentence].filter(item => item.visible)
+    readonly property bool cut: texts.some(item => item.cut)
     property bool reading: false
     readonly property string asked: (word?.id ?? "") + face
     onAskedChanged: reading = false
     signal choosing(var item)
     function tap(x, y) {
-        reading = !reading && cut && y >= excerpt.y - 4 * unit && y <= excerpt.y + excerpt.height + 4 * unit;
+        reading = !reading && cut && texts.some(item => y >= item.y - 3 * unit && y <= item.y + item.height + 3 * unit);
     }
     width: Math.round(284 * unit)
     height: Math.round(196 * unit)
@@ -116,7 +116,7 @@ CountdownPanel {
             color: Theme.accent
             font.pixelSize: 13 * card.unit
         }
-        CountdownLabel {
+        EnglishMeaning {
             id: meaning
             objectName: "english-meaning"
             visible: card.whole || card.gap || card.revealed
@@ -124,11 +124,11 @@ CountdownPanel {
             y: (card.gap ? card.long ? 76 : 86 : card.long ? 79 : 88) * card.unit
             width: parent.width - 2 * x
             horizontalAlignment: card.recall ? Text.AlignHCenter : Text.AlignLeft
-            text: card.long ? card.word.meaning : Logic.brief(card.word?.meaning ?? "", 36)
-            wrapMode: card.long ? Text.Wrap : Text.NoWrap
-            maximumLineCount: !card.long ? 1 : card.gap ? 2 : 3
+            meaning: card.word?.meaning ?? ""
+            most: card.gap ? 2 : 3
             color: card.gap ? Theme.muted : Theme.text
-            font.pixelSize: (card.long ? 12 : card.gap ? 13 : 14) * card.unit
+            size: (card.gap ? 13 : 14) * card.unit
+            least: 12 * card.unit
         }
         Rectangle {
             visible: card.whole && example.visible && !!card.word?.example
@@ -313,30 +313,34 @@ CountdownPanel {
             onClicked: card.english.more()
         }
         // There is more to read.
-        Text {
-            objectName: "english-more-text"
-            visible: card.cut
-            anchors.right: parent.right
-            anchors.rightMargin: 3 * card.unit
-            y: card.excerpt ? card.excerpt.y + (card.excerpt.height - height) / 2 : 0
-            text: "unfold_more"
-            color: Theme.muted
-            font.family: "Material Symbols Rounded"
-            font.pixelSize: 12 * card.unit
-        }
-        Item {
-            visible: card.cut
-            y: card.excerpt?.y ?? 0
-            width: parent.width
-            height: card.excerpt?.height ?? 0
-            Accessible.role: Accessible.Button
-            Accessible.name: Language.tr("Ver la frase entera", "See the whole sentence")
-            Accessible.onPressAction: card.reading = true
-            HoverHandler { cursorShape: Qt.PointingHandCursor }
+        Repeater {
+            model: [meaning, example, sentence]
+            Item {
+                id: more
+                required property var modelData
+                objectName: "english-more-text"
+                visible: modelData.visible && modelData.cut
+                y: modelData.y
+                width: parent.width
+                height: modelData.height
+                Accessible.role: Accessible.Button
+                Accessible.name: Language.tr("Ver el texto entero", "See the whole text")
+                Accessible.onPressAction: card.reading = true
+                HoverHandler { cursorShape: Qt.PointingHandCursor }
+                Text {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 3 * card.unit
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "unfold_more"
+                    color: Theme.muted
+                    font.family: "Material Symbols Rounded"
+                    font.pixelSize: 12 * card.unit
+                }
+            }
         }
     }
 
-    // ------------------------------------------------- the example, whole
+    // ------------------------------------------------- the meaning and the example, whole
     CountdownLabel {
         objectName: "english-reading-title"
         visible: card.reading
@@ -344,7 +348,7 @@ CountdownPanel {
         y: 11 * card.unit
         width: close.x - x
         // The word is not given away.
-        text: !card.word ? "" : card.gap && !card.revealed ? Logic.brief(card.word.meaning, 36) : card.word.word
+        text: !card.word ? "" : card.gap && !card.revealed ? Language.tr("Hueco", "Fill the gap") : card.word.word
         color: Theme.muted
         font.pixelSize: 11 * card.unit
     }
@@ -369,6 +373,7 @@ CountdownPanel {
         height: 152 * card.unit
         entry: card.word
         entire: true
+        lead: card.word?.meaning ?? ""
         blank: card.gap && !card.revealed
         color: Theme.text
         font.pixelSize: 15 * card.unit

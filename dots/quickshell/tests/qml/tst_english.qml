@@ -77,7 +77,9 @@ TestCase {
         compare(English.brief("pista / indirecta", 36), "pista / indirecta");
         compare(English.brief("impávido (not intimidated or discouraged by difficulty)", 36), "impávido");
         compare(English.brief("uno muy muy largo / y otro muy muy largo", 36), "uno muy muy largo");
-        verify(!English.long("impávido (not intimidated or discouraged by difficulty)") && English.long("comportamiento exagerado y afectado para llamar la atención"));
+const line = text => text.length <= 38;
+        compare(["impávido (not intimidated or discouraged by difficulty)", "ordenar deshaciéndose de lo que sobra", "comportamiento exagerado y afectado para llamar la atención"].map(m => English.long(m, line)), [false, false, true]);
+        compare(English.brief("ordenar (lo que sobra)", line), "ordenar (lo que sobra)");
         compare(English.PERIODS.map(m => English.periodLabel(m, es)), ["Cada 15 min", "Cada 30 min", "Cada hora", "Cada 3 horas", "Cada día", "Solo a mano"]);
         // The styles that the card took in.
         compare(["review", "gap"].map(English.styleOf), ["card", "card"]);

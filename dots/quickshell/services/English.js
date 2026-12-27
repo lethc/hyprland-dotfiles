@@ -88,14 +88,16 @@ function parts(entry) {
     return [entry.example, "", ""];
 }
 // A meaning in one line: without its notes in parentheses when it is long, and
-// with the first of its translations when it still is.
-function brief(meaning, most) {
-    if (meaning.length <= most) return meaning;
+// with the first of its translations when it still is. `fits` tells whether a
+// text does, or is how many letters do.
+function brief(meaning, fits) {
+    const good = typeof fits === "function" ? fits : text => text.length <= fits;
+    if (good(meaning)) return meaning;
     const plain = meaning.replace(/\s*\([^)]*\)/g, "").trim() || meaning;
-    return plain.length <= most ? plain : plain.split(" / ")[0];
+    return good(plain) ? plain : plain.split(" / ")[0];
 }
-// A definition, that not even so fits in a line and is shown whole.
-function long(meaning) { return brief(meaning, 36).length > 40; }
+// A definition, that not even so fits in a line and takes several.
+function long(meaning, fits) { return !fits(brief(meaning, fits)); }
 function markup(text) { return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 function sentence(entry, color, hidden) {
     if (!entry) return "";

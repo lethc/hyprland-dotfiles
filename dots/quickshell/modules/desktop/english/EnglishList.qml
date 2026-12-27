@@ -38,6 +38,11 @@ CountdownPanel {
         english: list.english
         onClicked: list.choosing(picker)
     }
+    FontMetrics {
+        id: metrics
+        font.family: Appearance.uiFont
+        font.pixelSize: 12 * list.unit
+    }
     Column {
         id: rows
         y: header.height + 1 * list.unit
@@ -49,9 +54,12 @@ CountdownPanel {
                 required property var modelData
                 required property int index
                 readonly property bool opened: index === list.open
-                // Open, a definition takes the place of the example, and the
-                // pronunciation goes beside the word.
-                readonly property bool long: opened && Logic.long(modelData.meaning)
+                // What does not fit beside the word goes under it when open, and
+                // the pronunciation takes its place. If it takes several lines,
+                // there is no room for the example.
+                readonly property real room: width - name.x - name.width - list.pad - 8 * list.unit
+                readonly property var fits: text => metrics.advanceWidth(text) <= room - 1
+                readonly property bool long: opened && Logic.long(modelData.meaning, fits)
                 objectName: "english-row"
                 width: list.width
                 height: (opened ? 83 : 27) * list.unit
@@ -71,12 +79,13 @@ CountdownPanel {
                     anchors.right: parent.right
                     anchors.rightMargin: list.pad
                     anchors.baseline: name.baseline
-                    width: Math.min(implicitWidth, row.width - name.x - name.width - list.pad - 8 * list.unit)
-                    text: row.long ? row.modelData.ipa : Logic.brief(row.modelData.meaning, 18)
+                    width: Math.min(implicitWidth, row.room)
+                    text: row.long ? row.modelData.ipa : Logic.brief(row.modelData.meaning, row.opened ? row.fits : 18)
                     color: row.long ? Theme.accent : row.opened ? Theme.text : Theme.muted
                     font.pixelSize: 12 * list.unit
                 }
                 CountdownLabel {
+                    id: under
                     x: list.pad
                     y: 25 * list.unit
                     width: parent.width - 2 * x
@@ -87,7 +96,7 @@ CountdownPanel {
                     font.pixelSize: 12 * list.unit
                 }
                 EnglishExample {
-                    visible: !row.long
+                    visible: !row.long || under.lineCount < 2
                     x: list.pad
                     y: 43 * list.unit
                     width: parent.width - 2 * x

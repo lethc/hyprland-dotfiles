@@ -1,6 +1,5 @@
 import QtQuick
 import "../../../core"
-import "../../../services/English.js" as Logic
 import ".."
 import "../countdowns"
 
@@ -10,7 +9,6 @@ CountdownPanel {
     property var english: null
     readonly property var word: english?.word ?? null
     readonly property real pad: 16 * unit
-    readonly property bool long: Logic.long(word?.meaning ?? "")
     signal choosing(var item)
     width: Math.round(284 * unit)
     height: Math.round(84 * unit)
@@ -58,19 +56,20 @@ CountdownPanel {
         label: Language.tr("Otra palabra", "Another word")
         onClicked: compact.english.turn(1)
     }
-    CountdownLabel {
+    EnglishMeaning {
+        id: meaning
         objectName: "english-meaning"
         x: compact.pad
         y: 34 * compact.unit
         width: parent.width - 2 * x
         // A definition takes the place of the example too.
-        text: compact.long ? compact.word.meaning : Logic.brief(compact.word?.meaning ?? "", 38)
-        wrapMode: compact.long ? Text.Wrap : Text.NoWrap
-        maximumLineCount: compact.long ? 2 : 1
-        font.pixelSize: (compact.long ? 12 : 13) * compact.unit
+        meaning: compact.word?.meaning ?? ""
+        most: 2
+        size: 13 * compact.unit
+        least: 12 * compact.unit
     }
     EnglishExample {
-        visible: !compact.long
+        visible: !meaning.long
         x: compact.pad
         y: 55 * compact.unit
         width: parent.width - 2 * x

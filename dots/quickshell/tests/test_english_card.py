@@ -33,6 +33,8 @@ TestCase {
             property bool revealed: false
             property var known: []
             property var lists: []
+            property var daily: []
+            property int open: 0
             property string reviewError: ""
             property real asked: 0
         }
@@ -53,6 +55,10 @@ TestCase {
         return view;
     }
     function named(view, name) { return findChild(view, name); }
+    function more(view) {
+        const all = item => Array.from(item.children).reduce((found, child) => found.concat(all(child)), item.objectName === "english-more-text" && item.visible ? [item] : []);
+        return all(view).length;
+    }
     function plain(item) { return item.text.replace(/<[^>]+>/g, ""); }
     function example(view) {
         const find = item => item.shown !== undefined && item.visible ? item : Array.from(item.children).map(find).find(found => found);
@@ -67,7 +73,7 @@ TestCase {
     function test_a_short_example_is_whole() {
         const view = show(entry("to wind up", "They get very ==wound up=="));
         compare(plain(example(view)), "They get very wound up");
-        verify(!named(view, "english-more-text").visible);
+        verify(!more(view));
         view.tap(60, 125);
         verify(!named(view, "english-reading").visible);
         save(view, "corta");
@@ -76,7 +82,7 @@ TestCase {
         const view = show(entry("to top off", mind)), cut = example(view);
         verify(!cut.truncated && cut.lineCount <= 2);
         verify(plain(cut).startsWith("…and to top it all off, she"), plain(cut));
-        verify(named(view, "english-more-text").visible && named(view, "english-read").visible);
+        verify(more(view) && named(view, "english-read").visible);
         save(view, "fragmento");
         // Somewhere else does nothing.
         view.tap(60, 45);
@@ -84,7 +90,7 @@ TestCase {
         view.tap(60, cut.y + 5);
         const whole = named(view, "english-reading");
         verify(whole.visible && !whole.truncated && !named(view, "english-read").visible && !named(view, "english-word").visible);
-        compare(plain(whole), mind.replace(/==/g, ""));
+        compare(plain(whole), "rematar" + mind.replace(/==/g, ""));
         compare(named(view, "english-reading-title").text, "to top off");
         verify(whole.contentHeight <= whole.height + 1);
         save(view, "entera");
@@ -103,13 +109,52 @@ TestCase {
         view.tap(60, cut.y + 5);
         const whole = named(view, "english-reading");
         verify(whole.visible && whole.text.includes("______") && !whole.text.includes("top it all"));
-        compare(named(view, "english-reading-title").text, "rematar");
+        verify(whole.text.includes("rematar"));
+        compare(named(view, "english-reading-title").text, "Fill the gap");
         save(view, "hueco-entero");
         view.tap(60, 100);
         const before = plain(cut);
         view.english.revealed = true;
         compare(plain(cut), before.replace("______", "top it all off"));
         verify(!cut.truncated);
+    }
+    function test_a_meaning_data() {
+        return [
+            // Letters do not tell: this one is short, but wide.
+            {tag: "just fits", name: "sobra", meaning: "ordenar deshaciéndose de lo que sobra", lines: 1, cut: false},
+            {tag: "two lines", name: "dos", meaning: "comportamiento exagerado y afectado para llamar la atención", lines: 2, cut: false},
+            {tag: "without its note", name: "nota", meaning: "condescendiente (ready to accept something without protest, or to do what someone else wants)", lines: 1, cut: true},
+            {tag: "too long", name: "larga", meaning: "a ruler with total power over a country, typically one who has obtained control by force, or a person who behaves in an autocratic way, or anything else that may be said", lines: 3, cut: true}
+        ];
+    }
+    function test_a_meaning(row) {
+        const view = show(entry("wobbly", "This table is a bit wobbly.", row.meaning), "browse"), meaning = named(view, "english-meaning");
+        compare([meaning.lineCount, meaning.cut, more(view)], [row.lines, row.cut, row.cut ? 1 : 0]);
+        verify(!meaning.truncated || row.tag === "too long");
+        const next = example(view);
+        verify(!next || next.y >= meaning.y + meaning.contentHeight);
+        save(view, "significado-" + row.name);
+        view.tap(60, meaning.y + 5);
+        const whole = named(view, "english-reading");
+        compare(whole.visible, row.cut);
+        if (!row.cut) return;
+        verify(plain(whole).startsWith(row.meaning) && plain(whole).endsWith("a bit wobbly.") && !whole.truncated);
+        save(view, "significado-" + row.name + "-entero");
+    }
+    function test_a_meaning_in_the_other_styles() {
+        const word = entry("wobbly", "This table is a bit wobbly.", "ordenar deshaciéndose de lo que sobra");
+        const compact = show(word, "browse", "compact");
+        verify(!named(compact, "english-meaning").truncated && plain(example(compact)) === word.example);
+        save(compact, "compacta");
+        const english = createTemporaryObject(state, test), back = createTemporaryObject(ground, test, {width: 300, height: 212});
+        english.daily = [word, entry("to brag", "He is always bragging.", "presumir")];
+        const list = createTemporaryObject(maker, back, {english: english, look: "list", x: 8, y: 8});
+        waitForRendering(list);
+        const labels = item => Array.from(item.children).reduce((found, child) => found.concat(labels(child)), item.visible && item.truncated !== undefined ? [item] : []);
+        const shown = labels(list);
+        compare(shown.filter(label => label.truncated).map(label => label.text), []);
+        verify(shown.some(label => label.text === word.meaning) && plain(example(list)) === word.example);
+        save(list, "lista");
     }
     function test_the_other_styles_show_the_word_too() {
         const compact = example(show(entry("to top off", mind), "browse", "compact"));
