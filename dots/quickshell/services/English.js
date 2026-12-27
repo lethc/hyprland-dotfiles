@@ -134,15 +134,16 @@ function waitLabel(choice, language) {
     const years = decimal(choice.days / 365, language);
     return language.tr(years + (years === "1" ? " año" : " años"), years + "y");
 }
-// When there will be something to review again.
+// When there will be something to study again. It speaks of the words to come,
+// as it may be under one that is only being looked through.
 function wakeLabel(wake, now, language) {
     if (!wake) return "";
     const minutes = Math.max(1, Math.ceil((wake - now) / 60000));
-    if (minutes < 60) return language.tr("Vuelve en " + minutes + " min", "Come back in " + minutes + " min");
+    if (minutes < 60) return language.tr("Más palabras en " + minutes + " min", "More words in " + minutes + " min");
     const day = time => { const d = new Date(time); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); };
     const days = day(wake) - day(now);
-    if (days < 1) return language.tr("Vuelve en " + Math.round(minutes / 60) + " h", "Come back in " + Math.round(minutes / 60) + " h");
-    return days === 1 ? language.tr("Vuelve mañana", "Come back tomorrow") : language.tr("Vuelve en " + days + " días", "Come back in " + days + " days");
+    if (days < 1) return language.tr("Más palabras en " + Math.round(minutes / 60) + " h", "More words in " + Math.round(minutes / 60) + " h");
+    return days === 1 ? language.tr("Más palabras mañana", "More words tomorrow") : language.tr("Más palabras en " + days + " días", "More words in " + days + " days");
 }
 
 // --------------------------------------------------------------------- state

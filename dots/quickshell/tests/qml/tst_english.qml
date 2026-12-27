@@ -90,11 +90,11 @@ TestCase {
         const wait = (minutes, days) => English.waitLabel({minutes: minutes, days: days}, es);
         compare([wait(5, 0), wait(0, 2), wait(0, 59), wait(0, 91), wait(0, 365), wait(0, 550)], ["5 min", "2 d", "59 d", "3 meses", "1 año", "1,5 años"]);
         const at = (day, hour) => new Date(2027, 2, day, hour).getTime(), wake = (from, to) => English.wakeLabel(to, from, es);
-        compare(wake(at(1, 9), at(1, 9) + 90000), "Vuelve en 2 min");
-        compare(wake(at(1, 9), at(1, 14)), "Vuelve en 5 h");
-        compare(wake(at(1, 9), at(2, 4)), "Vuelve mañana");
-        compare(wake(at(1, 9), at(4, 4)), "Vuelve en 3 días");
-        compare(wake(at(2, 1), at(2, 4)), "Vuelve en 3 h");
+        compare(wake(at(1, 9), at(1, 9) + 90000), "Más palabras en 2 min");
+        compare(wake(at(1, 9), at(1, 14)), "Más palabras en 5 h");
+        compare(wake(at(1, 9), at(2, 4)), "Más palabras mañana");
+        compare(wake(at(1, 9), at(4, 4)), "Más palabras en 3 días");
+        compare(wake(at(2, 1), at(2, 4)), "Más palabras en 3 h");
         compare(wake(at(1, 9), null), "");
     }
     function test_the_face_of_the_card_data() {
