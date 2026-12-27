@@ -170,22 +170,35 @@ TestCase {
         const now = Date.now();
         reply("x", {mode: "recall", browse: known, wake: null});
         service.choose("card");
-        compare([service.face, service.word.word], ["browse", "p"]);
+        // First the one being asked, and then the others.
+        compare([service.face, service.word.word], ["browse", "x!"]);
         service.turn(1);
+        service.renew();
         service.turn(1);
         compare(service.word.word, "r");
-        service.renew();
-        compare(service.word.word, "p");
+        service.turn(1);
+        compare(service.word.word, "x!");
         service.turn(-1);
         compare(service.word.word, "r");
+        service.choose("card");
+        compare(service.word.word, "x!");
+        service.turn(-1);
         // The review is not forgotten behind it.
         service.tick(now + 60000);
         compare(service.face, "browse");
         service.tick(now + 11 * 60000);
         compare([service.face, service.word.id], ["recall", "x"]);
-        reply("x", {mode: "recall", browse: known});
+        // Also with no other to look through.
+        reply("x", {mode: "recall"});
+        service.choose("card");
+        compare([service.face, service.known.length], ["browse", 1]);
+        service.turn(1);
+        compare(service.word.word, "x!");
+        service.choose("");
+        compare(service.face, "recall");
         service.mark(3);
         reply("", {browse: known, wake: now + 1e9});
+        service.turn(-1);
         compare([service.face, service.word.word], ["browse", "r"]);
         // They change by themselves only when it is time.
         service.tick(Date.now() + 1000);

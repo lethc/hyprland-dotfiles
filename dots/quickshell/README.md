@@ -374,7 +374,7 @@ whippersnapper (/ˈwɪp.əˌsnæp.əʳ/) = mocoso, e.g. Listen to me, you young 
   3. *Hueco*: recordada en dos días distintos, el ejemplo sin la palabra, con los mismos botones. Luego se alterna con *Repaso*; un fallo la devuelve a *Repaso*. Las que no salen en su ejemplo se quedan en *Repaso*.
   4. Sin nada pendiente, las que ya conoces, con flechas; no salen las de hoy ni las de mañana. Aquí **Repaso** ofrece cinco nuevas más.
 
-  Los tres iconos de arriba cambian la vista a mano; a los 10 minutos vuelve a lo pendiente. Clic derecho deshace la última respuesta.
+  Los tres iconos de arriba cambian la vista a mano: la tarjeta enseña entera la palabra que se está preguntando y, con las flechas, las que ya conoces. A los 10 minutos vuelve a lo pendiente. Clic derecho deshace la última respuesta.
 - **Progreso**: lo lleva el programa `flashcards` de FlashCardApp (`~/Projects/App-Productivity/FlashCardApp`), que se instala con su `install.sh`; `services/FlashcardsState.qml` solo le pregunta. Queda en `.flashcards`, junto a los apuntes. Sin el programa, la tarjeta enseña palabras al azar.
 - **Cambio**: en *Compacta*, cada hora otra palabra al azar; ninguna se repite hasta que han salido todas. Las flechas y la rueda pasan a la siguiente o vuelven a la anterior. En *Tarjeta* solo cambian así las que ya conoces.
 - **Opciones**: el estilo, solo palabras o solo phrasal verbs, cada cuánto cambia y el archivo, en Ajustes → Personalización → Escritorio → Inglés → **Opciones**; el estilo y el grupo, también con clic derecho.

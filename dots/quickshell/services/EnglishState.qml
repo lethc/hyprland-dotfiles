@@ -36,7 +36,8 @@ Scope {
     // as the compact one.
     readonly property bool alone: look === "card" && !!flashcards.error
     readonly property bool random: look === "compact" || alone
-    readonly property var known: alone ? words : (review?.browse ?? []).map(Logic.fromCard)
+    // The words to look through: the one being asked comes first, whole.
+    readonly property var known: alone ? words : (flashcards.word && review?.mode !== "read" ? [flashcards.word] : []).concat((review?.browse ?? []).map(Logic.fromCard))
     readonly property bool gapable: !!flashcards.word?.parts[1]
     // What the user wants to see instead of what is due, for a while.
     property string chosen: ""
@@ -87,6 +88,8 @@ Scope {
         // A new word is already shown as a card: the next ones follow their way.
         chosen = what === "card" && review?.mode === "read" ? "" : what;
         chosenAt = Date.now();
+        if (flashcards.word)
+            browsed = "";
     }
     function browse(steps) {
         const at = Math.max(0, known.findIndex(entry => entry.id === browsed)), size = known.length;

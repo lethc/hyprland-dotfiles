@@ -333,8 +333,11 @@ TestCase {
         mouseClick(part("previous"));
         mouseWheel(widget, 100, 60, 0, -120);
         mouseDoubleClickSequence(widget, 100, 140);
-        compare(part("back").caption, "Go on with 4");
+        compare(part("back").caption, "Back to the review");
         mouseClick(part("back"));
+        english.known = english.words.slice(0, 1);
+        verify(!part("next").visible && !part("previous").visible && part("back").visible);
+        english.known = english.words;
         for (const id of ["card", "recall", "gap"]) {
             verify(inside(part("tab-" + id)));
             mouseClick(part("tab-" + id));

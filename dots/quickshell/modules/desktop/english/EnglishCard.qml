@@ -7,7 +7,7 @@ import "../countdowns"
 
 // A word at the moment it is in: new, whole and to be read; later its meaning is
 // asked; once known, the word itself, from its example. With nothing pending,
-// the ones already known. Logic.face says which; the size is always the same.
+// or when the user wants to see the card, the ones already seen. Logic.face says which; the size is always the same.
 CountdownPanel {
     id: card
     property var english: null
@@ -195,7 +195,7 @@ CountdownPanel {
     }
     WidgetButton {
         objectName: "english-previous"
-        visible: card.face === "browse" && !!card.word
+        visible: card.face === "browse" && !!card.word && (card.english?.known?.length ?? 0) > 1
         x: 9 * card.unit
         y: 157 * card.unit
         unit: card.unit
@@ -205,7 +205,7 @@ CountdownPanel {
     }
     WidgetButton {
         objectName: "english-next"
-        visible: card.face === "browse" && !!card.word
+        visible: card.face === "browse" && !!card.word && (card.english?.known?.length ?? 0) > 1
         anchors.right: parent.right
         anchors.rightMargin: 9 * card.unit
         y: 157 * card.unit
@@ -220,7 +220,7 @@ CountdownPanel {
         anchors.horizontalCenter: parent.horizontalCenter
         y: 157 * card.unit
         unit: card.unit
-        caption: Language.tr("Seguir con " + card.pending, "Go on with " + card.pending)
+        caption: Language.tr("Volver al repaso", "Back to the review")
         onClicked: card.english.choose("")
     }
     CountdownLabel {
