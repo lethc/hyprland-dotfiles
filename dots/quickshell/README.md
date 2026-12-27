@@ -326,7 +326,7 @@ qs ipc call desktop monitor countdowns eDP-1     # solo ese widget (o icons, tod
 
 ### Widgets del escritorio
 
-`modules/desktop/WidgetBoard.qml` coloca ocho widgets sobre el fondo, cada uno en el monitor general o en el suyo: **Cuentas regresivas**, **Ahora**, **Hoy**, **Hábitos**, **Semana**, **Progreso** y **Enfoque**, con datos de TickTick, e **Inglés**, con tus apuntes. Ajustes → Personalización → **Escritorio** → *Widgets* tiene un interruptor para cada uno y el tamaño, común a todos.
+`modules/desktop/WidgetBoard.qml` coloca ocho widgets sobre el fondo, cada uno en el monitor general o en el suyo: **Cuentas regresivas**, **Ahora**, **Hoy**, **Hábitos**, **Semana**, **Progreso** y **Enfoque**, con datos de TickTick, y **Vocabulario**, con tus apuntes. Ajustes → Personalización → **Escritorio** → *Widgets* tiene un interruptor para cada uno y el tamaño, común a todos.
 
 - **Columna**: los que comparten lado se apilan solos, desde arriba a la derecha. Arrastrar uno cambia el orden (el recuadro indica dónde quedará y los demás le hacen sitio) o lo lleva a otra parte, donde se queda solo. Si la columna no cabe en el monitor, las listas largas enseñan menos filas (la rueda recorre el resto) y los widgets que aun así no caben pasan a otra columna, hacia el centro. **Flotante junto al widget** reserva la segunda columna solo si entre las dos no pasan del 40 % del ancho; en un portátil la tapan las ventanas. Las reglas están en `services/DesktopWidgets.js`.
 - **Hoy** (`TodayWidget.qml`): las tareas atrasadas y las de hoy, con el color de su prioridad, y las que ya has terminado, tachadas. El círculo completa una tarea y la última línea añade otra para hoy (Intro la envía, Esc la descarta). Para elegir hora, lista o avisos, clic derecho → **Nueva tarea con detalles…**
@@ -335,9 +335,9 @@ qs ipc call desktop monitor countdowns eDP-1     # solo ese widget (o icons, tod
 - **Semana** (`WeekWidget.qml`): un punto por tarea pendiente en cada día (rojo si se pasó) y las próximas. Un clic en un día muestra sus tareas y la rueda cambia de semana. De las tareas que se repiten, TickTick solo envía la próxima.
 - **Progreso** (`ProgressWidget.qml`): las tareas terminadas cada día de los últimos siete.
 - **Enfoque** (`FocusWidget.qml`): un temporizador de sesiones y descansos, descrito abajo.
-- **Inglés** (`EnglishWidget.qml`): una palabra o phrasal verb con su pronunciación, significado y ejemplo, descrito abajo.
+- **Vocabulario** (`EnglishWidget.qml`): una palabra de tus apuntes, en el idioma que elijas, con su pronunciación, significado y ejemplo, descrito abajo.
 - **Datos**: los mismos de la barra, cada 5 minutos. `ticktick.py today done N` añade lo terminado en los últimos N días (7 con Progreso, 1 solo con Hoy); los hábitos se piden solo mientras su widget está activo. Las reglas de Ahora, Semana y Progreso están en `services/DesktopAgenda.js`.
-- **Ratón**: doble clic abre TickTick (o los apuntes, en Inglés) y clic derecho abre el menú de cada widget: tamaño, actualizar, opciones y ocultar.
+- **Ratón**: doble clic abre TickTick (o los apuntes, en Vocabulario) y clic derecho abre el menú de cada widget: tamaño, actualizar, opciones y ocultar.
 
 Cada widget guarda `enabled` y `position` en su clave de `state/desktop.json` (`countdown` y, para los demás, su nombre: `now`, `today`, `habits`, `week`, `progress`, `focus` y `english`); el orden está en `widgetOrder` y el tamaño en `widgetSize`.
 
@@ -359,14 +359,15 @@ qs ipc call desktop widget today off   # countdowns, now, today, habits, week, p
 qs ipc call focus toggle   # empezar, pausar o continuar; también skip, stop y status
 ```
 
-#### Inglés
+#### Vocabulario
 
-`services/EnglishState.qml` lee un archivo de apuntes (por defecto `~/Home/English Words.md`) y vuelve a leerlo cada vez que se guarda; nunca escribe en él. Muestra las filas con significado que están bajo `## Single Words` y `## Phrasal Verbs`; la pronunciación y el ejemplo pueden faltar:
+`services/EnglishState.qml` lee una nota por idioma (por defecto `~/Home/English Words.md`) y vuelve a leerla cada vez que se guarda; nunca escribe en ella. Muestra las filas con significado que están bajo títulos como `## Palabras`, `## Single Words` y `## Phrasal Verbs`; la pronunciación y el ejemplo pueden faltar:
 
 ```markdown
 whippersnapper (/ˈwɪp.əˌsnæp.əʳ/) = mocoso, e.g. Listen to me, you young whippersnapper!
 ```
 
+- **Idioma**: con dos listas o más, el título del widget dice cuál se ve y abre el menú para cambiarla; un punto avisa de que otra tiene algo pendiente. En *Compacta* es un botón, y también está en el clic derecho. Las listas son las que se activan con `flashcards add "Nota.md"`, y tardan hasta 5 minutos en salir. El nombre es el subtema de la nota (`deck: "Idiomas::Español::Mis palabras"`), que además le da sus propias palabras nuevas al día. Cada una sigue donde se dejó.
 - **Estilos** (`modules/desktop/english/`): *Tarjeta* (por defecto), *Compacta* y *Lista del día* (tres palabras; un clic abre cada una).
 - **Tarjeta** sigue a cada palabra y elige cómo enseñarla:
   1. Nueva: entera, con un botón «Leída». No cuenta como respuesta; se pregunta a los 10 minutos.
@@ -377,7 +378,7 @@ whippersnapper (/ˈwɪp.əˌsnæp.əʳ/) = mocoso, e.g. Listen to me, you young 
   Los tres iconos de arriba cambian la vista a mano: la tarjeta enseña entera la palabra que se está preguntando y, con las flechas, las que ya conoces. A los 10 minutos vuelve a lo pendiente. Clic derecho deshace la última respuesta.
 - **Progreso**: lo lleva el programa `flashcards` de FlashCardApp (`~/Projects/App-Productivity/FlashCardApp`), que instala `dots/install-script`, o su propio `install.sh`; `services/FlashcardsState.qml` solo le pregunta. Queda en `.flashcards`, junto a los apuntes. Sin el programa, la tarjeta enseña palabras al azar.
 - **Cambio**: en *Compacta*, cada hora otra palabra al azar; ninguna se repite hasta que han salido todas. Las flechas y la rueda pasan a la siguiente o vuelven a la anterior. En *Tarjeta* solo cambian así las que ya conoces.
-- **Opciones**: el estilo, solo palabras o solo phrasal verbs, cada cuánto cambia y el archivo, en Ajustes → Personalización → Escritorio → Inglés → **Opciones**; el estilo y el grupo, también con clic derecho.
+- **Opciones**: el estilo, solo palabras o solo phrasal verbs, cada cuánto cambia y la nota, en Ajustes → Personalización → Escritorio → Vocabulario → **Opciones**; el estilo y el grupo, también con clic derecho.
 - Las reglas están en `services/English.js` y lo visto, en `state/english.json`.
 
 ```bash
