@@ -87,7 +87,7 @@ SettingsPage {
     SettingsGroup {
         visible: page.shown
         title: Language.tr("Apuntes", "Notes")
-        detail: Language.tr("Una fila por palabra, bajo «## Palabras», «## Single Words» o «## Phrasal Verbs»: palabra (/ipa/) = significado, e.g. ejemplo", "One row per word, under “## Words” or “## Phrasal Verbs”: word (/ipa/) = meaning, e.g. example")
+        detail: Language.tr("Una fila por palabra, bajo «## Palabras», «## Single Words» o «## Phrasal Verbs»: palabra (/ipa/) = significado, e.g. ejemplo. Si la palabra cambia de forma en el ejemplo, márcala ==así==", "One row per word, under “## Words” or “## Phrasal Verbs”: word (/ipa/) = meaning, e.g. example. If the word takes another form in the example, mark it ==like this==")
         SettingsRow {
             title: Language.tr("Archivo", "File")
             detail: page.english?.message || Language.tr((page.english?.words.length ?? 0) + " para mostrar; los cambios se ven al guardarlo", (page.english?.words.length ?? 0) + " to show; changes appear when it is saved")

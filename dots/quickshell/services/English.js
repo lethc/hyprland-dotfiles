@@ -59,15 +59,20 @@ function parse(text) {
         const entry = {id: id, kind: kind, word: word, ipa: row[2] ? "/" + row[2] + "/" : "", meaning: meaning,
                        example: cut ? row[3].slice(cut.index + cut[0].length).trim() : ""};
         entry.parts = parts(entry);
+        entry.example = entry.parts.join("");
         entries.push(entry);
     }
     return entries;
 }
 function escaped(text) { return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); }
 // The example around the word: [before, word, after]; the word is "" when the
-// example does not have it. "to swap out" is found in "I swapped out".
+// example does not have it. "to swap out" is found in "I swapped out". The note
+// may mark it, as in "it ==brought== his power ==down==": then there are as many
+// pieces as needed, and the odd ones are always the word.
 var LETTER = "A-Za-z\\u00C0-\\u024F";
 function parts(entry) {
+    const marked = entry.example.split(/==([^\s=](?:[^=]*[^\s=])?)==/);
+    if (marked.length > 1) return marked;
     const words = entry.word.replace(/^to\s+/i, "").replace(/\s*(\.\.\.|…)$/, "").split(/\s+/);
     const whole = body => new RegExp("(^|[^" + LETTER + "])(" + body + ")(?![" + LETTER + "])", "i");
     const stem = escaped(words[0].replace(/[ey]$/i, "")) + "[" + LETTER + "]{0,4}", rest = words.slice(1).map(escaped);
@@ -94,8 +99,70 @@ function long(meaning) { return brief(meaning, 36).length > 40; }
 function markup(text) { return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 function sentence(entry, color, hidden) {
     if (!entry) return "";
-    const p = entry.parts;
-    return markup(p[0]) + (p[1] ? hidden ? "______" : '<font color="' + color + '">' + markup(p[1]) + "</font>" : "") + markup(p[2]);
+    return entry.parts.map((part, i) => i % 2 === 0 || !part ? markup(part) : hidden ? GAP : '<font color="' + color + '">' + markup(part) + "</font>").join("");
+}
+var GAP = "______";
+// How many lines the text takes in a width; `measure` tells that of a text.
+function lines(text, width, measure) {
+    let count = 1, line = "";
+    for (const word of text.split(/\s+/)) {
+        const longer = line ? line + " " + word : word;
+        if (line && measure(longer) > width) ++count;
+        line = line && measure(longer) > width ? word : longer;
+    }
+    return count;
+}
+// The pieces of an example that are shown when it does not fit whole: the
+// sentence of the word or, if it is still long, what is around it, with "…"
+// where it was cut. The same with the word as without it, so `fits` is asked
+// for both. An example without its word is left as it is.
+function excerpt(parts, fits) {
+    const good = parts => fits(parts.join("")) && fits(parts.map((part, i) => i % 2 ? GAP : part).join(""));
+    if (!parts[1] || good(parts)) return parts;
+    const text = parts.join(""), start = parts[0].length, end = text.length - parts[parts.length - 1].length;
+    let first = 0, last = text.length, match;
+    const cut = (from, to, dots) => {
+        const some = parts.slice();
+        some[0] = (dots && /\S/.test(text.slice(first, from)) ? "…" : "") + parts[0].slice(from);
+        some[some.length - 1] = text.slice(end, to) + (dots && /\S/.test(text.slice(to, last)) ? "…" : "");
+        return some;
+    };
+    // Sentences end with their point; the turns of a dialogue and what is
+    // between parentheses stand apart too.
+    const limits = /[.!?…]["'”’»)]*\s+|\s*\|\s+|\s+(?=\()|\)\s*/g;
+    while ((match = limits.exec(text))) {
+        const mark = /^[.!?…)]/.test(match[0]) ? match[0].trim().length : 0;
+        if (match.index + match[0].length <= start) first = match.index + match[0].length;
+        else if (match.index >= end) { last = match.index + mark; break; }
+        if (!match[0]) ++limits.lastIndex;
+    }
+    if (good(cut(first, last, true))) return cut(first, last, true);
+    // Around the word: a little before, its clause, what follows, and more
+    // from before if there is still room.
+    const before = [], after = [];
+    text.slice(first, start).replace(/\S+/g, (word, at) => { before.unshift(first + at); });
+    text.slice(end, last).replace(/\S+/g, (word, at) => { after.push(end + at + word.length); });
+    let from = before.length && !/\s/.test(text[start - 1]) ? before.shift() : start;
+    let to = after.length && !/\s/.test(text[end]) ? after.shift() : end;
+    const grow = (places, more, back) => {
+        while (places.length && more(places[0])) {
+            const next = places[0];
+            if (!good(back ? cut(next, to, true) : cut(from, next, true))) return;
+            places.shift();
+            if (back) from = next; else to = next;
+        }
+    };
+    const clause = at => !/[,;:—]\s*$/.test(text.slice(first, at));
+    const near = before[0] ?? from;
+    grow(before, at => at >= near && clause(from), true);
+    grow(after, at => clause(to), false);
+    grow(before, at => clause(from), true);
+    grow(after, at => true, false);
+    // A word or two of another clause would say nothing.
+    const kept = from;
+    grow(before, at => true, true);
+    if (from < kept && text.slice(from, kept).trim().split(/\s+/).length < 3) from = kept;
+    return cut(from, to, true);
 }
 function pool(entries, group) { return entries.filter(entry => group === "all" || entry.kind === group); }
 function find(list, id) { return list.find(entry => entry.id === id) || null; }
@@ -105,7 +172,7 @@ function find(list, id) { return list.find(entry => entry.id === id) || null; }
 function fromCard(card) {
     if (!card) return null;
     const entry = {id: card.id, kind: card.kind, word: card.front, ipa: card.ipa || "", meaning: card.back, example: card.example || ""};
-    entry.parts = parts(entry);
+    entry.parts = card.parts?.length > 1 ? card.parts : parts(entry);
     return entry;
 }
 // What the card shows. `mode` is how the program wants the pending word ("read"

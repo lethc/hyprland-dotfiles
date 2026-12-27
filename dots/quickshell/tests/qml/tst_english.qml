@@ -37,10 +37,39 @@ TestCase {
             {tag: "split", word: "to swap out", example: "Swap the battery out now", parts: ["", "Swap the battery out", " now"]},
             {tag: "dots", word: "a.k.a", example: "Parker, a.k.a. Spider", parts: ["Parker, ", "a.k.a", ". Spider"]},
             {tag: "accents", word: "ser", example: "Será o ser", parts: ["Será o ", "ser", ""]},
-            {tag: "absent", word: "aphorism", example: "Do not fix it", parts: ["Do not fix it", "", ""]}
+            {tag: "absent", word: "aphorism", example: "Do not fix it", parts: ["Do not fix it", "", ""]},
+            {tag: "marked", word: "to wind up", example: "very ==wound up==", parts: ["very ", "wound up", ""]},
+            {tag: "marked in pieces", word: "to bring down", example: "It ==brought== it ==down==.", parts: ["It ", "brought", " it ", "down", "."]},
+            {tag: "not marks", word: "x", example: "a == b == c ====", parts: ["a == b == c ====", "", ""]}
         ];
     }
     function test_the_word_in_its_example(row) { compare(English.parts(row), row.parts); }
+    function test_what_is_shown_of_a_long_example_data() {
+        const mind = "Sharp mind, picks up on all the cues, breaks down great arc-wide points with a single watch, and to ==top it all off==, she allows herself to really feel for them. Incredible.";
+        return [
+            {tag: "fits", most: 60, example: "He is ==here==. Now.", shown: "He is here. Now."},
+            {tag: "its sentence", most: 40, example: "Now you die! You've just ==thrown it all away==! Dreams don't come true.", shown: "You've just thrown it all away!"},
+            {tag: "its turn", most: 48, example: "No one can beat me when I'm not ==holding back==. | You're awfully confident.", shown: "No one can beat me when I'm not holding back."},
+            {tag: "the last turn", most: 20, example: "Who are you really? | I am ==off==", shown: "I am off"},
+            {tag: "without the note", most: 40, example: "She's gotten herself ==knocked up== (not a friendly way)", shown: "She's gotten herself knocked up"},
+            {tag: "its clause and what follows", most: 60, example: mind, shown: "…and to top it all off, she allows herself to really feel…"},
+            {tag: "one line", most: 34, example: mind, shown: "…and to top it all off, she…"},
+            {tag: "its end", most: 40, example: "People who are unable to abandon anything will fail to ==bring about== any change.", shown: "…will fail to bring about any change."},
+            {tag: "in pieces", most: 43, example: "How could you ==saddle== someone as frail ==with== such a hard schedule?", shown: "…you saddle someone as frail with such a…"},
+            {tag: "no room for it", most: 5, example: "It was ==thrown away== then", shown: "…thrown away…"},
+            {tag: "no word", most: 5, example: "It was nothing", shown: "It was nothing"}
+        ];
+    }
+    function test_what_is_shown_of_a_long_example(row) {
+        const parts = English.parts({word: "?", example: row.example}), shown = English.excerpt(parts, text => text.length <= row.most);
+        compare(shown.join(""), row.shown);
+        // The word is always there, whole.
+        compare(shown.filter((part, i) => i % 2), parts.filter((part, i) => i % 2));
+    }
+    function test_lines() {
+        const lines = (text, width) => English.lines(text, width, text => text.length);
+        compare([lines("", 5), lines("one two", 7), lines("one two", 6), lines("one two three", 7), lines("extraordinary", 3)], [1, 1, 2, 2, 1]);
+    }
     function test_wording() {
         const entry = {parts: ["a <b> & ", "hit", "."]};
         compare(English.sentence(entry, "#fff", true), "a &lt;b&gt; &amp; ______.");
@@ -87,6 +116,7 @@ TestCase {
     function test_a_card_of_the_review() {
         const entry = English.fromCard({id: "3f", kind: "phrasal", front: "to swap out", back: "cambiar", ipa: "/x/", example: "I swapped out it"});
         compare([entry.id, entry.word, entry.meaning, entry.parts[1]], ["3f", "to swap out", "cambiar", "swapped out"]);
+        compare(English.fromCard({id: "4", kind: "phrasal", front: "to bring down", back: "b", example: "It brought it down", parts: ["It ", "brought", " it ", "down", ""]}).parts.length, 5);
         compare(English.fromCard({id: "1", kind: "word", front: "a", back: "b"}).example, "");
         compare(English.fromCard(null), null);
         compare([English.left({learning: 1, due: 2, new: 3, seen: 9}), English.left(null)], [6, 0]);

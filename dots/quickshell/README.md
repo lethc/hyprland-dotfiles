@@ -365,7 +365,10 @@ qs ipc call focus toggle   # empezar, pausar o continuar; también skip, stop y 
 
 ```markdown
 whippersnapper (/ˈwɪp.əˌsnæp.əʳ/) = mocoso, e.g. Listen to me, you young whippersnapper!
+to bring down (/tə ˌbrɪŋ ˈdaʊn/) = reducir, e.g. It ==brought== his power ==down==.
 ```
+
+La palabra se busca sola en su ejemplo. Si sale de otra forma (*brought*, de *bring*) o partida, se marca con el resaltado de Obsidian, `==así==`, en uno o varios trozos.
 
 - **Idioma**: con dos listas o más, el título del widget dice cuál se ve y abre el menú para cambiarla; un punto avisa de que otra tiene algo pendiente. En *Compacta* es un botón, y también está en el clic derecho. Las listas son las que se activan con `flashcards add "Nota.md"`, y tardan hasta 5 minutos en salir. El nombre es el subtema de la nota (`deck: "Idiomas::Español::Mis palabras"`), que además le da sus propias palabras nuevas al día. Cada una sigue donde se dejó.
 - **Estilos** (`modules/desktop/english/`): *Tarjeta* (por defecto), *Compacta* y *Lista del día* (tres palabras; un clic abre cada una).
@@ -376,6 +379,7 @@ whippersnapper (/ˈwɪp.əˌsnæp.əʳ/) = mocoso, e.g. Listen to me, you young 
   4. Sin nada pendiente, las que ya conoces, con flechas; no salen las de hoy ni las de mañana. Aquí **Repaso** ofrece cinco nuevas más.
 
   Los tres iconos de arriba cambian la vista a mano: la tarjeta enseña entera la palabra que se está preguntando y, con las flechas, las que ya conoces. A los 10 minutos vuelve a lo pendiente. Clic derecho deshace la última respuesta.
+- **Ejemplos largos**: si no cabe, se ve su frase o lo que rodea a la palabra, con «…» donde se cortó. En *Tarjeta* sale una flecha doble al lado: un clic en el ejemplo lo enseña entero y otro vuelve. En *Hueco*, la palabra sigue tapada.
 - **Progreso**: lo lleva el programa `flashcards` de FlashCardApp (`~/Projects/App-Productivity/FlashCardApp`), que instala `dots/install-script`, o su propio `install.sh`; `services/FlashcardsState.qml` solo le pregunta. Queda en `.flashcards`, junto a los apuntes. Sin el programa, la tarjeta enseña palabras al azar.
 - **Cambio**: en *Compacta*, cada hora otra palabra al azar; ninguna se repite hasta que han salido todas. Las flechas y la rueda pasan a la siguiente o vuelven a la anterior. En *Tarjeta* solo cambian así las que ya conoces.
 - **Opciones**: el estilo, solo palabras o solo phrasal verbs, cada cuánto cambia y la nota, en Ajustes → Personalización → Escritorio → Vocabulario → **Opciones**; el estilo y el grupo, también con clic derecho.
