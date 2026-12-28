@@ -45,6 +45,10 @@ DOCUMENT_TYPES = (
 APP_TYPES = ('application/x-desktop', 'application/x-executable', 'application/x-appimage',
              'application/vnd.appimage', 'application/x-msdownload')
 MAX_NAME = 255
+# Side of the previews made here: sharp for the largest icons on a scaled monitor.
+THUMB_SIZE = 512
+# Qt draws these from the file itself, at any size.
+SELF_DRAWN = {'svg', 'ico'}
 
 
 def user_directory(key, fallback):
@@ -145,9 +149,9 @@ def content_type(path, is_dir):
     return mime, [mime.replace('/', '-'), generic]
 
 
-def freedesktop_thumbnail(path, mtime):
+def freedesktop_thumbnail(path, mtime, sizes=('x-large', 'large', 'xx-large', 'normal')):
     digest = hashlib.md5(file_uri(path).encode()).hexdigest()
-    for size in ('x-large', 'large', 'normal'):
+    for size in sizes:
         candidate = CACHE / 'thumbnails' / size / (digest + '.png')
         try:
             if candidate.stat().st_mtime >= mtime:
@@ -159,25 +163,47 @@ def freedesktop_thumbnail(path, mtime):
 
 def thumbnail_path(path, mtime, directory):
     """Where the rendered preview of this version of the file lives."""
-    digest = hashlib.sha256(f'{path}\0{mtime}'.encode()).hexdigest()
+    digest = hashlib.sha256(f'{path}\0{mtime}\0{THUMB_SIZE}'.encode()).hexdigest()
     return directory / (digest + '.png')
 
 
+def thumbnail_commands(path, output):
+    """Ways to draw the preview of a file, tried in order until one makes it."""
+    suffix = path.suffix.lower().lstrip('.')
+    if suffix == 'pdf':
+        return [['pdftoppm', '-f', '1', '-singlefile', '-scale-to', str(THUMB_SIZE), '-png',
+                 str(path), str(output.with_suffix(''))]]
+    if suffix in RASTER:
+        # Read from stdin: ImageMagick gives a meaning to some characters of a name.
+        return [['magick', '-define', f'jpeg:size={THUMB_SIZE * 2}x{THUMB_SIZE * 2}', '-[0]', '-auto-orient',
+                 '-thumbnail', f'{THUMB_SIZE}x{THUMB_SIZE}>', f'png:{output}']]
+    fit = (f"scale='min({THUMB_SIZE},iw)':'min({THUMB_SIZE},ih)'"
+           ':force_original_aspect_ratio=decrease:flags=lanczos')
+    # A second in, past a black first frame; the start for shorter videos.
+    return [['ffmpeg', '-nostdin', '-loglevel', 'error', '-ss', offset, '-i', str(path),
+             '-frames:v', '1', '-vf', fit, '-y', str(output)] for offset in ('1', '0')]
+
+
 def render_thumbnail(path, mtime, directory):
-    """Render a video or PDF preview into the cache; return its URI or ''."""
+    """Render an image, video or PDF preview into the cache; return its URI or ''."""
     try:
         directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         image = thumbnail_path(path, mtime, directory)
-        if not image.exists():
-            if path.suffix.lower() == '.pdf':
-                command = ['pdftoppm', '-f', '1', '-singlefile', '-scale-to', '256', '-png',
-                           str(path), str(image.with_suffix(''))]
-            else:
-                command = ['ffmpeg', '-nostdin', '-loglevel', 'error', '-ss', '1', '-i', str(path),
-                           '-frames:v', '1', '-vf', 'scale=256:-1', '-y', str(image)]
-            subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                           stderr=subprocess.DEVNULL, timeout=8)
-        return image.as_uri() if image.exists() else ''
+        if image.exists():
+            return image.as_uri()
+        # Renamed once complete, so an interrupted preview is never taken for a good one.
+        partial = directory / f'{image.stem}.{os.getpid()}.part.png'
+        try:
+            for command in thumbnail_commands(path, partial):
+                with open(path if command[0] == 'magick' else os.devnull, 'rb') as source:
+                    done = subprocess.run(command, stdin=source, stdout=subprocess.DEVNULL,
+                                          stderr=subprocess.DEVNULL, timeout=8)
+                if done.returncode == 0 and partial.exists() and partial.stat().st_size:
+                    partial.replace(image)
+                    return image.as_uri()
+        finally:
+            partial.unlink(missing_ok=True)
+        return ''
     except (OSError, subprocess.SubprocessError):
         return ''
 
@@ -242,8 +268,12 @@ class Worker:
         image = kind == 'pictures' and suffix in RASTER and not broken
         thumb = ''
         if not broken and not is_dir and kind in ('pictures', 'videos', 'documents'):
-            thumb = self.thumbs.get(entry.path) or freedesktop_thumbnail(path, st.st_mtime)
-            if not thumb and (kind == 'videos' or suffix == 'pdf'):
+            thumb = (self.thumbs.get((entry.path, st.st_mtime_ns))
+                     or freedesktop_thumbnail(path, st.st_mtime, ('x-large', 'large', 'xx-large')))
+            drawable = kind == 'videos' or suffix == 'pdf' or image and suffix not in SELF_DRAWN
+            if not thumb and drawable:
+                # The 128 px copy that file managers leave is blurry: show it only meanwhile.
+                thumb = freedesktop_thumbnail(path, st.st_mtime, ('normal',))
                 self.queue_thumbnail(path, st)
         created = getattr(st, 'st_birthtime', 0) or st.st_ctime
         return dict(name=entry.name, path=entry.path, uri=file_uri(entry.path), label=label, dir=is_dir, link=link, broken=broken,
@@ -275,7 +305,7 @@ class Worker:
 
     # ------------------------------------------------------------ thumbnails
     def queue_thumbnail(self, path, st):
-        key = str(path)
+        key = (str(path), st.st_mtime_ns)
         if key in self.queued:
             return
         self.queued.add(key)
@@ -289,7 +319,7 @@ class Worker:
                 continue
             thumb = render_thumbnail(path, mtime, self.thumb_dir)
             if thumb:
-                self.thumbs[str(path)] = thumb
+                self.thumbs[(str(path), mtime)] = thumb
                 self.emit('thumb', path=str(path), thumb=thumb)
             prune_thumbnails(self.thumb_dir)
 

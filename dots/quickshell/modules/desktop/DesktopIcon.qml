@@ -56,24 +56,33 @@ Item {
 
         Image {
             id: picture
-            anchors.fill: parent
+            // Decoded at the size it is drawn and placed on whole pixels: resampling it
+            // again at this size only blurs it.
+            readonly property real ratio: Screen.devicePixelRatio
+            readonly property real box: Math.round(tile.iconSize * ratio)
+            readonly property real longest: Math.max(implicitWidth, implicitHeight, 1)
+            readonly property real fit: Math.abs(longest - box) <= 1 ? 1 : box / longest
+            width: Math.round(implicitWidth * fit) / ratio
+            height: Math.round(implicitHeight * fit) / ratio
+            x: Math.round((art.width - width) / 2 * ratio) / ratio
+            y: Math.round((art.height - height) / 2 * ratio) / ratio
             visible: tile.framed && status === Image.Ready
             source: !tile.item ? "" : tile.item.thumb || (tile.item.image ? tile.item.uri : "")
-            sourceSize.width: tile.iconSize * 2
-            sourceSize.height: tile.iconSize * 2
+            sourceSize: Qt.size(box, box)
             fillMode: Image.PreserveAspectFit
+            autoTransform: true
             asynchronous: true
+            retainWhileLoading: true
             cache: true
             smooth: true
-            mipmap: true
         }
         Rectangle {
             // A thin paper frame around thumbnails, without a halo.
             visible: picture.visible
-            x: (art.width - picture.paintedWidth) / 2 - 2
-            y: (art.height - picture.paintedHeight) / 2 - 2
-            width: picture.paintedWidth + 4
-            height: picture.paintedHeight + 4
+            x: picture.x - 2
+            y: picture.y - 2
+            width: picture.width + 4
+            height: picture.height + 4
             color: "transparent"
             radius: DesktopStyle.i3 ? 0 : 2
             border.width: 2

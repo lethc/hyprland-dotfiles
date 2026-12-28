@@ -4,6 +4,9 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
+import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -74,6 +77,62 @@ class DesktopFilesTests(unittest.TestCase):
         self.assertTrue(items['foto.png']['image'])
         self.assertTrue(items['roto']['link'] and items['roto']['broken'])
         self.assertFalse(items['roto']['image'])
+
+    def test_small_file_manager_previews_only_stand_in_for_a_sharp_one(self):
+        cache = self.home / 'cache'
+        queued = []
+        self.worker.queue_thumbnail = lambda path, st: queued.append(path.name)
+        photo = self.desktop / 'foto.jpg'
+        photo.write_bytes(b'x')
+        (self.desktop / 'logo.svg').write_text('<svg/>')
+        name = desktop_files.hashlib.md5(desktop_files.file_uri(photo).encode()).hexdigest() + '.png'
+
+        def thumb():
+            return next(item for item in self.worker.listing() if item['name'] == 'foto.jpg')['thumb']
+        with mock.patch.object(desktop_files, 'CACHE', cache):
+            small = cache / 'thumbnails/normal' / name
+            small.parent.mkdir(parents=True)
+            small.write_bytes(b'')
+            self.assertEqual(thumb(), small.as_uri())
+            self.assertEqual(queued, ['foto.jpg'])
+            # The one made here belongs to this version of the file.
+            self.worker.thumbs[(str(photo), photo.stat().st_mtime_ns)] = 'file:///sharp.png'
+            self.assertEqual(thumb(), 'file:///sharp.png')
+            os.utime(photo, ns=(1, 1))
+            self.assertEqual(thumb(), small.as_uri())
+            queued.clear()
+            large = cache / 'thumbnails/large' / name
+            large.parent.mkdir(parents=True)
+            large.write_bytes(b'')
+            self.assertEqual(thumb(), large.as_uri())
+            self.assertEqual(queued, [])
+
+    @unittest.skipUnless(shutil.which('magick') and shutil.which('ffmpeg'), 'needs ImageMagick and ffmpeg')
+    def test_previews_are_sharp_and_leave_nothing_half_made(self):
+        thumbs = self.home / 'thumbs'
+
+        def make(name, *command):
+            path = self.desktop / name
+            subprocess.run([*command, str(path)], check=True, capture_output=True)
+            return path
+
+        def size(path):
+            uri = desktop_files.render_thumbnail(path, 1, thumbs)
+            if not uri:
+                return None
+            return struct.unpack('>II', Path(desktop_files.unquote(uri[7:])).read_bytes()[16:24])
+        self.assertEqual(size(make('grande.jpg', 'magick', '-size', '1500x2400', 'xc:red')), (320, 512))
+        self.assertEqual(size(make('chica.png', 'magick', '-size', '40x20', 'xc:red')), (40, 20))
+        odd = self.desktop / 'a:b [1] %d.jpg'
+        shutil.copy(self.desktop / 'grande.jpg', odd)
+        self.assertEqual(size(odd), (320, 512))
+        # Shorter than the second where the frame is usually taken.
+        clip = make('corto.mp4', 'ffmpeg', '-f', 'lavfi', '-i', 'color=red:s=1280x720:d=0.4', '-pix_fmt', 'yuv420p')
+        self.assertEqual(size(clip), (512, 288))
+        broken = self.desktop / 'rota.png'
+        broken.write_bytes(b'no es una imagen')
+        self.assertIsNone(size(broken))
+        self.assertEqual(list(thumbs.glob('*.part.png')), [])
 
     def test_new_folder_and_file_are_unique_and_request_rename(self):
         self.worker.handle({'action': 'newFolder', 'name': 'Nueva carpeta'})
