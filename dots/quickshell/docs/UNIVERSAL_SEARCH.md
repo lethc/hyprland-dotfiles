@@ -161,6 +161,13 @@ activarlas, crea `state/translator.json` (no se versiona):
 El keyword elige el idioma del diccionario independientemente del idioma de la
 interfaz. Puede ir antes o después de la palabra o expresión; las comillas son
 opcionales. Se conservan tildes y ñ; `papa` y `papá` son consultas diferentes.
+La tarjeta muestra hasta cuatro acepciones, repartidas entre las palabras que se
+escriben igual, e indica cuántas más hay en la fuente. Un clic en una acepción
+la copia; Enter o ⧉ copian todas. En español no hace falta poner las tildes, la
+ñ ni la diéresis: `efimero significado` encuentra «efímero». Si la palabra existe
+tal como se escribió (`papa`), se muestra esa; si solo es una forma de otra
+(`medico`, de «medicar»), aparece primero la acentuada.
+
 Solo `meaning` y `significado` activan definiciones; una palabra sola o los
 keywords anteriores (`define`, `definir`, etc.) siguen la búsqueda normal.
 

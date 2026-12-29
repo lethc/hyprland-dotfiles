@@ -2,6 +2,7 @@ ShortcutGuide 1.0 ShortcutGuide.qml
 ArchLogoMenu 1.0 ArchLogoMenu.qml
 BarSettingsMenu 1.0 BarSettingsMenu.qml
 AppLauncher 1.0 AppLauncher.qml
+AnswerSenses 1.0 AnswerSenses.qml
 WindowSwitcher 1.0 WindowSwitcher.qml
 WorkspaceCard 1.0 WorkspaceCard.qml
 OverviewWindowTile 1.0 OverviewWindowTile.qml

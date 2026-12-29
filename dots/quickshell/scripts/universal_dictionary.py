@@ -3,7 +3,11 @@ from html.parser import HTMLParser
 import re
 import unicodedata
 from urllib.error import HTTPError
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
+
+
+# How many senses an answer shows.
+SHOWN = 4
 
 
 class DefinitionNotFound(LookupError):
@@ -38,7 +42,7 @@ def dictionary_intent(query):
 
 
 class SpanishDefinition(HTMLParser):
-    """Extract the first numbered Spanish sense from Wikcionario's HTML."""
+    """Extract the numbered Spanish senses from Wikcionario's HTML."""
     VOID = {'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'}
     NOTES = {'ul', 'ol', 'dl', 'table', 'sup', 'script', 'style'}
 
@@ -55,7 +59,9 @@ class SpanishDefinition(HTMLParser):
         self.sense = None
         self.sense_text = []
         self.ignored = None
-        self.result = None
+        self.group = 0
+        # (group, part of speech, text): a group is one heading, so one word of those spelt alike.
+        self.senses = []
 
     def handle_starttag(self, tag, attrs):
         if tag in self.VOID:
@@ -72,7 +78,7 @@ class SpanishDefinition(HTMLParser):
         elif self.spanish and tag == 'dt':
             self.term = depth
             self.term_text = []
-        elif self.spanish and tag == 'dd' and self.numbered and not self.result:
+        elif self.spanish and tag == 'dd' and self.numbered:
             self.sense = depth
             self.sense_text = []
             self.numbered = False
@@ -84,7 +90,7 @@ class SpanishDefinition(HTMLParser):
         if self.sense == depth and tag == 'dd':
             text = re.sub(r'\s+', ' ', ''.join(self.sense_text)).strip()
             if text:
-                self.result = (self.part, text[:2000])
+                self.senses.append((self.group, self.part, text[:2000]))
             self.sense = None
         if self.ignored is not None and depth <= self.ignored:
             self.ignored = None
@@ -99,6 +105,7 @@ class SpanishDefinition(HTMLParser):
                 self.numbered = False
             elif self.spanish and re.search(r'sustantivo|adjetivo|verbo|adverbio|pronombre|preposición|conjunción|interjección|artículo|locución', title, re.I):
                 self.part = title
+                self.group += 1
             self.heading = None
         del self.stack[depth - 1:]
 
@@ -111,36 +118,132 @@ class SpanishDefinition(HTMLParser):
             self.sense_text.append(text)
 
 
-def lookup(fetch, language, word):
+def choose(senses, limit=SHOWN):
+    """The first sense of each group, then the second... in the order of the dictionary: a word with
+    nine meanings must not hide the others that are spelt the same."""
+    unique, seen = [], set()
+    for sense in senses:
+        if sense[2] not in seen:
+            seen.add(sense[2])
+            unique.append(sense)
+    position, ranked = {}, []
+    for index, (group, _, _) in enumerate(unique):
+        position[group] = position.get(group, 0) + 1
+        ranked.append((position[group], index))
+    chosen = sorted(index for _, index in sorted(ranked)[:limit])
+    return [unique[index] for index in chosen], len(unique)
+
+
+def answer(word, senses, provider, url, last=()):
+    """`last`: a sense of another spelling, which goes after the ones of this word."""
+    shown, total = choose(senses, SHOWN - len(last))
+    parts = {part for _, part, _ in shown}
+    title = word + (' · ' + shown[0][1] if len(parts) == 1 and shown[0][1] else '')
+    result = dict(title=title, subtitle=shown[0][2], copy=shown[0][2], icon='dictionary', provider=provider, url=url)
+    shown = shown + list(last)
+    if len(shown) > 1:
+        # The part of speech goes with each sense only when they differ.
+        result['senses'] = [dict(part=part if len(parts) > 1 or group == 'typed' else '', text=text) for group, part, text in shown]
+        result['more'] = total - len(shown) + len(last)
+        result['copy'] = '\n'.join(f'{number}. {text}' for number, (_, _, text) in enumerate(shown, 1))
+    return result
+
+
+def accented(word):
+    """The spellings a word typed without accents, ñ or ü may stand for. A Spanish word has one accent
+    at most, so there are few; at most 50 titles go in one request."""
+    marks = {'\u0301', '\u0308', '\u0300'}
+    decomposed = unicodedata.normalize('NFD', word)
+    base = unicodedata.normalize('NFC', ''.join(c for c in decomposed if c not in marks))
+    letters = [base]
+    for index, letter in enumerate(base):
+        if letter == 'n':
+            letters.append(base[:index] + 'ñ' + base[index + 1:])
+        elif letter == 'u' and index and base[index - 1] == 'g' and base[index + 1:index + 2] in {'e', 'i'}:
+            letters.append(base[:index] + 'ü' + base[index + 1:])
+    found = list(letters)
+    for spelling in letters:
+        for index, letter in enumerate(spelling):
+            if letter in 'aeiou':
+                found.append(spelling[:index] + 'áéíóú'['aeiou'.index(letter)] + spelling[index + 1:])
+    return [spelling for spelling in dict.fromkeys(found) if spelling != word][:50]
+
+
+# What a page says when the word is only a spelling or a form of another one.
+FORM = re.compile(r'(?:grafía|forma|variante|gerundio|participio|(?:primera|segunda|tercera) persona)\b', re.I)
+
+
+def spanish(fetch, word):
+    """The senses of a page and its address, or None."""
+    url = 'https://es.wiktionary.org/wiki/' + quote(word, safe='')
     try:
-        if language == 'es':
-            url = 'https://es.wiktionary.org/wiki/' + quote(word, safe='')
-            html = fetch(url, 86400, as_text=True)
-            if not isinstance(html, str):
-                raise ValueError('Invalid dictionary response')
-            parser = SpanishDefinition()
-            parser.feed(html)
-            parser.close()
-            if not parser.result:
-                raise DefinitionNotFound('No Spanish definition')
-            part, text = parser.result
-            return dict(title=word + (' · ' + part if part else ''), subtitle=text, copy=text,
-                        icon='dictionary', provider='Wikcionario · Español · CC BY-SA 4.0', url=url)
+        html = fetch(url, 86400, as_text=True)
+    except HTTPError as error:
+        if error.code == 404:
+            return None
+        raise
+    if not isinstance(html, str):
+        raise ValueError('Invalid dictionary response')
+    parser = SpanishDefinition()
+    parser.feed(html)
+    parser.close()
+    return (parser.senses, url) if parser.senses else None
+
+
+def existing(fetch, spellings):
+    """Which of these pages there are, in the same order."""
+    if not spellings:
+        return []
+    try:
+        data = fetch('https://es.wiktionary.org/w/api.php?' + urlencode({
+            'action': 'query', 'format': 'json', 'formatversion': 2, 'titles': '|'.join(spellings)}), 86400)
+    except HTTPError as error:
+        if error.code == 404:
+            return []
+        raise
+    pages = (data.get('query') or {}).get('pages') if isinstance(data, dict) else None
+    titles = {page.get('title') for page in pages or [] if isinstance(page, dict) and not page.get('missing') and not page.get('invalid')}
+    return [spelling for spelling in spellings if spelling in titles]
+
+
+def lookup(fetch, language, word):
+    if language == 'es':
+        provider = 'Wikcionario · Español · CC BY-SA 4.0'
+        typed = spanish(fetch, word)
+        # «papa» and «papá» are two words: what was typed comes first when it means something by itself.
+        # «medico» is only a form of «medicar», and more likely to be «médico».
+        if typed and not all(FORM.match(text) for _, _, text in typed[0]):
+            return answer(word, typed[0], provider, typed[1])
+        try:
+            for spelling in existing(fetch, accented(word))[:3]:
+                other = spanish(fetch, spelling)
+                if other and (not typed or not all(FORM.match(text) for _, _, text in other[0])):
+                    form = [('typed', word, text) for _, _, text in typed[0][:1]] if typed else []
+                    return answer(spelling, other[0], provider, other[1], form)
+        except (OSError, ValueError):
+            if not typed:
+                raise
+        if typed:
+            return answer(word, typed[0], provider, typed[1])
+        raise DefinitionNotFound('No Spanish definition')
+    try:
         data = fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + quote(word, safe=''), 86400)
-        if not isinstance(data, list) or not data or not isinstance(data[0], dict):
-            raise DefinitionNotFound('No English definition')
-        entry = data[0]
-        for meaning in entry.get('meanings', []) or []:
-            if not isinstance(meaning, dict):continue
-            for definition in meaning.get('definitions', []) or []:
-                if not isinstance(definition, dict):continue
-                text = definition.get('definition')
-                if isinstance(text, str) and text.strip():
-                    return dict(title=entry.get('word', word) + ' · ' + meaning.get('partOfSpeech', ''),
-                                subtitle=text, copy=text, icon='dictionary', provider='Free Dictionary API · English',
-                                url=(entry.get('sourceUrls') or ['https://dictionaryapi.dev/'])[0])
-        raise DefinitionNotFound('No English definition')
     except HTTPError as error:
         if error.code == 404:
             raise DefinitionNotFound('No dictionary entry') from error
         raise
+    if not isinstance(data, list) or not data or not isinstance(data[0], dict):
+        raise DefinitionNotFound('No English definition')
+    senses = []
+    for number, entry in enumerate(data):
+        if not isinstance(entry, dict): continue
+        for index, meaning in enumerate(entry.get('meanings', []) or []):
+            if not isinstance(meaning, dict): continue
+            for definition in meaning.get('definitions', []) or []:
+                text = definition.get('definition') if isinstance(definition, dict) else None
+                if isinstance(text, str) and text.strip():
+                    senses.append(((number, index), meaning.get('partOfSpeech') or '', text.strip()))
+    if not senses:
+        raise DefinitionNotFound('No English definition')
+    return answer(data[0].get('word', word), senses, 'Free Dictionary API · English',
+                  (data[0].get('sourceUrls') or ['https://dictionaryapi.dev/'])[0])

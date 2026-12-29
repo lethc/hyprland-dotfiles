@@ -385,7 +385,7 @@ PanelWindow {
         opacity:reveal.progress;scale:.97+.03*reveal.progress
         enabled:launcher.opened
         width:Math.min(launcher.previewOpen ? (launcher.wallpaperMode ? launcher.wallpaperWidth : 1120) : 760,launcher.searchArea.width)
-        height:launcher.deepinCompact?76:LauncherGeometry.height(launcher.previewOpen && launcher.wallpaperMode ? 760 : launcher.previewOpen || launcher.preferencesOpen ? 650 : launcher.emojiMode ? 580 : launcher.translating ? 440 : launcher.grid ? 550 : Math.max(260,205+(launcher.scopePath || launcher.chosenEngine ? 25 : 0)+(launcher.universal.answer ? 108 : 0)+Math.min(launcher.matches.length,7)*61),launcher.searchArea)
+        height:launcher.deepinCompact?76:LauncherGeometry.height(launcher.previewOpen && launcher.wallpaperMode ? 760 : launcher.previewOpen || launcher.preferencesOpen ? 650 : launcher.emojiMode ? 580 : launcher.translating ? 440 : launcher.grid ? 550 : Math.max(260,205+(launcher.scopePath || launcher.chosenEngine ? 25 : 0)+(launcher.universal.answer ? answerCard.wanted+8 : 0)+Math.min(launcher.matches.length,7)*61),launcher.searchArea)
         Behavior on height { NumberAnimation {duration:120;easing.type:Easing.OutCubic} }
         radius:launcher.i3 ? 0 : DesktopStyle.kali ? 6 : DesktopStyle.deepin?12:20
         color:launcher.i3 ? launcher.i3Menu.background : Appearance.panel
@@ -539,12 +539,23 @@ PanelWindow {
             width:parent.width-28;height:parent.height-y-(launcher.wallpaperMode ? 16 : 52)
             Rectangle {
                 id:answerCard;x:4;y:0;width:launcher.previewOpen ? body.width*launcher.previewSplit-12 : body.width-8
-                height:launcher.universal.answer && !launcher.preferencesOpen ? 100 : 0
+                readonly property var senses:launcher.universal.answer?.senses || []
+                // A word with several meanings takes what they need.
+                readonly property real wanted:senses.length ? 44+meanings.implicitHeight+30 : 100
+                height:launcher.universal.answer && !launcher.preferencesOpen ? wanted : 0
                 visible:height>0;color:launcher.selFill;radius:launcher.i3?0:DesktopStyle.kali?4:12
                 Text {x:14;y:12;width:parent.width-58;text:launcher.universal.answer?.title || "";textFormat:Text.PlainText;color:launcher.ink;font.family:launcher.uiFont;font.pixelSize:23;font.bold:true;elide:Text.ElideRight}
-                Text {x:14;y:44;width:parent.width-28;height:30;text:launcher.universal.answer?.subtitle || "";textFormat:Text.PlainText;color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:11;wrapMode:Text.Wrap;elide:Text.ElideRight}
+                Text {x:14;y:44;width:parent.width-28;height:30;visible:!answerCard.senses.length;text:launcher.universal.answer?.subtitle || "";textFormat:Text.PlainText;color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:11;wrapMode:Text.Wrap;elide:Text.ElideRight}
+                AnswerSenses {
+                    id:meanings
+                    x:14;y:44;width:parent.width-28
+                    visible:answerCard.senses.length>0
+                    senses:answerCard.senses;more:launcher.universal.answer?.more || 0
+                    ink:launcher.ink;inkMuted:launcher.inkMuted;inkAccent:launcher.inkAccent
+                    onChosen:text=>launcher.copy(text)
+                }
                 Text {
-                    x:14;y:80;width:parent.width-28;text:launcher.universal.answer?.provider || ""
+                    x:14;y:parent.height-20;width:parent.width-28;text:launcher.universal.answer?.provider || ""
                     color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:10;elide:Text.ElideRight
                     ToolTip.visible:sourceMouse.containsMouse && sourceMouse.enabled
                     ToolTip.text:Language.tr("Abrir fuente", "Open source")
