@@ -40,6 +40,28 @@ def typed_word(text):
     return (('es', 'en'), word) if word else None
 
 
+def asked_word(query):
+    """«banco?» in the general search: the languages and the word, or None."""
+    text = query.strip()
+    return typed_word(text.strip('¿? \t')) if text.endswith('?') else None
+
+
+def best(results, usual):
+    """The answer to show of {language: result}, or None while the one missing may change it.
+    The usual language goes first, unless the word is a mere form there and more in the other."""
+    first, second = results.get(usual), results.get('en' if usual == 'es' else 'es')
+    if not first or (first['state'] != 'found' or first['form']) and not second:
+        return None
+    if first['state'] != 'found':
+        if second['state'] == 'found':
+            return second
+        return second if second['state'] == 'error' else first
+    found = second and second['state'] == 'found'
+    if found and first['form'] and not second['form']:
+        first, second = second, first
+    return {**first, 'other': second} if found else first
+
+
 def dictionary_intent(query):
     match = re.fullmatch(r'\s*(meaning|significado)[ \t]+(.+?)\s*', query, re.I)
     if match:
@@ -175,13 +197,13 @@ def answer(word, senses, provider, url, last=(), lead=()):
     if lead:
         shown, total = choose([((base, group), base, text) for base, group, _, text in senses], SHOWN - 1)
         shown = [(None, lead[0][1], lead[0][2])] + shown
-        return dict(title=word, subtitle=lead[0][2], icon='dictionary', provider=provider, url=url,
+        return dict(title=word, subtitle=lead[0][2], form=True, icon='dictionary', provider=provider, url=url,
                     copy='\n'.join(f'{number}. {text}' for number, (_, _, text) in enumerate(shown, 1)),
                     senses=[dict(part=part, text=text) for _, part, text in shown], more=total - len(shown) + 1)
     shown, total = choose(senses, SHOWN - len(last))
     parts = {part for _, part, _ in shown}
     title = word + (' · ' + shown[0][1] if len(parts) == 1 and shown[0][1] else '')
-    result = dict(title=title, subtitle=shown[0][2], copy=shown[0][2], icon='dictionary', provider=provider, url=url)
+    result = dict(title=title, subtitle=shown[0][2], copy=shown[0][2], form=is_form(senses), icon='dictionary', provider=provider, url=url)
     shown = shown + list(last)
     if len(shown) > 1:
         # The part of speech goes with each sense only when they differ.

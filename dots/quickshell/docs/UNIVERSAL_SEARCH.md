@@ -172,11 +172,18 @@ activarlas, crea `state/translator.json` (no se versiona):
 - Hora: `time in Paris`, `hora en Londres` o una zona IANA como `hora en Asia/Tokyo`.
 - Clima: `weather in London`, `clima en Lima`.
 - Diccionario inglés: `meaning superfluous`, `meaning of hello` o `hello meaning`.
+- Diccionario en cualquiera de los dos idiomas: `banco?`, `house?`.
 - Diccionario español: `significado niño`, `significado de papá` o `"niño" significado`.
 
 El keyword elige el idioma del diccionario independientemente del idioma de la
 interfaz. Puede ir antes o después de la palabra o expresión; las comillas son
 opcionales. Se conservan tildes y ñ; `papa` y `papá` son consultas diferentes.
+En **Todo** basta terminar la palabra con `?`: se busca a la vez en español y en
+inglés y sale el que la tenga. Si está en los dos, primero el español (o el de la
+interfaz), salvo que ahí solo sea una forma de otra (`time`, de «timar»); el botón
+del otro idioma o `Ctrl + S` cambian la tarjeta. Una pregunta de varias palabras
+que no esté en el diccionario no muestra nada.
+
 La tarjeta muestra hasta cuatro acepciones, repartidas entre las palabras que se
 escriben igual, e indica cuántas más hay en la fuente. Un clic en una acepción
 la copia; Enter o ⧉ copian todas. En español no hace falta poner las tildes, la
@@ -185,7 +192,7 @@ tal como se escribió (`papa`), se muestra esa; si solo es una forma de otra
 (`medico`, de «medicar»), aparece primero la acentuada. Una forma verbal o un
 plural (`corriendo`, `perros`) trae después las acepciones de su palabra de origen.
 
-Solo `meaning` y `significado` activan definiciones; una palabra sola o los
+Solo `meaning`, `significado` y el `?` final activan definiciones; una palabra sola o los
 keywords anteriores (`define`, `definir`, etc.) siguen la búsqueda normal.
 
 Cálculos, unidades y zonas horarias conocidas funcionan sin conexión. Las

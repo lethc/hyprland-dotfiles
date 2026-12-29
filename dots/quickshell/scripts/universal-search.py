@@ -11,7 +11,7 @@ import time
 from universal_index import FileIndex
 from universal_sources import Sources
 from universal_answers import Answers
-from universal_dictionary import typed_word
+from universal_dictionary import asked_word, typed_word
 from universal_preview import preview
 from universal_watch import FileWatcher
 from universal_thumbs import Thumbnails,icon_file,wants_preview
@@ -122,7 +122,13 @@ class Backend:
             try:r=self.online.get(timeout=.5)
             except queue.Empty:continue
             if r['id']!=self.latest:continue
-            result=self.answers.answer(r.get('query',''),r.get('english',False),'online' in r.get('enabled',[]))
+            online='online' in r.get('enabled',[]);english=r.get('english',False)
+            asked=asked_word(r.get('query','')) if online and r.get('mode','all')=='all' else None
+            if asked:
+                def publish(answer,ident=r['id']):
+                    if ident==self.latest:self.emit('answer',id=ident,answer=answer)
+                self.answers.ask(asked,english,publish);continue
+            result=self.answers.answer(r.get('query',''),english,online)
             if r['id']==self.latest:self.emit('answer',id=r['id'],answer=result)
     def preview_loop(self):
         while not self.stop.is_set():

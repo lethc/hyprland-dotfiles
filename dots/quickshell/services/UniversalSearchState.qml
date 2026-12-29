@@ -90,6 +90,12 @@ Scope {
         if (!worker.running) worker.running = true;
         if (ready) write(request); else pendingTranslation = request;
     }
+    // The same word in the other language, when the answer has both («actual?»).
+    function swapAnswer() {
+        if (!answer?.other) return;
+        const other = answer.other;
+        answer = Object.assign({}, other, {other: Object.assign({}, answer, {other: undefined})});
+    }
     property var pendingTranslation: null
     function define(text) {
         defineSerial++;

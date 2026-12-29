@@ -326,6 +326,7 @@ PanelWindow {
         } else if (ctrl && event.key === Qt.Key_R) { const item=matches[selected]; if (item?.path) accept(item,"reveal"); }
         else if (ctrl && event.key === Qt.Key_P && matches[selected]?.source === "app") state.togglePin(matches[selected].app);
         else if (ctrl && event.key === Qt.Key_P && matches[selected]?.source === "clipboard") togglePinClip(matches[selected]);
+        else if (ctrl && event.key === Qt.Key_S && universal.answer?.other) universal.swapAnswer();
         else if (ctrl && event.key === Qt.Key_C && !query.selectedText && universal.answer?.copy) copy(universal.answer.copy);
         else if (event.key === Qt.Key_Space && (ctrl || navigationActive || !query.text)) { if (previewOpen) closePreview(); else look(); }
         else if (event.key === Qt.Key_Tab && matches[selected]?.kind === "folders") enterFolder(matches[selected]);
@@ -563,7 +564,7 @@ PanelWindow {
                 readonly property real wanted:senses.length ? 44+meanings.implicitHeight+30 : 100
                 height:launcher.universal.answer && !launcher.preferencesOpen ? wanted : 0
                 visible:height>0;color:launcher.selFill;radius:launcher.i3?0:DesktopStyle.kali?4:12
-                Text {x:14;y:12;width:parent.width-58;text:launcher.universal.answer?.title || "";textFormat:Text.PlainText;color:launcher.ink;font.family:launcher.uiFont;font.pixelSize:23;font.bold:true;elide:Text.ElideRight}
+                Text {x:14;y:12;width:parent.width-58-(answerLanguage.visible ? answerLanguage.width+8 : 0);text:launcher.universal.answer?.title || "";textFormat:Text.PlainText;color:launcher.ink;font.family:launcher.uiFont;font.pixelSize:23;font.bold:true;elide:Text.ElideRight}
                 Text {x:14;y:44;width:parent.width-28;height:30;visible:!answerCard.senses.length;text:launcher.universal.answer?.subtitle || "";textFormat:Text.PlainText;color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:11;wrapMode:Text.Wrap;elide:Text.ElideRight}
                 AnswerSenses {
                     id:meanings
@@ -586,6 +587,13 @@ PanelWindow {
                         cursorShape:Qt.PointingHandCursor
                         onClicked:Language.execDetached(["xdg-open",launcher.universal.answer.url])
                     }
+                }
+                DesktopButton {
+                    id:answerLanguage;objectName:"answer-language"
+                    x:parent.width-52-width;y:10;visible:!!launcher.universal.answer?.other
+                    text:launcher.universal.answer?.other?.language==="es" ? Language.tr("Español", "Spanish") : Language.tr("Inglés", "English")
+                    onClicked:{launcher.universal.swapAnswer();query.forceActiveFocus();}
+                    ToolTip.visible:hovered;ToolTip.text:Language.tr("Ver en este idioma (Ctrl+S)", "See it in this language (Ctrl+S)")
                 }
                 DesktopButton {x:parent.width-44;y:10;width:32;text:"⧉";onClicked:launcher.copy(launcher.universal.answer?.copy || "")}
             }
@@ -752,7 +760,7 @@ PanelWindow {
                     Text {width:body.width-20;wrapMode:Text.Wrap;text:Language.tr("Raíces, exclusiones y fuentes: config/universal-search.json. Consultas locales privadas; solo las consultas explícitas de clima, divisas y definiciones usan Internet.", "Roots, exclusions and sources: config/universal-search.json. Local queries stay private; only explicit weather, currency and definition queries use the Internet.");color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:11}
                 }
             }
-            Text {anchors.centerIn:parent;visible:!launcher.translating && !launcher.emojiMode && !launcher.dictionaryMode && !launcher.matches.length && !launcher.universal.answer && !launcher.preferencesOpen;text:launcher.universal.busy ? Language.tr("Buscando…", "Searching…") : Language.tr("Sin resultados · prueba ext:pdf, #etiqueta o /carpeta", "No results · try ext:pdf, #tag or /folder");color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:13}
+            Text {anchors.centerIn:parent;visible:!launcher.translating && !launcher.emojiMode && !launcher.dictionaryMode && !launcher.matches.length && !launcher.universal.answer && !launcher.preferencesOpen;text:launcher.universal.busy ? Language.tr("Buscando…", "Searching…") : Language.tr("Sin resultados · prueba ext:pdf, #etiqueta, /carpeta o palabra?", "No results · try ext:pdf, #tag, /folder or word?");color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:13}
         }
         Text {
             // Fondos needs the room for the preview; errors still show.

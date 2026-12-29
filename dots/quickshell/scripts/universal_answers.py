@@ -5,12 +5,13 @@ import json
 import math
 import operator
 import re
+import threading
 import time
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from universal_index import normal
-from universal_dictionary import DefinitionNotFound, dictionary_intent, everything, lookup as dictionary_lookup
+from universal_dictionary import DefinitionNotFound, answer as card, best, dictionary_intent, everything, lookup as dictionary_lookup
 
 OPS={ast.Add:operator.add,ast.Sub:operator.sub,ast.Mult:operator.mul,ast.Div:operator.truediv,ast.Mod:operator.mod,ast.Pow:operator.pow}
 FUNCS={k:getattr(math,k) for k in ['sqrt','sin','cos','tan','log','log10','floor','ceil','exp','fabs']}
@@ -148,11 +149,37 @@ class Answers:
     def place(self,name,lang):
         data=self.fetch('https://geocoding-api.open-meteo.com/v1/search?'+urlencode({'name':name,'count':1,'language':lang}),86400)
         return next(iter(data.get('results',[])),None)
-    def define(self,language,word):
+    def define(self,language,word,build=everything):
         """Every sense of a word for the dictionary mode; `state` tells a missing word from a failure."""
-        try:return dict(state='found',**dictionary_lookup(self.fetch,language,word,everything))
+        try:return dict(state='found',language=language,**dictionary_lookup(self.fetch,language,word,build))
         except DefinitionNotFound:return dict(state='missing')
         except Exception:return dict(state='error')
+    def ask(self,asked,english,publish):
+        """The answer to «banco?», looked up in its languages at once. It is published as soon as it
+        is sure, and again if the other language has the word too."""
+        languages,word=asked;lock=threading.Lock()
+        results={code:dict(state='missing') for code in ('es','en') if code not in languages};sent=[]
+        def look(language):
+            result=self.define(language,word,card)
+            with lock:
+                results[language]=result
+                chosen=best(results,'en' if english else 'es')
+                if chosen is None or chosen in sent:return
+                sent.append(chosen)
+                if chosen['state']=='found':publish(chosen)
+                # A question of several words is seldom for the dictionary.
+                elif ' ' in word:return
+                elif chosen['state']=='missing':publish(self.not_found(word,english))
+                else:publish(self.unavailable(english))
+        threads=[threading.Thread(target=look,args=(language,),daemon=True) for language in languages]
+        for thread in threads:thread.start()
+        return threads
+    @staticmethod
+    def not_found(word,english):
+        return dict(title='No dictionary entry found' if english else 'No se encontró la palabra',subtitle=word,copy='',icon='dictionary',provider='')
+    @staticmethod
+    def unavailable(english):
+        return dict(title='Online result unavailable' if english else 'Resultado en línea no disponible',subtitle='Try again or search the web' if english else 'Vuelve a intentarlo o busca en la web',copy='',icon='cloud_off',provider='')
     def answer(self,query,english=False,online=True):
         value=calculate(query)
         if value is not None:return dict(title=value,subtitle=query,copy=value,icon='calculate',provider='')
@@ -187,9 +214,8 @@ class Answers:
             if definition and online:
                 return dictionary_lookup(self.fetch,*definition)
         except DefinitionNotFound:
-            return dict(title='No dictionary entry found' if english else 'No se encontró la palabra',
-                        subtitle=definition[1] if definition else query, copy='', icon='dictionary', provider='')
+            return self.not_found(definition[1] if definition else query,english)
         except (OSError,ValueError,KeyError,IndexError,ZoneInfoNotFoundError):
             if intent or time_match or weather_match or definition:
-                return dict(title='Online result unavailable' if english else 'Resultado en línea no disponible',subtitle='Try again or search the web' if english else 'Vuelve a intentarlo o busca en la web',copy='',icon='cloud_off',provider='')
+                return self.unavailable(english)
         return None

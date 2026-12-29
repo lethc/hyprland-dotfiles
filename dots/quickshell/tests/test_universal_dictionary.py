@@ -15,7 +15,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 ROOT=Path(__file__).resolve().parents[1]
 RUNNER=Path('/usr/lib/qt6/bin/qmltestrunner')
 sys.path.insert(0,str(ROOT/'scripts'))
-from universal_dictionary import accented, bases, choose, dictionary_intent, everything, SpanishDefinition, typed_word
+from universal_dictionary import accented, asked_word, bases, best, choose, dictionary_intent, everything, SpanishDefinition, typed_word
 from universal_answers import Answers
 
 # Synthetic fixture: a multilingual page with links, usage notes and repeated
@@ -224,6 +224,44 @@ class DictionaryTests(unittest.TestCase):
             if url.endswith('/correr'):raise OSError('offline')
             return fetch(url,ttl,as_text)
         with patch.object(a,'fetch',side_effect=failing):self.assertEqual(texts(a.define('es','corriendo')),[('Sustantivo','Gerundio de correr.')])
+    def test_a_question_mark_asks_for_a_word_in_any_language(self):
+        both=('es','en')
+        for text,expected in [('banco?',(both,'banco')),(' ¿Banco ? ',(both,'banco')),('ice cream??',(both,'ice cream')),('meaning of bank?',(('en',),'bank')),
+                              ('banco',None),('?banco',None),('?',None),('2+2?',None),('a.b?',None),('casa? barco',None)]:
+            self.assertEqual(asked_word(text),expected,text)
+    def test_which_language_answers(self):
+        found=lambda name,form=False:dict(state='found',name=name,form=form)
+        missing=dict(state='missing');error=dict(state='error')
+        name=lambda r,usual='es':(r['state'],r.get('name'),(r.get('other') or {}).get('name')) if (r:=best(r,usual)) else None
+        self.assertEqual(name(dict(es=found('es'))),('found','es',None))
+        self.assertIsNone(name(dict(en=found('en'))))
+        self.assertEqual(name(dict(en=found('en'))|dict(es=missing)),('found','en',None))
+        self.assertEqual(name(dict(en=found('en'),es=found('es'))),('found','es','en'))
+        self.assertEqual(name(dict(en=found('en'),es=found('es')),'en'),('found','en','es'))
+        self.assertIsNone(name(dict(es=found('es',True))))
+        self.assertEqual(name(dict(es=found('es',True),en=found('en'))),('found','en','es'))
+        self.assertEqual(name(dict(es=found('es',True),en=missing)),('found','es',None))
+        self.assertEqual(name(dict(es=missing,en=missing))[0],'missing')
+        self.assertEqual(name(dict(es=missing,en=error))[0],'error')
+        self.assertEqual(name(dict(es=error,en=missing))[0],'error')
+    def test_asking_publishes_the_card(self):
+        a=Answers();english=[dict(word='actual',meanings=[dict(partOfSpeech='adjective',definitions=[dict(definition='Real.')])])]
+        spanish,_=self.pages(actual=['Presente.'])
+        def fetch(url,ttl=0,as_text=False):
+            if 'dictionaryapi' not in url:return spanish(url,ttl,as_text)
+            if url.endswith('/actual'):return english
+            raise HTTPError(url,404,'Not found',None,None)
+        def ask(text,fetch=fetch):
+            sent=[]
+            with patch.object(a,'fetch',side_effect=fetch):
+                for thread in a.ask(asked_word(text),False,sent.append):thread.join(5)
+            return sent
+        card=ask('actual?')[-1]
+        self.assertEqual((card['language'],card['copy'],card['other']['language'],card['other']['copy']),('es','Presente.','en','Real.'))
+        self.assertEqual([c['title'] for c in ask('xqzt?')],['No se encontró la palabra'])
+        self.assertEqual(ask('que hora es?'),[])
+        self.assertEqual([c['icon'] for c in ask('casa?',OSError('offline'))],['cloud_off'])
+        self.assertEqual([c['language'] for c in ask('meaning actual?')],['en'])
     def test_the_worker_answers_in_both_languages_and_drops_old_words(self):
         spec=importlib.util.spec_from_file_location('universal_search_worker',ROOT/'scripts/universal-search.py')
         worker=importlib.util.module_from_spec(spec);spec.loader.exec_module(worker)
