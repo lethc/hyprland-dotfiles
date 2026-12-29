@@ -345,6 +345,7 @@ Item {
                         dock: dockPage,
                         effects: effectsPage,
                         layout: layoutPage,
+                        strip: stripPage,
                         keyboard: keyboardPage,
                         mouse: mousePage,
                         gestures: gesturesPage,
@@ -383,6 +384,7 @@ Item {
     Component { id: focusPage; FocusPage { desktopFiles: page.desktopFiles } }
     Component { id: wallpaperPage; WallpaperPage {} }
     Component { id: dockPage; DockPage {} }
+    Component { id: stripPage; StagePage {} }
     Component { id: gesturesPage; GesturesPage {} }
     Component { id: i3BarPage; I3BarPage {} }
     Component { id: searchPage; SearchPage { universal: page.universal; engines: page.searchEngines } }

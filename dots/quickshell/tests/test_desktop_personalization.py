@@ -47,6 +47,8 @@ STUBS = {
  function setWebSearchEngine(v){webSearchEngine=v}
  function setDesktopPaletteMode(value){desktopPaletteMode=value}
  property bool snapFlush:false;property string snapFullCorners:"rounded"
+ property bool stageEnabled:false;property var stageModes:({});function setStageEnabled(v){stageEnabled=v}
+ function setStageMode(o,v){stageModes=Object.assign({},stageModes,{[o]:v})}
  function setSnapFlush(value){snapFlush=value}
  function setSnapFullCorners(value){if(ready && ["rounded","square"].includes(value))snapFullCorners=value}
  function setDesktopIcons(value){if(ready && !Theme.busy)Theme.iconFamily=value}
@@ -395,6 +397,15 @@ TestCase {
   verify(findChild(wall,"wallpaper-folder-error").visible);compare(findChild(wall,"wallpaper-folder-count").title,"1 imagen");
   Language.english=true;wait(20);compare(findChild(wall,"wallpaper-folder-count").title,"1 image");Language.english=false;
  }
+ function test_the_strip_of_workspaces_is_chosen_for_each_monitor(){
+  const strip=open("windows/strip"),toggle=findChild(strip,"stage-enabled"),laptop=findChild(strip,"stage-mode-eDP-1"),big=findChild(strip,"stage-mode-HDMI-A-1");
+  verify(!toggle.checked);verify(!laptop.enabled);compare(laptop.value,"auto");compare(big.value,"fixed");
+  mouseClick(toggle);verify(AppearanceSettings.stageEnabled);verify(big.enabled);
+  // The shortcut turns it off while the page is open.
+  AppearanceSettings.stageEnabled=false;verify(!toggle.checked);AppearanceSettings.stageEnabled=true;verify(toggle.checked);
+  laptop.picked("fixed");big.picked("off");compare(laptop.value,"fixed");compare(big.value,"off");
+  AppearanceSettings.stageEnabled=false;AppearanceSettings.stageModes={};
+ }
  function test_the_settings_search_finds_the_wallpaper_page(){
   const input=findChild(page,"personalization-search");
   input.text="fondos carpeta";settle();compare(page.results.map(r=>r.path),["personalization/wallpaper"]);
@@ -402,7 +413,7 @@ TestCase {
   input.clear();
  }
  function test_every_page_renders_in_light_dark_and_narrow(){
-  for(const path of ["system/account","system/display","system/language","system/datetime","personalization/theme","personalization/colors","personalization/dock","personalization/desktop","personalization/countdowns","personalization/focus","personalization/english","personalization/wallpaper","windows/effects","windows/layout","devices/keyboard","devices/mouse","devices/gestures","search/sources"]){
+  for(const path of ["system/account","system/display","system/language","system/datetime","personalization/theme","personalization/colors","personalization/dock","personalization/desktop","personalization/countdowns","personalization/focus","personalization/english","personalization/wallpaper","windows/effects","windows/layout","windows/strip","devices/keyboard","devices/mouse","devices/gestures","search/sources"]){
    const item=open(path);verify(item,path);verify(item.contentItem.children.length>0,path);
   }
   for(const mode of ["light","dark"]){Theme.mode=mode;waitForPolish(page);verify(grabImage(page).width===940);}
@@ -566,7 +577,7 @@ class SettingsWindowTests(unittest.TestCase):
             # Quickshell's plugins only load inside qs: stand-ins for what pages use.
             modules = root / 'imports'
             stubs = {
-                'Quickshell': {'Quickshell': 'singleton', 'body': 'function env(n){return n==="HOME"?"/nonexistent":""} function shellPath(p){return "/nonexistent/"+p}'},
+                'Quickshell': {'Quickshell': 'singleton', 'body': 'property var screens:[{name:"eDP-1",width:1366,height:768},{name:"HDMI-A-1",width:1920,height:1080}];function env(n){return n==="HOME"?"/nonexistent":""} function shellPath(p){return "/nonexistent/"+p}'},
                 'Quickshell/Io': {'Process': 'property var command:[];property bool running:false;property var stdout:null',
                                   'StdioCollector': 'property string text:"";signal streamFinished()',
                                   'FileView': 'property string path:"";property bool blockLoading:false;property bool printErrors:true;property bool watchChanges:false;signal loaded();signal fileChanged();function reload(){}function text(){return ""}'},
@@ -592,7 +603,7 @@ class SettingsWindowTests(unittest.TestCase):
             (widgets / 'qmldir').write_text('module Quickshell.Widgets\nClippingRectangle 1.0 ClippingRectangle.qml\n')
             shutil.copytree(ROOT / 'modules/desktop', root / 'modules/desktop')
             (root / 'services').mkdir()
-            for name in ('Countdowns.js', 'DesktopOutputs.js', 'DesktopWidgets.js', 'FocusTimer.js', 'English.js'):
+            for name in ('Countdowns.js', 'DesktopOutputs.js', 'DesktopWidgets.js', 'FocusTimer.js', 'English.js', 'StageLogic.js'):
                 shutil.copyfile(ROOT / 'services' / name, root / 'services' / name)
             (root / 'services/I3StatusState.qml').write_text(I3_STUB)
             (root / 'services/qmldir').write_text('singleton I3StatusState 1.0 I3StatusState.qml\n')

@@ -726,6 +726,19 @@ En el estilo i3 la barra de abajo se ordena igual que la de Skyline: clic derech
 
 Las ventanas minimizadas en `special:quickshell-dock` quedan fuera; se restauran desde el dock. Los movimientos y los intercambios comprueban las direcciones, los procesos y el espacio de origen antes de aplicar el cambio.
 
+### Tira de espacios
+
+Una tira al lado de cada monitor con miniaturas de sus otros espacios. Está apagada al principio; se enciende en
+Ajustes rápidos, con `Super+Ctrl+E` o en Ajustes → Ventanas → Tira de espacios, donde cada monitor elige entre **Fija**,
+**Oculta hasta el borde** o **Sin tira**. Sin elegir nada es fija en los monitores de 1600 px o más y oculta en los
+menores y en la pantalla de un portátil. Con el dock a la izquierda pasa al lado derecho.
+
+- Un clic en una miniatura va a ese espacio; el botón `+` va al siguiente vacío del monitor.
+- Al soltar una ventana sobre una miniatura se envía a ese espacio, en el lugar que ocupaba antes de arrastrarla.
+- Fija reserva 150 px (`modules/stage/StageReservation.qml`) y `config/stage_strip.lua` ajusta las ventanas flotantes.
+- Las miniaturas son capturas sueltas, que se renuevan al cambiar de ventana o de espacio, no vídeo.
+- Se guarda en `state/appearance.json` (`stageEnabled`, `stageModes`). IPC: `stage toggle`, `stage mode <monitor> <fixed|auto|off>` y `stage status`.
+
 ### Distribuciones al arrastrar al borde superior
 
 Arrastra una ventana por Hyprbar, por su barra propia o con Super y el botón izquierdo hasta los primeros 24 px del monitor. Baja al selector, elige una zona y suelta el botón: mitades, una ventana arriba y otra abajo, proporciones 1/3–2/3, tercios, cuadrantes, área completa y dos variantes para tres ventanas (una mitad completa a la izquierda o a la derecha y dos cuartos apilados al lado contrario). La vista previa respeta la barra, el dock y la barra de título; alejarse hacia abajo o soltar fuera de las zonas cancela. Cada monitor usa sus propias coordenadas, sin nombres de pantalla fijos.

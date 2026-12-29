@@ -750,8 +750,8 @@ end
 
 -- Fit a floating window after the area of its workspace changed from `before`, if known: Snap cells
 -- are resolved again, windows arranged side by side keep their share and free ones only move, or
--- shrink, when they would cover a widget.
-function geometry.fit_area(window, before)
+-- shrink, when they would cover a widget, or any edge of the area with `strict`.
+function geometry.fit_area(window, before, strict)
     if not live(window) or not window.floating or window.pinned or geometry.is_fullscreen(window)
         or geometry.has_explicit_placement(window) then return end
     local zone
@@ -766,10 +766,23 @@ function geometry.fit_area(window, before)
     local arranged=geometry.is_arranged(window)
     if arranged and before then
         place(window,translate(rect,before,area),true)
-    elseif geometry.beside_widget(window) and not inside(rect,area) then
+    elseif (strict or geometry.beside_widget(window)) and not inside(rect,area) then
         local kept=nil
         if not arranged and not geometry.auxiliary(window) then kept=false end
         place(window,rect,true,kept)
+    end
+end
+
+-- Put a window sent to another workspace where it was before it was dragged: `origin` is what
+-- drag_origin gave. Without it, or from another monitor, it only has to be inside.
+function geometry.deliver(window, origin)
+    if not live(window) then return end
+    local here=origin and origin.monitor==window.monitor.id
+    if here and origin.zone then
+        local zone=origin.zone
+        geometry.snap(window,window.monitor,zone[1],zone[2],zone[3],zone[4],false)
+    else
+        place(window,here and origin.rect or frame(window),true,false)
     end
 end
 
@@ -792,5 +805,5 @@ end
 function geometry.cancel_pending(window)
     pending["address:"..window.address] = nil
 end
-require("config.window_drag_geometry").attach(geometry,{live=live,frame=frame,place=place})
+require("config.window_drag_geometry").attach(geometry,{live=live,frame=frame,place=place,zone=tag_zone})
 return geometry

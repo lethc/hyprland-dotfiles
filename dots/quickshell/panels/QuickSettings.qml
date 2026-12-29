@@ -194,6 +194,11 @@ PanelWindow {
             d.subtitle = d.active ? Language.tr("Oscuro", "Dark") : Language.tr("Claro", "Light");
             d.enabled = !Theme.busy;
             break;
+        case "stage":
+            d.enabled = AppearanceSettings.ready;
+            d.active = AppearanceSettings.stageEnabled;
+            d.subtitle = d.active ? Language.t("Activado") : Language.t("Desactivado");
+            break;
         case "wallpaper":
             d.subtitle = Language.tr("Elegir imagen", "Choose image");
             break;
@@ -344,6 +349,9 @@ PanelWindow {
             break;
         case "colour-mode":
             Theme.toggleMode();
+            break;
+        case "stage":
+            AppearanceSettings.setStageEnabled(!AppearanceSettings.stageEnabled);
             break;
         case "language":
             details("language");

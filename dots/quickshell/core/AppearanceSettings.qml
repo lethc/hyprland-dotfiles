@@ -141,6 +141,23 @@ Scope {
         storage.setText(JSON.stringify(snapshot, null, 2));
     }
 
+    // The strip of workspaces at the side of each monitor (modules/stage). Which monitors show it always
+    // and which only from the edge is up to StageLogic while nobody chooses.
+    readonly property bool stageEnabled: snapshot.stageEnabled === true
+    readonly property var stageModes: snapshot.stageModes && typeof snapshot.stageModes === "object" ? snapshot.stageModes : ({})
+    function setStageEnabled(enabled) {
+        if (!ready || typeof enabled !== "boolean") return;
+        error = "";
+        snapshot = Object.assign({}, snapshot, {version: 1, stageEnabled: enabled});
+        storage.setText(JSON.stringify(snapshot, null, 2));
+    }
+    function setStageMode(output, mode) {
+        if (!ready || !output || !["fixed", "auto", "off"].includes(mode)) return;
+        error = "";
+        snapshot = Object.assign({}, snapshot, {version: 1, stageModes: Object.assign({}, stageModes, {[output]: mode})});
+        storage.setText(JSON.stringify(snapshot, null, 2));
+    }
+
     function setUpdatesCountMode(mode) {
         if (!ready || !["total", "sources"].includes(mode))
             return;

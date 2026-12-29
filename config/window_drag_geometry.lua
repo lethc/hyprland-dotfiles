@@ -8,6 +8,7 @@ function tracker.attach(g,ops)
     -- instead of jumping, keeping the pointer at the same relative spot inside the window.
     g.restore_steps=g.restore_steps or 12
     local animation
+    local origin
     local placement=require('config.window_placement')
     -- Lua windows expose stable IDs as hexadecimal strings on 0.57, while
     -- the native drag bridge returns the same ID as an integer.
@@ -23,6 +24,10 @@ function tracker.attach(g,ops)
     local function record(w)
         return {pid=w.pid,stable_id=w.stable_id,rect=ops.frame(w),
             source={monitor=w.monitor.id,workspace=w.workspace.name}}
+    end
+    -- Where the window of the last drag was before it: its frame, and its Snap zone if it had one.
+    function g.drag_origin(w)
+        return w and origin and origin.address==w.address and identity(w,origin) and origin or nil
     end
     function g.is_detached(w) return w and identity(w,detached[w.address]) or false end
     local function eligible(w)
@@ -210,6 +215,8 @@ function tracker.attach(g,ops)
         if not identity(w,state) or not eligible(w) then return end
         if not gesture then
             local r=placed[w.address]
+            origin={address=w.address,pid=w.pid,stable_id=w.stable_id,monitor=w.monitor.id,rect=ops.frame(w)}
+            for _,tag in ipairs(w.tags or {}) do origin.zone=ops.zone and ops.zone(tag) or origin.zone end
             gesture={address=w.address,pid=w.pid,stable_id=w.stable_id,bridge=bridge,
                 source=identity(w,r) and r.source or {monitor=w.monitor.id,workspace=w.workspace.name},
                 skip=not identity(w,r) or not size_matches(w,r.rect)}

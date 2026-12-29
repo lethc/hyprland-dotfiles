@@ -75,14 +75,14 @@ hl.layer_rule({
 })
 
 -- Panels that fade out when they close: the bar (its popups use the bar's
--- rule), Quick Settings, the power menu, the bar control gallery and the level of the
+-- rule), Quick Settings, the power menu, the bar control gallery, the strip of workspaces and the level of the
 -- volume and the brightness. Hyprland
 -- blurs every pixel above ignore_alpha at full strength, so a low cutoff kept a
 -- blurred box on screen while the panel faded, and 0 blurred the whole
 -- surface, square corners included. Their bodies are at least 0.78 opaque, so
 -- 0.5 keeps them blurred at rest and drops the blur as soon as they fade.
 hl.layer_rule({
-    match = { namespace = "^quickshell-(bar|settings|power|bar-controls|osd)$" },
+    match = { namespace = "^quickshell-(bar|settings|power|bar-controls|osd|stage)$" },
     blur = true,
     ignore_alpha = 0.5,
 })

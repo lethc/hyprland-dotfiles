@@ -8,6 +8,7 @@ import "core"
 import "modules/bar"
 import "modules/dock"
 import "modules/desktop"
+import "modules/stage"
 import "modules/notifications"
 import "services"
 import "services/TickTickAgenda.js" as Agenda
@@ -55,6 +56,11 @@ ShellRoot {
 
     DesktopState {
         id: desktopState
+    }
+    StageState {
+        id: stageState
+        snap: snap
+        desktop: desktopState
     }
     MenuState {
         id: scriptMenus
@@ -209,6 +215,25 @@ ShellRoot {
             screen: modelData
             outputName: modelData.name
             state: osdState
+        }
+    }
+    // The strip of workspaces at the side of each monitor, and the room it takes where it is fixed.
+    Variants {
+        model: startup.ready && stageState.enabled ? Quickshell.screens.filter(s => stageState.modeOf(s) !== "off") : []
+        Scope {
+            id: staged
+            required property var modelData
+            StageWindow {
+                screen: staged.modelData
+                stage: stageState
+            }
+            LazyLoader {
+                active: stageState.modeOf(staged.modelData) === "fixed"
+                StageReservation {
+                    screen: staged.modelData
+                    rightSide: stageState.rightSide
+                }
+            }
         }
     }
     // What a recording shows of the keyboard and the mouse; no windows while it was not asked to.

@@ -28,6 +28,7 @@ function base(english) {
       ["power","Energía","Power","power_settings_new","Sesión","circle"],
       ["launcher","Aplicaciones","Apps","apps","Aplicaciones","circle"],
       ["windows","Ventanas","Windows","grid_view","Sistema","circle"],
+      ["stage","Tira de espacios","Workspace strip","thumbnail_bar","Pantalla","circle"],
       ["settings","Ajustes rápidos","Quick settings","tune","Sistema","circle"],
       ["screenshot","Captura de pantalla","Screenshot","screenshot_region","Sistema","circle"],
       ["record","Grabar pantalla","Screen recording","screen_record","Sistema","circle"],

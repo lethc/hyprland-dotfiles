@@ -25,6 +25,8 @@ Scope {
     property int activeSlot: 0
     property int serial: 0
     property var dropRequest: null
+    // A window released outside the picker, at a point of its monitor: the strip of workspaces takes it.
+    signal dropped(var window, real x, real y)
     readonly property bool busy: dropper.running || worker.running || nativeWorker.running || nativeQueue.length > 0
     readonly property var candidates: assist?.candidates || []
     readonly property var zones: assist ? Assist.remaining(assist.anchorRect, assist.baseZones, assist.fixed) : []
@@ -171,6 +173,8 @@ Scope {
                     serial: serial
                 });
                 dropper.running = true;
+            } else if (m && !dropped && Logic.sameDrag(drag, next) && monitorName === next.monitor) {
+                state.dropped(next, Number(values[6]) - m.x, Number(values[7]) - m.y);
             }
             shown = false;
             selection = null;
