@@ -1,4 +1,5 @@
 """Explicit bilingual dictionary queries; preserve accents and language boundaries."""
+from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 import re
 import unicodedata
@@ -152,10 +153,12 @@ def choose(senses, limit=SHOWN):
     return [unique[index] for index in chosen], len(unique)
 
 
-def everything(word, senses, provider, url, last=()):
+def everything(word, senses, provider, url, last=(), lead=()):
     """Every sense in the order of the dictionary; `first` opens a heading."""
     listed, seen, group = [], set(), None
-    for sense in list(senses) + list(last):
+    # The senses of the word a form comes from say which word it is: «correr · Verbo».
+    senses = [((base, group), ' · '.join(filter(None, (base, part))), text) for base, group, part, text in senses] if lead else senses
+    for sense in list(lead) + list(senses) + list(last):
         if sense[2] in seen:
             continue
         seen.add(sense[2])
@@ -163,11 +166,18 @@ def everything(word, senses, provider, url, last=()):
         group = sense[0]
     return dict(title=word, senses=listed[:EVERY], more=max(0, len(listed) - EVERY), provider=provider, url=url,
                 # Just «Gerundio de correr»: the other language may say more.
-                form=all(FORM.match(text) for _, _, text in senses))
+                form=bool(lead) or all(FORM.match(text) for _, _, text in senses))
 
 
-def answer(word, senses, provider, url, last=()):
-    """`last`: a sense of another spelling, which goes after the ones of this word."""
+def answer(word, senses, provider, url, last=(), lead=()):
+    """`last`: a sense of another spelling, which goes after the ones of this word.
+    `lead`: what the word is a form of; `senses` are then the ones of that word, with its name."""
+    if lead:
+        shown, total = choose([((base, group), base, text) for base, group, _, text in senses], SHOWN - 1)
+        shown = [(None, lead[0][1], lead[0][2])] + shown
+        return dict(title=word, subtitle=lead[0][2], icon='dictionary', provider=provider, url=url,
+                    copy='\n'.join(f'{number}. {text}' for number, (_, _, text) in enumerate(shown, 1)),
+                    senses=[dict(part=part, text=text) for _, part, text in shown], more=total - len(shown) + 1)
     shown, total = choose(senses, SHOWN - len(last))
     parts = {part for _, part, _ in shown}
     title = word + (' · ' + shown[0][1] if len(parts) == 1 and shown[0][1] else '')
@@ -205,9 +215,52 @@ def accented(word):
 FORM = re.compile(r'(?:grafía|forma|variante|gerundio|participio|(?:primera|segunda|tercera) persona)\b', re.I)
 
 
+def is_form(senses):
+    return all(FORM.match(text) for _, _, text in senses)
+
+
+def bases(senses):
+    """The words these forms come from: «correr» for «Gerundio de correr, con el pronombre…»."""
+    found = []
+    for _, _, text in senses:
+        # The base is the word before the first pause; what is in brackets is about the person.
+        match = re.search(r"\bde ([^\W\d_]+)\s*(?:[.,;:]|$)", re.sub(r'\([^)]*\)', '', text))
+        if FORM.match(text) and match and match[1] not in found:
+            found.append(match[1])
+    return found
+
+
+def follow(fetch, word, senses, others=()):
+    """The forms to show and the senses of the words they come from, at most three.
+    `others`: pages of the same letters with accents, «árboles» for «arboles»."""
+    lead, names = [('form', '', text) for _, _, text in senses], bases(senses)
+    for spelling, forms in others:
+        new = [name for name in bases(forms) if name not in names]
+        if new:
+            names += new
+            lead += [('form ' + spelling, spelling, text) for _, _, text in forms]
+    names = [name for name in names if name != word][:3]
+
+    def look(name):
+        try:
+            page = spanish(fetch, name)
+        except (OSError, ValueError):
+            return []
+        return [(name, group, part, text) for group, part, text in page[0] if not FORM.match(text)] if page else []
+
+    if not names:
+        return lead, []
+    with ThreadPoolExecutor(len(names)) as pool:
+        return lead, [sense for found in pool.map(look, names) for sense in found]
+
+
+def spanish_page(word):
+    return 'https://es.wiktionary.org/wiki/' + quote(word, safe='')
+
+
 def spanish(fetch, word):
     """The senses of a page and its address, or None."""
-    url = 'https://es.wiktionary.org/wiki/' + quote(word, safe='')
+    url = spanish_page(word)
     try:
         html = fetch(url, 86400, as_text=True)
     except HTTPError as error:
@@ -244,18 +297,28 @@ def lookup(fetch, language, word, build=answer):
         typed = spanish(fetch, word)
         # «papa» and «papá» are two words: what was typed comes first when it means something by itself.
         # «medico» is only a form of «medicar», and more likely to be «médico».
-        if typed and not all(FORM.match(text) for _, _, text in typed[0]):
+        if typed and not is_form(typed[0]):
             return build(word, typed[0], provider, typed[1])
+        others = []
         try:
             for spelling in existing(fetch, accented(word))[:3]:
                 other = spanish(fetch, spelling)
-                if other and (not typed or not all(FORM.match(text) for _, _, text in other[0])):
+                if other and not is_form(other[0]):
                     form = [('typed', word, text) for _, _, text in typed[0][:1]] if typed else []
                     return build(spelling, other[0], provider, other[1], form)
+                if other:
+                    others.append((spelling, *other))
         except (OSError, ValueError):
             if not typed:
                 raise
+        if not typed and others:
+            word, *typed = others.pop(0)
         if typed:
+            # A form alone says little: the senses of the word it comes from go after it.
+            lead, senses = follow(fetch, word, typed[0], [other[:2] for other in others])
+            if senses:
+                # The source is the page with those senses, not the one of the form.
+                return build(word, senses, provider, spanish_page(senses[0][0]), lead=lead)
             return build(word, typed[0], provider, typed[1])
         raise DefinitionNotFound('No Spanish definition')
     try:

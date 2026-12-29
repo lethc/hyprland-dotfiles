@@ -5,7 +5,8 @@ import "../core"
 import "../widgets"
 
 // The dictionary of the universal search: every meaning of the word being typed,
-// in Spanish or English. The word is typed in AppLauncher; this only shows it.
+// in Spanish or English, and those of the word it comes from when it is only a form.
+// The word is typed in AppLauncher; this only shows it.
 Item {
     id: pane
     required property var universal
@@ -27,7 +28,8 @@ Item {
 
     function stateOf(definitions, code) { return definitions[code]?.state || ""; }
     // The preferred language while it may have the word, or the other one. With none
-    // picked, a mere form («sale», of «salir») gives way to a word of the other.
+    // picked, a mere form gives way to a word of the other: «time» is English before
+    // it is a form of «timar», though the meanings of «timar» come with it.
     function pick(definitions, picked, usual) {
         const first = picked || usual;
         const second = first === "es" ? "en" : "es";

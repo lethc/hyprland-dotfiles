@@ -15,7 +15,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 ROOT=Path(__file__).resolve().parents[1]
 RUNNER=Path('/usr/lib/qt6/bin/qmltestrunner')
 sys.path.insert(0,str(ROOT/'scripts'))
-from universal_dictionary import accented, choose, dictionary_intent, everything, SpanishDefinition, typed_word
+from universal_dictionary import accented, bases, choose, dictionary_intent, everything, SpanishDefinition, typed_word
 from universal_answers import Answers
 
 # Synthetic fixture: a multilingual page with links, usage notes and repeated
@@ -189,6 +189,41 @@ class DictionaryTests(unittest.TestCase):
         with patch.object(a,'fetch',side_effect=OSError('offline')):self.assertEqual(a.define('en','bank'),dict(state='error'))
         many=everything('w',[(1,'noun','n%d'%i) for i in range(100)],'','')
         self.assertEqual((len(many['senses']),many['more']),(80,20))
+    def test_the_word_a_form_comes_from(self):
+        for text,expected in [('Gerundio de correr.',['correr']),('Gerundio de correr, con el pronombre «se» enclítico.',['correr']),
+                              ('Forma del femenino plural de bueno.',['bueno']),
+                              ('Tercera persona del singular (él, ella; usted, 2.ª persona) del presente de indicativo de salir.',['salir']),
+                              ('Segunda persona del singular (tú) del imperativo de irse (con el pronombre «te» enclítico).',['irse']),
+                              ('Variante de septiembre, noveno mes del año en el calendario. Dura treinta días.',['septiembre']),
+                              ('Gerundio.',[]),('Mueble de madera.',[])]:
+            self.assertEqual(bases([(1,'',text)]),expected,text)
+        self.assertEqual(bases([(1,'','Gerundio de ir.'),(1,'','Gerundio de ser.'),(1,'','Participio de ir.')]),['ir','ser'])
+    def test_a_form_brings_the_senses_of_its_word(self):
+        a=Answers()
+        pages={'corriendo':['Gerundio de correr.'],'correr':['Ir deprisa.','Fluir.','Soplar.','Pasar.','Gerundio de nada.'],'corrió':['Tercera persona de correr.'],
+               'fue':['Tercera persona de ir.','Tercera persona de ser.'],'ir':['Moverse.'],'ser':['Existir.'],
+               'arboles':['Segunda persona de arbolar.'],'árboles':['Forma del plural de árbol.'],'árbol':['Planta.'],'arbolar':['Levantar.'],
+               'solo':['Forma de perdido.']}
+        fetch,asked=self.pages(**pages)
+        texts=lambda result:[(s['part'],s['text']) for s in result['senses']]
+        with patch.object(a,'fetch',side_effect=fetch):
+            result=a.define('es','corriendo')
+            self.assertEqual((result['title'],result['form'],result['url']),('corriendo',True,'https://es.wiktionary.org/wiki/correr'))
+            self.assertEqual(texts(result),[('','Gerundio de correr.')]+[('correr · Sustantivo',t) for t in ['Ir deprisa.','Fluir.','Soplar.','Pasar.']])
+            self.assertEqual([s['first'] for s in result['senses']],[True,True,False,False,False])
+            self.assertEqual(a.define('es','corrio')['title'],'corrió')
+            self.assertEqual(texts(a.define('es','fue')),[('','Tercera persona de ir.'),('','Tercera persona de ser.'),('ir · Sustantivo','Moverse.'),('ser · Sustantivo','Existir.')])
+            self.assertEqual(texts(a.define('es','arboles')),[('','Segunda persona de arbolar.'),('árboles','Forma del plural de árbol.'),('arbolar · Sustantivo','Levantar.'),('árbol · Sustantivo','Planta.')])
+            # The other word is not there: the form is still the answer.
+            self.assertEqual(texts(a.define('es','solo')),[('Sustantivo','Forma de perdido.')])
+            result=a.answer('corriendo significado')
+            self.assertEqual((result['title'],result['more']),('corriendo',1))
+            self.assertEqual(result['copy'],'1. Gerundio de correr.\n2. Ir deprisa.\n3. Fluir.\n4. Soplar.')
+            self.assertEqual([s['part'] for s in result['senses']],['','correr','correr','correr'])
+        def failing(url,ttl=0,as_text=False):
+            if url.endswith('/correr'):raise OSError('offline')
+            return fetch(url,ttl,as_text)
+        with patch.object(a,'fetch',side_effect=failing):self.assertEqual(texts(a.define('es','corriendo')),[('Sustantivo','Gerundio de correr.')])
     def test_the_worker_answers_in_both_languages_and_drops_old_words(self):
         spec=importlib.util.spec_from_file_location('universal_search_worker',ROOT/'scripts/universal-search.py')
         worker=importlib.util.module_from_spec(spec);spec.loader.exec_module(worker)
