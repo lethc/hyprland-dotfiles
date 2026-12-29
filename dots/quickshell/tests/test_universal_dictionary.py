@@ -195,7 +195,7 @@ class DictionaryTests(unittest.TestCase):
                               ('Tercera persona del singular (él, ella; usted, 2.ª persona) del presente de indicativo de salir.',['salir']),
                               ('Segunda persona del singular (tú) del imperativo de irse (con el pronombre «te» enclítico).',['irse']),
                               ('Variante de septiembre, noveno mes del año en el calendario. Dura treinta días.',['septiembre']),
-                              ('Gerundio.',[]),('Mueble de madera.',[])]:
+                              ('Gerundio.',[]),('Mueble de madera.',[]),('Forma de gobierno.',[])]:
             self.assertEqual(bases([(1,'',text)]),expected,text)
         self.assertEqual(bases([(1,'','Gerundio de ir.'),(1,'','Gerundio de ser.'),(1,'','Participio de ir.')]),['ir','ser'])
     def test_a_form_brings_the_senses_of_its_word(self):
@@ -203,7 +203,7 @@ class DictionaryTests(unittest.TestCase):
         pages={'corriendo':['Gerundio de correr.'],'correr':['Ir deprisa.','Fluir.','Soplar.','Pasar.','Gerundio de nada.'],'corrió':['Tercera persona de correr.'],
                'fue':['Tercera persona de ir.','Tercera persona de ser.'],'ir':['Moverse.'],'ser':['Existir.'],
                'arboles':['Segunda persona de arbolar.'],'árboles':['Forma del plural de árbol.'],'árbol':['Planta.'],'arbolar':['Levantar.'],
-               'solo':['Forma de perdido.']}
+               'solo':['Forma del plural de perdido.']}
         fetch,asked=self.pages(**pages)
         texts=lambda result:[(s['part'],s['text']) for s in result['senses']]
         with patch.object(a,'fetch',side_effect=fetch):
@@ -215,7 +215,7 @@ class DictionaryTests(unittest.TestCase):
             self.assertEqual(texts(a.define('es','fue')),[('','Tercera persona de ir.'),('','Tercera persona de ser.'),('ir · Sustantivo','Moverse.'),('ser · Sustantivo','Existir.')])
             self.assertEqual(texts(a.define('es','arboles')),[('','Segunda persona de arbolar.'),('árboles','Forma del plural de árbol.'),('arbolar · Sustantivo','Levantar.'),('árbol · Sustantivo','Planta.')])
             # The other word is not there: the form is still the answer.
-            self.assertEqual(texts(a.define('es','solo')),[('Sustantivo','Forma de perdido.')])
+            self.assertEqual(texts(a.define('es','solo')),[('Sustantivo','Forma del plural de perdido.')])
             result=a.answer('corriendo significado')
             self.assertEqual((result['title'],result['more']),('corriendo',1))
             self.assertEqual(result['copy'],'1. Gerundio de correr.\n2. Ir deprisa.\n3. Fluir.\n4. Soplar.')
@@ -224,6 +224,30 @@ class DictionaryTests(unittest.TestCase):
             if url.endswith('/correr'):raise OSError('offline')
             return fetch(url,ttl,as_text)
         with patch.object(a,'fetch',side_effect=failing):self.assertEqual(texts(a.define('es','corriendo')),[('Sustantivo','Gerundio de correr.')])
+    def test_a_word_with_its_own_meaning_brings_the_other_too(self):
+        a=Answers();person='Tercera persona del singular (él; usted, 2.ª persona) del presente de indicativo de '
+        pages={'sale':['De acuerdo.',person+'salir.',person+'salar.'],'salir':['Ir fuera.','Brotar.','Aparecer.'],'salar':['Echar sal.'],
+               'casa':['Vivienda.','Familia.','Empresa.','Escaque.',person+'casar.'],'casar':['Unir.','Encajar.','Poner juntos.'],
+               'cantado':['No secreto.','Participio de cantar.']}
+        fetch,_=self.pages(**pages)
+        with patch.object(a,'fetch',side_effect=fetch):
+            result=a.answer('sale significado')
+            self.assertEqual([(s['part'],s['text']) for s in result['senses']],[('Sustantivo','De acuerdo.'),('salir','Ir fuera.'),('salir','Brotar.'),('salar','Echar sal.')])
+            self.assertEqual((result['title'],result['form'],result['more'],result['url']),('sale',False,0,'https://es.wiktionary.org/wiki/sale'))
+            # A word with meanings of its own keeps half the card.
+            result=a.answer('casa significado')
+            self.assertEqual([s['text'] for s in result['senses']],['Vivienda.','Familia.','Unir.','Encajar.'])
+            self.assertEqual(result['more'],2)
+            listed=a.define('es','sale')['senses']
+            self.assertEqual([s['part'] for s in listed if s['first']],['Sustantivo','salir · Sustantivo','salar · Sustantivo'])
+            self.assertEqual(len(listed),7)
+            # A verb form comes from the verb, not from a noun spelt like it.
+            html=lambda url,ttl=0,as_text=False:('<h2>Español</h2><h3>Sustantivo masculino</h3><dl><dt>1</dt><dd>Terreno.</dd></dl><h3>Verbo transitivo</h3><dl><dt>1</dt><dd>Echar sal.</dd></dl>'
+                if url.endswith('/salar') else fetch(url,ttl,as_text))
+            with patch.object(a,'fetch',side_effect=html):
+                self.assertEqual([s['text'] for s in a.define('es','sale')['senses'][-2:]],['Aparecer.','Echar sal.'])
+            # The other word is not there.
+            self.assertEqual([s['text'] for s in a.answer('cantado significado')['senses']],['No secreto.','Participio de cantar.'])
     def test_a_question_mark_asks_for_a_word_in_any_language(self):
         both=('es','en')
         for text,expected in [('banco?',(both,'banco')),(' ¿Banco ? ',(both,'banco')),('ice cream??',(both,'ice cream')),('meaning of bank?',(('en',),'bank')),

@@ -5,7 +5,7 @@ import "../core"
 import "../widgets"
 
 // The dictionary of the universal search: every meaning of the word being typed,
-// in Spanish or English, and those of the word it comes from when it is only a form.
+// in Spanish or English, and those of the word it comes from when it is a form.
 // The word is typed in AppLauncher; this only shows it.
 Item {
     id: pane

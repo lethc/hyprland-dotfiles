@@ -190,7 +190,8 @@ la copia; Enter o ⧉ copian todas. En español no hace falta poner las tildes, 
 ñ ni la diéresis: `efimero significado` encuentra «efímero». Si la palabra existe
 tal como se escribió (`papa`), se muestra esa; si solo es una forma de otra
 (`medico`, de «medicar»), aparece primero la acentuada. Una forma verbal o un
-plural (`corriendo`, `perros`) trae después las acepciones de su palabra de origen.
+plural (`corriendo`, `perros`) trae después las acepciones de su palabra de origen,
+aunque también tenga significado propio (`sale`: la interjección y «salir»).
 
 Solo `meaning`, `significado` y el `?` final activan definiciones; una palabra sola o los
 keywords anteriores (`define`, `definir`, etc.) siguen la búsqueda normal.

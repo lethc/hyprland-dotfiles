@@ -175,12 +175,12 @@ def choose(senses, limit=SHOWN):
     return [unique[index] for index in chosen], len(unique)
 
 
-def everything(word, senses, provider, url, last=(), lead=()):
+def everything(word, senses, provider, url, last=(), origin=()):
     """Every sense in the order of the dictionary; `first` opens a heading."""
     listed, seen, group = [], set(), None
     # The senses of the word a form comes from say which word it is: «correr · Verbo».
-    senses = [((base, group), ' · '.join(filter(None, (base, part))), text) for base, group, part, text in senses] if lead else senses
-    for sense in list(lead) + list(senses) + list(last):
+    origin = [((base, group), ' · '.join(filter(None, (base, part))), text) for base, group, part, text in origin]
+    for sense in [*senses, *origin, *last]:
         if sense[2] in seen:
             continue
         seen.add(sense[2])
@@ -188,27 +188,33 @@ def everything(word, senses, provider, url, last=(), lead=()):
         group = sense[0]
     return dict(title=word, senses=listed[:EVERY], more=max(0, len(listed) - EVERY), provider=provider, url=url,
                 # Just «Gerundio de correr»: the other language may say more.
-                form=bool(lead) or all(FORM.match(text) for _, _, text in senses))
+                form=is_form(senses))
 
 
-def answer(word, senses, provider, url, last=(), lead=()):
-    """`last`: a sense of another spelling, which goes after the ones of this word.
-    `lead`: what the word is a form of; `senses` are then the ones of that word, with its name."""
-    if lead:
-        shown, total = choose([((base, group), base, text) for base, group, _, text in senses], SHOWN - 1)
-        shown = [(None, lead[0][1], lead[0][2])] + shown
-        return dict(title=word, subtitle=lead[0][2], form=True, icon='dictionary', provider=provider, url=url,
-                    copy='\n'.join(f'{number}. {text}' for number, (_, _, text) in enumerate(shown, 1)),
-                    senses=[dict(part=part, text=text) for _, part, text in shown], more=total - len(shown) + 1)
-    shown, total = choose(senses, SHOWN - len(last))
+def answer(word, senses, provider, url, last=(), origin=()):
+    """The few senses of a card.
+    `last`: a sense of another spelling, which goes after the ones of this word.
+    `origin`: the senses of the words this one is a form of, with the name of each."""
+    room, form = SHOWN - len(last), is_form(senses)
+    if origin:
+        # The own meanings leave room for the other word, which says more than what form it is.
+        own = senses[:1] if form else [sense for sense in senses if not FORM.match(sense[2])]
+        shown, total = choose(own, max(2, room - len(origin)))
+        others, others_total = choose([((base, group), base, text) for base, group, _, text in origin], room - len(shown))
+        # The source is one page: the one of the other word only when this one is a mere form.
+        total += others_total if form else len(others)
+        shown += others
+    else:
+        shown, total = choose(senses, room)
     parts = {part for _, part, _ in shown}
     title = word + (' · ' + shown[0][1] if len(parts) == 1 and shown[0][1] else '')
-    result = dict(title=title, subtitle=shown[0][2], copy=shown[0][2], form=is_form(senses), icon='dictionary', provider=provider, url=url)
+    more = total - len(shown)
+    result = dict(title=title, subtitle=shown[0][2], copy=shown[0][2], form=form, icon='dictionary', provider=provider, url=url)
     shown = shown + list(last)
     if len(shown) > 1:
         # The part of speech goes with each sense only when they differ.
         result['senses'] = [dict(part=part if len(parts) > 1 or group == 'typed' else '', text=text) for group, part, text in shown]
-        result['more'] = total - len(shown) + len(last)
+        result['more'] = more
         result['copy'] = '\n'.join(f'{number}. {text}' for number, (_, _, text) in enumerate(shown, 1))
     return result
 
@@ -233,8 +239,9 @@ def accented(word):
     return [spelling for spelling in dict.fromkeys(found) if spelling != word][:50]
 
 
-# What a page says when the word is only a spelling or a form of another one.
-FORM = re.compile(r'(?:grafía|forma|variante|gerundio|participio|(?:primera|segunda|tercera) persona)\b', re.I)
+# What a page says when the word is only a spelling or a form of another one: «Forma del
+# plural de casa», but not «Forma de gobierno».
+FORM = re.compile(r'(?:grafía|forma(?! de\b)|variante|gerundio|participio|(?:primera|segunda|tercera) persona)\b', re.I)
 
 
 def is_form(senses):
@@ -262,18 +269,24 @@ def follow(fetch, word, senses, others=()):
             names += new
             lead += [('form ' + spelling, spelling, text) for _, _, text in forms]
     names = [name for name in names if name != word][:3]
+    verbs = bases([sense for sense in [*senses, *(form for _, forms in others for form in forms)] if VERBAL.match(sense[2])])
 
     def look(name):
         try:
             page = spanish(fetch, name)
         except (OSError, ValueError):
             return []
-        return [(name, group, part, text) for group, part, text in page[0] if not FORM.match(text)] if page else []
+        found = [(name, group, part, text) for group, part, text in page[0] if not FORM.match(text)] if page else []
+        # «sale» comes from the verb «salar», not from the noun for a salt flat.
+        return name in verbs and [sense for sense in found if sense[2].startswith('Verbo')] or found
 
     if not names:
         return lead, []
     with ThreadPoolExecutor(len(names)) as pool:
         return lead, [sense for found in pool.map(look, names) for sense in found]
+
+
+VERBAL = re.compile(r'(?:gerundio|participio|(?:primera|segunda|tercera) persona)\b', re.I)
 
 
 def spanish_page(word):
@@ -316,18 +329,24 @@ def existing(fetch, spellings):
 def lookup(fetch, language, word, build=answer):
     if language == 'es':
         provider = 'Wikcionario · Español · CC BY-SA 4.0'
+
+        def whole(name, senses, url, last=()):
+            # «sale» is an interjection, but also a form of «salir».
+            origin = follow(fetch, name, senses)[1] if bases(senses) else []
+            return build(name, senses, provider, url, last, origin)
+
         typed = spanish(fetch, word)
         # «papa» and «papá» are two words: what was typed comes first when it means something by itself.
         # «medico» is only a form of «medicar», and more likely to be «médico».
         if typed and not is_form(typed[0]):
-            return build(word, typed[0], provider, typed[1])
+            return whole(word, *typed)
         others = []
         try:
             for spelling in existing(fetch, accented(word))[:3]:
                 other = spanish(fetch, spelling)
                 if other and not is_form(other[0]):
                     form = [('typed', word, text) for _, _, text in typed[0][:1]] if typed else []
-                    return build(spelling, other[0], provider, other[1], form)
+                    return whole(spelling, *other, form)
                 if other:
                     others.append((spelling, *other))
         except (OSError, ValueError):
@@ -337,10 +356,10 @@ def lookup(fetch, language, word, build=answer):
             word, *typed = others.pop(0)
         if typed:
             # A form alone says little: the senses of the word it comes from go after it.
-            lead, senses = follow(fetch, word, typed[0], [other[:2] for other in others])
-            if senses:
+            forms, origin = follow(fetch, word, typed[0], [other[:2] for other in others])
+            if origin:
                 # The source is the page with those senses, not the one of the form.
-                return build(word, senses, provider, spanish_page(senses[0][0]), lead=lead)
+                return build(word, forms, provider, spanish_page(origin[0][0]), origin=origin)
             return build(word, typed[0], provider, typed[1])
         raise DefinitionNotFound('No Spanish definition')
     try:
