@@ -23,7 +23,8 @@ TestCase {
  id: test; name: "LevelOsd"; when: windowShown; visible: true; width: 200; height: 260
  QtObject { id: desktop; signal volumeStepped; property var audioStatus: ({percentage: 40, muted: false}); property string audioIcon: "volume_down" }
  QtObject { id: sunset; signal stepped; property int brightness: 70 }
- OsdState { id: state; desktop: desktop; sunset: sunset }
+ QtObject { id: light; signal stepped(string name); function level(name) { return 45 } }
+ OsdState { id: state; desktop: desktop; sunset: sunset; light: light }
  LevelOsd { id: laptop; state: state; outputName: "eDP-1"; width: implicitWidth; height: implicitHeight }
  LevelOsd { id: external; state: state; outputName: "HDMI-A-1"; width: implicitWidth; height: implicitHeight }
  function init() { state.shown = false; state.soundedAt = 0; Quickshell.calls = []; AppearanceSettings.volumeSound = true; desktop.audioStatus = {percentage: 40, muted: false}; tryCompare(laptop, "visible", false); tryCompare(external, "visible", false) }
@@ -51,6 +52,7 @@ TestCase {
  function test_brightness_shows_on_the_screen_it_changes_and_is_silent() {
   state.showBrightness(60); verify(laptop.visible); verify(!external.visible); compare(findChild(laptop, "osd-number").text, "60"); compare(findChild(laptop, "osd-icon").text, "brightness_6");
   sunset.stepped(); verify(external.visible); compare(findChild(external, "osd-number").text, "70"); compare(findChild(external, "osd-icon").text, "light_mode");
+  light.stepped("eDP-1"); verify(laptop.visible); compare(findChild(laptop, "osd-number").text, "45"); light.stepped("HDMI-A-1"); verify(external.visible); compare(findChild(external, "osd-icon").text, "brightness_6");
   compare(Quickshell.calls.length, 0);
  }
 }

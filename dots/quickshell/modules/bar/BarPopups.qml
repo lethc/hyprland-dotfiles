@@ -679,6 +679,7 @@ Scope {
         updates: popups.updates
         recorder: popups.recorder
         sunset: popups.barWindow.sunset
+        light: popups.barWindow.light
         vpn: popups.vpn
 
         onSystemRequested: id => {

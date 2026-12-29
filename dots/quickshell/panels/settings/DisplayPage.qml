@@ -4,12 +4,14 @@ import QtQuick.Controls
 import "../../core"
 import "../../widgets"
 
-// Resolution, refresh rate, scale and rotation for each monitor, plus night
-// light. A display change applies at once and reverts after 15 seconds
+// Resolution, refresh rate, scale and rotation for each monitor, plus its
+// brightness and the night light. A display change applies at once and reverts after 15 seconds
 // unless the user keeps it.
 SettingsPage {
     id: page
     property var sunset: null
+    // BrightnessState: the light of each screen.
+    property var light: null
     signal profilesRequested
     readonly property bool canChange: HyprSettings.ready && !HyprSettings.pendingMonitor && !DesktopProfiles.busy
     property string selected: HyprSettings.monitors[0]?.name || ""
@@ -17,7 +19,10 @@ SettingsPage {
     readonly property string currentResolution: monitor ? monitor.width + "x" + monitor.height : ""
     readonly property var resolutions: monitor ? [...new Set(monitor.modes.map(m => m.split("@")[0]))] : []
     readonly property var rates: monitor ? monitor.modes.filter(m => m.startsWith(currentResolution + "@")).map(m => m.split("@")[1]) : []
-    Component.onCompleted: HyprSettings.refresh()
+    Component.onCompleted: {
+        HyprSettings.refresh();
+        light?.refresh();
+    }
 
     Connections {
         target: DesktopProfiles
@@ -148,6 +153,32 @@ SettingsPage {
         }
     }
     SettingsGroup {
+        visible: !!page.light && page.light.names.length > 0
+        title: Language.tr("Brillo", "Brightness")
+        Repeater {
+            model: page.light?.names ?? []
+            SettingsRow {
+                id: screenRow
+                required property string modelData
+                readonly property bool own: page.light.own(modelData)
+                readonly property bool ready: page.light.ready(modelData)
+                title: page.light.builtin(modelData) ? Language.tr("Pantalla del portátil", "Laptop display") : modelData
+                detail: own ? "" : ready ? Language.tr("No permite cambiar su luz desde aquí: usa «Oscurecer la imagen»", "Its light cannot be changed from here: use “Darken the image”") : Language.tr("Consultando…", "Checking…")
+                SettingsSlider {
+                    objectName: "display-light-" + screenRow.modelData
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: screenRow.own
+                    from: 5
+                    to: 100
+                    stepSize: 5
+                    value: page.light.level(screenRow.modelData)
+                    text: page.light.level(screenRow.modelData) + " %"
+                    onCommitted: v => page.light.change(screenRow.modelData, v)
+                }
+            }
+        }
+    }
+    SettingsGroup {
         visible: !!page.sunset
         title: Language.tr("Comodidad visual", "Eye comfort")
         SettingsRow {
@@ -162,7 +193,8 @@ SettingsPage {
             }
         }
         SettingsRow {
-            title: Language.tr("Brillo", "Brightness")
+            title: Language.tr("Oscurecer la imagen", "Darken the image")
+            detail: Language.tr("En todas las pantallas a la vez y sin cambiar su luz, para bajar más que el brillo", "On every screen at once and without changing its light, to go lower than the brightness")
             SettingsSlider {
                 anchors.verticalCenter: parent.verticalCenter
                 from: 10

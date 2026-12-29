@@ -266,7 +266,7 @@ var english = {
     " GiB usados · ": " GiB used · ",
     " atajos · Super es la tecla Windows · Esc para cerrar": " shortcuts · Super is the Windows key · Esc to close",
     " · No molestar activado": " · Do Not Disturb on",
-    " · Rueda: ajustar brillo": " · Scroll: adjust brightness",
+    " · Rueda: brillo de esta pantalla": " · Wheel: brightness of this screen",
     "% · Clic: ajustes de audio · Clic derecho: silenciar · Rueda: ajustar": "% · Click: audio settings · Right-click: mute · Scroll: adjust",
     "Color de acento": "Accent colour",
     "Activa Wi-Fi para ver las redes.": "Turn on Wi-Fi to see networks.",

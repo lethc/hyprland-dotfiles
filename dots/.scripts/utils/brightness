@@ -2,6 +2,8 @@
 # Brightness of the laptop's panel in steps of 10 %, through logind: it needs neither root nor
 # another package. The bar then shows the level; without the bar only the brightness changes.
 #   brightness up|down
+# For the bar, which shows it by itself:
+#   brightness get    brightness set PERCENT
 # Dimming for a while, for a reason ("idle", "battery") that keeps its own memory:
 #   brightness dim REASON PERCENT    brightness restore REASON
 
@@ -48,13 +50,19 @@ if [[ $1 == dim || $1 == restore ]]; then
 fi
 percent=$(((now * 100 + max / 2) / max))
 case "$1" in
+  get) echo "$percent"; exit ;;
+  set)
+    [[ $2 =~ ^[0-9]+$ ]] || { echo "brightness: missing percentage" >&2; exit 2; }
+    percent=$2
+    ;;
   up) percent=$(((percent / 10 + 1) * 10)) ;;
   down) percent=$(((percent - 1) / 10 * 10)) ;;
-  *) echo "usage: brightness up|down|dim|restore" >&2; exit 2 ;;
+  *) echo "usage: brightness up|down|get|set|dim|restore" >&2; exit 2 ;;
 esac
 ((percent > 100)) && percent=100
 ((percent < 5)) && percent=5 # never black
 set_level $((max * percent / 100)) || exit 1
+[ "$1" = set ] && exit 0
 flock -u 9
 quickshell ipc -p ~/.config/quickshell call brightness level "$percent" >/dev/null 2>&1 9>&-
 exit 0

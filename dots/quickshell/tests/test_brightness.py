@@ -99,6 +99,19 @@ class BrightnessTests(unittest.TestCase):
         self.assertEqual(self.run_script('restore', 'idle'), 0)
         self.assertEqual(self.level(), 60)
 
+    def test_the_bar_reads_and_sets_a_level_without_showing_it(self):
+        self.after(50, 'up')
+        (self.folder / 'shown').unlink()
+        answer = subprocess.run([str(SCRIPT), 'get'], env=self.environment, capture_output=True, text=True, timeout=10)
+        self.assertEqual(answer.stdout, '60\n')
+        for asked, expected in (('37', 37), ('0', 5), ('100', 100)):
+            self.assertEqual(self.run_script('set', asked), 0)
+            self.assertEqual(self.level(), expected)
+        for wrong in (('set',), ('set', 'x')):
+            self.assertEqual(self.run_script(*wrong), 2)
+        self.assertEqual(self.level(), 100)
+        self.assertFalse((self.folder / 'shown').exists())
+
     def test_without_a_backlight_or_a_direction_nothing_changes(self):
         self.after(50, 'up')
         self.assertEqual(self.start('sideways').wait(10), 2)

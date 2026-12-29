@@ -146,6 +146,7 @@ FloatingWindow {
             barReport: barActive || locationsActive ? BarReport.report({appearance: AppearanceSettings.snapshot, controls: ControlCenter.snapshot, layout: BarLayout.snapshot, skyline: DesktopStyle.skyline, blocked: BarBackdropState.noneBlocked ? {barMaterial: ["none"]} : {}}, Language.english) : []
             desktopFiles: settings.desktopFiles
             sunset: settings.barWindow.sunset ?? null
+            light: settings.barWindow.light ?? null
             universal: settings.universal
             searchEngines: settings.searchEngines
             onNavigateRequested: path => settings.page = path

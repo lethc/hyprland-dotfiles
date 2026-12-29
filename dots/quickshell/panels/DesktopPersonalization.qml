@@ -16,6 +16,7 @@ Item {
     property var barReport: []
     property var desktopFiles: null
     property var sunset: null
+    property var light: null
     property var universal: null
     property var searchEngines: []
     // The window's corner radius; the sidebar rounds the same way.
@@ -361,6 +362,7 @@ Item {
         id: displayPage
         DisplayPage {
             sunset: page.sunset
+            light: page.light
             onProfilesRequested: page.open("system/profiles")
         }
     }

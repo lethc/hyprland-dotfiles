@@ -66,6 +66,22 @@ class ExternalBrightnessTests(unittest.TestCase):
         self.assertEqual([self.level(2), self.level(3), self.level(7)], [80, 70, 200])
         self.assertEqual(self.memory(), [])
 
+    def test_the_bar_reads_and_sets_one_monitor(self):
+        self.connector('DP-2', 7)
+        self.set(7, 200, 250)
+        self.connector('DP-3', 8)  # does not take it
+        self.connector('DP-4', 9, 'disconnected')
+        answer = subprocess.run([str(SCRIPT), 'get'], env=self.environment, capture_output=True, text=True, timeout=20)
+        self.assertEqual(sorted(answer.stdout.splitlines()), ['DP-2 80 250', 'HDMI-A-1 70 100'])
+        self.assertEqual(self.run_script('set', 'DP-2', '40'), 0)
+        self.assertEqual(self.run_script('set', 'HDMI-A-1', '55', '100'), 0)
+        self.assertEqual([self.level(2), self.level(3), self.level(7)], [80, 55, 100])
+        for missing in ('DP-3', 'DP-4', 'DP-9'):
+            self.assertNotEqual(self.run_script('set', missing, '40'), 0)
+        for wrong in (('set', 'DP-2'), ('set', 'DP-2', '101'), ('set', '../x', '10'), ('set', 'DP-2', '10', 'x')):
+            self.assertEqual(self.run_script(*wrong), 2)
+        self.assertEqual([self.level(3), self.level(7)], [55, 100])
+
     def test_never_brighter_and_a_level_chosen_meanwhile_stays(self):
         self.set(3, 5)
         self.run_script('dim', '10')

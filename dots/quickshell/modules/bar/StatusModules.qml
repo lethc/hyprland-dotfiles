@@ -20,6 +20,7 @@ GridLayout {
     required property var network
     required property var updates
     required property var sunset
+    property var light: null
     required property var vpn
     required property var bluetooth
     // Shared AudioCaptureState: who records audio.
@@ -348,10 +349,10 @@ GridLayout {
             ink: Theme.text
             interactive: true
             scrollable: true
-            tooltipText: Language.t("Filtro de luz azul · ") + (status.sunset.enabled ? Language.t("Activado") : Language.t("Desactivado")) + Language.t(" · Rueda: ajustar brillo")
+            tooltipText: Language.t("Filtro de luz azul · ") + (status.sunset.enabled ? Language.t("Activado") : Language.t("Desactivado")) + Language.t(" · Rueda: brillo de esta pantalla")
 
             onClicked: status.sunset.request("toggle")
-            onScrolled: direction => status.sunset.request(direction > 0 ? "increase" : "decrease")
+            onScrolled: direction => status.light.step(status.barWindow.screen.name, direction)
         }
     }
     BarReorderItem {

@@ -19,6 +19,8 @@ PanelWindow {
     required property var barWindow
     required property var hub
     required property var sunset
+    // BrightnessState: this panel changes the light of the screen it is on.
+    required property var light
     required property string memory
     required property var desktop
     required property var launcherState
@@ -232,15 +234,16 @@ PanelWindow {
             break;
         case "brightness":
             d.slider = true;
-            d.minimum = 10;
-            d.value = sunset.brightness;
+            d.minimum = light.minimum(screen.name);
+            d.value = light.level(screen.name);
+            d.enabled = light.ready(screen.name);
             d.icon = "light_mode";
             d.highIcon = "light_mode";
             d.active = true;
             break;
         case "sunset":
             d.active = sunset.enabled;
-            d.subtitle = sunset.brightness + "%";
+            d.subtitle = sunset.enabled ? sunset.state.temperature + " K" : Language.t("Desactivado");
             break;
         case "battery":
             d.subtitle = Math.round(UPower.displayDevice.percentage * 100) + "%";
@@ -371,7 +374,7 @@ PanelWindow {
             desktop.toggleMute();
             break;
         case "brightness":
-            sunset.setBrightness(sunset.brightness <= 10 ? 100 : 10);
+            light.change(screen.name, light.level(screen.name) <= 10 ? 100 : 10);
             break;
         case "sunset":
             sunset.request("toggle");
@@ -401,7 +404,7 @@ PanelWindow {
     Timer {id:captureDelay;interval:closeHold.interval + 120;onTriggered:Language.execDetached([Quickshell.env("HOME")+"/.scripts/utils/screenshot","screenshot"])}
     function setValue(id, value) {
         if (id === "brightness")
-            sunset.setBrightness(value);
+            light.change(screen.name, value);
         else if (id === "volume")
             desktop.setVolume(Math.round(value));
         else if (id.startsWith("audio:"))
@@ -492,6 +495,7 @@ PanelWindow {
             closeHold.stop();
             refresh();
             sunset.request("status");
+            light.refresh();
         } else {
             closeHold.restart();
         }

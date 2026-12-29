@@ -2,6 +2,9 @@
 # Dims the external monitors for a while and puts them back, over the video cable (DDC/CI). It
 # needs ddcutil and access to /dev/i2c-* (group i2c); monitors without DDC/CI stay as they are.
 #   externalBrightness dim PERCENT    externalBrightness restore
+# For the bar: the level of each monitor that takes it, "name percent maximum", and a new one
+# (MAXIMUM saves asking the monitor again).
+#   externalBrightness get    externalBrightness set NAME PERCENT [MAXIMUM]
 
 root=${DRM_ROOT:-/sys/class/drm}
 # A monitor keeps its level when it loses power, so what it had must survive a reboot as well.
@@ -9,8 +12,9 @@ memory=${XDG_STATE_HOME:-$HOME/.local/state}/hypr-external-brightness
 command -v ddcutil >/dev/null || exit 0
 case "$1" in
   dim) [[ $2 =~ ^[0-9]+$ ]] && (($2 <= 100)) || { echo "externalBrightness: missing percentage" >&2; exit 2; } ;;
-  restore) ;;
-  *) echo "usage: externalBrightness dim PERCENT|restore" >&2; exit 2 ;;
+  restore | get) ;;
+  set) [[ $2 =~ ^[A-Za-z0-9-]+$ && $3 =~ ^[0-9]+$ && $4 =~ ^([1-9][0-9]*)?$ ]] && (($3 <= 100)) || { echo "externalBrightness: missing monitor or percentage" >&2; exit 2; } ;;
+  *) echo "usage: externalBrightness dim PERCENT|restore|get|set NAME PERCENT" >&2; exit 2 ;;
 esac
 mkdir -p "$memory" || exit 1
 exec 9>"${XDG_RUNTIME_DIR:-/tmp}/hypr-external-brightness.lock"
@@ -57,11 +61,23 @@ restore() { # name; a monitor that is waking up takes a few seconds to answer
   done
 }
 
-if [ "$1" = dim ]; then
+get() { # name
+  local bus now max
+  bus=$(bus_of "$1") && read -r now max < <(level "$bus") && [ -n "$max" ] || return
+  echo "$1 $(((now * 100 + max / 2) / max)) $max"
+}
+
+if [ "$1" = set ]; then
+  bus=$(bus_of "$2") || exit 1
+  max=$4
+  [ -n "$max" ] || read -r _ max < <(level "$bus")
+  [ -n "$max" ] && set_level "$bus" $((max * $3 / 100))
+  exit
+elif [ "$1" != restore ]; then
   for card in "$root"/card*-*; do
     name=${card##*/}
     name=${name#card*-}
-    [[ $name =~ ^(eDP|LVDS|DSI|Writeback) ]] || dim "$name" "$2" &
+    [[ $name =~ ^(eDP|LVDS|DSI|Writeback) ]] || "$1" "$name" "$2" &
   done
 else
   for file in "$memory"/*; do

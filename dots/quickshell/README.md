@@ -554,7 +554,7 @@ Cada paso con las teclas o la rueda muestra su nivel en el borde derecho (`panel
 `services/OsdState.qml`) y suena `assets/volume-step.wav` ya al volumen nuevo; el sonido se quita en
 el panel de audio. Las teclas de brillo usan `~/.scripts/utils/brightness`, que cambia el panel del
 portátil mediante logind y avisa a la barra con `qs ipc call brightness level 60`; la rueda sobre el
-sol muestra su propio nivel. El brillo no suena.
+sol cambia la luz de la pantalla de esa barra y muestra ahí su nivel. El brillo no suena.
 
 `hypridle.conf` atenúa las pantallas por inactividad y las apaga. Como hypridle 0.1.8 puede olvidar
 deshacerlo (si una aplicación retira su petición de no apagar la pantalla cuando ya está atenuada),
@@ -693,7 +693,7 @@ horizontal, los accesos a temas/idioma/red/VPN y el mezclador por aplicación.
 La altura sigue el contenido y se limita al espacio libre del monitor,
 respetando la ubicación del dock. RAM, batería, tiempo activo, bloqueo y apagado
 quedan fijos al pie mientras el contenido central puede desplazarse. No cambia
-el control de audio ni el brillo compartido de hyprsunset, ni añade dependencias.
+el control de audio ni el brillo de cada pantalla, ni añade dependencias.
 
 
 
@@ -981,13 +981,21 @@ Los navegadores reconocidos (Zen, Firefox, Chromium/Chrome, Brave, Edge, Opera, 
 
 PipeWire no ofrece un inventario de pestañas: solo se muestran las que mantienen un flujo de reproducción. Si un navegador mezcla varias pestañas en un solo flujo, el sistema no puede separarlas; una pestaña con varios flujos puede aparecer más de una vez. Si no publica un título, se muestra «Audio» y un número. No se instalan extensiones ni se accede al historial del navegador.
 
-## Brillo sincronizado con hyprsunset
+## Brillo de cada pantalla
 
-La barra de brillo de Ajustes rápidos controla el gamma global de **hyprsunset**: ajusta simultáneamente todas las pantallas conectadas, independientemente del monitor desde el que se abra el panel. Es un ajuste visual de 10–100%; no modifica la retroiluminación del hardware. Conserva la temperatura de color y el estado del filtro de luz azul. El porcentaje también se actualiza al usar la rueda sobre el icono del filtro o cambiar el gamma externamente.
+El control «Brillo» de los ajustes rápidos y la rueda sobre el sol de la barra cambian la **luz real de la pantalla en la que están**; las teclas de brillo, siempre la del portátil. En Ajustes → Pantalla hay un control por cada pantalla.
 
-El panel comparte la única instancia de `services/SunsetState.qml` que ya utiliza la barra superior. Sus peticiones se serializan con los toggles y ajustes relativos; los cambios absolutos consecutivos pendientes se agrupan conservando el último valor. `scripts/sunset-control.py brightness --percent N` inicia hyprsunset si hace falta, conserva la preferencia del filtro y usa la misma exclusión mutua que las otras acciones. Las lecturas de estado no inician el daemon. Se puede consultar con `qs ipc call sunset status` y ajustar con `qs ipc call sunset brightness 80`. Cerrar el panel no restablece el brillo.
+- **Portátil:** `~/.scripts/utils/brightness` (`up`, `down`, `get`, `set N`), mediante logind y sin permisos especiales. No baja del 5 %.
+- **Monitor externo:** `~/.scripts/utils/externalBrightness` (`get`, `set NOMBRE N`), por el cable de vídeo (DDC/CI). Necesita `ddcutil` y pertenecer al grupo `i2c`, y tarda algo más en responder.
+- **Monitor sin DDC/CI:** el control oscurece la imagen con hyprsunset, y eso afecta a todas las pantallas.
 
-No hay dependencias nuevas: `hyprsunset` ya figura en `dots/install-script`. La barra no utiliza DDC/CI, `brightnessctl` ni permisos I2C. Referencia: [control de gamma de hyprsunset](https://wiki.hypr.land/hypr-ecosystem/user/hyprsunset/).
+`services/BrightnessState.qml` es la única instancia para todas las barras. Lee los niveles al empezar, al conectar una pantalla y al abrir los ajustes rápidos o la página Pantalla, sin consultas periódicas: un cambio hecho con los botones del monitor se ve al volver a abrirlos. Las escrituras van de una en una y de cada pantalla solo espera el último valor. Se consulta con `qs ipc call light status` y se cambia con `qs ipc call light change HDMI-A-1 60`.
+
+### Oscurecer la imagen y luz nocturna
+
+«Oscurecer la imagen», en Ajustes → Pantalla, es el gamma global de **hyprsunset**: de 10 a 100 %, en todas las pantallas a la vez y sin cambiar su luz. Sirve para bajar más de lo que permite el brillo y se suma a él. Conserva la temperatura de color y el estado del filtro de luz azul.
+
+`services/SunsetState.qml` es también una sola instancia. Sus peticiones se serializan con los toggles y ajustes relativos; los cambios absolutos consecutivos pendientes se agrupan conservando el último valor. `scripts/sunset-control.py brightness --percent N` inicia hyprsunset si hace falta, conserva la preferencia del filtro y usa la misma exclusión mutua que las otras acciones. Las lecturas de estado no inician el daemon. Se puede consultar con `qs ipc call sunset status` y ajustar con `qs ipc call sunset brightness 80`. Referencia: [control de gamma de hyprsunset](https://wiki.hypr.land/hypr-ecosystem/user/hyprsunset/).
 
 ## Selectores de scripts con Quickshell
 

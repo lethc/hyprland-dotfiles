@@ -109,8 +109,13 @@ ShellRoot {
     SunsetState {
         id: sunsetState
     }
+    BrightnessState {
+        id: brightnessState
+        sunset: sunsetState
+    }
     OsdState {
         id: osdState
+        light: brightnessState
         desktop: desktopState
         sunset: sunsetState
     }
@@ -288,7 +293,10 @@ ShellRoot {
         target: "brightness"
         // Shows the level of the laptop's panel; utils/brightness has already changed it.
         // Not "show": qs ipc keeps that word for itself.
-        function level(percent: int): void { osdState.showBrightness(percent); }
+        function level(percent: int): void {
+            brightnessState.heard(percent);
+            osdState.showBrightness(percent);
+        }
     }
     IpcHandler {
         target: "bluetooth"
@@ -443,6 +451,7 @@ ShellRoot {
             launcherState: launcherStore
             network: networkState
             screen: modelData
+            light: brightnessState
             sunset: sunsetState
             ticktick: tickTick
             updates: updatesState

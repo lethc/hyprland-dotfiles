@@ -11,7 +11,9 @@ Scope {
 
     required property var desktop
     required property var sunset
-    // "volume", "brightness" (the laptop's panel) or "gamma" (the filter of the bar's sun).
+    // BrightnessState: the light of each screen.
+    property var light: null
+    // "volume", "brightness" (the light of a screen) or "gamma" (the image, where the light cannot change).
     property string kind: ""
     property bool shown: false
     property string output: ""
@@ -22,11 +24,11 @@ Scope {
     readonly property string icon: kind === "volume" ? desktop.audioIcon : kind === "gamma" ? "light_mode" : "brightness_6"
     property double soundedAt: 0
 
-    function show(what) {
+    function show(what, name) {
         const focused = Hyprland.focusedMonitor?.name || "";
-        // The keys only change the built-in panel, so its level belongs there.
+        // The keys only change the built-in panel, so their level belongs there.
         const panel = what === "brightness" ? Quickshell.screens.find(screen => /^(eDP|LVDS|DSI)/.test(screen.name)) : null;
-        output = panel?.name || focused || Quickshell.screens[0]?.name || "";
+        output = name || panel?.name || focused || Quickshell.screens[0]?.name || "";
         kind = what;
         shown = true;
         hide.restart();
@@ -38,9 +40,10 @@ Scope {
         if (sound)
             play();
     }
-    function showBrightness(value) {
+    // On the screen `name`, or on the laptop's.
+    function showBrightness(value, name) {
         brightness = Math.max(0, Math.min(100, value));
-        show("brightness");
+        show("brightness", name);
     }
     // At the new volume, and spaced while a key is held down.
     function play() {
@@ -59,6 +62,10 @@ Scope {
     Connections {
         target: osd.desktop
         function onVolumeStepped() { osd.showVolume(true); }
+    }
+    Connections {
+        target: osd.light
+        function onStepped(name) { osd.showBrightness(osd.light.level(name), name); }
     }
     Connections {
         target: osd.sunset

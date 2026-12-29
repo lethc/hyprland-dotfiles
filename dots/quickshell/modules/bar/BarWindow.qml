@@ -48,6 +48,8 @@ PanelWindow {
     required property var network
     required property var updates
     required property var sunset
+    // BrightnessState: the light of each screen.
+    property var light: null
     required property var ticktick
     // Prefer the live workspace property: lastIpcObject arrives through a
     // separate monitor snapshot refresh. A visible special workspace still wins.
@@ -301,6 +303,7 @@ PanelWindow {
             hub: bar.hub
             network: bar.network
             sunset: bar.sunset
+            light: bar.light
             updates: bar.updates
             vpn: bar.vpn
             bluetooth: bar.bluetooth
