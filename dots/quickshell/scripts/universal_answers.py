@@ -11,7 +11,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from universal_index import normal
-from universal_dictionary import DefinitionNotFound, answer as card, best, dictionary_intent, everything, lookup as dictionary_lookup
+from universal_dictionary import DefinitionNotFound, answer as card, best, dictionary_intent, everything, lookup as dictionary_lookup, sites
 
 OPS={ast.Add:operator.add,ast.Sub:operator.sub,ast.Mult:operator.mul,ast.Div:operator.truediv,ast.Mod:operator.mod,ast.Pow:operator.pow}
 FUNCS={k:getattr(math,k) for k in ['sqrt','sin','cos','tan','log','log10','floor','ceil','exp','fabs']}
@@ -151,9 +151,14 @@ class Answers:
         return next(iter(data.get('results',[])),None)
     def define(self,language,word,build=everything):
         """Every sense of a word for the dictionary mode; `state` tells a missing word from a failure."""
-        try:return dict(state='found',language=language,**dictionary_lookup(self.fetch,language,word,build))
-        except DefinitionNotFound:return dict(state='missing')
-        except Exception:return dict(state='error')
+        elsewhere=sites((language,),word)
+        try:return dict(state='found',language=language,**self.definition(language,word,build))
+        except DefinitionNotFound:return dict(state='missing',sites=elsewhere)
+        except Exception:return dict(state='error',sites=elsewhere)
+    def definition(self,language,word,build):
+        result=dictionary_lookup(self.fetch,language,word,build)
+        # Under the spelling that was found: «efímero» for «efimero».
+        return {**result,'sites':sites((language,),result['word'])}
     def ask(self,asked,english,publish):
         """The answer to «banco?», looked up in its languages at once. It is published as soon as it
         is sure, and again if the other language has the word too."""
@@ -169,8 +174,8 @@ class Answers:
                 if chosen['state']=='found':publish(chosen)
                 # A question of several words is seldom for the dictionary.
                 elif ' ' in word:return
-                elif chosen['state']=='missing':publish(self.not_found(word,english))
-                else:publish(self.unavailable(english))
+                elif chosen['state']=='missing':publish({**self.not_found(word,english),'sites':sites(languages,word)})
+                else:publish({**self.unavailable(english),'sites':sites(languages,word)})
         threads=[threading.Thread(target=look,args=(language,),daemon=True) for language in languages]
         for thread in threads:thread.start()
         return threads
@@ -212,10 +217,10 @@ class Answers:
                     code=int(current['weather_code']);condition=('Clear' if english else 'Despejado') if code==0 else ('Cloudy' if english else 'Nublado') if code<=3 else ('Rain / snow' if english else 'Lluvia / nieve')
                     return dict(title=value+' · '+condition,subtitle=place['name']+', '+place.get('country_code','')+' · ↑ '+str(daily['temperature_2m_max'][0])+'° ↓ '+str(daily['temperature_2m_min'][0])+'°',copy=value,icon='partly_cloudy_day',provider='Open-Meteo · '+current['time'].replace('T',' '))
             if definition and online:
-                return dictionary_lookup(self.fetch,*definition)
+                return self.definition(*definition,card)
         except DefinitionNotFound:
-            return self.not_found(definition[1] if definition else query,english)
+            return {**self.not_found(definition[1],english),'sites':sites(definition[:1],definition[1])}
         except (OSError,ValueError,KeyError,IndexError,ZoneInfoNotFoundError):
             if intent or time_match or weather_match or definition:
-                return self.unavailable(english)
+                return {**self.unavailable(english),'sites':sites(definition[:1],definition[1]) if definition else []}
         return None

@@ -293,6 +293,12 @@ PanelWindow {
         copy(translatePane.copyText);
         translatePane.showCopied();
     }
+    // The browser would open behind the search.
+    function openSite(url) {
+        if (!url) return;
+        Language.execDetached(["xdg-open",url]);
+        opened=false;
+    }
     // Ctrl+S: es→en becomes en→es and the translation becomes the new text.
     function swapLanguages() {
         const next=universal.swapLanguages();
@@ -326,6 +332,7 @@ PanelWindow {
         } else if (ctrl && event.key === Qt.Key_R) { const item=matches[selected]; if (item?.path) accept(item,"reveal"); }
         else if (ctrl && event.key === Qt.Key_P && matches[selected]?.source === "app") state.togglePin(matches[selected].app);
         else if (ctrl && event.key === Qt.Key_P && matches[selected]?.source === "clipboard") togglePinClip(matches[selected]);
+        else if (ctrl && event.key === Qt.Key_O && universal.answer?.sites?.length) openSite(universal.answer.sites[0].url);
         else if (ctrl && event.key === Qt.Key_S && universal.answer?.other) universal.swapAnswer();
         else if (ctrl && event.key === Qt.Key_C && !query.selectedText && universal.answer?.copy) copy(universal.answer.copy);
         else if (event.key === Qt.Key_Space && (ctrl || navigationActive || !query.text)) { if (previewOpen) closePreview(); else look(); }
@@ -564,7 +571,7 @@ PanelWindow {
                 readonly property real wanted:senses.length ? 44+meanings.implicitHeight+30 : 100
                 height:launcher.universal.answer && !launcher.preferencesOpen ? wanted : 0
                 visible:height>0;color:launcher.selFill;radius:launcher.i3?0:DesktopStyle.kali?4:12
-                Text {x:14;y:12;width:parent.width-58-(answerLanguage.visible ? answerLanguage.width+8 : 0);text:launcher.universal.answer?.title || "";textFormat:Text.PlainText;color:launcher.ink;font.family:launcher.uiFont;font.pixelSize:23;font.bold:true;elide:Text.ElideRight}
+                Text {x:14;y:12;width:answerButtons.x-22;text:launcher.universal.answer?.title || "";textFormat:Text.PlainText;color:launcher.ink;font.family:launcher.uiFont;font.pixelSize:23;font.bold:true;elide:Text.ElideRight}
                 Text {x:14;y:44;width:parent.width-28;height:30;visible:!answerCard.senses.length;text:launcher.universal.answer?.subtitle || "";textFormat:Text.PlainText;color:launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:11;wrapMode:Text.Wrap;elide:Text.ElideRight}
                 AnswerSenses {
                     id:meanings
@@ -588,14 +595,18 @@ PanelWindow {
                         onClicked:Language.execDetached(["xdg-open",launcher.universal.answer.url])
                     }
                 }
-                DesktopButton {
-                    id:answerLanguage;objectName:"answer-language"
-                    x:parent.width-52-width;y:10;visible:!!launcher.universal.answer?.other
-                    text:launcher.universal.answer?.other?.language==="es" ? Language.tr("Español", "Spanish") : Language.tr("Inglés", "English")
-                    onClicked:{launcher.universal.swapAnswer();query.forceActiveFocus();}
-                    ToolTip.visible:hovered;ToolTip.text:Language.tr("Ver en este idioma (Ctrl+S)", "See it in this language (Ctrl+S)")
+                Row {
+                    id:answerButtons;x:parent.width-12-width;y:10;spacing:8
+                    DictionarySites {sites:launcher.universal.answer?.sites || [];visible:sites.length>0;onOpened:url=>launcher.openSite(url)}
+                    DesktopButton {
+                        objectName:"answer-language"
+                        visible:!!launcher.universal.answer?.other
+                        text:launcher.universal.answer?.other?.language==="es" ? Language.tr("Español", "Spanish") : Language.tr("Inglés", "English")
+                        onClicked:{launcher.universal.swapAnswer();query.forceActiveFocus();}
+                        ToolTip.visible:hovered;ToolTip.text:Language.tr("Ver en este idioma (Ctrl+S)", "See it in this language (Ctrl+S)")
+                    }
+                    DesktopButton {width:32;text:"⧉";onClicked:launcher.copy(launcher.universal.answer?.copy || "")}
                 }
-                DesktopButton {x:parent.width-44;y:10;width:32;text:"⧉";onClicked:launcher.copy(launcher.universal.answer?.copy || "")}
             }
             TranslatePane {
                 id:translatePane;objectName:"translate-pane"
@@ -614,6 +625,7 @@ PanelWindow {
                 universal:launcher.universal
                 source:launcher.dictionaryMode ? query.text : ""
                 onCopyRequested:text=>launcher.copy(text)
+                onSiteRequested:url=>launcher.openSite(url)
                 onFinished:launcher.opened=false
             }
             EmojiPane {
@@ -766,7 +778,7 @@ PanelWindow {
             // Fondos needs the room for the preview; errors still show.
             visible:!launcher.deepinCompact && (!launcher.wallpaperMode || !!launcher.universal.error)
             x:22;y:parent.height-36;width:parent.width-44;height:28
-            text:launcher.universal.error || (launcher.showPath && launcher.matches[launcher.selected]?.path ? launcher.matches[launcher.selected].path : launcher.emojiMode ? (launcher.state.emoji.canType ? Language.tr("↵ Escribe y copia · Ctrl+↵: copiar y seguir · ← ↑ ↓ →: moverse · Tab: categoría · Alt+0–5: tono de piel · Esc: cerrar", "↵ Types and copies · Ctrl+↵: copy and stay · ← ↑ ↓ →: move · Tab: category · Alt+0–5: skin tone · Esc: close") : Language.tr("↵ Copia y cierra · Ctrl+↵: copiar y seguir · ← ↑ ↓ →: moverse · Tab: categoría · Alt+0–5: tono de piel · Esc: cerrar", "↵ Copies and closes · Ctrl+↵: copy and stay · ← ↑ ↓ →: move · Tab: category · Alt+0–5: skin tone · Esc: close")) : launcher.translating ? Language.tr("↵ Copia la traducción y cierra · Ctrl+C: copiar sin cerrar · Seleccionar copia esa parte · Ctrl+S: intercambiar · Ctrl+O / Ctrl+Shift+O: idioma · Esc: volver", "↵ Copies the translation and closes · Ctrl+C: copy without closing · Selecting copies that part · Ctrl+S: swap · Ctrl+O / Ctrl+Shift+O: language · Esc: back") : launcher.dictionaryMode ? Language.tr("↵ Copia la acepción y cierra · ↑ ↓: elegir · Clic o Ctrl+C: copiar sin cerrar · Ctrl+S: español o inglés · Esc: cerrar", "↵ Copies the meaning and closes · ↑ ↓: choose · Click or Ctrl+C: copy without closing · Ctrl+S: Spanish or English · Esc: close") : launcher.universal.indexing ? Language.tr("Indexando ", "Indexing ")+launcher.universal.indexedCount+Language.tr(" archivos · ya puedes buscar", " files · search is available") : Language.tr("↵ Abrir · ↓ y Espacio: vista previa · Ctrl+R: mostrar · Esc: volver", "↵ Open · ↓ then Space: preview · Ctrl+R: reveal · Esc: back"))
+            text:launcher.universal.error || (launcher.showPath && launcher.matches[launcher.selected]?.path ? launcher.matches[launcher.selected].path : launcher.emojiMode ? (launcher.state.emoji.canType ? Language.tr("↵ Escribe y copia · Ctrl+↵: copiar y seguir · ← ↑ ↓ →: moverse · Tab: categoría · Alt+0–5: tono de piel · Esc: cerrar", "↵ Types and copies · Ctrl+↵: copy and stay · ← ↑ ↓ →: move · Tab: category · Alt+0–5: skin tone · Esc: close") : Language.tr("↵ Copia y cierra · Ctrl+↵: copiar y seguir · ← ↑ ↓ →: moverse · Tab: categoría · Alt+0–5: tono de piel · Esc: cerrar", "↵ Copies and closes · Ctrl+↵: copy and stay · ← ↑ ↓ →: move · Tab: category · Alt+0–5: skin tone · Esc: close")) : launcher.translating ? Language.tr("↵ Copia la traducción y cierra · Ctrl+C: copiar sin cerrar · Seleccionar copia esa parte · Ctrl+S: intercambiar · Ctrl+O / Ctrl+Shift+O: idioma · Esc: volver", "↵ Copies the translation and closes · Ctrl+C: copy without closing · Selecting copies that part · Ctrl+S: swap · Ctrl+O / Ctrl+Shift+O: language · Esc: back") : launcher.dictionaryMode ? Language.tr("↵ Copia la acepción y cierra · ↑ ↓: elegir · Clic o Ctrl+C: copiar sin cerrar · Ctrl+S: español o inglés · Ctrl+O: RAE o Cambridge · Esc: cerrar", "↵ Copies the meaning and closes · ↑ ↓: choose · Click or Ctrl+C: copy without closing · Ctrl+S: Spanish or English · Ctrl+O: RAE or Cambridge · Esc: close") : launcher.universal.indexing ? Language.tr("Indexando ", "Indexing ")+launcher.universal.indexedCount+Language.tr(" archivos · ya puedes buscar", " files · search is available") : Language.tr("↵ Abrir · ↓ y Espacio: vista previa · Ctrl+R: mostrar · Esc: volver", "↵ Open · ↓ then Space: preview · Ctrl+R: reveal · Esc: back"))
             textFormat:Text.PlainText;color:launcher.universal.error ? launcher.inkAccent : launcher.inkMuted;font.family:launcher.uiFont;font.pixelSize:10;elide:Text.ElideMiddle;verticalAlignment:Text.AlignVCenter
         }
     }

@@ -4,6 +4,7 @@ BarSettingsMenu 1.0 BarSettingsMenu.qml
 AppLauncher 1.0 AppLauncher.qml
 AnswerSenses 1.0 AnswerSenses.qml
 DictionaryPane 1.0 DictionaryPane.qml
+DictionarySites 1.0 DictionarySites.qml
 WindowSwitcher 1.0 WindowSwitcher.qml
 WorkspaceCard 1.0 WorkspaceCard.qml
 OverviewWindowTile 1.0 OverviewWindowTile.qml

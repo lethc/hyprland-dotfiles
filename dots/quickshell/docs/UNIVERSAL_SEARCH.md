@@ -184,6 +184,11 @@ interfaz), salvo que ahí solo sea una forma de otra (`time`, de «timar»); el 
 del otro idioma o `Ctrl + S` cambian la tarjeta. Una pregunta de varias palabras
 que no esté en el diccionario no muestra nada.
 
+Los botones **RAE** y **Cambridge** (o `Ctrl + O`) abren la palabra en esos
+diccionarios, en el navegador: sus condiciones no permiten mostrar aquí el texto.
+Sale el del idioma de la tarjeta, o los dos si no se encontró la palabra. También
+están en el modo Diccionario.
+
 La tarjeta muestra hasta cuatro acepciones, repartidas entre las palabras que se
 escriben igual, e indica cuántas más hay en la fuente. Un clic en una acepción
 la copia; Enter o ⧉ copian todas. En español no hace falta poner las tildes, la

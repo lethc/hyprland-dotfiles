@@ -185,8 +185,8 @@ class DictionaryTests(unittest.TestCase):
             self.assertEqual((result['title'],result['form']),('médico',False))
             self.assertEqual([(s['part'],s['first']) for s in result['senses']],[('Sustantivo',True),('medico',True)])
             self.assertTrue(a.define('es','corriendo')['form'])
-            self.assertEqual(a.define('es','xqzt'),dict(state='missing'))
-        with patch.object(a,'fetch',side_effect=OSError('offline')):self.assertEqual(a.define('en','bank'),dict(state='error'))
+            self.assertEqual(a.define('es','xqzt'),dict(state='missing',sites=[dict(name='RAE',url='https://dle.rae.es/xqzt')]))
+        with patch.object(a,'fetch',side_effect=OSError('offline')):self.assertEqual(a.define('en','bank')['state'],'error')
         many=everything('w',[(1,'noun','n%d'%i) for i in range(100)],'','')
         self.assertEqual((len(many['senses']),many['more']),(80,20))
     def test_the_word_a_form_comes_from(self):
@@ -248,6 +248,20 @@ class DictionaryTests(unittest.TestCase):
                 self.assertEqual([s['text'] for s in a.define('es','sale')['senses'][-2:]],['Aparecer.','Echar sal.'])
             # The other word is not there.
             self.assertEqual([s['text'] for s in a.answer('cantado significado')['senses']],['No secreto.','Participio de cantar.'])
+    def test_the_word_can_be_opened_in_other_dictionaries(self):
+        a=Answers();fetch,_=self.pages(**{'efímero':['Que dura poco.']})
+        rae=lambda word:dict(name='RAE',url='https://dle.rae.es/'+word)
+        cambridge=lambda word:dict(name='Cambridge',url='https://dictionary.cambridge.org/search/english/direct/?q='+word)
+        with patch.object(a,'fetch',side_effect=fetch):
+            self.assertEqual(a.answer('efimero significado')['sites'],[rae('ef%C3%ADmero')])
+            self.assertEqual(a.define('es','efimero')['sites'],[rae('ef%C3%ADmero')])
+            self.assertEqual(a.answer('significado de a la vez')['sites'],[rae('a%20la%20vez')])
+        with patch.object(a,'fetch',side_effect=OSError('offline')):
+            self.assertEqual(a.answer('ice cream meaning')['sites'],[cambridge('ice%20cream')])
+            self.assertEqual(a.answer('100 USD to EUR')['sites'],[])
+            sent=[]
+            for thread in a.ask(asked_word('casa?'),False,sent.append):thread.join(5)
+            self.assertEqual(sent[0]['sites'],[rae('casa'),cambridge('casa')])
     def test_a_question_mark_asks_for_a_word_in_any_language(self):
         both=('es','en')
         for text,expected in [('banco?',(both,'banco')),(' ¿Banco ? ',(both,'banco')),('ice cream??',(both,'ice cream')),('meaning of bank?',(('en',),'bank')),
@@ -312,7 +326,7 @@ class DictionaryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='dictionary-pane-') as directory:
             target=Path(directory)
             for name in ('core','panels','widgets'):(target/name).mkdir()
-            for name in ('AnswerSenses','DictionaryPane'):shutil.copy2(ROOT/f'panels/{name}.qml',target/f'panels/{name}.qml')
+            for name in ('AnswerSenses','DictionaryPane','DictionarySites'):shutil.copy2(ROOT/f'panels/{name}.qml',target/f'panels/{name}.qml')
             (target/'core/qmldir').write_text(''.join(f'singleton {n} 1.0 {n}.qml\n' for n in ('Appearance','Language','Theme','DesktopStyle')))
             single='pragma Singleton\nimport QtQuick\nQtObject{%s}'
             (target/'core/Appearance.qml').write_text(single%'property color uiText:"white";property color uiMuted:"gray";property color uiAccent:"green";property color selection:"#234";property color hover:"#345";property string uiFont:"Sans"')
@@ -385,6 +399,17 @@ DEFINED
   store.defining=true;press(Qt.Key_Return);compare(ends.count,0);store.defining=false;
   press(Qt.Key_Return);compare(copies.signalArguments[2][0],"banco3");compare(ends.count,1);
   verify(!press(Qt.Key_Escape));verify(!press(Qt.Key_A));
+ }
+ SignalSpy{id:sites;target:pane;signalName:"siteRequested"}
+ function test_other_dictionaries(){
+  const rae={name:"RAE",url:"r"},cambridge={name:"Cambridge",url:"c"},at=(entry,site)=>Object.assign({},entry,{sites:[site]});
+  look("actual",at(word("a",1),rae),at(word("b",1),cambridge));
+  compare(pane.sites,[rae]);press(Qt.Key_O,Qt.ControlModifier);compare(sites.signalArguments[0][0],"r");
+  pane.show("en");compare(pane.sites,[cambridge]);press(Qt.Key_O,Qt.ControlModifier);compare(sites.signalArguments[1][0],"c");
+  look("xqzt",at(missing,rae),at(missing,cambridge));compare(pane.sites,[rae,cambridge]);
+  const row=findChild(pane,"dictionary-elsewhere");verify(row.visible);
+  findChild(row,"site-1").clicked();compare(sites.signalArguments[2][0],"c");
+  look("",null,null);compare(pane.sites,[]);verify(!row.visible);verify(!press(Qt.Key_O,Qt.ControlModifier));
  }
  function test_messages(){
   look("",null,null);store.defining=false;verify(message().startsWith("Escribe una palabra, en"));

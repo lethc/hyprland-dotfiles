@@ -175,6 +175,15 @@ def choose(senses, limit=SHOWN):
     return [unique[index] for index in chosen], len(unique)
 
 
+# Dictionaries that do not let their text be shown elsewhere: the word is opened there.
+SITES = {'es': ('RAE', 'https://dle.rae.es/'),
+         'en': ('Cambridge', 'https://dictionary.cambridge.org/search/english/direct/?q=')}
+
+
+def sites(languages, word):
+    return [dict(name=SITES[code][0], url=SITES[code][1] + quote(word, safe='')) for code in languages]
+
+
 def everything(word, senses, provider, url, last=(), origin=()):
     """Every sense in the order of the dictionary; `first` opens a heading."""
     listed, seen, group = [], set(), None
@@ -186,7 +195,7 @@ def everything(word, senses, provider, url, last=(), origin=()):
         seen.add(sense[2])
         listed.append(dict(part=sense[1], text=sense[2], first=sense[0] != group))
         group = sense[0]
-    return dict(title=word, senses=listed[:EVERY], more=max(0, len(listed) - EVERY), provider=provider, url=url,
+    return dict(title=word, word=word, senses=listed[:EVERY], more=max(0, len(listed) - EVERY), provider=provider, url=url,
                 # Just «Gerundio de correr»: the other language may say more.
                 form=is_form(senses))
 
@@ -209,7 +218,7 @@ def answer(word, senses, provider, url, last=(), origin=()):
     parts = {part for _, part, _ in shown}
     title = word + (' · ' + shown[0][1] if len(parts) == 1 and shown[0][1] else '')
     more = total - len(shown)
-    result = dict(title=title, subtitle=shown[0][2], copy=shown[0][2], form=form, icon='dictionary', provider=provider, url=url)
+    result = dict(title=title, word=word, subtitle=shown[0][2], copy=shown[0][2], form=form, icon='dictionary', provider=provider, url=url)
     shown = shown + list(last)
     if len(shown) > 1:
         # The part of speech goes with each sense only when they differ.

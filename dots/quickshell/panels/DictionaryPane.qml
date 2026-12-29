@@ -23,7 +23,11 @@ Item {
     readonly property bool found: entry.state === "found" && !blank && online
     // What the pane would take to show everything.
     readonly property real wanted: found ? 48 + list.implicitHeight + 46 : 0
+    // Where else to look: the language shown, or both when the word is in neither.
+    readonly property var sites: blank || !online || universal.defining ? [] : found ? entry.sites || []
+        : languages.reduce((all, code) => all.concat(universal.definitions[code]?.sites || []), [])
     signal copyRequested(string text)
+    signal siteRequested(string url)
     signal finished()
 
     function stateOf(definitions, code) { return definitions[code]?.state || ""; }
@@ -63,6 +67,7 @@ Item {
         else if (event.key === Qt.Key_PageDown) move(5);
         else if (event.key === Qt.Key_PageUp) move(-5);
         else if (ctrl && event.key === Qt.Key_S) show(language === "es" ? "en" : "es");
+        else if (ctrl && event.key === Qt.Key_O && sites.length) siteRequested(sites[0].url);
         else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
             // While a new word is being looked up the old one is still in sight.
             if (found && !universal.defining) { copyRequested(entry.senses[current].text); finished(); }
@@ -89,7 +94,7 @@ Item {
             objectName: "dictionary-word"
             x: 16
             y: 10
-            width: parent.width - 32
+            width: links.x - x - 10
             text: pane.found ? pane.entry.title : ""
             textFormat: Text.PlainText
             color: Theme.text
@@ -97,6 +102,13 @@ Item {
             font.pixelSize: 23
             font.bold: true
             elide: Text.ElideRight
+        }
+        DictionarySites {
+            id: links
+            x: parent.width - width - 12
+            y: 12
+            sites: pane.found ? pane.sites : []
+            onOpened: url => pane.siteRequested(url)
         }
         Flickable {
             id: scroller
@@ -179,6 +191,13 @@ Item {
             color: Theme.muted
             font.family: Appearance.uiFont
             font.pixelSize: 12
+        }
+        DictionarySites {
+            objectName: "dictionary-elsewhere"
+            anchors.horizontalCenter: parent.horizontalCenter
+            sites: pane.found ? [] : pane.sites
+            visible: sites.length > 0
+            onOpened: url => pane.siteRequested(url)
         }
         DesktopButton {
             objectName: "dictionary-enable"
