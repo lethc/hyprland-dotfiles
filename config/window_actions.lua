@@ -1,7 +1,8 @@
 -- Workspace actions shared by the keyboard shortcuts.
 local actions = {}
 local layout_rules = {}
-local layout_modes = {}
+local saved_modes = require("config.workspace_modes")
+local layout_modes = saved_modes.load()
 local floating_geometry = {}
 
 local function current_workspace()
@@ -111,6 +112,20 @@ function actions.chosen()
     return table.concat(lines, "\n")
 end
 
+local function choose(name, mode)
+    layout_modes[name] = mode
+    saved_modes.save(actions.chosen())
+end
+
+-- After a reload, once the other workspace rules are there: Hyprland forgot the native layouts too.
+function actions.restore_layouts()
+    for name, mode in pairs(layout_modes) do
+        if mode ~= "auto" and mode ~= "beside" then
+            layout_rules[name] = { [mode] = hl.workspace_rule({ workspace = selector({ name = name }), layout = mode }) }
+        end
+    end
+end
+
 function actions.default_layout()
     return default_layout
 end
@@ -165,11 +180,11 @@ function actions.set_layout(workspace, mode)
     hl.dispatch(hl.dsp.event("workspace-layout,"..mode.." "..workspace.name))
     -- From one floating layout to the other the windows stay floating: only their room changes.
     if all_floating and floating[previous] and floating[mode] and previous~=mode then
-        widget_space.refit(function() layout_modes[workspace.name]=mode end,workspace)
+        widget_space.refit(function() choose(workspace.name,mode) end,workspace)
         return
     end
     local whole=geometry.area(workspace.monitor)
-    layout_modes[workspace.name]=mode
+    choose(workspace.name,mode)
     if not floating[mode] then apply_native_layout(workspace,mode) end
     local function convert(saved)
         local address="address:"..saved.address

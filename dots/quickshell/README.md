@@ -836,7 +836,8 @@ descuenta nada y el menú lo dice. La pantalla completa sí lo tapa. `core/Widge
 Los otros cuatro usan los layouts nativos de Hyprland y pasan a mosaico únicamente las
 ventanas principales del espacio visible en ese monitor. Las ventanas nuevas
 siguen la elección; los diálogos, visores, ventanas fijadas y reglas
-particulares quedan protegidos. Las elecciones duran hasta recargar Hyprland.
+particulares quedan protegidos. Las elecciones se conservan al recargar la
+configuración y duran hasta cerrar la sesión de Hyprland (`config/workspace_modes.lua`).
 `Super+Ctrl+L` comparte este motor para alternar Scrolling/Dwindle. El adaptador
 `scripts/workspace-layout.py` valida de nuevo el monitor y la identidad del
 workspace antes de actuar; rechaza menús abiertos sobre un espacio que ya cambió.

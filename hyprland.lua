@@ -215,6 +215,7 @@ require("config.keybind")
 require("config.gestures").setup()
 -- WORKSPACES
 require("config.workspace")
+require("config.window_actions").restore_layouts() -- the ones chosen before a reload
 -- PLUGINS
 require("config.plugin.bar")
 require("config.plugin.hyprcapture")
