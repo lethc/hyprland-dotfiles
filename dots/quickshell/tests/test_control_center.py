@@ -330,6 +330,23 @@ TestCase {
   gallery.visible=false;
  }
  function test_plain_bar_click_remains_a_click(){mouseClick(slot,12,10);compare(clicks,1);compare(ControlCenter.drag,null);compare(ControlCenter.location("volume"),"both");}
+ function test_gallery_scrolls_with_the_bar_and_the_wheel(){
+  gallery.category="all";gallery.visible=true;wait(30);
+  const grid=findChild(gallery,"control-gallery-grid"),bar=findChild(gallery,"control-gallery-scroll");
+  verify(bar.visible);verify(bar.size<1);compare(grid.contentY,0);
+  // The controls stay clear of the bar.
+  verify(Math.floor(grid.room/grid.cellWidth+.01)*grid.cellWidth<=bar.x);
+  mouseClick(bar,bar.width/2,bar.height-4);tryVerify(()=>grid.atYEnd);
+  mouseClick(bar,bar.width/2,4);tryVerify(()=>grid.atYBeginning);
+  mousePress(bar,bar.width/2,10);mouseMove(bar,bar.width/2,bar.height/2);verify(grid.contentY>50);
+  mouseMove(bar,bar.width/2,0);mouseRelease(bar,bar.width/2,0);tryVerify(()=>grid.atYBeginning);
+  for(const x of [grid.cellWidth/2,bar.x+bar.width/2]){
+   mouseWheel(grid,x,grid.height/2,0,-240);tryVerify(()=>grid.contentY>50);
+   mouseWheel(grid,x,grid.height/2,0,2400);tryVerify(()=>grid.atYBeginning);
+  }
+  gallery.query="Bluetooth";tryVerify(()=>bar.size>=1);verify(!bar.visible||bar.policy===ScrollBar.AlwaysOff);
+  gallery.query="";gallery.visible=false;
+ }
  function test_panel_edit_mode_unlocks_bar_and_accepts_gallery_control(){
   ControlCenter.editing=true;compare(BarLayout.unlocked,true);
   ControlCenter.setRegion("eDP-1","bar",{x:1120,y:1080,width:1366,height:24});

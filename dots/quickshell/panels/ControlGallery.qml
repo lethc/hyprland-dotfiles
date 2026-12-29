@@ -82,18 +82,41 @@ GlassSurface {
     }
     GridView {
         id: controls
+        objectName: "control-gallery-grid"
+        // The bar has its own strip at the right, inside the grid so the wheel also works over it.
+        readonly property real room: width - 14
         x: 166
         y: 106
-        width: parent.width - x - 16
+        width: parent.width - x - 6
         height: parent.height - y - 54
-        cellWidth: width / Math.max(1, Math.floor(width / 148))
+        cellWidth: room / Math.max(1, Math.floor(room / 148))
         cellHeight: 168
         model: gallery.entries
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.vertical: ScrollBar {
-            width: 4
-            policy: ScrollBar.AsNeeded
+            id: scroll
+            objectName: "control-gallery-scroll"
+            // Always in sight while there is more to see: drag it, or click the track to jump.
+            readonly property bool held: pressed || hovered
+            width: 12
+            padding: 2
+            minimumSize: .12
+            policy: size < 1 ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+            background: Rectangle {
+                x: 2
+                width: 8
+                radius: DesktopStyle.i3 ? 0 : 4
+                color: Appearance.control
+                opacity: scroll.held ? 1 : .6
+            }
+            contentItem: Rectangle {
+                implicitWidth: 8
+                radius: DesktopStyle.i3 ? 0 : 4
+                color: scroll.pressed ? Theme.accent : Theme.muted
+                opacity: scroll.held ? 1 : .6
+                Behavior on opacity { NumberAnimation { duration: 120 } }
+            }
         }
         delegate: Item {
             id: choice
