@@ -1,8 +1,11 @@
+import importlib.util
 import os
+import queue
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -12,7 +15,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 ROOT=Path(__file__).resolve().parents[1]
 RUNNER=Path('/usr/lib/qt6/bin/qmltestrunner')
 sys.path.insert(0,str(ROOT/'scripts'))
-from universal_dictionary import accented, choose, dictionary_intent, SpanishDefinition
+from universal_dictionary import accented, choose, dictionary_intent, everything, SpanishDefinition, typed_word
 from universal_answers import Answers
 
 # Synthetic fixture: a multilingual page with links, usage notes and repeated
@@ -164,6 +167,138 @@ class DictionaryTests(unittest.TestCase):
             result=subprocess.run([str(RUNNER),'-input',str(target/'tst_senses.qml')],text=True,capture_output=True,timeout=30,
                                   env={**os.environ,'QT_QPA_PLATFORM':'offscreen','QT_QUICK_BACKEND':'software'})
         self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+    def test_the_dictionary_mode_needs_only_the_word(self):
+        both=('es','en')
+        for text,expected in [('banco',(both,'banco')),('  Efímero ',(both,'efímero')),('«ice  cream»',(both,'ice cream')),
+                              ('banco significado',(('es',),'banco')),('meaning of bank',(('en',),'bank')),
+                              ('a',None),('casa 2',None),('https://a.b',None),('',None)]:
+            self.assertEqual(typed_word(text),expected,text)
+    def test_the_dictionary_mode_lists_every_sense(self):
+        a=Answers()
+        fetch,_=self.pages(banco=['Uno.','Dos.','Tres.','Cuatro.','Cinco.','Dos.'],medico=['Primera persona del singular (yo) de medicar.'],corriendo=['Gerundio de correr.'],**{'médico':['Que cura.']})
+        with patch.object(a,'fetch',side_effect=fetch):
+            result=a.define('es','banco')
+            self.assertEqual((result['state'],result['title'],result['more'],result['form']),('found','banco',0,False))
+            self.assertEqual([s['text'] for s in result['senses']],['Uno.','Dos.','Tres.','Cuatro.','Cinco.'])
+            self.assertEqual([s['first'] for s in result['senses']],[True]+[False]*4)
+            result=a.define('es','medico')
+            self.assertEqual((result['title'],result['form']),('médico',False))
+            self.assertEqual([(s['part'],s['first']) for s in result['senses']],[('Sustantivo',True),('medico',True)])
+            self.assertTrue(a.define('es','corriendo')['form'])
+            self.assertEqual(a.define('es','xqzt'),dict(state='missing'))
+        with patch.object(a,'fetch',side_effect=OSError('offline')):self.assertEqual(a.define('en','bank'),dict(state='error'))
+        many=everything('w',[(1,'noun','n%d'%i) for i in range(100)],'','')
+        self.assertEqual((len(many['senses']),many['more']),(80,20))
+    def test_the_worker_answers_in_both_languages_and_drops_old_words(self):
+        spec=importlib.util.spec_from_file_location('universal_search_worker',ROOT/'scripts/universal-search.py')
+        worker=importlib.util.module_from_spec(spec);spec.loader.exec_module(worker)
+        backend=worker.Backend.__new__(worker.Backend);sent=queue.Queue();release=threading.Event()
+        backend.emit=lambda type,**data:sent.put((data['id'],data['language'],data['result']['state']))
+        def define(language,word):
+            if word=='viejo':release.wait(5)
+            return dict(state='found')
+        backend.answers=type('A',(),dict(define=staticmethod(define)))()
+        take=lambda:sorted(sent.get(timeout=5) for _ in range(2))
+        backend.define_id=1;backend.define(dict(id=1,text='viejo'))
+        backend.define_id=2;backend.define(dict(id=2,text='nuevo'))
+        self.assertEqual(take(),[(2,'en','found'),(2,'es','found')])
+        release.set()
+        backend.define_id=3;backend.define(dict(id=3,text='meaning bank'))
+        self.assertEqual(take(),[(3,'en','found'),(3,'es','missing')])
+        backend.define_id=4;backend.define(dict(id=4,text='1234'))
+        self.assertEqual(take(),[(4,'en','invalid'),(4,'es','invalid')])
+        self.assertTrue(sent.empty())
+    @unittest.skipUnless(RUNNER.exists(),'Qt Quick Test unavailable')
+    def test_the_dictionary_pane(self):
+        store=(ROOT/'services/UniversalSearchState.qml').read_text()
+        defined=store[store.index('    function defined('):store.index('    function setLanguages(')]
+        with tempfile.TemporaryDirectory(prefix='dictionary-pane-') as directory:
+            target=Path(directory)
+            for name in ('core','panels','widgets'):(target/name).mkdir()
+            for name in ('AnswerSenses','DictionaryPane'):shutil.copy2(ROOT/f'panels/{name}.qml',target/f'panels/{name}.qml')
+            (target/'core/qmldir').write_text(''.join(f'singleton {n} 1.0 {n}.qml\n' for n in ('Appearance','Language','Theme','DesktopStyle')))
+            single='pragma Singleton\nimport QtQuick\nQtObject{%s}'
+            (target/'core/Appearance.qml').write_text(single%'property color uiText:"white";property color uiMuted:"gray";property color uiAccent:"green";property color selection:"#234";property color hover:"#345";property string uiFont:"Sans"')
+            (target/'core/Language.qml').write_text(single%'property bool english:false;function tr(es,en){return es}function execDetached(c){}')
+            (target/'core/Theme.qml').write_text(single%'property color text:"white";property color muted:"gray";property color accent:"green"')
+            (target/'core/DesktopStyle.qml').write_text(single%'property bool i3:false;property bool kali:false')
+            (target/'widgets/DesktopButton.qml').write_text('import QtQuick.Controls\nButton{}')
+            (target/'tst_pane.qml').write_text(PANE.replace('DEFINED',defined))
+            result=subprocess.run([str(RUNNER),'-input',str(target/'tst_pane.qml')],text=True,capture_output=True,timeout=30,
+                                  env={**os.environ,'QT_QPA_PLATFORM':'offscreen','QT_QUICK_BACKEND':'software'})
+        self.assertEqual(result.returncode,0,result.stdout+result.stderr)
+        self.assertNotIn('Binding loop',result.stdout+result.stderr)
+
+PANE='''import QtQuick
+import QtTest
+import "panels"
+TestCase {
+ id:test;name:"Dictionary";when:windowShown;width:600;height:300;visible:true
+ QtObject{
+  id:store
+  property var enabledSources:["online"]
+  property var definitions:({})
+  property bool defining:false
+  property int defineSerial:0
+  property int definitionsSerial:0
+  function toggleSource(s){enabledSources=enabledSources.concat([s])}
+DEFINED
+ }
+ DictionaryPane{id:pane;anchors.fill:parent;universal:store}
+ SignalSpy{id:copies;target:pane;signalName:"copyRequested"}
+ SignalSpy{id:ends;target:pane;signalName:"finished"}
+ function word(title,count,form){return {state:"found",title:title,senses:Array.from({length:count},(_,i)=>({part:"noun",text:title+i,first:i===0})),more:0,form:!!form,provider:"P",url:"u"}}
+ function look(text,es,en){
+  pane.reset();pane.source=text;store.defineSerial++;store.defining=true;
+  if(es)store.defined(store.defineSerial,"es",es);
+  if(en)store.defined(store.defineSerial,"en",en);
+ }
+ function press(key,mods){return pane.handleKey({key:key,modifiers:mods||Qt.NoModifier})}
+ readonly property var missing:({state:"missing"})
+ function message(){return findChild(pane,"dictionary-message").text}
+ function init(){store.enabledSources=["online"];copies.clear();ends.clear()}
+ function test_language(){
+  look("actual",word("a",2),word("b",2));compare(pane.language,"es");
+  verify(press(Qt.Key_S,Qt.ControlModifier));compare(pane.language,"en");
+  press(Qt.Key_S,Qt.ControlModifier);compare(pane.language,"es");
+  look("house",missing,word("house",1));compare(pane.language,"en");
+  pane.show("es");compare(pane.language,"en");
+  look("come",word("come",1,true),word("come",1));compare(pane.language,"en");
+  pane.show("es");compare(pane.language,"es");
+  look("corriendo",word("corriendo",1,true),missing);compare(pane.language,"es");
+ }
+ function test_waits_for_the_first_answer(){
+  look("uno",word("uno",1),missing);verify(!store.defining);
+  look("dos",null,missing);verify(store.defining);verify(!pane.found);compare(message(),"Buscando…");
+  store.defined(store.defineSerial-1,"es",word("uno",1));verify(!pane.found);
+  store.defined(store.defineSerial,"es",word("dos",1));verify(pane.found);verify(!store.defining);
+ }
+ function test_keys(){
+  look("banco",word("banco",30),missing);waitForRendering(pane);
+  compare(findChild(pane,"heading-0").visible,true);compare(findChild(pane,"heading-1").visible,false);
+  const scroller=findChild(pane,"dictionary-scroller");
+  press(Qt.Key_Up);compare(pane.current,0);
+  for(let i=0;i<40;i++)press(Qt.Key_Down);
+  compare(pane.current,29);verify(scroller.contentY>0);verify(scroller.contentY<=scroller.contentHeight-scroller.height+1);
+  for(let i=0;i<8;i++)press(Qt.Key_PageUp);
+  compare(pane.current,0);compare(scroller.contentY,0);
+  press(Qt.Key_Down);press(Qt.Key_C,Qt.ControlModifier);compare(copies.signalArguments[0][0],"banco1");compare(ends.count,0);
+  compare(findChild(pane,"dictionary-status").text,"✓ Acepción copiada");
+  mouseClick(findChild(pane,"sense-3"));compare(copies.signalArguments[1][0],"banco3");compare(pane.current,3);
+  store.defining=true;press(Qt.Key_Return);compare(ends.count,0);store.defining=false;
+  press(Qt.Key_Return);compare(copies.signalArguments[2][0],"banco3");compare(ends.count,1);
+  verify(!press(Qt.Key_Escape));verify(!press(Qt.Key_A));
+ }
+ function test_messages(){
+  look("",null,null);store.defining=false;verify(message().startsWith("Escribe una palabra, en"));
+  look("xqzt",missing,missing);compare(message(),"No se encontró «xqzt»");
+  look("x1",{state:"invalid"},{state:"invalid"});verify(message().includes("sin números"));
+  look("casa",{state:"error"},missing);verify(message().includes("conexión"));
+  press(Qt.Key_Return);compare(copies.count,0);
+  look("banco",word("banco",1),missing);store.enabledSources=[];verify(!pane.found);
+  const on=findChild(pane,"dictionary-enable");verify(on.visible);on.clicked();verify(pane.online);
+ }
+}'''
 
 CARD='''import QtQuick
 import QtTest

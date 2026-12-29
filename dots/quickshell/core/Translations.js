@@ -362,6 +362,7 @@ var english = {
     "Abrir navegador": "Open browser",
     "Abrir portapapeles": "Open clipboard",
     "Elegir emoji": "Choose emoji",
+    "Buscar el significado de una palabra": "Look up the meaning of a word",
     "Abrir calculadora": "Open calculator",
     "Abrir monitor del sistema": "Open system monitor",
     "Abrir sesiones": "Open sessions",

@@ -11,6 +11,7 @@ import time
 from universal_index import FileIndex
 from universal_sources import Sources
 from universal_answers import Answers
+from universal_dictionary import typed_word
 from universal_preview import preview
 from universal_watch import FileWatcher
 from universal_thumbs import Thumbnails,icon_file,wants_preview
@@ -29,7 +30,7 @@ class Backend:
         self.translations=queue.Queue(maxsize=1);self.translate_id=0
         self.translator=Translator(Path(__file__).resolve().parents[1]/'state/translator.json')
         self.watcher=FileWatcher(self.index,self.changed,self.stop);self.index.watch_directory=self.watcher.add
-        self.latest=0;self.preview_id=0;self.index_thread=None;self.last_notify=0
+        self.latest=0;self.preview_id=0;self.define_id=0;self.index_thread=None;self.last_notify=0
     def emit(self,type,**data):
         with self.output_lock:
             try:print(json.dumps(dict(type=type,**data),ensure_ascii=False),flush=True)
@@ -89,6 +90,16 @@ class Backend:
             except Exception as caught:result=None;error=type(caught).__name__
             # Only the latest request is shown; older ones are dropped.
             if ident==self.translate_id:self.emit('translation',id=ident,result=result,error=error,cooling=self.translator.status())
+    def define(self,request):
+        """Look a word up in both dictionaries at once; each answer goes out as it arrives."""
+        ident=request['id'];typed=typed_word(str(request.get('text',''))[:200])
+        languages,word=typed or ((),'')
+        def look(language):
+            result=self.answers.define(language,word)
+            if ident==self.define_id:self.emit('definition',id=ident,language=language,result=result)
+        for language in ('es','en'):
+            if language in languages:threading.Thread(target=look,args=(language,),daemon=True).start()
+            else:self.emit('definition',id=ident,language=language,result=dict(state='missing' if typed else 'invalid'))
     def thumb_loop(self):
         while not self.stop.is_set():
             try:ident,paths=self.thumb_jobs.get(timeout=.5)
@@ -133,6 +144,7 @@ class Backend:
                 elif action=='preview':self.preview_id=int(r['id']);self.replace(self.previews,r)
                 elif action=='reindex':self.reindex()
                 elif action=='translate':self.translate_id=int(r['id']);self.replace(self.translations,r)
+                elif action=='define':self.define_id=int(r['id']);self.define(r)
                 elif action=='activate':
                     try:
                         for key,value in r.get('environment',{}).items():
@@ -140,7 +152,7 @@ class Backend:
                         self.sources.activate(r.get('item',{}),r.get('verb','open'));self.emit('activated',id=r.get('id',0))
                     except Exception as error:self.emit('actionError',error=str(error))
                 elif action=='close':
-                    self.latest+=1;self.preview_id+=1
+                    self.latest+=1;self.preview_id+=1;self.define_id+=1
                     self.translate_id+=1
                     for q in (self.queries,self.previews,self.online,self.thumb_jobs,self.translations):
                         try:q.get_nowait()

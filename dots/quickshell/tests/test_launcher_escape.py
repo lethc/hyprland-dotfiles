@@ -32,6 +32,7 @@ TestCase {
   property bool deepinCompact:false
   property bool translating:false
   property bool emojiMode:false
+  property bool dictionaryMode:false
   property string savedWebQuery:"saved search"
   property string mode:"all"
   property string scopePath:""

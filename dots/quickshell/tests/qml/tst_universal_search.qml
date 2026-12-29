@@ -4,7 +4,8 @@ import "../../services/UniversalSearchLogic.js" as Logic
 TestCase {
     name:"UniversalSearch"
     function test_modes_and_prefixes() {
-        compare(Logic.modes(false).length,17);
+        compare(Logic.modes(false).length,18);
+        for (const prefix of ["dic","dict","dictionary"]) { compare(Logic.modePrefix("@"+prefix+" casa").mode,"dictionary"); compare(Logic.modePrefix("@"+prefix+" casa").query,"casa"); }
         compare(Logic.modePrefix("@style i3").mode,"style");
         compare(Logic.keywordMode("tema ").mode,"style");
         compare(Logic.keywordMode("Theme dee").query,"dee");

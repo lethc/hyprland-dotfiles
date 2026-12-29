@@ -9,6 +9,7 @@ function modes(english) {
         {id: "pinned", label: english ? "Pinned" : "Fijados", icon: "keep", key: ""},
         {id: "web", label: "Web", icon: "language", key: ""},
         {id: "translate", label: english ? "Translate" : "Traducir", icon: "translate", key: ""},
+        {id: "dictionary", label: english ? "Dictionary" : "Diccionario", icon: "dictionary", key: ""},
         {id: "emoji", label: "Emoji", icon: "mood", key: ""},
         {id: "layout", label: "Layout", icon: "dashboard", key: ""},
         {id: "style", label: english ? "Desktop" : "Escritorio", icon: "desktop_windows", key: ""},
@@ -21,8 +22,8 @@ function modes(english) {
     ];
 }
 function modePrefix(query) {
-    const match = /^@(apps|files|actions|clipboard|pinned|web|herdr|bookmarks|wallpaper|config|places|translate|tr|layout|style|colors|emoji)\s([\s\S]*)$/.exec(query);
-    return match ? {mode: match[1] === "tr" ? "translate" : match[1], query: match[2]} : null;
+    const match = /^@(apps|files|actions|clipboard|pinned|web|herdr|bookmarks|wallpaper|config|places|translate|tr|layout|style|colors|emoji|dictionary|dict|dic)\s([\s\S]*)$/.exec(query);
+    return match ? {mode: match[1] === "tr" ? "translate" : match[1].startsWith("dic") ? "dictionary" : match[1], query: match[2]} : null;
 }
 // Words that open a mode from All when followed by a space ("tema " → Desktop styles).
 function keywordMode(query) {

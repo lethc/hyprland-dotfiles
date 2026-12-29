@@ -26,6 +26,13 @@ Scope {
     property string translationError: ""
     property bool translating: false
     property int translateSerial: 0
+    // Dictionary (mode "dictionary"): what each language says of the word, {es, en}.
+    // Those of the previous word stay until the first answer about the new one.
+    property var definitions: ({})
+    property bool defining: false
+    property int defineSerial: 0
+    property int definitionsSerial: 0
+    property var pendingDefinition: null
     // Same list as LANGUAGES in scripts/universal_translate.py (a test keeps
     // them equal); the worker resends it when it starts.
     property var languageNames: ({"auto": ["Detectar idioma", "Detect language"], "es": ["Español", "Spanish"], "en": ["Inglés", "English"], "pt": ["Portugués", "Portuguese"], "fr": ["Francés", "French"], "de": ["Alemán", "German"], "it": ["Italiano", "Italian"], "ca": ["Catalán", "Catalan"], "nl": ["Neerlandés", "Dutch"], "ru": ["Ruso", "Russian"], "uk": ["Ucraniano", "Ukrainian"], "pl": ["Polaco", "Polish"], "tr": ["Turco", "Turkish"], "ar": ["Árabe", "Arabic"], "hi": ["Hindi", "Hindi"], "ja": ["Japonés", "Japanese"], "ko": ["Coreano", "Korean"], "zh-CN": ["Chino (simplificado)", "Chinese (Simplified)"], "qu": ["Quechua", "Quechua"]})
@@ -63,10 +70,10 @@ Scope {
     function activate(item, verb = "open") { write({action: "activate", item: item, verb: verb, environment: Language.environment}); }
     function reindex() { write({action: "reindex"}); }
     function cancel() {
-        serial++; previewSerial++; translateSerial++; pending=null;busy=false;translating=false;
+        serial++; previewSerial++; translateSerial++; defineSerial++; pending=null;pendingDefinition=null;busy=false;translating=false;defining=false;
         write({action: "close"});
     }
-    function clear() { cancel();items=[];answer=null;preview={};translation=null;translationError=""; }
+    function clear() { cancel();items=[];answer=null;preview={};translation=null;translationError="";definitions={}; }
     function savePreferences() {
         if (preferencesReady) preferences.setText(JSON.stringify({version: 1, sources: enabledSources, translateFrom: translateFrom, translateTo: translateTo}, null, 2));
     }
@@ -84,6 +91,23 @@ Scope {
         if (ready) write(request); else pendingTranslation = request;
     }
     property var pendingTranslation: null
+    function define(text) {
+        defineSerial++;
+        pendingDefinition = null;
+        defining = !!text.trim() && enabledSources.includes("online");
+        if (!defining) { definitions = {}; return; }
+        const request = {action: "define", id: defineSerial, text: text};
+        if (!worker.running) worker.running = true;
+        if (ready) write(request); else pendingDefinition = request;
+    }
+    function defined(id, language, result) {
+        if (id !== defineSerial) return;
+        const next = definitionsSerial === id ? Object.assign({}, definitions) : {};
+        next[language] = result;
+        definitionsSerial = id;
+        definitions = next;
+        defining = !(next.es && next.en) && !Object.values(next).some(entry => entry.state === "found");
+    }
     function setLanguages(from, to) {
         if (to === "auto" || !from || !to) return;
         translateFrom = from; translateTo = to;
@@ -134,6 +158,7 @@ Scope {
                         if (data.languages) store.languageNames = data.languages;
                         if (store.pending) store.write(store.pending);
                         if (store.pendingTranslation) { store.write(store.pendingTranslation); store.pendingTranslation = null; }
+                        if (store.pendingDefinition) { store.write(store.pendingDefinition); store.pendingDefinition = null; }
                     } else if (data.type === "index") {
                         store.indexing = data.indexing;
                         store.indexedCount = data.count;
@@ -144,6 +169,7 @@ Scope {
                         if (data.error) store.error = data.error;
                     } else if (data.type === "answer" && data.id === store.serial) store.answer = data.answer;
                     else if (data.type === "preview" && data.id === store.previewSerial) store.preview = data.preview;
+                    else if (data.type === "definition") store.defined(data.id, data.language, data.result);
                     else if (data.type === "translation" && data.id === store.translateSerial) {
                         store.translating = false;
                         const next = data.result || null;
@@ -179,7 +205,7 @@ Scope {
     IpcHandler {
         target: "search"
         function open(mode: string): void {
-            if (["all", "apps", "files", "actions", "clipboard", "pinned", "bookmarks", "config", "herdr", "wallpaper", "places", "web", "translate", "layout", "emoji"].includes(mode)) { store.pendingOpen = mode; store.openRequested(mode); }
+            if (["all", "apps", "files", "actions", "clipboard", "pinned", "bookmarks", "config", "herdr", "wallpaper", "places", "web", "translate", "layout", "emoji", "dictionary"].includes(mode)) { store.pendingOpen = mode; store.openRequested(mode); }
         }
         function status(): string { return JSON.stringify({ready: store.ready, busy: store.busy, indexing: store.indexing, count: store.indexedCount, error: store.error}); }
     }

@@ -8,10 +8,35 @@ from urllib.parse import quote, urlencode
 
 # How many senses an answer shows.
 SHOWN = 4
+# And how many the dictionary mode does, which lists them all.
+EVERY = 80
 
 
 class DefinitionNotFound(LookupError):
     pass
+
+
+def headword(word):
+    """What a dictionary may have an entry for, tidied, or None."""
+    word = re.sub(r'[ \t]+', ' ', unicodedata.normalize('NFC', word).casefold()).strip()
+    quotes = {'"': '"', "'": "'", '“': '”', '‘': '’', '«': '»'}
+    if len(word) >= 2 and word[0] in quotes and word[-1] == quotes[word[0]]:
+        word = word[1:-1].strip()
+    # Headwords may contain spaces, hyphens or apostrophes, but no URL syntax,
+    # numbers, newlines or arbitrary search text. Never strip accents or ñ.
+    letter = r'[^\W\d_]'
+    if not 2 <= len(word) <= 80 or not re.fullmatch(letter + r"+(?:[ ’'-]" + letter + r'+){0,4}', word):
+        return None
+    return word
+
+
+def typed_word(text):
+    """The languages and the word of what is typed in the dictionary mode, where the word is enough."""
+    intent = dictionary_intent(text)
+    if intent:
+        return (intent[0],), intent[1]
+    word = headword(text)
+    return (('es', 'en'), word) if word else None
 
 
 def dictionary_intent(query):
@@ -30,15 +55,8 @@ def dictionary_intent(query):
     prefix = 'of ' if language == 'en' else 'de '
     if leading_keyword and word.startswith(prefix):
         word = word[len(prefix):].strip()
-    quotes = {'"': '"', "'": "'", '“': '”', '‘': '’'}
-    if len(word) >= 2 and word[0] in quotes and word[-1] == quotes[word[0]]:
-        word = word[1:-1].strip()
-    # Headwords may contain spaces, hyphens or apostrophes, but no URL syntax,
-    # numbers, newlines or arbitrary search text. Never strip accents or ñ.
-    letter = r'[^\W\d_]'
-    if not 2 <= len(word) <= 80 or not re.fullmatch(letter + r"+(?:[ ’'-]" + letter + r'+){0,4}', word):
-        return None
-    return language, word
+    word = headword(word)
+    return (language, word) if word else None
 
 
 class SpanishDefinition(HTMLParser):
@@ -134,6 +152,20 @@ def choose(senses, limit=SHOWN):
     return [unique[index] for index in chosen], len(unique)
 
 
+def everything(word, senses, provider, url, last=()):
+    """Every sense in the order of the dictionary; `first` opens a heading."""
+    listed, seen, group = [], set(), None
+    for sense in list(senses) + list(last):
+        if sense[2] in seen:
+            continue
+        seen.add(sense[2])
+        listed.append(dict(part=sense[1], text=sense[2], first=sense[0] != group))
+        group = sense[0]
+    return dict(title=word, senses=listed[:EVERY], more=max(0, len(listed) - EVERY), provider=provider, url=url,
+                # Just «Gerundio de correr»: the other language may say more.
+                form=all(FORM.match(text) for _, _, text in senses))
+
+
 def answer(word, senses, provider, url, last=()):
     """`last`: a sense of another spelling, which goes after the ones of this word."""
     shown, total = choose(senses, SHOWN - len(last))
@@ -206,25 +238,25 @@ def existing(fetch, spellings):
     return [spelling for spelling in spellings if spelling in titles]
 
 
-def lookup(fetch, language, word):
+def lookup(fetch, language, word, build=answer):
     if language == 'es':
         provider = 'Wikcionario · Español · CC BY-SA 4.0'
         typed = spanish(fetch, word)
         # «papa» and «papá» are two words: what was typed comes first when it means something by itself.
         # «medico» is only a form of «medicar», and more likely to be «médico».
         if typed and not all(FORM.match(text) for _, _, text in typed[0]):
-            return answer(word, typed[0], provider, typed[1])
+            return build(word, typed[0], provider, typed[1])
         try:
             for spelling in existing(fetch, accented(word))[:3]:
                 other = spanish(fetch, spelling)
                 if other and (not typed or not all(FORM.match(text) for _, _, text in other[0])):
                     form = [('typed', word, text) for _, _, text in typed[0][:1]] if typed else []
-                    return answer(spelling, other[0], provider, other[1], form)
+                    return build(spelling, other[0], provider, other[1], form)
         except (OSError, ValueError):
             if not typed:
                 raise
         if typed:
-            return answer(word, typed[0], provider, typed[1])
+            return build(word, typed[0], provider, typed[1])
         raise DefinitionNotFound('No Spanish definition')
     try:
         data = fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + quote(word, safe=''), 86400)
@@ -245,5 +277,5 @@ def lookup(fetch, language, word):
                     senses.append(((number, index), meaning.get('partOfSpeech') or '', text.strip()))
     if not senses:
         raise DefinitionNotFound('No English definition')
-    return answer(data[0].get('word', word), senses, 'Free Dictionary API · English',
+    return build(data[0].get('word', word), senses, 'Free Dictionary API · English',
                   (data[0].get('sourceUrls') or ['https://dictionaryapi.dev/'])[0])

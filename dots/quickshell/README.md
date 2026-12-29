@@ -480,6 +480,7 @@ Clic derecho sobre un separador o margen vacío abre los ajustes de ocultamiento
 | `panels/MetricPopup.qml` | Marco común de los paneles de CPU, RAM, disco y red: cabecera, scroll y lectura periódica de `scripts/metric-details.py`. |
 | `panels/CpuPopup.qml` / `panels/RamPopup.qml` / `panels/DiskPopup.qml` / `panels/NetworkPopup.qml` | Un panel por indicador, con sus propios datos. |
 | `panels/AnswerSenses.qml` | Acepciones numeradas de una palabra en la tarjeta de respuesta del buscador universal. |
+| `panels/DictionaryPane.qml` | Diccionario del buscador universal (modo Diccionario, `Super + D`): todas las acepciones de una palabra en español o inglés. |
 | `panels/EmojiPane.qml` | Selector de emojis del buscador universal (modo Emoji, `Super + .`): categorías, cuadrícula, vista previa y tono de piel. |
 | `panels/BatteryPopup.qml` | Carga, salud y consumo de la batería, con el selector de perfil de energía. |
 | `panels/SystemStatsMenu.qml` | Clic derecho en CPU/RAM/disco para elegir su presentación en la barra. |

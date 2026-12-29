@@ -130,7 +130,7 @@ class HelperTests(unittest.TestCase):
         results = source[source.index('id:results'):source.index('model:launcher.matches', source.index('id:results'))]
         self.assertIn('!launcher.translating', results)
         # Index refreshes must not re-translate (it reset the selection).
-        self.assertIn('onTriggered:if (!launcher.translating) launcher.refresh()', source)
+        self.assertIn('onTriggered:if (!launcher.translating && !launcher.dictionaryMode) launcher.refresh()', source)
         pane = (ROOT / 'panels/TranslatePane.qml').read_text()
         self.assertIn('interactive: false', pane)
 

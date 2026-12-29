@@ -10,7 +10,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from universal_index import normal
-from universal_dictionary import DefinitionNotFound, dictionary_intent, lookup as dictionary_lookup
+from universal_dictionary import DefinitionNotFound, dictionary_intent, everything, lookup as dictionary_lookup
 
 OPS={ast.Add:operator.add,ast.Sub:operator.sub,ast.Mult:operator.mul,ast.Div:operator.truediv,ast.Mod:operator.mod,ast.Pow:operator.pow}
 FUNCS={k:getattr(math,k) for k in ['sqrt','sin','cos','tan','log','log10','floor','ceil','exp','fabs']}
@@ -148,6 +148,11 @@ class Answers:
     def place(self,name,lang):
         data=self.fetch('https://geocoding-api.open-meteo.com/v1/search?'+urlencode({'name':name,'count':1,'language':lang}),86400)
         return next(iter(data.get('results',[])),None)
+    def define(self,language,word):
+        """Every sense of a word for the dictionary mode; `state` tells a missing word from a failure."""
+        try:return dict(state='found',**dictionary_lookup(self.fetch,language,word,everything))
+        except DefinitionNotFound:return dict(state='missing')
+        except Exception:return dict(state='error')
     def answer(self,query,english=False,online=True):
         value=calculate(query)
         if value is not None:return dict(title=value,subtitle=query,copy=value,icon='calculate',provider='')

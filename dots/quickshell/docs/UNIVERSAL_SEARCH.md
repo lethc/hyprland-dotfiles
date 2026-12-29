@@ -30,7 +30,7 @@ respetan el mismo límite, sin reducir el tamaño del texto.
 Los botones superiores cambian de modo. La flecha y la rueda permiten llegar a
 los modos de la derecha. También se puede escribir `@files `, `@apps `, `@web `,
 `@herdr `, `@bookmarks `, `@wallpaper `, `@config `, `@places `,
-`@emoji `, `@actions ` o `@clipboard ` antes de una consulta.
+`@emoji `, `@dic `, `@actions ` o `@clipboard ` antes de una consulta.
 
 Los atajos existentes conservan sus teclas y ahora abren estos modos:
 
@@ -44,6 +44,7 @@ Los atajos existentes conservan sus teclas y ahora abren estos modos:
 | Super+Shift+O | Configuraciones |
 | Super+Ctrl+P | Fondos de pantalla |
 | Super+. | Emoji |
+| Super+D | Diccionario |
 
 Los scripts de `dots/.scripts/quickshell/` siguen disponibles para llamadas que
 necesitan una selección por stdin/stdout; no se rompe ese protocolo.
@@ -101,6 +102,21 @@ español e inglés), así que no depende de ningún paquete. Se regenera con
 `scripts/build-emoji-data.py`, que lee los datos de emojibase que ya trae Smile
 (MIT; las palabras clave son anotaciones CLDR de Unicode). `scripts/emoji-insert.py`
 copia y escribe el emoji.
+
+## Diccionario
+
+`Super + D` (también la pestaña **Diccionario** o el prefijo `@dic `) abre un
+modo en el que basta escribir la palabra, sin `significado` ni `meaning`. La busca
+a la vez en español y en inglés y muestra todas sus acepciones por categoría.
+
+- Se ve primero el español (o el inglés con la interfaz en inglés) si la palabra
+  está en los dos, salvo que ahí solo sea una forma de otra y en el otro idioma
+  tenga significado propio. `Ctrl + S` o los botones **Español** e **Inglés** cambian.
+- `↑` y `↓` eligen una acepción; `Enter` la copia y cierra. Un clic o `Ctrl + C`
+  la copian sin cerrar.
+- `significado casa` o `house meaning` también valen aquí y fijan el idioma.
+- Necesita **Respuestas en línea** (Ajustes → Buscador); si está desactivada, el
+  panel no consulta nada y ofrece activarla.
 
 ## Layout del workspace
 
