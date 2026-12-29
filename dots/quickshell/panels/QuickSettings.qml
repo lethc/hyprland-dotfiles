@@ -554,7 +554,7 @@ PanelWindow {
             width: panel.height < 850 ? 312 : 344
             x: panel.availableArea.x + panel.availableArea.width - width
             y: DesktopStyle.bottom ? Math.max(14,panel.height-panel.barWindow.height-height-14) : panel.barWindow.height + 14
-            height: Styles.quickSettingsHeight(panel.height,DesktopStyle.bottom ? panel.availableArea.height : panel.availableArea.y+panel.availableArea.height-panel.barWindow.height-14,controlGrid.height+panel.controlsTop+panel.controlsBottom,panel.detailOpen,DesktopStyle.deepin)
+            height: Styles.quickSettingsHeight(detail.wantedHeight+panel.controlsBottom,DesktopStyle.bottom ? panel.availableArea.height : panel.availableArea.y+panel.availableArea.height-panel.barWindow.height-14,controlGrid.height+panel.controlsTop+panel.controlsBottom,panel.detailOpen,DesktopStyle.deepin)
             onXChanged: Qt.callLater(panel.updateRegions)
             onYChanged: Qt.callLater(panel.updateRegions)
             onHeightChanged: Qt.callLater(panel.updateRegions)
@@ -671,6 +671,11 @@ PanelWindow {
 
 
             GlassSurface {
+                id: detail
+                // What the open pane takes, with the margins around it.
+                readonly property Item pane: panel.wifiOpen ? wifiPane : panel.vpnOpen ? vpnPane : panel.languageOpen ? languagePane
+                    : panel.themeOpen ? themePane : panel.mixerOpen ? audioMixer : panel.detailControl === "presentation" ? presentationPane : detailTile
+                readonly property real wantedHeight: (panel.detailHasHeader ? 14 : 48) + (pane === detailTile ? detailTile.height : pane.implicitHeight) + 16
                 x: panel.contentInset
                 y: 0
                 width: parent.width-2*panel.contentInset
@@ -723,6 +728,7 @@ PanelWindow {
                     }
                 }
                 LanguagePane {
+                    id: languagePane
                     x: DesktopStyle.deepin?0:16
                     y: DesktopStyle.deepin?0:14
                     width: parent.width-(DesktopStyle.deepin?0:32)
@@ -731,6 +737,7 @@ PanelWindow {
                     onBack: panel.resetDetails()
                 }
                 ThemeContent {
+                    id: themePane
                     x: 16
                     y: 48
                     width: parent.width - 32
@@ -783,6 +790,7 @@ PanelWindow {
                     }
                 }
                 ControlTile {
+                    id: detailTile
                     x: 16
                     y: 48
                     width: parent.width - 32

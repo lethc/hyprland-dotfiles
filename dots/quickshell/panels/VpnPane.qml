@@ -22,7 +22,9 @@ Item {
         vpn.request("status");
     }
 
+    implicitHeight: layout.implicitHeight
     ColumnLayout {
+        id: layout
         anchors.fill: parent
         spacing: 8
 
@@ -120,7 +122,9 @@ Item {
 
             Layout.fillHeight: true
             Layout.fillWidth: true
-            Layout.minimumHeight: 60
+            Layout.minimumHeight: 42
+            // Every row is 42 and its gap 1; past the room there is, the list scrolls.
+            Layout.preferredHeight: Math.max(42, count * 43 - 1)
             clip: true
             model: pane.vpn.presets
             spacing: 1
@@ -129,6 +133,7 @@ Item {
                 id: scroll
 
                 policy: ScrollBar.AsNeeded
+                visible: size < 1
                 width: 6
 
                 contentItem: Rectangle {

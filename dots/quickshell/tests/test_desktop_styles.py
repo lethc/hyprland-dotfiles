@@ -87,10 +87,13 @@ TestCase {
  function test_deepin_details_keep_overview_height_and_screen_bounds(){
   for(const viewport of [768,1080]){
    const available=viewport-104,overview=636;
-   const base=Styles.quickSettingsHeight(viewport,available,overview,false,true);
-   compare(Styles.quickSettingsHeight(viewport,available,overview,true,true),base);
+   const base=Styles.quickSettingsHeight(300,available,overview,false,true);
+   compare(Styles.quickSettingsHeight(300,available,overview,true,true),base);
    verify(base<=available);verify(base<=overview);
-   compare(Styles.quickSettingsHeight(viewport,available,overview,true,false),available);
+   // Elsewhere a detail takes what it needs, up to the room there is.
+   compare(Styles.quickSettingsHeight(300,available,overview,true,false),300);
+   compare(Styles.quickSettingsHeight(3000,available,overview,true,false),available);
+   compare(Styles.quickSettingsHeight(300,available,overview,false,false),Math.min(available,overview));
   }
  }
  function test_custom_profiles_are_bounded(){

@@ -7,6 +7,7 @@ Flickable {
     id: pane
     signal back
     clip: true
+    implicitHeight: content.implicitHeight
     contentHeight: content.implicitHeight
     boundsBehavior: Flickable.StopAtBounds
     Column {

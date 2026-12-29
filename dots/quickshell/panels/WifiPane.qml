@@ -99,7 +99,9 @@ Item {
             wifi.payload = "";
         }
     }
+    implicitHeight: layout.implicitHeight
     ColumnLayout {
+        id: layout
         anchors.fill: parent
         spacing: 8
 
@@ -158,6 +160,8 @@ Item {
             Layout.fillHeight: true
             Layout.fillWidth: true
             Layout.minimumHeight: 90
+            // Every row is 44 and its gap 1; past the room there is, the list scrolls.
+            Layout.preferredHeight: Math.max(90, count * 45)
             clip: true
             model: wifi.state.enabled ? wifi.state.networks : []
             spacing: 1
@@ -166,6 +170,7 @@ Item {
                 id: scroll
 
                 policy: ScrollBar.AsNeeded
+                visible: size < 1
                 width: 6
 
                 contentItem: Rectangle {
