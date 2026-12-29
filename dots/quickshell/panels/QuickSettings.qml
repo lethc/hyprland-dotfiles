@@ -52,6 +52,8 @@ PanelWindow {
     property string selectedControl: ""
     property string detailControl: ""
     readonly property bool detailOpen: vpnOpen || wifiOpen || themeOpen || languageOpen || mixerOpen || detailControl.length > 0
+    // These bring their own header, with the button to go back beside the title.
+    readonly property bool detailHasHeader: wifiOpen || vpnOpen || languageOpen
     // The page the column shows, and how deep it is: the control grid, a
     // detail pane, then the mixer opened from a detail. Views slide in from
     // the right when going deeper and from the left when coming back.
@@ -685,7 +687,7 @@ PanelWindow {
                 }
                 ChoiceChip {
                     id: back
-                    visible:!DesktopStyle.deepin || !(panel.wifiOpen || panel.vpnOpen || panel.languageOpen)
+                    visible: !panel.detailHasHeader
                     x: 14
                     y: 12
                     width: 28
@@ -695,7 +697,7 @@ PanelWindow {
                 WifiPane {
                     id: wifiPane
                     x: DesktopStyle.deepin?0:16
-                    y: DesktopStyle.deepin?0:48
+                    y: DesktopStyle.deepin?0:14
                     width: parent.width-(DesktopStyle.deepin?0:32)
                     height: parent.height-y-(DesktopStyle.deepin?0:16)
                     visible: panel.wifiOpen
@@ -709,7 +711,7 @@ PanelWindow {
                 VpnPane {
                     id: vpnPane
                     x: DesktopStyle.deepin?0:16
-                    y: DesktopStyle.deepin?0:48
+                    y: DesktopStyle.deepin?0:14
                     width: parent.width-(DesktopStyle.deepin?0:32)
                     height: parent.height-y-(DesktopStyle.deepin?0:16)
                     visible: panel.vpnOpen
@@ -722,7 +724,7 @@ PanelWindow {
                 }
                 LanguagePane {
                     x: DesktopStyle.deepin?0:16
-                    y: DesktopStyle.deepin?0:48
+                    y: DesktopStyle.deepin?0:14
                     width: parent.width-(DesktopStyle.deepin?0:32)
                     height: parent.height-y-(DesktopStyle.deepin?0:16)
                     visible: panel.languageOpen
