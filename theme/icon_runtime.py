@@ -75,21 +75,19 @@ def managed_theme(theme):
     return theme.startswith(('Flat-Remix-', 'Nirvana-'))
 
 
+def theme_bases(name, roots):
+    """The folders of theme NAME that have an index, the user's first. One theme can be in several roots:
+    hicolor is, and the icons that the programs install are in the system one."""
+    return [root/name for root in roots if (root/name/'index.theme').is_file()]
+
+
 def icon_map(theme, inherited=True):
     """{name: file URI} of every icon of THEME and, unless told otherwise, of the themes it inherits."""
     roots = icon_roots()
     result = {}
     visited = set()
 
-    def visit(name):
-        if not name or name in visited or '/' in name or name in ('.', '..'):
-            return
-        visited.add(name)
-        base = next((root/name for root in roots if (root/name/'index.theme').is_file()), None)
-        if base is None:
-            return
-        index = configparser.ConfigParser(interpolation=None, strict=False)
-        index.read(base/'index.theme')
+    def collect(base, index, first):
         directories = list(dict.fromkeys(
             index.get('Icon Theme', 'Directories', fallback='').split(',') +
             index.get('Icon Theme', 'ScaledDirectories', fallback='').split(',')))
@@ -110,13 +108,27 @@ def icon_map(theme, inherited=True):
                 icons = sorted(entries, key=lambda entry: entry.name)
             for icon in icons:
                 stem, suffix = os.path.splitext(icon.name)
+                # The programs' own symbols stay with Qt, which gives them the colour of the text.
+                if not first and stem.endswith('-symbolic'):
+                    continue
                 # Most names repeat at other sizes: only the first one found is worth resolving.
                 if suffix in ('.svg', '.png', '.xpm') and stem not in result and icon.is_file():
                     # A retargeted alias must also change the QML Image URL;
                     # otherwise Qt can keep displaying its cached old pixels.
                     result[stem] = Path(os.path.realpath(icon.path)).as_uri()
+
+    def visit(name):
+        if not name or name in visited or '/' in name or name in ('.', '..'):
+            return
+        visited.add(name)
+        parents = []
+        for position, base in enumerate(theme_bases(name, roots)):
+            index = configparser.ConfigParser(interpolation=None, strict=False)
+            index.read(base/'index.theme')
+            collect(base, index, position == 0)
+            parents += index.get('Icon Theme', 'Inherits', fallback='').split(',')
         if inherited:
-            for parent in index.get('Icon Theme', 'Inherits', fallback='').split(','):
+            for parent in parents:
                 visit(parent.strip())
 
     visit(theme)
@@ -144,18 +156,20 @@ def icon_fingerprint(theme):
         if not name or name in visited or '/' in name or name in ('.', '..'):
             return
         visited.add(name)
-        base = next((root/name for root in roots if (root/name/'index.theme').is_file()), None)
-        if base is None:
+        bases = theme_bases(name, roots)
+        if not bases:
             parts.append(f'{name}:absent')
-            return
-        index = configparser.ConfigParser(interpolation=None, strict=False)
-        index.read(base/'index.theme')
-        parts.append(f'{base}:{stamp(base/"index.theme")}')
-        listed = (index.get('Icon Theme', 'Directories', fallback='').split(',') +
-                  index.get('Icon Theme', 'ScaledDirectories', fallback='').split(','))
-        for directory in sorted({d for d in listed if d and '..' not in Path(d).parts and not Path(d).is_absolute()}):
-            parts.append(f'{base/directory}:{stamp(base/directory)}')
-        for inherited in index.get('Icon Theme', 'Inherits', fallback='').split(','):
+        parents = []
+        for base in bases:
+            index = configparser.ConfigParser(interpolation=None, strict=False)
+            index.read(base/'index.theme')
+            parts.append(f'{base}:{stamp(base/"index.theme")}')
+            listed = (index.get('Icon Theme', 'Directories', fallback='').split(',') +
+                      index.get('Icon Theme', 'ScaledDirectories', fallback='').split(','))
+            for directory in sorted({d for d in listed if d and '..' not in Path(d).parts and not Path(d).is_absolute()}):
+                parts.append(f'{base/directory}:{stamp(base/directory)}')
+            parents += index.get('Icon Theme', 'Inherits', fallback='').split(',')
+        for inherited in parents:
             visit(inherited.strip())
 
     visit(theme)

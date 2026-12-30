@@ -71,6 +71,24 @@ class IconRuntimeTests(unittest.TestCase):
             self.assertIn('/Child/apps/256/same.png', result['same'])
             self.assertIn('/Parent/apps/16/inherited.png', result['inherited'])
 
+    def test_a_theme_in_several_roots_joins_them_all(self):
+        # The user's hicolor hid the system one, where programs leave their own icon.
+        with tempfile.TemporaryDirectory() as directory:
+            roots = [Path(directory)/'user', Path(directory)/'system']
+            for root, names in zip(roots, (('shared',), ('shared', 'opera-gx', 'tray-symbolic'))):
+                (root/'hicolor/48/apps').mkdir(parents=True)
+                (root/'hicolor/index.theme').write_text('[Icon Theme]\nDirectories=48/apps\n[48/apps]\nSize=48\nContext=Applications\n')
+                for name in names:
+                    (root/f'hicolor/48/apps/{name}.png').write_bytes(b'png')
+            with patch('icon_runtime.icon_roots', return_value=roots):
+                result = icon_map('hicolor')
+                before = icon_runtime.icon_fingerprint('hicolor')
+                self.assertIn('/system/hicolor/48/apps/opera-gx.png', result['opera-gx'])
+                self.assertIn('/user/hicolor/48/apps/shared.png', result['shared'])
+                self.assertNotIn('tray-symbolic', result)
+                os.utime(roots[1]/'hicolor/48/apps', ns=(1, 1))
+                self.assertNotEqual(icon_runtime.icon_fingerprint('hicolor'), before)
+
     def test_the_fingerprint_changes_only_when_the_icons_of_the_chain_change(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
