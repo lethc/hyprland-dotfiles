@@ -15,6 +15,8 @@ Image {
     smooth: true
     mipmap: true
     fillMode: Image.PreserveAspectFit
+    // An SVG is otherwise drawn at the size it declares, 24 px in some themes, and then stretched.
+    sourceSize: Qt.size(192, 192)
     source: failed || !iconSource ? Quickshell.iconPath("application-x-executable") : themedSource
 
     onIconSourceChanged: failed = false
