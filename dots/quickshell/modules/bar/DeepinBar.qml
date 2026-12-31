@@ -19,7 +19,7 @@ Item {
     readonly property var leftKeys: ["left:deepin-search", "left:deepin-workspaces"]
     readonly property string nirvanaLauncher: {
         const data = Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share";
-        return "file://" + data + "/icons/Nirvana/places/64/deepin-launcher.png";
+        return "file://" + data + "/icons/Nirvana/places/scalable/deepin-launcher.svg";
     }
     readonly property var orderedKeys: BarLayout.arrange(leftKeys, "left", barWindow.screen.name)
     readonly property var buttons: [
