@@ -249,6 +249,8 @@ TestCase {
   const volume=findChild(settingsPage,"preview-item-handle-eDP-1-volume");
   mouseClick(volume,10,10,Qt.RightButton);tryCompare(menu,"visible",true);
   const remove=findChild(card.preview,"preview-context-remove");verify(remove.visible);
+  // The menu makes room for the entry a frame after showing it; before that, the click lands outside and closes it.
+  tryVerify(()=>menu.contentItem.height>=remove.y+remove.height);
   mouseClick(remove);tryVerify(()=>!ControlCenter.inBar("volume","eDP-1"));verify(ControlCenter.inBar("volume","HDMI-A-1"));settingsPage.visible=false;
  }
  function test_preview_scaled_hit_targets_and_bottom_bar(){
