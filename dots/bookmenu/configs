@@ -3,7 +3,7 @@ hyprland_exec, autostart::~/.config/hypr/config/autostart.lua
 hyprland_keybinds       ::~/.config/hypr/config/keybind.lua
 hyprland_windowrules   ::~/.config/hypr/config/window_rule.lua
 hyprland_env            ::~/.config/hypr/config/env.lua
-hyprland_install        ::~/.config/hypr/dots/install-script
+hyprland_install        ::~/.config/hypr/install.sh
 hyprlock                ::~/.config/hypr/hyprlock.conf
 bookmenu_bookmarks      ::~/Home/Scripts/my_bookmarks
 bookmenu_configs        ::~/.config/bookmenu/configs

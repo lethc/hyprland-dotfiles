@@ -281,4 +281,4 @@ c.url.start_pages = "https://www.google.com"
 #c.window.title_format = "{private}{perc}{title}{title_sep}qutebrowser"
 
 # Shared desktop palette
-config.source('/home/LostOnTheSeas/.local/state/hypr-theme/generated/qutebrowser.py')
+config.source(__import__('os').path.expanduser('~/.local/state/hypr-theme/generated/qutebrowser.py'))

@@ -114,4 +114,4 @@ element-text {
     text-color: inherit;
 }
 
-@import "/home/LostOnTheSeas/.local/state/hypr-theme/generated/rofi.rasi"
+@import "~/.local/state/hypr-theme/generated/rofi.rasi"

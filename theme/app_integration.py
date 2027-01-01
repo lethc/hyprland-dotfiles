@@ -9,6 +9,23 @@ import json
 import re
 
 
+GENERATED = ".local/state/hypr-theme/generated"
+
+
+def _portable(path: Path, home: Path) -> str:
+    """`~/…` for anything in the home folder: these files are shared through the
+    repository, so a literal /home/<user> would break them for everybody else."""
+    try:
+        return "~/" + str(path.relative_to(home))
+    except ValueError:
+        return str(path)
+
+
+def _without_old_home(text: str) -> str:
+    """Turn the literal home folders written by earlier versions into `~`."""
+    return re.sub(r"/home/[^/\s\"']+/" + re.escape(GENERATED) + "/", "~/" + GENERATED + "/", text)
+
+
 def _plan(home: str | Path, state: str | Path, core: str | Path | None = None) -> dict:
     home, state = Path(home), Path(state)
     conf = Path(core).parents[1] if core is not None else home / ".config"
@@ -17,6 +34,17 @@ def _plan(home: str | Path, state: str | Path, core: str | Path | None = None) -
 
     def content(path):
         return Path(path).read_text(encoding="utf-8")
+
+    def include_path(name):
+        return _portable(generated / name, home)
+
+    def migrated(path):
+        """The config with its includes made portable, written only if that changed it."""
+        original = content(path)
+        text = _without_old_home(original) if state == home / ".local/state/hypr-theme" else original
+        if text != original:
+            write(path, text)
+        return text
 
     def write(path, text):
         writes[str(path)] = text
@@ -27,8 +55,8 @@ def _plan(home: str | Path, state: str | Path, core: str | Path | None = None) -
     # Kitty gives later includes precedence. Options and bindings stay intact.
     kitty = conf / "kitty/kitty.conf"
     if kitty.exists():
-        text = content(kitty)
-        include = f"include {generated / 'kitty.conf'}"
+        text = migrated(kitty)
+        include = f"include {include_path('kitty.conf')}"
         if include not in text:
             write(kitty, text.rstrip() + "\n\n# Shared desktop palette\n" + include + "\n")
 
@@ -37,17 +65,17 @@ def _plan(home: str | Path, state: str | Path, core: str | Path | None = None) -
     for name in ("foot.ini", "foot-floating.ini"):
         foot = conf / "foot" / name
         if foot.exists():
-            text = content(foot)
+            text = migrated(foot)
             # Current Foot removed the old [colors] section name.
             text = re.sub(r"(?m)^\[colors\]\s*$", "[colors-dark]", text)
-            include = f"include={generated / 'foot.ini'}"
+            include = f"include={include_path('foot.ini')}"
             if include not in text:
                 write(foot, text.rstrip() + "\n\n[main]\n" + include + "\n")
 
     ghostty = conf / "ghostty/config"
     if ghostty.exists():
-        text = content(ghostty)
-        include = f"config-file = {generated / 'ghostty.conf'}"
+        text = migrated(ghostty)
+        include = f"config-file = {include_path('ghostty.conf')}"
         if include not in text:
             # Palette is repeatable, so remove old palette entries once.
             text = re.sub(r"(?m)^\s*(palette|foreground|background|cursor-color|cursor-text|selection-background|selection-foreground)\s*=.*\n?", "", text)
@@ -58,8 +86,8 @@ def _plan(home: str | Path, state: str | Path, core: str | Path | None = None) -
         link(conf / "rofi/dark-colors.rasi", "rofi.rasi")
         spotlight = conf / "rofi/spotlight.rasi"
         if spotlight.exists():
-            include = f'@import "{generated / "rofi.rasi"}"'
-            text = content(spotlight)
+            include = f'@import "{include_path("rofi.rasi")}"'
+            text = migrated(spotlight)
             if include not in text:
                 write(spotlight, text.rstrip() + "\n\n" + include + "\n")
 
@@ -94,8 +122,8 @@ def _plan(home: str | Path, state: str | Path, core: str | Path | None = None) -
 
     tmux = conf / "tmux/tmux.conf"
     if tmux.exists():
-        text = content(tmux)
-        include = f"source-file {generated / 'tmux.conf'}"
+        text = migrated(tmux)
+        include = f"source-file {include_path('tmux.conf')}"
         if include not in text:
             write(tmux, text.rstrip() + "\n\n# Shared desktop palette\n" + include + "\n")
 
@@ -141,16 +169,19 @@ def _plan(home: str | Path, state: str | Path, core: str | Path | None = None) -
 
     zathura = conf / "zathura/zathurarc"
     if zathura.exists():
-        text = content(zathura)
-        include = f"include {generated / 'zathura.conf'}"
+        text = migrated(zathura)
+        include = f"include {include_path('zathura.conf')}"
         if include not in text:
             write(zathura, text.rstrip() + "\n\n# Shared desktop palette\n" + include + "\n")
 
     qute = conf / "qutebrowser/config.py"
     if qute.exists():
         text = content(qute)
-        include = f"config.source({str(generated / 'qutebrowser.py')!r})"
+        # Python does not expand `~`, and config.source() wants an absolute path.
+        text = re.sub(r"(?m)^config\.source\('/home/[^']*/hypr-theme/generated/qutebrowser\.py'\)$", "", text)
+        include = "config.source(__import__('os').path.expanduser(%r))" % include_path("qutebrowser.py")
         if include not in text:
+            text = re.sub(r"\n*# Shared desktop palette\s*$", "", text)
             write(qute, text.rstrip() + "\n\n# Shared desktop palette\n" + include + "\n")
 
     zellij = conf / "zellij/config.kdl"
@@ -171,8 +202,8 @@ def _plan(home: str | Path, state: str | Path, core: str | Path | None = None) -
 
     lock = conf / "hypr/hyprlock.conf"
     if lock.exists():
-        text = content(lock)
-        include = f"source = {generated / 'hyprlock.conf'}"
+        text = migrated(lock)
+        include = f"source = {include_path('hyprlock.conf')}"
         if include not in text:
             replacements = {
                 "rgba(16, 15, 28, 0.85)": "$HYPR_THEME_BACKGROUND",

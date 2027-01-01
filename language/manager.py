@@ -100,6 +100,9 @@ def vscode_preferences(text: str, code: str) -> str:
 
 def hyprlock_preferences(source: str, include: Path) -> str:
     """Replace presentation strings only. Never touch PAM, fingerprint or grace policy."""
+    # `~` keeps the shared hyprlock.conf valid for every user.
+    if include.is_relative_to(Path.home()):
+        include = '~/' + str(include.relative_to(Path.home()))
     prefix = '# BEGIN hypr-language\nsource = ' + str(include) + '\n# END hypr-language\n'
     source = re.sub(r'(?ms)^# BEGIN hypr-language\n.*?^# END hypr-language\n?', '', source)
     replacements = {

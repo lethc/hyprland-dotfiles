@@ -83,4 +83,4 @@ keybind = ctrl+shift+l=scroll_page_up
 keybind = ctrl+shift+h=scroll_page_down
 
 # Shared desktop palette
-config-file = /home/LostOnTheSeas/.local/state/hypr-theme/generated/ghostty.conf
+config-file = ~/.local/state/hypr-theme/generated/ghostty.conf

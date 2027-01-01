@@ -12,7 +12,8 @@ import "MetricHistory.js" as History
 Scope {
     id: desktop
 
-    readonly property var appIcons: JSON.parse(iconMap.text() || "{}")
+    // The map is shared by every user: "file://~/" stands for the home folder.
+    readonly property var appIcons: JSON.parse((iconMap.text() || "{}").replaceAll("file://~/", "file://" + Quickshell.env("HOME") + "/"))
     readonly property string audioIcon: {
         if (audioStatus?.muted)
             return "volume_off";

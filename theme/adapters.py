@@ -283,7 +283,8 @@ def render(profile: dict, template_dir: str | Path | None = None) -> dict[str, s
     files["qt6ct.conf"] = _qt6ct(c)
     gtk_values = {"DARK": "true" if profile["mode"] == "dark" else "false",
                   "GTK_THEME": "RoseMidnight", "ICON_THEME": profile.get("iconTheme", "SeviDDE-dark"),
-                  "DECORATION_LAYOUT": window_buttons_side.layout()}
+                  "DECORATION_LAYOUT": window_buttons_side.layout(),
+                  "HOME": str(Path.home())}
     for version in (3, 4):
         files[f"gtk{version}-settings.ini"] = _template(template_dir / f"gtk{version}-settings.ini", gtk_values)
 
