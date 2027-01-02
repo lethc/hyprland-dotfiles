@@ -1,7 +1,7 @@
 # What the installer does, step by step. Every step can run again safely.
 # shellcheck shell=bash
 
-STEPS_ALL=(place repos official helper aur links themes plugins services check)
+STEPS_ALL=(place repos official helper aur links themes services plugins check)
 
 step_name() {
 	case "$1" in

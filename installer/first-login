@@ -4,4 +4,8 @@
 state=${XDG_STATE_HOME:-$HOME/.local/state}/hypr-install
 [[ -e $state/pendiente ]] || exit 0
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
-exec foot --title 'Hyprland' bash -c '"$1/install.sh" --resume; exec "${SHELL:-bash}"' _ "$root"
+exec foot --title 'Hyprland' bash -c 'case $LANG in
+es*) echo "Falta la segunda parte de la instalación: paquetes de AUR, temas y plugins." ;;
+*) echo "The second half of the installation is left: AUR packages, themes and plugins." ;;
+esac
+"$1/install.sh" --resume; exec "${SHELL:-bash}"' _ "$root"

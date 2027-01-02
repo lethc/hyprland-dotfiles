@@ -20,7 +20,7 @@ UI_LANG=''
 ACTION=ask ASSUME_YES=0 BEFORE_LOGIN=0
 GROUPS_ON=() REPOS=() ONLY_SPECS=() FAILED=() RETRYING=() RECENT=() STEPS=() SPECS=()
 HAVE=() OFFICIAL=() AUR=() MISSING=()
-STOP_REASON='' CURRENT_STEP='' PROGRESS_TOTAL=0 INSTALLED=0 LOG_FROM=0 KEEPALIVE='' CHILD='' PLUGINS_LATER=0
+STOP_REASON='' CURRENT_STEP='' PROGRESS_TOTAL=0 INSTALLED=0 LOG_FROM=0 KEEPALIVE='' AWAKE='' CHILD='' PLUGINS_LATER=0
 declare -A STEP_STATE STEP_DETAIL
 
 source "$ROOT/installer/ui.sh"
@@ -213,10 +213,10 @@ run() {
 	printf '\n$ %s\n' "$*" >>"$LOG"
 	LOG_FROM=$(stat -c %s -- "$LOG")
 	if ((!INTERACTIVE)); then
-		LC_ALL=C.UTF-8 "$@" >>"$LOG" 2>&1 </dev/null 9>&-
+		PATH="$CACHE/bin:$PATH" LC_ALL=C.UTF-8 "$@" >>"$LOG" 2>&1 </dev/null 9>&-
 		return
 	fi
-	LC_ALL=C.UTF-8 "$@" >>"$LOG" 2>&1 </dev/null 9>&- &
+	PATH="$CACHE/bin:$PATH" LC_ALL=C.UTF-8 "$@" >>"$LOG" 2>&1 </dev/null 9>&- &
 	CHILD=$!
 	while child_runs; do
 		SPIN_AT=$(((SPIN_AT + 1) % 4))
@@ -233,7 +233,28 @@ run() {
 	return $status
 }
 
-stop_keepalive() { [[ -n $KEEPALIVE ]] && kill "$KEEPALIVE" 2>/dev/null; KEEPALIVE=''; }
+# The programs it calls find this "sudo" first. Theirs must not ask: nobody would see
+# the question, and three failures lock the user out. Nor forget the password, as
+# hyprpm does after each order ("sudo -k"), because the next one still needs it.
+quiet_sudo() {
+	local real
+	real=$(command -v sudo)
+	mkdir -p -- "$CACHE/bin"
+	printf '#!/bin/sh\ncase "$*" in -k | -K) exit 0 ;; esac\nexec %s -n "$@"\n' "$real" >"$CACHE/bin/sudo"
+	chmod +x "$CACHE/bin/sudo"
+}
+
+# Building takes longer than the computer waits before locking or sleeping.
+stay_awake() {
+	systemd-inhibit --what=idle:sleep --who='hyprland-dotfiles' --why='Installing' sleep infinity &>/dev/null 9>&- &
+	AWAKE=$!
+}
+
+stop_keepalive() {
+	[[ -n $KEEPALIVE ]] && kill "$KEEPALIVE" 2>/dev/null
+	[[ -n $AWAKE ]] && kill "$AWAKE" 2>/dev/null
+	KEEPALIVE='' AWAKE=''
+}
 
 end_tree() {
 	local child
@@ -482,7 +503,9 @@ start() {
 		;;
 	esac
 	ask_password
+	quiet_sudo
 	check_lock
+	stay_awake
 }
 
 # leave_for_login STEP...: installer/first-login continues with these and with the
