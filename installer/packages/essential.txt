@@ -94,6 +94,11 @@ slurp
 grimblast | grimblast-git
 swappy
 gpu-screen-recorder
+python-numpy                 # joins the captures that scroll
+tesseract                    # reads the text of a capture
+tesseract-data-eng
+tesseract-data-spa
+tesseract-data-kor
 awww                         # wallpapers
 nlohmann-json                # HyprCapture, from here to fftw
 lua
