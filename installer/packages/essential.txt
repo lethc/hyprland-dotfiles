@@ -31,6 +31,7 @@ xdg-desktop-portal-hyprland
 xdg-desktop-portal-gtk
 xdg-desktop-portal-kde
 xdg-user-dirs
+xdg-utils
 qt6-wayland
 qt5-wayland
 
@@ -78,6 +79,7 @@ pipewire-audio
 pipewire-alsa
 pipewire-jack
 pipewire-pulse
+libpulse                     # paplay: the sound of captures and notices
 alsa-utils
 sof-firmware
 pavucontrol
@@ -89,7 +91,7 @@ wl-clipboard
 wl-clip-persist
 clipse
 wtype                        # types the emoji instead of only copying it
-grim
+grim                         # 1.5 or newer: it captures a window by itself
 slurp
 grimblast | grimblast-git
 swappy
@@ -100,10 +102,6 @@ tesseract-data-eng
 tesseract-data-spa
 tesseract-data-kor
 awww                         # wallpapers
-nlohmann-json                # HyprCapture, from here to fftw
-lua
-layer-shell-qt
-fftw
 ffmpeg
 
 # Terminal and shell
