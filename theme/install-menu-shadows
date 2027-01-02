@@ -55,5 +55,6 @@ qt_environment = {'QT_PLUGIN_PATH': ':'.join(paths), 'QT_STYLE_OVERRIDE': 'Nirva
 (state/'menu-shadow-environment.json').write_text(json.dumps(qt_environment)+'\n')
 env = dict(os.environ, **qt_environment)
 if shutil.which('dbus-update-activation-environment'):
-    subprocess.run(['dbus-update-activation-environment', '--systemd', 'QT_PLUGIN_PATH', 'QT_STYLE_OVERRIDE'], env=env, check=True)
+    subprocess.run(['dbus-update-activation-environment', '--systemd', 'QT_PLUGIN_PATH', 'QT_STYLE_OVERRIDE'], env=env,
+                   check=False)  # Without a session (a new installation), config/env.lua sets them on login.
 print('Enabled NirvanaDarkly menu shadows; reopen running Qt applications to load the new style.')
