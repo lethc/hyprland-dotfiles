@@ -142,7 +142,7 @@ kvantum
 qt6ct-kde
 nwg-look
 nwg-displays
-ttf-maplemono-nf-cn | maplemono-nf-cn   # archlinuxcn | AUR
+ttf-maple-mono-nf-cn | ttf-maplemono-nf-cn | maplemono-nf-cn   # archlinuxcn, its name before 2027 | AUR
 ttf-firacode-nerd
 ttf-jetbrains-mono-nerd
 ttf-nerd-fonts-symbols
