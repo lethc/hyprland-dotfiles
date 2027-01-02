@@ -1,7 +1,103 @@
 # hyprland-dotfiles
 
+Escritorio completo para Arch Linux sobre Hyprland: la barra, el buscador, el dock, las
+notificaciones y los ajustes están hechos en Quickshell y comparten tema, iconos e idioma
+con las aplicaciones. Se instala con un solo programa, en cualquier distribución basada en Arch.
+
 <img width="1916" height="1080" alt="imagen" src="https://github.com/user-attachments/assets/8eac978f-bf2a-4e8f-b506-62cc6d42d15c" />
 
+Así queda recién instalado, con el buscador abierto:
+
+<img src="assets/screenshots/launcher.webp" alt="Escritorio recién instalado con la barra, el dock y el buscador universal">
+
+## Qué incluye
+
+- **Barra y paneles** en [Quickshell](dots/quickshell/README.md): buscador universal, dock,
+  centro de control, calendario, notificaciones, grabación de pantalla, vista de ventanas y Alt+Tab.
+- **Ajustes con ventana propia**: pantallas, teclado, trackpad, audio, aspecto e idioma (español o inglés).
+- **11 temas de color** que cambian a la vez Hyprland, la barra, GTK, Qt y las terminales, con
+  modo claro y oscuro por horario ([theme](theme/README.md)).
+- **Configuración de aplicaciones**: foot, kitty, ghostty, tmux, Zsh, mpv, Zathura, Yazi, qutebrowser y otras.
+- **Iconos** [Nirvana](https://github.com/lethc/nirvana-icons) y [SeviDDE](https://github.com/lethc/SeviDDE).
+
+## Instalación
+
+Necesitas Arch Linux o una distribución basada en ella (x86_64), conexión a internet y un usuario con
+`sudo`. No hace falta tener Hyprland ni ningún escritorio.
+
+```bash
+sudo pacman -S --needed git curl
+git clone https://github.com/lethc/hyprland-dotfiles.git
+cd hyprland-dotfiles
+./install.sh
+```
+
+¿El equipo aún no tiene Arch? [archlinux-installer](https://github.com/lethc/archlinux-installer)
+instala el sistema desde cero.
+
+<img src="assets/screenshots/installer.webp" width="700" alt="Pantalla del instalador donde se marcan los grupos de aplicaciones">
+
+El instalador pregunta qué grupos de aplicaciones quieres, enseña el resumen y no cambia nada hasta
+que lo confirmas. Después pide la contraseña una vez y no vuelve a preguntar.
+
+- **Tu configuración anterior no se borra**: lo que se sustituye queda al lado, con el nombre
+  `.backup-FECHA`. La lista está en `~/.local/state/hypr-install/backups.txt`.
+- **Un paquete que falla no detiene el resto.** Al final se ve cuáles no se instalaron, por qué y si
+  son imprescindibles.
+- **Se puede cortar con Ctrl+C** y seguir después desde el mismo punto.
+- **Los plugins de Hyprland se instalan solos la primera vez que entras en la sesión**, en una terminal que
+  se abre para eso. Tardan unos 15 minutos porque se compilan; mientras tanto puedes usar el escritorio.
+
+| Orden | Qué hace |
+| --- | --- |
+| `./install.sh --simular` | Muestra lo que instalaría, sin cambiar nada |
+| `./install.sh --continuar` | Sigue una instalación a medias |
+| `./install.sh --fallos` | Enseña qué no se instaló y por qué |
+| `./install.sh --reintentar` | Instala solo lo que falló |
+| `./install.sh --si --grupos apps,browsers` | Instala sin preguntar los grupos indicados |
+
+`./install.sh --ayuda` explica todas las opciones y grupos. El registro completo queda en
+`~/.local/state/hypr-install/registro.log`.
+
+### Repositorios opcionales
+
+| Repositorio | Para qué | Por defecto |
+| --- | --- | --- |
+| [archlinuxcn](https://www.archlinuxcn.org/archlinux-cn-repo-and-mirror/) | Paquetes de AUR ya compilados, como la fuente Maple Mono | Sí |
+| [BlackArch](https://blackarch.org/) | Herramientas de seguridad. Solo añade el repositorio | No |
+
+Son de terceros: Arch Linux no revisa sus paquetes. El script oficial de BlackArch se ejecuta solo si coincide
+con la suma SHA-256 conocida.
+
+### Qué paquetes instala
+
+Cada grupo es una lista en [`installer/packages`](installer/packages), con un paquete por línea. No indica si
+viene de los repositorios o de AUR: el instalador lo averigua en el momento, así que un paquete que
+cambia de sitio no rompe nada. `a | b` significa «el primero que exista».
+
+El grupo `personal` contiene la identidad de Git y los repositorios privados del autor: no lo marques.
+
+## Primeros pasos
+
+| Atajo | Acción |
+| --- | --- |
+| Super + Espacio | Buscador universal |
+| Super + Enter | Terminal |
+| Super + Tab | Ventanas y espacios |
+
+El teclado usa la distribución del sistema (`localectl set-x11-keymap`) o, si no hay ninguna, la
+española; se cambia en **Ajustes**. Las pantallas se llaman `HDMI-A-1` y `eDP-1` en `config/variable.lua`:
+si las tuyas tienen otro nombre (`hyprctl monitors`), cámbialo ahí para que funcione el reparto de espacios.
+
+## Estructura
+
+| Carpeta | Contenido |
+| --- | --- |
+| `hyprland.lua`, `config/` | Configuración de Hyprland: atajos, reglas, espacios y gestos |
+| `dots/` | Configuración de cada aplicación, enlazada desde `~/.config` |
+| `dots/quickshell/` | Barra, paneles, buscador y ajustes |
+| `theme/`, `language/` | Temas e idioma compartidos por todo el escritorio |
+| `installer/`, `install.sh` | El instalador y sus listas de paquetes |
 
 ## Esquinas de las ventanas
 
