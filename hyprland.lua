@@ -1,6 +1,7 @@
 local config = require("config.variable")
 local palette = require("config.theme")
 local desktop_style = require("config.desktop_style")
+local keyboard = require("config.keyboard").current()
 local light_theme = palette.mode == "light"
 
 hl.config({
@@ -55,8 +56,8 @@ hl.config({
 		},
 	},
 	input = {
-		kb_layout = "es",
-		kb_variant = "",
+		kb_layout = keyboard.layout,
+		kb_variant = keyboard.variant,
 		kb_model = "",
 		-- Not grp:alt_shift_toggle: with Alt held, Shift then changes the layout instead of
 		-- being Shift, and ALT + SHIFT shortcuts (going back in Alt+Tab) never match.
