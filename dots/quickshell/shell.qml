@@ -10,6 +10,7 @@ import "modules/dock"
 import "modules/desktop"
 import "modules/stage"
 import "modules/notifications"
+import "modules/screenshot"
 import "services"
 import "services/TickTickAgenda.js" as Agenda
 import "services/DesktopWidgets.js" as Widgets
@@ -95,6 +96,9 @@ ShellRoot {
     }
     ScreenRecorderState {
         id: screenRecorder
+    }
+    ScreenshotState {
+        id: screenshots
     }
     InputShowState {
         id: inputShow
@@ -241,6 +245,29 @@ ShellRoot {
             }
         }
     }
+    // A screenshot: every monitor frozen while it is made, its thumbnail, and the ones pinned on screen.
+    Variants {
+        model: screenshots.shot ? Quickshell.screens : []
+        ScreenshotWindow {
+            required property var modelData
+            output: modelData
+            capture: screenshots
+        }
+    }
+    LazyLoader {
+        active: !screenshots.active && (!!screenshots.result || !!screenshots.error)
+        ScreenshotThumbnail {
+            capture: screenshots
+        }
+    }
+    Variants {
+        model: screenshots.pins
+        ScreenshotPin {
+            required property var modelData
+            picture: modelData
+            capture: screenshots
+        }
+    }
     // What a recording shows of the keyboard and the mouse; no windows while it was not asked to.
     Variants {
         model: startup.ready && (inputShow.keys || inputShow.clicks) ? Quickshell.screens : []
@@ -317,6 +344,17 @@ ShellRoot {
         }
         // Their popup, on the focused monitor; nothing to open while nobody records.
         function toggle(): void { if (captureState.recording) shell.toggleRecording(); }
+    }
+    // Each answers true: the capture is the shell's, and who asked must not make another.
+    IpcHandler {
+        target: "screenshot"
+        // For "copy", at once, or "edit" and "save", in the editor.
+        function take(purpose: string): bool { screenshots.take(purpose); return true; }
+        function screen(purpose: string): bool { screenshots.takeScreen(purpose); return true; }
+        // The text in a region, in a language of Tesseract.
+        function text(language: string): bool { screenshots.take("text", language); return true; }
+        function cancel(): void { screenshots.cancel(); }
+        function status(): string { return JSON.stringify({stage: screenshots.stage, result: screenshots.result, error: screenshots.error, options: screenshots.options, pins: screenshots.pins.length}); }
     }
     IpcHandler {
         target: "screen-recorder"

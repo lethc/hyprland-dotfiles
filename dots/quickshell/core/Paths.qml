@@ -22,6 +22,7 @@ QtObject {
     readonly property string launcherState: Quickshell.shellPath("state/launcher-state.json")
     readonly property string notificationHistory: Quickshell.shellPath("state/notification-history.json")
     readonly property string screenRecorderState: Quickshell.shellPath("state/screen-recorder.json")
+    readonly property string screenshotState: Quickshell.shellPath("state/screenshot.json")
     readonly property string ticktickState: Quickshell.shellPath("state/ticktick.json")
     readonly property string volumeSound: Quickshell.shellPath("assets/volume-step.wav")
 

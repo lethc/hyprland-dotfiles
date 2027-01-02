@@ -74,6 +74,12 @@ hl.layer_rule({
     blur = false,
 })
 
+-- The frozen screen of a capture and the captures pinned over the windows: pictures, seen as they are.
+hl.layer_rule({
+    match = { namespace = "^quickshell-screenshot(-pin)?$" },
+    blur = false,
+})
+
 -- Panels that fade out when they close: the bar (its popups use the bar's
 -- rule), Quick Settings, the power menu, the bar control gallery, the strip of workspaces and the level of the
 -- volume and the brightness. Hyprland

@@ -152,6 +152,51 @@ propaga a nuevas aplicaciones y servicios; algunas aplicaciones necesitan
 reiniciarse o tienen su propio selector. Véase [alcance por aplicación, estado y
 pruebas](../../language/README.md).
 
+## Capturas de pantalla
+
+Todos los atajos de captura abren el mismo capturador, con el mismo sonido y la
+misma miniatura. La pantalla se congela al pulsar el atajo y se elige sobre esa
+imagen, así que sale lo que había en ese instante.
+
+| Atajo | Qué hace |
+| --- | --- |
+| `Ctrl+Alt+A` | Copia al soltar |
+| `Super+Ctrl+A` | Abre el editor con lo elegido |
+| `Shift+Impr Pant` | Abre el editor; al terminar, copia y guarda |
+| `Super+Shift+A` | Copia y guarda el monitor en uso, sin elegir |
+| `Ctrl+Alt+S`, `D`, `I` | Copia el texto de una región (inglés, español, coreano) |
+
+**Al elegir**: arrastrar marca una región y un clic toma la ventana resaltada; con
+la rueda se pasa a las que tiene debajo. `F` toma toda la pantalla, `W` solo ventanas y
+`D` la captura con desplazamiento. El botón de la carpeta hace que, además de
+copiarse, se guarde en `Imágenes/Screenshots`. «Fondo» es lo que se ve detrás de una
+ventana translúcida y en sus esquinas.
+
+**En el editor** cada herramienta tiene su letra debajo; pulsar otra vez el botón
+muestra las de su familia. `Shift` endereza líneas y hace cuadrados. `Intro` termina,
+`Ctrl+S` termina y guarda, `P` fija la imagen sobre las ventanas, `Ctrl+Intro` acaba un
+texto y `Esc` cierra lo que esté abierto, o descarta. Los bordes de la región se pueden
+mover después de dibujar, y las barras se arrastran por cualquier hueco.
+
+**Con desplazamiento**: se elige una ventana o una parte de ella y se baja con la rueda;
+el panel de al lado muestra lo que se va uniendo. Se termina con su botón o con el mismo
+atajo. Lo que no se mueve (cabeceras, pies y botones flotantes) sale una sola vez. Si se
+baja demasiado rápido avisa y espera a que se vuelva a subir un poco: nunca une dos
+trozos que no reconoce. Solo hacia abajo, y hasta 30 000 px de alto.
+
+**La miniatura** abre la imagen con un clic, se puede arrastrar a otra aplicación y, al
+pasar el puntero, permite editarla, guardarla o fijarla.
+
+Piezas: `services/ScreenshotState.qml` (estado y trabajos), `modules/screenshot/` (ventanas,
+editor y barras; `Region.js` y `Annotations.js` son la geometría, sin QML),
+`scripts/screenshot.py` (congela, recorta, une, copia y guarda) y
+`scripts/scroll_capture.py` (une lo que se desplaza). Las imágenes que solo se copian
+viven un día en `$XDG_RUNTIME_DIR/hypr-screenshot`. Por IPC:
+`qs ipc call screenshot take copy|edit|save`, `screen`, `text`, `cancel` y `status`.
+`~/.scripts/utils/screenshot` lo llama y, si la barra no está en marcha, usa
+hyprshot, slurp y swappy como antes. Se puede probar sin tocar el escritorio:
+`python3 -m unittest tests/test_screenshot.py tests/test_scroll_capture.py`.
+
 ## Sonidos de capturas y OCR
 
 El script de capturas envía `suppress-sound=true` en los avisos que ya tienen
