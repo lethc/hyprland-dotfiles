@@ -408,7 +408,7 @@ var english = {
     "Capturar región al portapapeles": "Capture region to clipboard",
     "Grabar pantalla o detener la grabación": "Record the screen or stop recording",
     "Abrir HyprCapture": "Open HyprCapture",
-    "Abrir el editor de HyprCapture": "Open the HyprCapture editor",
+    "Capturar y editar": "Capture and edit",
     "Guardar captura de región": "Save region screenshot",
     "Capturar región al portapapeles (alternativa)": "Capture region to clipboard (alternative)",
     "Capturar toda la pantalla": "Capture entire monitor",

@@ -224,7 +224,7 @@ bind(groups, shift .. " + G", "Bloquear o desbloquear grupo", hl.dsp.group.lock(
 
 local capture = "05 Capturas y herramientas"
 -- Print belongs to HyprCapture while the plugin is loaded (config/plugin/hyprcapture.lua): two binds on one
--- key both run. The region capture keeps CTRL + ALT + A.
+-- key both run. The others open the shell's own capturer (dots/quickshell/modules/screenshot).
 if not (hl.plugin and hl.plugin.hyprcapture) then
 	run(capture, "Print", "Capturar región al portapapeles", config.scripts .. "utils/screenshot screenshot")
 end
@@ -241,12 +241,7 @@ run(
 	"Capturar toda la pantalla",
 	config.scripts .. "utils/screenshot fullScreenshot"
 )
--- run(
--- 	capture,
--- 	"SUPER + CTRL + A",
--- 	"Guardar captura de región (alternativa)",
--- 	config.scripts .. "utils/screenshot saveScreenshot"
--- )
+run(capture, "SUPER + CTRL + A", "Capturar y editar", config.scripts .. "utils/screenshot editScreenshot")
 run(
 	capture,
 	"CTRL + ALT + S",

@@ -108,12 +108,18 @@ korocr_screenshot() {
     fi
 }
 
+# The shell has its own capturer, the same for every shortcut. What is above is for when it is not running.
+shell() {
+    [ "$(timeout 3 qs ipc call screenshot "$@" 2>/dev/null)" = true ]
+}
+
 case "$1" in
 
-screenshot) screenshot ;;
-fullScreenshot) full_screenshot ;;
-saveScreenshot) save_screenshot ;;
-ocrScreenshot) ocr_screenshot ;;
-esOcrScreenshot) esocr_screenshot ;;
-korOcrScreenshot) korocr_screenshot ;;
+screenshot) shell take copy || screenshot ;;
+editScreenshot) shell take edit || save_screenshot ;;
+fullScreenshot) shell screen save || full_screenshot ;;
+saveScreenshot) shell take save || save_screenshot ;;
+ocrScreenshot) shell text eng || ocr_screenshot ;;
+esOcrScreenshot) shell text spa || esocr_screenshot ;;
+korOcrScreenshot) shell text kor || korocr_screenshot ;;
 esac

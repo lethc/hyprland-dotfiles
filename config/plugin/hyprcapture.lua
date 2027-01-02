@@ -3,14 +3,7 @@ if hl.plugin and hl.plugin.hyprcapture then
 	local capture = "05 Capturas y herramientas | "
 	hl.bind("Print", hl.plugin.hyprcapture.open, { description = capture .. "Abrir HyprCapture" })
 
-	-- Can't save the screnshots only to clipboard yet
-	-- hl.bind("CTRL + ALT + A", hl.plugin.hyprcapture.open)
-	-- hl.bind("CTRL + ALT + A", function()
-	-- 	hl.plugin.hyprcapture.quick()
-	-- end)
-
-	hl.bind("SUPER + CTRL + A", hl.plugin.hyprcapture.open_editor, { description = capture .. "Abrir el editor de HyprCapture" })
-	-- hl.bind("SUPER + CTRL + A", hl.plugin.hyprcapture.cancel)
+	-- CTRL + ALT + A and SUPER + CTRL + A are the shell's own capturer: see config/keybind.lua.
 
 	hl.config({
 		plugin = {
