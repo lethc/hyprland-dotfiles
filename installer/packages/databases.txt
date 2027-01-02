@@ -1,0 +1,5 @@
+mariadb
+postgresql
+mongodb-bin
+mongodb-compass-bin
+dbeaver

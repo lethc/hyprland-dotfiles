@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Started by config/autostart.lua. It does nothing unless archlinux-installer left
+# the second half of the installation for the first login.
+state=${XDG_STATE_HOME:-$HOME/.local/state}/hypr-install
+[[ -e $state/pendiente ]] || exit 0
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+exec foot --title 'Hyprland' bash -c '"$1/install.sh" --resume; exec "${SHELL:-bash}"' _ "$root"

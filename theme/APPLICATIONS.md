@@ -1,6 +1,6 @@
 `theme/install-app-integration` applies `app_integration.plan(home, state, core)`,
 after backing up every changed file to `state/backups/<time>/`; it is
-repeatable (`--dry-run` lists pending changes) and `dots/install-script` runs it. It preserves existing symlinked config
+repeatable (`--dry-run` lists pending changes) and `install.sh` runs it. It preserves existing symlinked config
 directories. All includes point at `state/generated`; profile switches only
 replace files there.
 

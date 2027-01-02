@@ -1,0 +1,9 @@
+# Large toolchains: several GB.
+dotnet-sdk
+jdk-lts
+jdk-lts-doc
+maven
+composer
+android-studio
+arduino-ide-bin
+qtcreator

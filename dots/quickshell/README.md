@@ -22,8 +22,8 @@ Los archivos viven en `~/.config/hypr/dots/quickshell`, junto al resto de dotfil
 `~/.config/quickshell` es un enlace a esa carpeta; las rutas de autostart, IPC,
 temas, scripts y estado siguen usando esa ubicación habitual.
 
-`~/.config/hypr/dots/install-script` crea el enlace de forma repetible y respalda
-cualquier configuración previa antes de sustituirla. También declara los paquetes
+`~/.config/hypr/install.sh` crea el enlace de forma repetible y respalda
+cualquier configuración previa antes de sustituirla. También instala los paquetes
 faltantes para Python/Gio, integración KDE del menú global, UPower, WirePlumber,
 Bluetooth, Qt Quick, formatos de imagen, compilación de shaders y el exportador GTK.
 La tipografía `Google Sans Flex` se descarga del repositorio oficial de Google Fonts,
@@ -380,7 +380,7 @@ La palabra se busca sola en su ejemplo. Si sale de otra forma (*brought*, de *br
 
   Los tres iconos de arriba cambian la vista a mano: la tarjeta enseña entera la palabra que se está preguntando y, con las flechas, las que ya conoces. A los 10 minutos vuelve a lo pendiente. Clic derecho deshace la última respuesta.
 - **Textos largos**: del ejemplo que no cabe se ve su frase o lo que rodea a la palabra, con «…» donde se cortó. El significado se encoge un poco, pierde sus notas entre paréntesis o pasa a ocupar varias líneas. En *Tarjeta*, una flecha doble avisa de que falta algo: un clic en ese texto enseña el significado y el ejemplo enteros, y otro vuelve. En *Hueco*, la palabra sigue tapada.
-- **Progreso**: lo lleva el programa `flashcards` de FlashCardApp (`~/Projects/App-Productivity/FlashCardApp`), que instala `dots/install-script`, o su propio `install.sh`; `services/FlashcardsState.qml` solo le pregunta. Queda en `.flashcards`, junto a los apuntes. Sin el programa, la tarjeta enseña palabras al azar.
+- **Progreso**: lo lleva el programa `flashcards` de FlashCardApp (`~/Projects/App-Productivity/FlashCardApp`), que instala el perfil personal de `install.sh`, o su propio `install.sh`; `services/FlashcardsState.qml` solo le pregunta. Queda en `.flashcards`, junto a los apuntes. Sin el programa, la tarjeta enseña palabras al azar.
 - **Cambio**: en *Compacta*, cada hora otra palabra al azar; ninguna se repite hasta que han salido todas. Las flechas y la rueda pasan a la siguiente o vuelven a la anterior. En *Tarjeta* solo cambian así las que ya conoces.
 - **Opciones**: el estilo, solo palabras o solo phrasal verbs, cada cuánto cambia y la nota, en Ajustes → Personalización → Escritorio → Vocabulario → **Opciones**; el estilo y el grupo, también con clic derecho.
 - Las reglas están en `services/English.js` y lo visto, en `state/english.json`.
@@ -876,7 +876,7 @@ g++ -std=c++20 tests/snap_drag_release.cpp -o /tmp/snap-drag-release-test
 
 El módulo de actualizaciones aparece junto a CPU y antes del botón de colores; se puede mover como los demás módulos sin restablecer el orden guardado. Muestra el total de paquetes pendientes de los repositorios y AUR. Clic abre la lista con versiones actual/nueva y fuente; clic derecho abre las opciones del contador y «Comprobar ahora» fuerza una consulta. Se traduce con el idioma de la interfaz.
 
-`services/UpdatesState.qml` comparte una sola comprobación entre monitores. `scripts/arch-updates.py` usa `checkupdates --nocolor` (`pacman-contrib`, incluido en `dots/install-script`) con una base independiente bajo `$XDG_CACHE_HOME/quickshell/arch-updates/`. Para AUR consulta `yay -Qua` o `paru -Qua` si existe alguno; no instala paquetes ni ejecuta una actualización del sistema. Comprueba cada 30 minutos, reutiliza la caché al recargar la barra y detecta cambios de la base local después de instalar o actualizar paquetes. La salida vacía con código 1 de `yay -Qua` indica que no quedan actualizaciones de AUR y limpia los resultados anteriores. Ante un error real conserva la última lista disponible y muestra el fallo; no presenta un fallo de red como cero actualizaciones. AUR figura como no disponible si no hay helper.
+`services/UpdatesState.qml` comparte una sola comprobación entre monitores. `scripts/arch-updates.py` usa `checkupdates --nocolor` (`pacman-contrib`, incluido en `installer/packages/essential.txt`) con una base independiente bajo `$XDG_CACHE_HOME/quickshell/arch-updates/`. Para AUR consulta `yay -Qua` o `paru -Qua` si existe alguno; no instala paquetes ni ejecuta una actualización del sistema. Comprueba cada 30 minutos, reutiliza la caché al recargar la barra y detecta cambios de la base local después de instalar o actualizar paquetes. La salida vacía con código 1 de `yay -Qua` indica que no quedan actualizaciones de AUR y limpia los resultados anteriores. Ante un error real conserva la última lista disponible y muestra el fallo; no presenta un fallo de red como cero actualizaciones. AUR figura como no disponible si no hay helper.
 
 La lista se presenta en `panels/UpdatesPopup.qml`. La caché y las bases temporales quedan fuera del repositorio. Consultas IPC:
 
@@ -1325,7 +1325,7 @@ sin instalar XFCE ni sustituir aplicaciones. No se cambia el wallpaper.
 
 
 Kali utiliza [Flat Remix](https://github.com/daniruiz/flat-remix), variantes
-`Flat-Remix-Blue-Dark` y `Flat-Remix-Blue-Light`. `dots/install-script` ejecuta
+`Flat-Remix-Blue-Dark` y `Flat-Remix-Blue-Light`. `install.sh` ejecuta
 `bash ~/.config/hypr/theme/install-flat-remix`; también se puede ejecutar por
 separado. Solo requiere Git, coreutils y `gtk-update-icon-cache` de gtk3 y no usa
 sudo. Instala los recursos en `$XDG_DATA_HOME/icons` y deja la descarga fuera del

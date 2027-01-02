@@ -260,7 +260,7 @@ antiguos; consultas, vistas previas y respuestas en línea usan colas independie
 El panel conserva la superficie nativa de pantalla completa y anima solo su
 contenido, sin recrear popups al cambiar de modo o previsualizar.
 
-Dependencias adicionales declaradas en `dots/install-script`: `poppler` y
+Dependencias adicionales declaradas en `installer/packages/essential.txt`: `poppler` y
 `qt6-multimedia`; FFmpeg y wl-clipboard ya estaban declarados. SQLite/FTS5,
 ZIP/XML, unidades y zonas horarias usan la biblioteca estándar de Python.
 

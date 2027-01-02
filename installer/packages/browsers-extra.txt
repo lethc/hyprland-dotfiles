@@ -1,0 +1,7 @@
+google-chrome
+vivaldi
+brave-origin-bin
+opera-gx
+floorp-bin
+yandex-browser
+ladybird-bin

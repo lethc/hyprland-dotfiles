@@ -31,5 +31,6 @@ hl.on("hyprland.start", function()
 	-- hl.exec_cmd([[(waybar &) && sleep 1 && pkill waybar && waybar &]])
 	hl.exec_cmd([[quickshell]])
     hl.exec_cmd([[dbus-update-activation-environment --systemd HYPRLAND_INSTANCE_SIGNATURE WAYLAND_DISPLAY XDG_CURRENT_DESKTOP && systemctl --user start hypr-theme.service]])
+	hl.exec_cmd("~/.config/hypr/installer/first-login") -- Second half of a new installation, only if one is pending
 	-- hl.exec_cmd([[tmux new -Ads main]])
 end)

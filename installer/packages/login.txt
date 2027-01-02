@@ -1,0 +1,6 @@
+# Login screen: SDDM with the terminal-red theme.
+sddm
+qt5-graphicaleffects
+qt5-svg
+qt5-quickcontrols2
+qt6-svg

@@ -404,7 +404,7 @@ emite colores validados; nunca se ejecuta código procedente de esos archivos.
 Abre una terminal nueva o ejecuta `source ~/.zshrc` para activar el nuevo prompt.
 También se desactivan los hooks de P10k si ya estaban cargados. La configuración
 anterior `.p10k.zsh` se conserva, pero no se carga ni se instala su paquete desde
-`install-script`. No se añaden dependencias: Zsh, Git y Python ya estaban declarados.
+`install.sh`. No se añaden dependencias: Zsh, Git y Python ya estaban declarados.
 
 El color de los directorios e iconos de `lsd` (alias `ls`, `ll`, `la`, `lla`),
 GNU `ls` y el autocompletado de Zsh sigue también el acento mediante `LS_COLORS`.
@@ -423,8 +423,8 @@ El prompt de root usa siempre rojo `#d01020` para el usuario, `#` y directorios,
 marco azul `#3d68b2` y la ruta en el color de texto de la terminal. No consulta las
 preferencias del escritorio ni ejecuta el adaptador Python de colores como root.
 
-`dots/install-script` enlaza `.zshrc` para el usuario y ejecuta el instalador de
-root, además de seleccionar Zsh como shell. El tema compartido se copia a
+`install.sh` enlaza `.zshrc` para el usuario y selecciona Zsh como shell. El prompt
+de root solo lo instala el perfil personal (`--grupos personal`). El tema compartido se copia a
 `/usr/local/share/hypr-zsh/kali-prompt.zsh`, propiedad de root; no se enlaza a una
 ruta que el usuario pueda modificar. Se añade un bloque al final de `/root/.zshrc`
 y se conserva una copia anterior en `/root/.zshrc.before-hypr-kali`. Si el archivo
@@ -439,4 +439,4 @@ sudo python3 ~/.config/hypr/theme/install-zsh-root.py
 ```
 
 Después abre una nueva sesión de root (`sudo -i`). No hace falta reinstalar toda
-la configuración. Las futuras ejecuciones de `install-script` incluyen este paso.
+la configuración. 

@@ -1,0 +1,5 @@
+cups
+system-config-printer
+print-manager
+epson-inkjet-printer-escpr
+epsonscan2-bin | epsonscan2

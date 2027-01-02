@@ -1,0 +1,163 @@
+# Essential: what the desktop's own files call. Always installed.
+#
+# One package per line. "a | b" means: the first of them that exists today.
+# "!" marks the ones the desktop cannot start without.
+# It does not matter here whether a package lives in the official repositories
+# or in the AUR: install.sh finds out, so nothing breaks when one moves.
+
+# Compiler and build tools (plugins, Snap bridge, GTK menu module)
+base-devel
+git
+curl
+cmake
+cpio
+meson
+ninja
+pkgconf
+glib2-devel
+!python
+!python-gobject
+python-pillow
+
+# Hyprland
+!hyprland
+hyprpm                       # plugin manager, a separate package since 2026
+hyprlock
+hypridle
+hyprpicker
+hyprsunset
+hyprshot
+xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
+xdg-desktop-portal-kde
+xdg-user-dirs
+qt6-wayland
+qt5-wayland
+
+# Bar, docks and panels
+!quickshell | quickshell-git
+!qt6-declarative
+qt6-shadertools
+qt6-imageformats
+qt6-multimedia
+qt6-svg
+qt6-base
+upower
+power-profiles-daemon
+plasma-integration
+plasma-workspace             # KDE colour schemes
+kde-gtk-config
+gsettings-desktop-schemas
+bluedevil
+bluez
+bluez-utils
+networkmanager
+nm-connection-editor
+pacman-contrib
+poppler                      # PDF previews in the search
+imagemagick
+libnotify
+fontconfig
+gtk2
+gtk3
+dgop
+acpi
+jq
+yq
+gojq
+bc
+fzf
+socat
+playerctl                    # media keys
+ddcutil                      # brightness of external monitors
+
+# Audio
+!wireplumber
+pipewire
+pipewire-audio
+pipewire-alsa
+pipewire-jack
+pipewire-pulse
+alsa-utils
+sof-firmware
+pavucontrol
+pw-volume
+speech-dispatcher
+
+# Clipboard, emoji, screenshots and recording
+wl-clipboard
+wl-clip-persist
+clipse
+wtype                        # types the emoji instead of only copying it
+grim
+slurp
+grimblast | grimblast-git
+swappy
+gpu-screen-recorder
+awww                         # wallpapers
+nlohmann-json                # HyprCapture, from here to fftw
+lua
+layer-shell-qt
+fftw
+ffmpeg
+
+# Terminal and shell
+!foot
+foot-terminfo
+kitty
+zsh
+zsh-syntax-highlighting
+zsh-autosuggestions
+zsh-completions
+zsh-sudo-git | zsh-sudo
+atuin
+zoxide
+lsd
+bat
+ripgrep
+fd
+tmux
+herdr-bin | herdr
+television
+figlet
+zenity
+unzip
+wget
+
+# Files
+dolphin
+ffmpegthumbs
+kdegraphics-thumbnailers
+kimageformats
+gvfs-mtp
+ark
+gnome-keyring
+libsecret
+
+# Theme and fonts
+rofi | rofi-wayland
+breeze
+darkly-bin | darkly
+kvantum
+qt6ct-kde
+nwg-look
+nwg-displays
+ttf-maplemono-nf-cn | maplemono-nf-cn   # archlinuxcn | AUR
+ttf-firacode-nerd
+ttf-jetbrains-mono-nerd
+ttf-nerd-fonts-symbols
+ttf-victor-mono-nerd
+ttf-material-symbols-variable-git | ttf-material-symbols-variable
+ttf-wps-fonts
+adobe-source-han-sans-otc-fonts
+noto-fonts
+noto-fonts-cjk
+noto-fonts-emoji
+
+# Input methods and translations
+fcitx5
+fcitx5-configtool
+fcitx5-gtk
+fcitx5-qt
+qt5-translations
+qt6-translations

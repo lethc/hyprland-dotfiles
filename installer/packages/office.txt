@@ -1,0 +1,12 @@
+obsidian
+zennotes-bin
+xournalpp
+xmind
+minder
+wordcraft-bin
+pdfcraft-bin
+gridcraft-bin
+deckcraft-bin
+fbreader
+hunspell-es_es
+hunspell-en_gb

@@ -1,0 +1,8 @@
+# Zen is the default browser of config/variable.lua and follows the palette.
+zen-browser-bin
+firefox
+firefox-i18n-es-es
+firefox-i18n-en-gb
+firefox-tridactyl
+firefox-tridactyl-native-bin | firefox-tridactyl-native
+qutebrowser

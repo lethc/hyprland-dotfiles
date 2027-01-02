@@ -1,0 +1,8 @@
+blender
+inkscape
+kdenlive
+obs-studio
+kolourpaint
+kooha
+filmcraft-bin
+photocraft-bin

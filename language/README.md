@@ -114,8 +114,8 @@ qs ipc call language status
 qs ipc call settings open language
 ```
 
-El instalador base genera `es_ES.UTF-8` y `en_GB.UTF-8`; `dots/install-script`
-declara `qt5-translations`, `qt6-translations`, `firefox-i18n-es-es` y
+`install.sh` genera `es_ES.UTF-8` y `en_GB.UTF-8` y elige uno de los dos la primera
+vez, según el idioma del sistema. También instala `qt5-translations`, `qt6-translations`, `firefox-i18n-es-es` y
 `firefox-i18n-en-gb`. Si falta una locale, el selector informa del error sin
 escribir una preferencia inválida. La instalación de paquetes sí necesita sudo.
 

@@ -1,0 +1,21 @@
+# The author's own set. Off by default: see installer/steps.sh, step_personal.
+keyd
+proton-vpn-cli
+keepassxc
+claude-desktop
+openai-codex
+opencode
+ticktick
+freetube-bin
+megasync-bin
+syncthing
+anki
+curd
+android-sdk-platform-tools
+android-udev
+vysor-bin
+miunlocktool-git
+python-miflash-git
+virt-manager
+qemu-desktop
+spyder
