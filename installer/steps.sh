@@ -214,7 +214,7 @@ link() {
 link_dots() {
 	local dots="$CONFIG/hypr/dots" name status=0
 	for name in quickshell rofi television tridactyl herdr tmux qutebrowser zathura mpv foot ghostty kitty \
-		waybar swaync gitui newsboat bat bookmenu yazi Kvantum hyprcapture xdg-desktop-portal \
+		waybar swaync gitui newsboat bat bookmenu yazi Kvantum xdg-desktop-portal \
 		electron-flags.conf code-flags.conf mimeapps.list; do
 		link "$dots/$name" "$CONFIG/$name" || status=1
 	done
@@ -374,7 +374,7 @@ login_theme() (
 )
 
 # ── Plugins ─────────────────────────────────────────────────────────────────
-# hyprpm asks to trust each repository: choosing to install answers for these two.
+# hyprpm asks to trust each repository: choosing to install answers for it.
 add_plugin() {
 	local url=$1 name=$2 state
 	state=$(hyprpm list 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | grep -A1 "Plugin $name\$")
@@ -387,9 +387,9 @@ add_plugin() {
 	hyprpm enable "$name"
 }
 
-# hyprpm builds in $XDG_RUNTIME_DIR/hyprpm, which is memory: a tenth of it, too little
-# for HyprCapture's OpenCV with 8 GB or less. A link takes the work to the disk until
-# the next start of the session.
+# hyprpm builds in $XDG_RUNTIME_DIR/hyprpm, which is memory: a tenth of it, which is
+# little with 8 GB or less. A link takes the work to the disk until the next start of
+# the session.
 build_on_disk() {
 	local place="${XDG_RUNTIME_DIR:-/run/user/$UID}/hyprpm"
 	[[ -L $place ]] && mkdir -p -- "$(readlink -- "$place")" && return
@@ -416,10 +416,6 @@ step_plugins() {
 	fi
 	detail hyprbars
 	run add_plugin https://github.com/hyprwm/hyprland-plugins hyprbars || fail task hyprbars "$(reason_from_log "$LOG_FROM")"
-	detail "HyprCapture · $(t 'de 15 a 40 minutos' '15 to 40 minutes')" # it builds its own OpenCV
-	# Its echo canceller compiles TensorFlow Lite for more than half an hour, only to
-	# record the microphone. Left out; "hyprcapture-install-aec" adds it at any time.
-	HYPRCAPTURE_AEC_OFFLINE=1 run add_plugin https://github.com/gfhdhytghd/HyprCapture hyprcapture || fail task hyprcapture "$(reason_from_log "$LOG_FROM")"
 	run hyprpm reload -n || true
 	run python3 "$CONFIG/hypr/theme/ensure-hyprbars-hover.py" || true
 	detail ''

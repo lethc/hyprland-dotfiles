@@ -160,7 +160,7 @@ imagen, así que sale lo que había en ese instante.
 
 | Atajo | Qué hace |
 | --- | --- |
-| `Ctrl+Alt+A` | Copia al soltar, sin guardar |
+| `Impr Pant`, `Ctrl+Alt+A` | Copia al soltar, sin guardar |
 | `Super+Ctrl+A`, `Shift+Impr Pant` | Abre el editor; al terminar, copia y guarda |
 | `Super+Shift+A` | Copia y guarda el monitor en uso, sin elegir |
 | `Ctrl+Alt+S`, `D`, `I` | Copia el texto de una región (inglés, español, coreano) |

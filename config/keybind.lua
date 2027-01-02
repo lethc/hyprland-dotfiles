@@ -223,11 +223,8 @@ bind(groups, "SUPER + CTRL + SHIFT + TAB", "Ventana anterior del grupo", hl.dsp.
 bind(groups, shift .. " + G", "Bloquear o desbloquear grupo", hl.dsp.group.lock())
 
 local capture = "05 Capturas y herramientas"
--- Print belongs to HyprCapture while the plugin is loaded (config/plugin/hyprcapture.lua): two binds on one
--- key both run. The others open the shell's own capturer (dots/quickshell/modules/screenshot).
-if not (hl.plugin and hl.plugin.hyprcapture) then
-	run(capture, "Print", "Capturar región al portapapeles", config.scripts .. "utils/screenshot screenshot")
-end
+-- The shell's own capturer (dots/quickshell/modules/screenshot), or hyprshot and swappy when it is not running.
+run(capture, "Print", "Capturar región al portapapeles", config.scripts .. "utils/screenshot screenshot")
 run(capture, "SHIFT + Print", "Guardar captura de región", config.scripts .. "utils/screenshot saveScreenshot")
 run(
 	capture,
