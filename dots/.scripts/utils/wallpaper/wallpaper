@@ -14,6 +14,12 @@ function load_wp(){
 #perform cleanup and exit
 if ! awww query; then
     awww-daemon --format xrgb &
+    # It needs a moment to listen. Asking before that leaves a new computer without
+    # wallpaper; later ones hide it, because the daemon remembers the last image.
+    for _ in $(seq 50); do
+        awww query >/dev/null 2>&1 && break
+        sleep 0.1
+    done
 fi
 
 load_wp || exit
