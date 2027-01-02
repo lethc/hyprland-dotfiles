@@ -492,7 +492,8 @@ step_check() {
 	for row in "${FAILED[@]}"; do
 		IFS=$'\t' read -r kind id _ <<<"$row"
 		if [[ $kind == package ]]; then
-			spec_present "$id" && continue
+			# Installed since, or no longer in the lists.
+			{ spec_present "$id" || [[ -z ${GROUP_OF[$id]:-} ]]; } && continue
 			noted[$id]=1
 		fi
 		kept+=("$row")

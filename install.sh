@@ -175,6 +175,15 @@ save_failures() {
 	if ((${#rows[@]})); then printf '%s\n' "${rows[@]}" >"$FAILURES"; else rm -f -- "$FAILURES"; fi
 }
 
+# A step that runs again will say again what fails.
+forget_failures_of() {
+	local row kept=()
+	for row in "${FAILED[@]}"; do [[ $row == *$'\t'"$1" ]] || kept+=("$row"); done
+	((${#kept[@]} == ${#FAILED[@]})) && return
+	FAILED=("${kept[@]}")
+	save_failures
+}
+
 load_failures() {
 	FAILED=()
 	[[ -s $FAILURES ]] && mapfile -t FAILED <"$FAILURES"
@@ -313,6 +322,7 @@ run_steps() {
 		[[ ${STEP_STATE[$id]} == done ]] && continue
 		CURRENT_STEP=$id
 		STEP_STATE[$id]=running
+		forget_failures_of "$id"
 		local before=${#FAILED[@]}
 		((INTERACTIVE)) || printf '%s\n' "$(step_name "$id")"
 		draw_progress
@@ -501,6 +511,7 @@ start() {
 		FAILED=()
 		save_choices
 		;;
+	resume) load_failures ;;
 	esac
 	ask_password
 	quiet_sudo
