@@ -40,6 +40,7 @@ function kindLabel(kind, language) { return kind === "phrasal" ? "Phrasal verb" 
 // --------------------------------------------------------------------- notes
 // Rows "word (/ipa/) = meaning, e.g. example" under the headings of the single
 // words and the phrasal verbs. The pronunciation and the example may be missing.
+// A phrasal verb may also say so before its meaning: "[phr v] meaning".
 function parse(text) {
     const entries = [], seen = {};
     let kind = "";
@@ -56,7 +57,7 @@ function parse(text) {
         const word = row[1].trim(), id = word.toLowerCase();
         if (!meaning || seen[id]) continue;
         seen[id] = true;
-        const entry = {id: id, kind: kind, word: word, ipa: row[2] ? "/" + row[2] + "/" : "", meaning: meaning,
+        const entry = {id: id, kind: /^\[phr v\]/i.test(meaning) ? "phrasal" : kind, word: word, ipa: row[2] ? "/" + row[2] + "/" : "", meaning: meaning,
                        example: cut ? row[3].slice(cut.index + cut[0].length).trim() : ""};
         entry.parts = parts(entry);
         entry.example = entry.parts.join("");

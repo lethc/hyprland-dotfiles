@@ -26,6 +26,8 @@ TestCase {
         compare(English.parse(""), []);
         compare(English.parse("# palabras\na = no\n## Palabras nuevas\nargüir (/aɾˈɡwiɾ/) = alegar, e.g. Va a argüir.\n### Español de Argentina\nb = no").map(e => [e.word, e.ipa, e.parts[1]]),
             [["argüir", "/aɾˈɡwiɾ/", "argüir"]]);
+        compare(English.parse("## Words\nto go = [v] ir\nto go on = [phr v] seguir, e.g. Go on!\nkey = a [phr v]").map(e => [e.word, e.kind, e.meaning]),
+            [["to go", "word", "[v] ir"], ["to go on", "phrasal", "[phr v] seguir"], ["key", "word", "a [phr v]"]]);
         compare([English.pool(list, "phrasal").length, English.pool(list, "all").length], [2, 5]);
     }
     function test_the_word_in_its_example_data() {

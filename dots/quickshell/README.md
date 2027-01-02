@@ -361,7 +361,7 @@ qs ipc call focus toggle   # empezar, pausar o continuar; también skip, stop y 
 
 #### Vocabulario
 
-`services/EnglishState.qml` lee una nota por idioma (por defecto `~/Home/English Words.md`) y vuelve a leerla cada vez que se guarda; nunca escribe en ella. Muestra las filas con significado que están bajo títulos como `## Palabras`, `## Single Words` y `## Phrasal Verbs`; la pronunciación y el ejemplo pueden faltar:
+`services/EnglishState.qml` lee una nota por idioma (por defecto `~/Home/English Words.md`) y vuelve a leerla cada vez que se guarda; nunca escribe en ella. Muestra las filas con significado que están bajo títulos como `## Palabras`, `## Single Words` y `## Phrasal Verbs`; la pronunciación y el ejemplo pueden faltar. Un phrasal verb también puede ir con las demás palabras si su significado empieza por `[phr v]`:
 
 ```markdown
 whippersnapper (/ˈwɪp.əˌsnæp.əʳ/) = mocoso, e.g. Listen to me, you young whippersnapper!
