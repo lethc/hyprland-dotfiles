@@ -203,6 +203,10 @@ print_failures() {
 }
 
 # ── Running commands ────────────────────────────────────────────────────────
+# Bash itself knows: /proc shows other numbers inside arch-chroot, where
+# archlinux-installer runs this.
+child_runs() { [[ -n $CHILD ]] && jobs -rp | grep -qx "$CHILD"; }
+
 # run COMMAND...: writes to the log and keeps the screen alive meanwhile.
 run() {
 	local status count
@@ -214,7 +218,7 @@ run() {
 	fi
 	LC_ALL=C.UTF-8 "$@" >>"$LOG" 2>&1 </dev/null 9>&- &
 	CHILD=$!
-	while [[ -d /proc/$CHILD ]]; do
+	while child_runs; do
 		SPIN_AT=$(((SPIN_AT + 1) % 4))
 		if ((PROGRESS_TOTAL)); then
 			count=$(tail -c "+$((LOG_FROM + 1))" "$LOG" | grep -cE '^(installing|upgrading|reinstalling) ')
@@ -255,11 +259,11 @@ cleanup() {
 interrupted() {
 	trap '' INT TERM
 	clear_screen
-	if [[ -n $CHILD && -d /proc/$CHILD ]]; then
+	if child_runs; then
 		say "$(t 'Deteniendo; espera a que termine el paquete en curso…' 'Stopping; wait for the current package to finish…')"
 		# Killing pacman in the middle would leave a half-installed package and its
 		# lock. Ctrl+C already told it to stop: anything else is ended here.
-		while [[ -d /proc/$CHILD ]]; do
+		while child_runs; do
 			[[ -e $PACMAN_LOCK ]] || end_tree "$CHILD"
 			sleep 0.3
 		done
