@@ -348,13 +348,13 @@ ShellRoot {
     // Each answers true: the capture is the shell's, and who asked must not make another.
     IpcHandler {
         target: "screenshot"
-        // For "copy", at once, or "edit" and "save", in the editor.
+        // For "copy", at once and only to the clipboard, or "edit" and "save", in the editor and also to the folder.
         function take(purpose: string): bool { screenshots.take(purpose); return true; }
         function screen(purpose: string): bool { screenshots.takeScreen(purpose); return true; }
         // The text in a region, in a language of Tesseract.
         function text(language: string): bool { screenshots.take("text", language); return true; }
         function cancel(): void { screenshots.cancel(); }
-        function status(): string { return JSON.stringify({stage: screenshots.stage, result: screenshots.result, error: screenshots.error, options: screenshots.options, pins: screenshots.pins.length}); }
+        function status(): string { return JSON.stringify({stage: screenshots.stage, result: screenshots.result, saves: screenshots.saves, error: screenshots.error, options: screenshots.options, pins: screenshots.pins.length}); }
     }
     IpcHandler {
         target: "screen-recorder"

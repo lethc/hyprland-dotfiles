@@ -160,16 +160,15 @@ imagen, así que sale lo que había en ese instante.
 
 | Atajo | Qué hace |
 | --- | --- |
-| `Ctrl+Alt+A` | Copia al soltar |
-| `Super+Ctrl+A` | Abre el editor con lo elegido |
-| `Shift+Impr Pant` | Abre el editor; al terminar, copia y guarda |
+| `Ctrl+Alt+A` | Copia al soltar, sin guardar |
+| `Super+Ctrl+A`, `Shift+Impr Pant` | Abre el editor; al terminar, copia y guarda |
 | `Super+Shift+A` | Copia y guarda el monitor en uso, sin elegir |
 | `Ctrl+Alt+S`, `D`, `I` | Copia el texto de una región (inglés, español, coreano) |
 
 **Al elegir**: arrastrar marca una región y un clic toma la ventana resaltada; con
 la rueda se pasa a las que tiene debajo. `F` toma toda la pantalla, `W` solo ventanas y
-`D` la captura con desplazamiento. El botón de la carpeta hace que, además de
-copiarse, se guarde en `Imágenes/Screenshots`. «Fondo» es lo que se ve detrás de una
+`D` la captura con desplazamiento. Se guarda en `~/Pictures/Screenshots`; el
+botón de la carpeta lo cambia solo para esa captura. «Fondo» es lo que se ve detrás de una
 ventana translúcida y en sus esquinas.
 
 **En el editor** cada herramienta tiene su letra debajo; pulsar otra vez el botón

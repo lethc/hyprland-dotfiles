@@ -15,8 +15,6 @@ function options(text) {
     } catch (e) {}
     return {
         background: BACKGROUNDS.includes(data.background) ? data.background : "system",
-        // Also to the folder of screenshots, besides the clipboard.
-        save: data.save === true,
         colour: /^#[0-9a-f]{6}$/i.test(data.colour) ? data.colour.toLowerCase() : "#ff5252",
         width: number(data.width, 1, 20, 4),
         font: typeof data.font === "string" && data.font ? data.font : "Google Sans Flex",

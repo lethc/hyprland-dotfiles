@@ -19,7 +19,7 @@ TestCase {
         const usual = Logic.options("");
         for (const text of ["{", "null", "[]", '{"colour": "red", "width": "9", "size": -4e99, "background": "blue", "save": 1}'])
             compare(Logic.options(text), Object.assign({}, usual, text.includes("size") ? {size: 8} : {}), text);
-        const kept = {background: "transparent", save: true, colour: "#40c9d8", width: 7, font: "Lora", size: 32};
+        const kept = {background: "transparent", colour: "#40c9d8", width: 7, font: "Lora", size: 32};
         compare(Logic.options(JSON.stringify(kept)), kept);
         compare(Logic.background("system", "light"), "#ffffff");
         compare(Logic.background("system", "dark"), "#000000");

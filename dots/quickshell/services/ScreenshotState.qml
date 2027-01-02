@@ -16,8 +16,8 @@ Scope {
     // What the choice is for: "copy", at once; "edit" and "save", in the editor; or "text".
     property string purpose: ""
     readonly property bool editor: purpose === "edit" || purpose === "save"
-    // Whether the next file is also kept with the screenshots.
-    readonly property bool saves: purpose === "save" || options.save
+    // Whether this capture is also kept with the screenshots: "copy" never starts so. A button changes it for this one only.
+    property bool saves: false
     property string textLanguage: ""
     // idle, freezing, choosing, editing, scrolling or finishing.
     property string stage: "idle"
@@ -59,6 +59,7 @@ Scope {
         if (active || worker.running || !Logic.PURPOSES.includes(what))
             return false;
         purpose = what;
+        saves = what === "edit" || what === "save";
         mode = "region";
         textLanguage = language || "eng";
         choice = null;
@@ -235,6 +236,8 @@ Scope {
         if (active || worker.running)
             return false;
         purpose = "edit";
+        // One that was only copied stays so.
+        saves = result?.saved === true;
         stage = "freezing";
         dismiss();
         worker.ask(["open", file], answer => showImage(answer));

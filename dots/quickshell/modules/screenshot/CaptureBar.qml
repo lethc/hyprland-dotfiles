@@ -100,10 +100,10 @@ BarPlate {
     }
     ToolButton {
         anchors.verticalCenter: parent.verticalCenter
-        icon: bar.capture.options.save ? "folder_check" : "folder_off"
-        label: bar.capture.options.save ? Language.tr("Se copia y se guarda en Capturas", "Copied, and saved with the screenshots") : Language.tr("Solo se copia; pulsa para guardar también", "Only copied; click to save it too")
-        chosen: bar.capture.options.save
-        onClicked: bar.capture.setOption("save", !bar.capture.options.save)
+        icon: bar.capture.saves ? "folder_check" : "folder_off"
+        label: bar.capture.saves ? Language.tr("Esta captura se copia y se guarda; pulsa para solo copiarla", "This one is copied and saved; click to only copy it") : Language.tr("Esta captura solo se copia; pulsa para guardarla también", "This one is only copied; click to save it too")
+        chosen: bar.capture.saves
+        onClicked: bar.capture.saves = !bar.capture.saves
     }
     BarSeparator {
         visible: bar.closable
