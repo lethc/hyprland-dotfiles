@@ -376,9 +376,24 @@ login_theme() (
 # ── Plugins ─────────────────────────────────────────────────────────────────
 # hyprpm asks to trust each repository: choosing to install answers for these two.
 add_plugin() {
-	local url=$1 name=$2
-	hyprpm list 2>/dev/null | grep -q "$name" || hyprpm add "$url" < <(yes) || return 1
+	local url=$1 name=$2 state
+	state=$(hyprpm list 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | grep -A1 "Plugin $name\$")
+	# hyprpm keeps a failed one in its list and never builds it again by itself.
+	if [[ $state == *'failed to build'* ]]; then
+		hyprpm remove "$url" < <(yes) || return 1
+		state=''
+	fi
+	[[ -n $state ]] || hyprpm add "$url" < <(yes) || return 1
 	hyprpm enable "$name"
+}
+
+# hyprpm builds in $XDG_RUNTIME_DIR/hyprpm, which is memory: a tenth of it, too little
+# for HyprCapture's OpenCV with 8 GB or less. A link takes the work to the disk until
+# the next start of the session.
+build_on_disk() {
+	local place="${XDG_RUNTIME_DIR:-/run/user/$UID}/hyprpm"
+	[[ -L $place ]] && mkdir -p -- "$(readlink -- "$place")" && return
+	rm -rf -- "$place" && mkdir -p -- "$CACHE/hyprpm" && ln -s -- "$CACHE/hyprpm" "$place"
 }
 
 step_plugins() {
@@ -394,13 +409,14 @@ step_plugins() {
 		return 0
 	fi
 	detail "$(t 'cabeceras de Hyprland' 'Hyprland headers')"
+	run build_on_disk || true
 	if ! run hyprpm update; then
 		fail task hyprpm "$(reason_from_log "$LOG_FROM")"
 		return 1
 	fi
 	detail hyprbars
 	run add_plugin https://github.com/hyprwm/hyprland-plugins hyprbars || fail task hyprbars "$(reason_from_log "$LOG_FROM")"
-	detail "HyprCapture · $(t 'tarda varios minutos' 'takes several minutes')" # it builds its own OpenCV
+	detail "HyprCapture · $(t 'de 15 a 40 minutos' '15 to 40 minutes')" # it builds its own OpenCV
 	# Its echo canceller compiles TensorFlow Lite for more than half an hour, only to
 	# record the microphone. Left out; "hyprcapture-install-aec" adds it at any time.
 	HYPRCAPTURE_AEC_OFFLINE=1 run add_plugin https://github.com/gfhdhytghd/HyprCapture hyprcapture || fail task hyprcapture "$(reason_from_log "$LOG_FROM")"

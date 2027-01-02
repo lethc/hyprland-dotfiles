@@ -46,7 +46,7 @@ que lo confirmas. Después pide la contraseña una vez y no vuelve a preguntar.
   son imprescindibles.
 - **Se puede cortar con Ctrl+C** y seguir después desde el mismo punto.
 - **Los plugins de Hyprland se instalan solos la primera vez que entras en la sesión**, en una terminal que
-  se abre para eso. Tardan unos 15 minutos porque se compilan; mientras tanto puedes usar el escritorio.
+  se abre para eso. Tardan entre 15 y 40 minutos porque se compilan; mientras tanto puedes usar el escritorio.
 
 | Orden | Qué hace |
 | --- | --- |
